@@ -1,7 +1,8 @@
 # Movian documentation repository
 
-Use `make test` (strict MkDocs plus two offline plugin fixtures) before
-submission. Parallel tools or agents should edit separate topical areas.
+Before submission run `make test`: strict MkDocs build, i18n check and
+three offline plugin tests (`make test-plugins`).
+Parallel tools or agents should edit separate topical areas.
 Preserve page URLs and confirm relative links. Describe tested and
 untested runtime behavior separately.
 
