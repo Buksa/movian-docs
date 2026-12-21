@@ -1,10 +1,11 @@
 var pages = require('movian/page');
 var service = require('movian/service');
 var settings = require('movian/settings');
-var prefix = Plugin.id + ':';
+var id = JSON.parse(Plugin.manifest).id;
+var prefix = id + ':';
 var showBonus = false;
 var group = new settings.globalSettings(
-    Plugin.id, 'Offline Settings Lab', '', 'Toggle an extra catalog row'
+    id, 'Offline Settings Lab', '', 'Toggle an extra catalog row'
 );
 
 group.createBool('showBonus', 'Show bonus item', false, function (enabled) {

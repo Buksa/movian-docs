@@ -16,7 +16,7 @@ URL медиапотока и стабильный ключ истории. Ко
 
 ```js
 function appendEpisode(page, episodeId, mediaUrl, title) {
-    var episodeKey = Plugin.id + ':episode:' + encodeURIComponent(episodeId);
+    var episodeKey = JSON.parse(Plugin.manifest).id + ':episode:' + encodeURIComponent(episodeId);
     var payload = {
         canonicalUrl: episodeKey,
         sources: [{ url: mediaUrl }]

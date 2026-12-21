@@ -8,14 +8,14 @@
 собранного C-плеера с [DevKit](../../../guides/devkit.md):
 
 ```sh
-mdev check js --core /path/to/core
-mdev run --name settings-lab --core /path/to/core -p .
-mdev open --name settings-lab docs_settings_lab:start
+mdev check js --core "$CORE"
+mdev run --name settings-lab --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" -p .
+mdev open --name settings-lab docssettingslab:start
 ```
 
 В новом профиле нужна только строка **Standard**. В настройках плеера
 откройте **Offline Settings Lab** и включите **Show bonus item**.
-При повторном открытии `docs_settings_lab:start` появятся **Standard**
+При повторном открытии `docssettingslab:start` появятся **Standard**
 и **Bonus**. Откройте **Bonus**, затем вернитесь назад. Проверьте
 перезапуск с тем же именованным профилем отдельно: тест обработчика
 не подтверждает сохранение настройки. Остановка:
@@ -29,3 +29,6 @@ mdev open --name settings-lab docs_settings_lab:start
 **Проверено офлайн:** C-анализатор и тест с подставным хостом
 (выключено → включено → выключено, плюс карточка). Интерфейс и
 сохранение в профиле требуют запуска на целевой сборке.
+
+
+Перед повторным открытием уйдите со стартового экрана: `mdev open` отклоняет уже открытый адрес. Снимите результат командой `mdev shot --name settings-lab --out bonus.png` до остановки.

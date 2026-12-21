@@ -12,7 +12,7 @@
 скачайте [title.view](../plugins/examples/lab/views/title.view) и
 [fixture.json](../plugins/examples/lab/views/fixture.json) в `views/`.
 
-В манифесте указаны `main.js`, API v2 и стабильный ID `docs_lab`.
+В манифесте указаны `main.js`, API v2 и стабильный ID `docslab`.
 Используется ES5, чтобы не зависеть от новых возможностей JS. На Go
 написан DevKit, а не демонстрационный плагин.
 
@@ -23,11 +23,10 @@
 
 ```sh
 cd docs/plugins/examples/lab
-CORE=/absolute/path/to/movian
 mdev check js --core "$CORE"
 mdev check views --core "$CORE"
-mdev run --name catalog-lab --core "$CORE" -p .
-mdev open --name catalog-lab docs_lab:start
+mdev run --name catalog-lab --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" -p .
+mdev open --name catalog-lab docslab:start
 ```
 
 Выберите свободное имя сессии. Если получили `ready_verified:false`,
@@ -40,7 +39,7 @@ Alpha и Bravo. Если скин уже запросил ещё строки, �
 ```js
 var pages = require('movian/page');
 var service = require('movian/service');
-var prefix = Plugin.id + ':';
+var prefix = JSON.parse(Plugin.manifest).id + ':';
 
 service.create('Offline Catalog Lab', prefix + 'start', 'video', true);
 ```
@@ -61,10 +60,10 @@ C-реализации возвращает признак «есть ещё». 
 
 ### Негативные сценарии {#try-negative-cases}
 
-1. Откройте `docs_lab:failure`: должны увидеть ошибку, а не вечную
+1. Откройте `docslab:failure`: должны увидеть ошибку, а не вечную
    загрузку. Этот маршрут вызывает `page.error`, не HTTP.
-2. Откройте `docs_lab:item:Charlie`: ожидаются заголовок Charlie и ссылка назад.
-3. Откройте `docs_lab:start` заново. Charlie не должен дублироваться,
+2. Откройте `docslab:item:Charlie`: ожидаются заголовок Charlie и ссылка назад.
+3. Откройте `docslab:start` заново. Charlie не должен дублироваться,
    даже если скин попросит ещё одну порцию. На другом плеере проверьте
    отдельно: момент запроса и смены фокуса может отличаться.
 
@@ -72,7 +71,7 @@ C-реализации возвращает признак «есть ещё». 
 
 ```sh
 mdev preview --name catalog-lab --fixture views/fixture.json \
-  --shot --out /tmp/catalog-lab-preview.png views/title.view
+  --shot --out catalog-lab-preview.png views/title.view
 mdev stop --name catalog-lab
 ```
 
@@ -96,3 +95,6 @@ C-анализатором. Это не подтверждение рендер�
 [Плагин с настройкой](../plugins/examples/settings-lab/README.md) показывает,
 как переключатель меняет список при открытии маршрута. В нём есть
 отдельная проверка конструктора и обработчика.
+
+
+Команда `mdev open --name catalog-lab docslab:failure` должна завершиться ошибкой: это ожидаемая реакция на `openerror`. Снимите экран до перехода дальше.

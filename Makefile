@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: install dev build test clean
+.PHONY: install dev build test test-plugins clean
 install:
 	$(PYTHON) -m pip install -r requirements.txt
 
@@ -12,8 +12,12 @@ build:
 
 test: build
 	$(PYTHON) scripts/test_i18n.py
+	$(MAKE) test-plugins
+
+test-plugins:
 	node scripts/test_plugin_lab.js
 	node scripts/test_settings_lab.js
+	node scripts/test_templates.js
 
 clean:
 	rm -rf site

@@ -8,14 +8,14 @@ enter `docs/plugins/examples/settings-lab` in a checkout. With a built C
 runtime and [DevKit](../../../guides/devkit.md):
 
 ```sh
-mdev check js --core /path/to/core
-mdev run --name settings-lab --core /path/to/core -p .
-mdev open --name settings-lab docs_settings_lab:start
+mdev check js --core "$CORE"
+mdev run --name settings-lab --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" -p .
+mdev open --name settings-lab docssettingslab:start
 ```
 
 With a fresh profile, look for **Standard** only. In the player's app
 settings, open **Offline Settings Lab** and turn on **Show bonus item**.
-Reopen `docs_settings_lab:start`: **Standard** and **Bonus** should now
+Reopen `docssettingslab:start`: **Standard** and **Bonus** should now
 appear. Open **Bonus**, then return. Check a player restart with the
 same named profile separately: callback/state tests are not a proof of
 persistence. Stop with `mdev stop --name settings-lab`.
@@ -28,3 +28,6 @@ for the constructor and callback behavior.
 **Verification:** offline C analyzer and fake host test. The test exercises
 off, on and off again plus detail routing. Physical UI and profile
 persistence still require a live trial on the chosen build.
+
+
+Leave the start screen before reopening it: `mdev open` rejects the current address. Capture `mdev shot --name settings-lab --out bonus.png` before stopping.

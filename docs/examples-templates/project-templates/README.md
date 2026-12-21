@@ -1,9 +1,5 @@
-# Project templates
+# Make your own copy
 
-Choose an offline starter if you are proving loader and route behavior.
-For a provider, split normalization from page construction and start
-with a saved response. A plugin checkout does not require a framework,
-Node build pipeline or draft EPUB-style exports.
+Copy `plugin.json` and the script named by `file` into an empty folder. Pick a short unique ID before changing any titles. Recheck the service and every address.
 
-[Basic template](basic-plugin/README.md) · [Provider template](content-provider/README.md) ·
-[Complete lab files](../../guides/plugin-lab.md).
+[Continue: INDEX](../INDEX.md)

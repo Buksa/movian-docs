@@ -1,6 +1,6 @@
 var pages = require('movian/page');
 var service = require('movian/service');
-var prefix = Plugin.id + ':';
+var prefix = JSON.parse(Plugin.manifest).id + ':';
 var batches = [['Alpha', 'Bravo'], ['Bravo', 'Charlie']];
 
 service.create('Offline Catalog Lab', prefix + 'start', 'video', true);

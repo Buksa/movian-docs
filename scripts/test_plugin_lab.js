@@ -15,9 +15,10 @@ const modules = {
 };
 vm.runInNewContext(fs.readFileSync(path.join(dir, manifest.file), 'utf8'), {
     require(name) { assert.ok(Object.hasOwn(modules, name)); return modules[name]; },
-    Plugin: {id: manifest.id}
+    Plugin: {id: manifest.id + '@dev', manifest: JSON.stringify(manifest)}
 }, {timeout: 1000});
 const prefix = manifest.id + ':';
+assert.equal(new URL(prefix + 'start').protocol, 'docslab:');
 assert.deepEqual(services, [['Offline Catalog Lab', prefix + 'start', 'video', true]]);
 function open(url) {
     for (const [pattern, handler] of routes) {

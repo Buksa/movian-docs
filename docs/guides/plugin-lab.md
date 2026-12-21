@@ -13,7 +13,7 @@ view exercise also save [title.view](../plugins/examples/lab/views/title.view)
 and [fixture.json](../plugins/examples/lab/views/fixture.json) under `views/`.
 
 The manifest names `main.js`, selects ECMAScript API v2, and assigns the
-stable ID `docs_lab`. The entry uses ES5 syntax so the example does not
+stable ID `docslab`. The entry uses ES5 syntax so the example does not
 depend on a new JavaScript engine. Only DevKit is written in Go here; the
 example plugin is JavaScript.
 
@@ -24,11 +24,10 @@ from the [DevKit guide](devkit.md).
 
 ```sh
 cd docs/plugins/examples/lab
-CORE=/absolute/path/to/movian
 mdev check js --core "$CORE"
 mdev check views --core "$CORE"
-mdev run --name catalog-lab --core "$CORE" -p .
-mdev open --name catalog-lab docs_lab:start
+mdev run --name catalog-lab --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" -p .
+mdev open --name catalog-lab docslab:start
 ```
 
 Choose an unused session name. If startup reports
@@ -43,7 +42,7 @@ end of the list and watch for its next batch.
 ```js
 var pages = require('movian/page');
 var service = require('movian/service');
-var prefix = Plugin.id + ':';
+var prefix = JSON.parse(Plugin.manifest).id + ':';
 
 service.create('Offline Catalog Lab', prefix + 'start', 'video', true);
 ```
@@ -65,11 +64,11 @@ and late callbacks after Back. See [Pagination and caching](pagination-and-cachi
 
 ### Try negative cases
 
-1. Open `docs_lab:failure`. It should show the synthetic error rather
+1. Open `docslab:failure`. It should show the synthetic error rather
    than spin forever. The route calls `page.error`, not HTTP.
-2. Open `docs_lab:item:Charlie`. Its detail page should show Charlie
+2. Open `docslab:item:Charlie`. Its detail page should show Charlie
    and a link back to the catalog.
-3. Reopen `docs_lab:start`. Confirm Charlie cannot appear twice even when
+3. Reopen `docslab:start`. Confirm Charlie cannot appear twice even when
    the skin asks for more again. Try a second target separately; stock
    skin demand and focus timing can differ.
 
@@ -77,7 +76,7 @@ and late callbacks after Back. See [Pagination and caching](pagination-and-cachi
 
 ```sh
 mdev preview --name catalog-lab --fixture views/fixture.json \
-  --shot --out /tmp/catalog-lab-preview.png views/title.view
+  --shot --out catalog-lab-preview.png views/title.view
 mdev stop --name catalog-lab
 ```
 
@@ -103,3 +102,6 @@ log and name the exact player build and runtime you exercised.
 Try the [offline settings plugin](../plugins/examples/settings-lab/README.md)
 to see how a user setting changes the catalog the next time it opens.
 It exercises a constructor and callback that the first plugin does not use.
+
+
+`mdev open --name catalog-lab docslab:failure` should exit unsuccessfully: DevKit rejects `openerror`. Capture the screen before navigating away.

@@ -28,10 +28,11 @@ const modules = {
     } }
 };
 vm.runInNewContext(fs.readFileSync(path.join(dir, manifest.file), 'utf8'), {
-    Plugin: { id: manifest.id },
+    Plugin: { id: manifest.id + '@dev', manifest: JSON.stringify(manifest) },
     require(name) { assert.ok(Object.hasOwn(modules, name)); return modules[name]; }
 }, { timeout: 1000 });
 const base = manifest.id + ':';
+assert.equal(new URL(base + 'start').protocol, 'docssettingslab:');
 assert.deepEqual(services, [['Offline Settings Lab', base + 'start', 'other', true]]);
 function open(suffix) {
     const uri = base + suffix;

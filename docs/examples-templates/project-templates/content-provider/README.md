@@ -1,12 +1,18 @@
-# Content-provider template
+# Search locally, fetch on demand
 
-Keep the entry file responsible for registering routes only. Put pure
-normalization in a provider module and take saved input fixtures.
-Cover invalid/empty/partial results before connecting the HTTP code.
-Add pagination state per Page, protect in-flight requests and preserve
-the earlier rows when a later page fails. For settings or credentials,
-use the relevant runtime APIs, never values embedded in fixtures.
+Save [plugin.json](plugin.json) + [main.js](main.js) together. After [setup](../../../guides/devkit.md), from that folder:
 
-[HTTP and data](../../../plugins/api/http-api.md) ·
-[Pagination](../../../guides/pagination-and-caching.md) ·
-[Example and tests](../../../guides/plugin-lab.md).
+```sh
+mdev check js --core "$CORE" main.js
+mdev run --name trees --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" -p .
+mdev open --name trees docsprovider:start
+mdev shot --name trees --out ../trees.png
+```
+
+## Search without HTTP
+
+Expect Oak, Pine and an online row. The start route passes an empty string to `appendTrees` to show both trees. `new page.Searcher` passes the actual query to the same function. In player search, look under **Tree catalog**: `oak` should yield Oak only, `zzz` neither. The matching row opens `docsprovider:Oak`.
+
+## Optional online check
+
+Only `mdev open --name trees docsprovider:remote` or selecting the online row requests a public JSONPlaceholder post. Expect its title or an error, never an endless spinner. Stop with `mdev stop --name trees`. `node scripts/test_templates.js` from the docs checkout simulates success and failure; it does not contact the site or test the search UI.
