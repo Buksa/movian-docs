@@ -22,6 +22,5 @@ and GLW view. It is not a standalone DevKit command. Use the
 [SDK pagination guide](https://github.com/Buksa/movian-plugin-sdk/blob/main/plugins/movian/skills/authoring/references/catalog-pagination.md);
 the SDK demo was exercised on M7, not established as Go-compatible.
 
-The [older API notes](api/README.md) and [examples](examples/README.md)
-are preserved for reference. Do not infer that a module, method or example
-works on every build because it appears in that archive.
+Use the [current API map](api/README.md) for signatures and verification links,
+and [examples](../examples-templates/README.md) for testable starting points.

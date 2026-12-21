@@ -26,6 +26,5 @@ it works on hardware.
 - **Plugin development:** install the [SDK and DevKit](../guides/current-devkit.md).
   Neither installation installs the player itself.
 
-The older [Linux build notes](linux.md), [macOS build notes](macos.md) and
-[dependency lists](requirements.md) are retained for older checkouts and
-are not current installation recipes.
+See [build the right component](build-system.md) for build prerequisites
+and [troubleshooting](../reference/troubleshooting.md) when setup fails.

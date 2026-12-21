@@ -1,72 +1,26 @@
+---
+search:
+  exclude: true
+---
+
+<span id="subtitle-support"></span>
+<span id="supported-formats"></span>
+<span id="text-based-formats"></span>
+<span id="image-based-formats"></span>
+<span id="loading-subtitles"></span>
+<span id="external-subtitle-files"></span>
+<span id="embedded-subtitles"></span>
+<span id="subtitle-styling"></span>
+<span id="assssa-styling"></span>
+<span id="basic-styling"></span>
+<span id="configuration"></span>
+<span id="user-settings"></span>
+<span id="see-also"></span>
+
 # Subtitle Support
 
-Movian supports various subtitle formats and provides subtitle rendering capabilities.
+This topic is now maintained in the [current guide](../plugins/api/subtitles-api.md).
 
-## Supported Formats
+Track discovery and successful display are two different checks.
 
-### Text-Based Formats
-
-- **SRT (SubRip)**: Most common format
-- **VTT (WebVTT)**: Web-based subtitles
-- **ASS/SSA**: Advanced SubStation Alpha (styled subtitles)
-- **SUB**: MicroDVD format
-
-### Image-Based Formats
-
-- **PGS**: Blu-ray subtitles
-- **VobSub**: DVD subtitles
-- **DVB**: Digital TV subtitles
-
-## Loading Subtitles
-
-### External Subtitle Files
-
-```javascript
-{
-  sources: [{
-    url: "http://example.com/video.mp4"
-  }],
-  subtitles: [{
-    url: "http://example.com/subtitles.srt",
-    language: "en",
-    title: "English"
-  }]
-}
-```
-
-### Embedded Subtitles
-
-Subtitles embedded in container (MKV, MP4) are automatically detected.
-
-## Subtitle Styling
-
-### ASS/SSA Styling
-
-Full support for ASS styling:
-
-- Fonts and colors
-- Positioning
-- Effects and animations
-
-### Basic Styling
-
-For SRT and VTT:
-
-- Font size
-- Color
-- Position
-- Background
-
-## Configuration
-
-### User Settings
-
-- Subtitle language preference
-- Font size
-- Color and background
-- Position on screen
-
-## See Also
-
-- [Media Pipeline](pipeline-architecture.md)
-- [Video Player UI](audio-video-ui.md)
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/media/subtitles.md).

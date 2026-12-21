@@ -11,31 +11,33 @@ baseline of this refresh, not an auto-updating release list.
 | DevKit | [`5a4e09f`](https://github.com/Buksa/movian-devkit/tree/5a4e09ff3eba2231144c56defa26d52bf4e5a0c2), [dev.22 release](https://github.com/Buksa/movian-devkit/releases/tag/v0.2.0-dev.22) | dev.23 source adds S3 startup diagnostics; that is not a confirmed live S3 fix or an SDK pin update. |
 | M7 | [Platform downloads](https://apps.movian.eu/) and the DevKit [port ledger](https://github.com/Buksa/movian-devkit/blob/main/docs/PYTHON-PORT.md) | The ledger identifies runtimes and distinguishes reported live results from fixtures. A headless Linux M7 result does not imply the same result on Android or PS3. |
 
-## Reading archived material
+## Full-site review
 
-A historical banner means the page has **not** been revalidated as a
-current runtime contract. Historical C source line numbers, install
-commands, release advice, generated indices, examples and old QA claims
-are retained, not endorsed. Historical page paths remain available. For the exact pre-refresh
-text of revised pages, see the
-[previous site source](https://github.com/Buksa/movian-docs/tree/38b625f3b2c187d68f3f1f6e8526681ae6e39aa1).
-Start with the
-[current workflow](../guides/current-devkit.md) and link to the exact
-project source when promoting a claim out of the archive.
+The prior branch had 163 site pages. This handbook has **164**: **53
+maintained pages** and **111 moved topics**. Moved pages retain their old
+addresses, include a link to the appropriate current topic and preserve
+old heading anchors where available. Historical text remains in the
+[previous committed snapshot](https://github.com/Buksa/movian-docs/tree/fe00ba16fb61d57b6daa02ab3759599e7424d8c9),
+not in the active guide or its search results. The
+[per-document inventory](https://github.com/Buksa/movian-docs/blob/master/scripts/docs-inventory.json)
+also records **79 repository-only Markdown files**, such as maintenance
+notes and historical completion reports. Reports are historical evidence,
+not current installation instructions.
 
-When updating a current page, separate source inspection, offline
-checks, runtime confirmation and hardware confirmation. Identify the
-tested runtime and case; never promote a fixture or cross-build to a
-live pass.
+## Verification in this refresh
 
-## Checks for this refresh
+- MkDocs strict build, including internal file/anchor links, rendered all
+  site pages. The inventory check requires each moved page to link to
+  a maintained page and its old Git source.
+- The offline example's JS and standalone GLW fixture passed the C
+  analyzer through DevKit dev.22. A Node fake host checked both API v2
+  route callbacks, linked rows and final loading state. This checks
+  authored code without requiring a network provider.
+- Public C and Go sources and the SDK guidance above were checked for
+  the claims in the handbook. No live player, console hardware,
+  external provider, or deployment was exercised. Runtime observations
+  from other projects are cited, not repeated as new test results.
 
-- MkDocs strict build covered the full site. The rendered-page check
-  verified the URL and historical label for all 163 Markdown pages.
-- Public runtime, SDK and DevKit source was reviewed at the refs above.
-  The SDK shim generated its local pagination demo. DevKit dev.22's
-  offline syntax checks passed for the two JavaScript and seven GLW files
-  with a local C analyzer and the Movian 6 skin checkout.
-- No Movian process, console, streaming provider or hosted Pages deployment
-  was tested for this documentation refresh. Historical runtime and build
-  claims have not been individually revalidated.
+When updating a page, separate source inspection, offline checks,
+runtime confirmation and hardware confirmation. Identify the tested
+build and action; never present a fixture or cross-build as a live pass.

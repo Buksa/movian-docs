@@ -1,20 +1,13 @@
-# Documentation checks
+# Verification levels
 
-The supported documentation gate is:
+| Check | What it establishes |
+| --- | --- |
+| `python -m mkdocs build --strict` | Documentation renders and local file and anchor references resolve. |
+| `python scripts/check_docs.py site` | Every Markdown page has a disposition; moved topics still resolve to current guides and retain a link to their previous text. |
+| `node scripts/test_offline_catalog.js` | The sample registers the expected service and routes and its handlers produce the expected title, child URI and loading state. |
+| `mdev check js/views` | C syntax/parser and local view-include checks. It does not run a plugin, render a view, or validate Go compatibility. |
+| Live runtime test | Open and interact on a named runtime/build. Separately record installation, playback, and hardware-dependent behavior. |
 
-```sh
-python -m pip install -r requirements.txt
-python -m mkdocs build --strict
-python scripts/check_docs.py site
-```
-
-The MkDocs build checks internal file links and anchors. The second check
-ensures every Markdown page still has its expected HTML address, current
-pages are not labeled historical, and archived pages carry their warning.
-It does not validate remote endpoints, build any runtime or attest
-plugin behavior. Test code and UI on each runtime separately using the
-[SDK and DevKit workflow](../guides/current-devkit.md).
-
-The older scripts, generated reports, installation matrices and Node
-validators remain available for historical reproduction. Their earlier
-results are not a CI guarantee for current Movian builds.
+Run `make test` for the first three checks. See the
+[DevKit guide](../guides/current-devkit.md) for the last two. Historical QA
+reports and scripts are preserved in Git, not used as current test evidence.

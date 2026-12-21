@@ -1,96 +1,23 @@
+---
+search:
+  exclude: true
+---
+
+<span id="custom-widgets"></span>
+<span id="overview"></span>
+<span id="creating-custom-widgets"></span>
+<span id="simple-widget"></span>
+<span id="parameterized-widget"></span>
+<span id="widget-libraries"></span>
+<span id="creating-a-library"></span>
+<span id="using-libraries"></span>
+<span id="best-practices"></span>
+<span id="see-also"></span>
+
 # Custom Widgets
 
-Guide to creating custom reusable widgets in Movian view files.
+This topic is now maintained in the [current guide](../view-files/elements-reference.md).
 
-## Overview
+In a plugin view, compose existing widgets first. A new native widget is a runtime change.
 
-Custom widgets are reusable UI components defined using macros. They provide:
-- Code reuse
-- Consistent styling
-- Parameterization
-- Maintainability
-
-## Creating Custom Widgets
-
-### Simple Widget
-
-```view
-#define MyButton(CAPTION) { \
-    widget(container_z, { \
-        height: 2em; \
-        focusable: true; \
-        \
-        widget(quad, { \
-            color: select(isNavFocused(), "#4192ff", "#333333"); \
-        }); \
-        \
-        widget(label, { \
-            caption: CAPTION; \
-            align: center; \
-        }); \
-    }); \
-}
-
-// Usage
-MyButton("Click Me");
-```
-
-### Parameterized Widget
-
-```view
-#define CustomCard(TITLE, ICON, ACTION, ENABLED=true) { \
-    widget(container_z, { \
-        width: 15em; \
-        height: 10em; \
-        focusable: ENABLED; \
-        \
-        onEvent(activate, ACTION); \
-        \
-        widget(image, { \
-            source: ICON; \
-        }); \
-        \
-        widget(label, { \
-            caption: TITLE; \
-            valign: bottom; \
-        }); \
-    }); \
-}
-
-// Usage
-CustomCard("Settings", "icon.png", navOpen("settings:"), true);
-```
-
-## Widget Libraries
-
-### Creating a Library
-
-```view
-// widgets.view
-#define Button(CAPTION, ACTION) { ... }
-#define Card(TITLE, ICON) { ... }
-#define List(ITEMS) { ... }
-```
-
-### Using Libraries
-
-```view
-#import "widgets.view"
-
-Button("Click", navOpen("page:"));
-Card("Title", "icon.png");
-```
-
-## Best Practices
-
-- Use descriptive names
-- Provide default parameters
-- Document parameters
-- Keep widgets focused
-- Test with different inputs
-
-## See Also
-
-- [Macro Reference](../theming/macro-reference.md)
-- [Widget Documentation](container.md)
-- [Theming Guide](../theming/creating-skins.md)
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/ui/widgets/custom-widgets.md).

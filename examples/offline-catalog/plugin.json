@@ -1,0 +1,10 @@
+{
+  "type": "ecmascript",
+  "id": "docs-offline-catalog",
+  "title": "Docs Offline Catalog",
+  "version": "1.0.0",
+  "category": "other",
+  "synopsis": "Two deterministic routes for a first Movian plugin",
+  "file": "main.js",
+  "apiversion": 2
+}

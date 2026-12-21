@@ -1,3 +1,5 @@
+> Historical project record. Use the [current handbook](docs/index.md) for development and verification.
+
 # Movian Documentation Project Progress
 
 ## Project Overview

@@ -1,32 +1,18 @@
+---
+search:
+  exclude: true
+---
+
+<span id="developer-guides"></span>
+<span id="getting-started-guides"></span>
+<span id="advanced-guides"></span>
+<span id="workflow-guides"></span>
+<span id="platform-specific-guides"></span>
+
 # Developer Guides
 
-Step-by-step tutorials and guides for Movian development.
+This topic is now maintained in the [current guide](../index.md).
 
-## Getting Started Guides
+Start with the first-plugin walkthrough and the developer workflow.
 
-- [Installation Guide](../installation/README.md) - Setting up your development environment
-- [Development Setup](development-setup.md) - IDE configuration and tools
-- [Command-Line Options](command-line-options.md) - Complete reference for all startup options and debug flags
-- [Building Your First Plugin](building-first-plugin.md) - Complete plugin tutorial
-- [Customizing the UI](customizing-ui.md) - Creating custom [themes](../reference/glossary.md#theme) and layouts
-
-## Advanced Guides
-
-- [Debugging Plugins](debugging-plugins.md) - Troubleshooting plugin issues
-- [Debugging View Files](debugging-view-files.md) - UI layout debugging techniques
-- [Performance Optimization](performance-optimization.md) - Making plugins and UI faster
-- [Skin Performance Best Practices](skin-performance-best-practices.md) - Comprehensive guide to skin performance and maintainability
-- [Pagination and Caching](pagination-and-caching.md) - Best practices for async pagination with intelligent caching (built-in HTTP cache + custom cache)
-- [Navigation: page.redirect vs openUrl](page.redirect_vs_openurl.md) - Understanding navigation methods and history management
-
-## Workflow Guides
-
-- [Plugin Development Workflow](plugin-workflow.md) - Best practices for plugin development
-- [Theme Development Workflow](theme-workflow.md) - Creating and testing custom [themes](../reference/glossary.md#theme)
-- [Contributing to Movian](contributing-to-movian.md) - How to contribute to the core project
-
-## Platform-Specific Guides
-
-- [Android Development](android-development.md) - Building for Android
-- [iOS Development](ios-development.md) - Building for iOS
-- [Desktop Development](desktop-development.md) - Windows, Linux, macOS specifics
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/guides/README.md).

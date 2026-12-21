@@ -7,10 +7,11 @@ Python in a virtual environment:
 python -m pip install -r requirements.txt
 python -m mkdocs build --strict
 python scripts/check_docs.py site
+node scripts/test_offline_catalog.js
 ```
 
-Keep the current routes in `mkdocs.yml` and the curated current-page list
-in `scripts/docs_status.py` in sync. Preserve the paths of historical
+Keep the current routes in `mkdocs.yml` and the reviewed page dispositions
+in `scripts/docs-inventory.json` in sync. Preserve the paths of historical
 pages. Prefer source links tied to a revision. Differentiate original
 Movian, C Movian 6, M7, and Movian Go; use ES5/API v2 for portable plugin
 examples and state actual runtime test coverage. Never claim that a

@@ -1,41 +1,20 @@
+---
+search:
+  exclude: true
+---
+
+<span id="reference-documentation"></span>
+<span id="api-references"></span>
+<span id="general-references"></span>
+<span id="quick-lookup-tables"></span>
+<span id="plugin-apis"></span>
+<span id="view-file-elements"></span>
+<span id="common-file-locations"></span>
+
 # Reference Documentation
 
-Quick reference materials for Movian development.
+This topic is now maintained in the [current guide](../plugins/api/README.md).
 
-## [API](glossary.md#api-application-programming-interface) References
+Use the current module and runtime references.
 
-- [Complete API Index](api-index.md) - All [APIs](glossary.md#api-application-programming-interface) organized [by category](glossary.md#by-category)
-- [Element Reference](element-reference.md) - All view file elements
-- [Attribute Reference](attribute-index.md) - All element attributes
-
-## General References
-
-- [Glossary](glossary.md) - Technical terms and definitions
-- [FAQ](faq.md) - Frequently asked questions
-- [Troubleshooting](troubleshooting.md) - Common issues and solutions
-
-## Quick Lookup Tables
-
-### Plugin [APIs](glossary.md#api-application-programming-interface)
-| [API](glossary.md#api-application-programming-interface) | Purpose | Documentation |
-|-----|---------|---------------|
-| `http` | Network requests | [HTTP API](../plugins/api/http-api.md) |
-| `page` | UI pages | [Page API](../plugins/api/page-api.md) |
-| `store` | Data storage | [Storage API](../plugins/api/storage-api.md) |
-| `sqlite` | Database | [SQLite API](../plugins/api/sqlite-api.md) |
-
-### View File Elements
-| Element | Purpose | Documentation |
-|---------|---------|---------------|
-| `container` | Layout container | [Container Widgets](../ui/widgets/container.md) |
-| `text` | Text display | [Text Widgets](../ui/widgets/text.md) |
-| `image` | Image display | [Image Widgets](../ui/widgets/image.md) |
-| `list` | Scrollable lists | [List Widgets](../ui/widgets/list.md) |
-
-### Common File Locations
-| Type | Location | Purpose |
-|------|----------|---------|
-| Plugin [manifest](glossary.md#manifest-plugin) | `plugin.json` | Plugin configuration |
-| Main plugin file | `*.js` | Plugin implementation |
-| [View files](glossary.md#view-files) | `*.view` | UI layout definitions |
-| Skin directory | `glwskins/*/` | [Theme](glossary.md#theme) files |
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/reference/README.md).

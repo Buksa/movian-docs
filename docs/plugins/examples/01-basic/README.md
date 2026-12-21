@@ -1,17 +1,18 @@
+---
+search:
+  exclude: true
+---
+
+<span id="basic-plugin-examples"></span>
+<span id="01-hello-world"></span>
+<span id="02-simple-video"></span>
+<span id="03-all-settings-types"></span>
+<span id="principles"></span>
+
 # Basic Plugin Examples
 
-Simple, minimal examples for beginners.
+This topic is now maintained in the [current guide](../../../examples-templates/README.md).
 
-## 01-hello-world
-Minimal working plugin. Shows service creation and basic route.
+Choose a sample with explicit runtime and test evidence.
 
-## 02-simple-video
-Demonstrates different item types: video, audio, directory.
-
-## 03-all-settings-types
-Shows every available setting type: bool, string, int, multi-opt, action, divider, info.
-
-## Principles
-- KISS: Keep It Simple, Stupid
-- Minimal code with clear comments
-- Focus on one concept per example
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/plugins/examples/01-basic/README.md).

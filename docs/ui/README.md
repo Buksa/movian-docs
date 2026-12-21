@@ -15,7 +15,6 @@ sources for the widget or expression you are changing.
   path resolution. Matching syntax does not prove matching layout,
   navigation, widget timing or rendering across C and Go.
 
-The [view syntax notes](view-files/syntax-reference.md) and
-[widget inventory](view-files/elements-reference.md) are historical
-reference pages. Confirm widget names, attributes and effects against
-current source and a visible render.
+Use the [view syntax guide](view-files/syntax-reference.md) and the
+[widget overview](view-files/elements-reference.md) to choose a layout.
+Confirm exact attributes and behavior in source and on the target renderer.

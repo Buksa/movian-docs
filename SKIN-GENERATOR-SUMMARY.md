@@ -1,3 +1,5 @@
+> Historical project record. Use the [current handbook](docs/index.md) for development and verification.
+
 # Skin Template Generator - Quick Reference
 
 ## What Was Created

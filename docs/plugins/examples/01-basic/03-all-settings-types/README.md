@@ -1,20 +1,17 @@
+---
+search:
+  exclude: true
+---
+
+<span id="all-settings-types-plugin"></span>
+<span id="files"></span>
+<span id="features"></span>
+<span id="usage"></span>
+
 # All Settings Types Plugin
 
-Demonstrates all available setting types in Movian.
+This topic is now maintained in the [current guide](../../../api/settings-api.md).
 
-## Files
+Use the maintained guide below before adapting the legacy sample to API v2.
 
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- String settings
-- Boolean settings
-- Integer settings
-- Multi-option settings
-- Info and divider elements
-
-## Usage
-
-Access settings through plugin configuration menu.
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/plugins/examples/01-basic/03-all-settings-types/README.md).

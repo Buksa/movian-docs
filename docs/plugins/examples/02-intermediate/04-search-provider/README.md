@@ -1,18 +1,17 @@
+---
+search:
+  exclude: true
+---
+
+<span id="search-provider-plugin"></span>
+<span id="files"></span>
+<span id="features"></span>
+<span id="usage"></span>
+
 # Search Provider Plugin
 
-Example of implementing search functionality.
+This topic is now maintained in the [current guide](../../../search.md).
 
-## Files
+Use the maintained guide below before adapting the legacy sample to API v2.
 
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- Search UI
-- Query handling
-- Results display
-
-## Usage
-
-Demonstrates Movian's search integration.
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/plugins/examples/02-intermediate/04-search-provider/README.md).

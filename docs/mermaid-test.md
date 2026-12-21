@@ -1,70 +1,18 @@
+---
+search:
+  exclude: true
+---
+
+<span id="mermaid-diagram-test"></span>
+<span id="architecture-flow"></span>
+<span id="property-system-flow"></span>
+<span id="component-hierarchy"></span>
+<span id="state-machine"></span>
+
 # Mermaid Diagram Test
 
-This page tests Mermaid diagram rendering in the documentation.
+This topic is now maintained in the [current guide](tests/README.md).
 
-## Architecture Flow
+This was an authoring fixture, not a plugin guide.
 
-```mermaid
-graph LR
-    A[User Request] --> B[Plugin System]
-    B --> C[ECMAScript Runtime]
-    C --> D[Native APIs]
-    D --> E[Media Backend]
-    E --> F[GLW Renderer]
-    F --> G[Display Output]
-```
-
-## Property System Flow
-
-```mermaid
-sequenceDiagram
-    participant P as Plugin
-    participant PS as Property System
-    participant N as Native Code
-    participant UI as UI Layer
-    
-    P->>PS: prop.subscribe()
-    PS->>N: Register callback
-    N->>PS: Value changed
-    PS->>P: Trigger callback
-    P->>UI: Update interface
-```
-
-## Component Hierarchy
-
-```mermaid
-classDiagram
-    class PropertyNode {
-        +string name
-        +variant value
-        +PropertyNode parent
-        +PropertyNode[] children
-        +subscribe()
-        +set()
-        +get()
-    }
-    
-    class PropertyCallback {
-        +function callback
-        +PropertyNode node
-        +execute()
-    }
-    
-    PropertyNode ||--o{ PropertyCallback : triggers
-    PropertyNode ||--o{ PropertyNode : contains
-```
-
-## State Machine
-
-```mermaid
-stateDiagram-v2
-    [*] --> Idle
-    Idle --> Loading : prop.subscribe()
-    Loading --> Active : callback registered
-    Active --> Updating : value changed
-    Updating --> Active : callback executed
-    Active --> Idle : prop.unsubscribe()
-    Idle --> [*]
-```
-
-If you can see the diagrams above, Mermaid is working correctly!
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/mermaid-test.md).

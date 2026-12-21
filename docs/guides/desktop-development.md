@@ -1,82 +1,28 @@
+---
+search:
+  exclude: true
+---
+
+<span id="desktop-development"></span>
+<span id="linux-development"></span>
+<span id="prerequisites"></span>
+<span id="build"></span>
+<span id="macos-development"></span>
+<span id="prerequisites_1"></span>
+<span id="build_1"></span>
+<span id="windows-development"></span>
+<span id="prerequisites_2"></span>
+<span id="build-with-msys2"></span>
+<span id="development-tips"></span>
+<span id="ide-setup"></span>
+<span id="debugging"></span>
+<span id="hot-reload"></span>
+<span id="see-also"></span>
+
 # Desktop Development
 
-Guide for developing Movian on desktop platforms (Linux, macOS, Windows).
+This topic is now maintained in the [current guide](../installation/README.md).
 
-## Linux Development
+Check the target’s build and hardware support; a desktop or host test is not device verification.
 
-### Prerequisites
-
-```bash
-sudo apt-get install build-essential git pkg-config
-sudo apt-get install libavcodec-dev libavformat-dev libavutil-dev
-sudo apt-get install libgl1-mesa-dev libx11-dev
-```
-
-### Build
-
-```bash
-./configure
-make
-./build.linux/movian
-```
-
-## macOS Development
-
-### Prerequisites
-
-```bash
-brew install pkg-config ffmpeg sqlite openssl
-xcode-select --install
-```
-
-### Build
-
-```bash
-./configure.osx
-make
-open build.osx/Movian.app
-```
-
-## Windows Development
-
-### Prerequisites
-
-- MSYS2 with MinGW-w64
-- Or Visual Studio 2015+
-
-### Build with MSYS2
-
-```bash
-pacman -S mingw-w64-x86_64-toolchain
-pacman -S mingw-w64-x86_64-ffmpeg
-./configure
-make
-```
-
-## Development Tips
-
-### IDE Setup
-
-- **Linux**: VSCode, CLion
-- **macOS**: Xcode, VSCode
-- **Windows**: Visual Studio, VSCode
-
-### Debugging
-
-```bash
-# GDB on Linux/macOS
-gdb ./build.linux/movian
-
-# LLDB on macOS
-lldb ./build.osx/Movian.app/Contents/MacOS/Movian
-```
-
-### Hot Reload
-
-Restart Movian after code changes.
-
-## See Also
-
-- [Build System](../installation/build-system.md)
-- [Dependencies](../installation/dependencies.md)
-- [Development Setup](development-setup.md)
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/guides/desktop-development.md).

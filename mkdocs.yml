@@ -3,16 +3,31 @@ site_description: Runtime guides, plugin development and historical Movian refer
 site_author: Movian Documentation Team
 site_url: https://buksa.github.io/movian-docs/
 
-# Default docs_dir: docs
+# Old code, test assets and generated reports remain in Git, not on the site.
+exclude_docs: |
+  /plugins/examples/**/*.js
+  /plugins/examples/**/*.json
+  /examples-templates/**/*.js
+  /examples-templates/**/*.json
+  /tests/**/*.js
+  /tests/**/*.json
+  /tests/**/*.sh
+  /tests/**/*.py
+  /tests/**/*.view
+  /tests/**/*.html
+  /ui/**/*.view
+  /ui/**/*.js
+  /ui/**/*.json
+  /ui/**/*.html
+  *.backup
 
 repo_name: Buksa/movian-docs
 repo_url: https://github.com/Buksa/movian-docs
 edit_uri: ""
 
-hooks:
-  - scripts/docs_status.py
-
 validation:
+  nav:
+    omitted_files: ignore
   links:
     anchors: warn
     unrecognized_links: warn
@@ -79,122 +94,64 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Current workflow:
+  - Start here:
+    - Choose a runtime: installation/README.md
     - SDK and DevKit: guides/current-devkit.md
-    - Source and verification scope: meta/current-status.md
-  - Getting Started:
-    - Overview: installation/README.md
-    - System Requirements: installation/requirements.md
-    - Linux Installation: installation/linux.md
-    - macOS Installation: installation/macos.md
-    - Build System: installation/build-system.md
-    - Troubleshooting: installation/troubleshooting.md
-  - Architecture:
-    - Overview: architecture/overview.md
-    - Components: architecture/components.md
-    - Lifecycle: architecture/lifecycle.md
-    - Threading: architecture/threading.md
-  - Plugin Development:
+    - First offline plugin: guides/building-first-plugin.md
+    - Build the right component: installation/build-system.md
+    - AI-assisted workflow (Russian): guides/ai-assisted-development.md
+  - Author plugins:
     - Overview: plugins/README.md
-    - Getting Started: plugins/architecture.md
-    - Plugin Lifecycle: plugins/lifecycle.md
-    - Manifest Reference: plugins/manifest-reference.md
-    - API Versions: plugins/api-versions.md
-    - API Differences: plugins/api-differences.md
-    - Best Practices: plugins/best-practices.md
-    - API Reference:
-      - Core APIs: plugins/api/core-api.md
-      - HTTP & Networking: plugins/api/http-api.md
-      - HTML Modules Comparison: plugins/api/html-modules-comparison.md
-      - Storage APIs: plugins/api/storage-api.md
-      - Settings APIs: plugins/api/settings-api.md
-      - Page APIs: plugins/api/page-api.md
-      - Property APIs: plugins/api/prop-api.md
-      - Video Scrobbler: plugins/api/videoscrobbler-api.md
-      - Subtitles: plugins/api/subtitles-api.md
-      - XML: plugins/api/xml-api.md
-      - Item Hook: plugins/api/itemhook-api.md
-    - Examples:
-      - Overview: plugins/examples/README.md
-      - Basic:
-        - Hello World: plugins/examples/01-basic/01-hello-world/README.md
-        - Simple Video: plugins/examples/01-basic/02-simple-video/README.md
-        - All Settings Types: plugins/examples/01-basic/03-all-settings-types/README.md
-      - Intermediate:
-        - HTTP JSON API: plugins/examples/02-intermediate/01-http-json-api/README.md
-        - HTML Parser: plugins/examples/02-intermediate/02-html-parser/README.md
-        - SQLite Storage: plugins/examples/02-intermediate/03-sqlite-storage/README.md
-        - Search Provider: plugins/examples/02-intermediate/04-search-provider/README.md
-        - Pagination: plugins/examples/02-intermediate/05-pagination/README.md
-      - Advanced:
-        - WebSocket Client: plugins/examples/03-advanced/01-websocket-client/README.md
-        - OAuth Authentication: plugins/examples/03-advanced/02-oauth-authentication/README.md
-        - Subtitle Provider: plugins/examples/03-advanced/03-subtitle-provider/README.md
-        - Video Scrobbler: plugins/examples/03-advanced/04-video-scrobbler/README.md
-      - Legacy Examples:
-        - Hello World (Old): plugins/examples/hello-world/README.md
-        - Content Provider: plugins/examples/content-provider/README.md
-        - Search Plugin: plugins/examples/search-plugin/README.md
-        - Configurable Plugin: plugins/examples/configurable-plugin/README.md
-        - Advanced UI Plugin: plugins/examples/advanced-ui-plugin/README.md
-  - UI & Theming:
+    - Plugin structure: plugins/architecture.md
+    - Manifest and package identity: plugins/manifest-reference.md
+    - API level and JavaScript: plugins/api-versions.md
+    - Migrating API v1: guides/api-v1-to-v2-migration.md
+    - Lifecycle: plugins/lifecycle.md
+    - Search: plugins/search.md
+    - Pagination and caching: guides/pagination-and-caching.md
+    - Redirecting routes: guides/page.redirect_vs_openurl.md
+    - Test and package: guides/plugin-workflow.md
+    - Review checklist: plugins/best-practices.md
+    - Examples: examples-templates/README.md
+  - API:
+    - Module map: plugins/api/README.md
+    - Host and types: plugins/api/core-api.md
+    - Routes and pages: plugins/api/page-api.md
+    - HTTP: plugins/api/http-api.md
+    - HTML: plugins/api/html-modules-comparison.md
+    - XML: plugins/api/xml-api.md
+    - Properties: plugins/api/prop-api.md
+    - Settings: plugins/api/settings-api.md
+    - Storage: plugins/api/storage-api.md
+    - SQLite: plugins/api/sqlite-api.md
+    - Item hooks: plugins/api/itemhook-api.md
+    - Subtitles: plugins/api/subtitles-api.md
+    - Scrobbling: plugins/api/videoscrobbler-api.md
+    - Data and secrets: plugins/api/security.md
+  - UI and GLW:
     - Overview: ui/README.md
-    - GLW Architecture: ui/glw-architecture.md
-    - Rendering Pipeline: ui/rendering-pipeline.md
-    - View Files:
-      - Syntax Reference: ui/view-files/syntax-reference.md
-      - Elements Reference: ui/view-files/elements-reference.md
-      - Attributes Reference: ui/view-files/attributes-reference.md
-      - Expressions: ui/view-files/expressions.md
-    - Widgets:
-      - Container Widgets: ui/widgets/container.md
-      - Text Widgets: ui/widgets/text.md
-      - Image Widgets: ui/widgets/image.md
-      - List Widgets: ui/widgets/list.md
-      - Grid Widgets: ui/widgets/grid.md
-    - Theming:
-      - Skin Structure: ui/theming/skin-structure.md
-      - Theme Variables: ui/theming/theme-variables.md
-      - Macro Reference: ui/theming/macro-reference.md
-      - Global Configuration: ui/theming/global-configuration.md
-      - Skin Architecture: ui/theming/skin-architecture.md
-    - Examples: ui/examples/README.md
-    - Source Analysis: ui/source-analysis/README.md
-  - Media System (historical):
-    - OSD System: media/osd-system.md
-    - Audio & Video UI: media/audio-video-ui.md
-    - Playdeck System: media/playdeck-system.md
-    - OSD View Files Reference: media/osd-view-files-reference.md
-  - Guides:
-    - Overview: guides/README.md
-    - AI-Assisted Development (Russian): guides/ai-assisted-development.md
-    - API v1→v2 Migration: guides/api-v1-to-v2-migration.md
-    - Command-Line Options: guides/command-line-options.md
-    - Debugging View Files: guides/debugging-view-files.md
-    - Performance Optimization: guides/performance-optimization.md
-    - Skin Template Generator: guides/skin-template-generator.md
-    - Skin Performance Best Practices: guides/skin-performance-best-practices.md
-    - Pagination and Caching: guides/pagination-and-caching.md
-    - Navigation Methods: guides/page.redirect_vs_openurl.md    
-  - Reference (historical):
-    - API Index: reference/api-index.md
-    - Element Index: reference/element-index.md
-    - Attribute Index: reference/attribute-index.md
-    - Glossary: reference/glossary.md
-    - FAQ: reference/faq.md
-    - Troubleshooting: reference/troubleshooting.md
-  - Examples & Templates (historical):
-    - Overview: examples-templates/README.md
-    - Project Templates: examples-templates/INDEX.md
-  - Testing & Quality:
-    - Overview: tests/README.md
-  - Project archive:
-    - Documentation Standards: meta/documentation-standards.md
-    - Update Procedures: meta/update-procedures.md
-    - Deployment Guide: meta/deployment-guide.md
-    - Deployment Checklist: meta/deployment-checklist.md
-    - Accuracy Tracking: meta/accuracy-tracking.md
-    - Source References: meta/source-references.md
+    - Syntax: ui/view-files/syntax-reference.md
+    - Expressions and scope: ui/view-files/expressions.md
+    - Elements and widgets: ui/view-files/elements-reference.md
+    - Attributes: ui/view-files/attributes-reference.md
+    - Lists: ui/widgets/list.md
+    - Grids: ui/widgets/grid.md
+    - Images: ui/widgets/image.md
+    - Plugin views versus skins: ui/theming/skin-structure.md
+    - Preview and debug: guides/debugging-view-files.md
+  - Playback and debugging:
+    - Play and verify video: media/streaming.md
+    - Codecs and containers: media/codecs.md
+    - Playback identity and resume: guides/canonical_url_developer_guide.md
+    - Debug a plugin: guides/debugging-plugins.md
+    - Troubleshooting by layer: reference/troubleshooting.md
+    - Performance: guides/performance-optimization.md
+  - About:
+    - Architecture by runtime: architecture/overview.md
+    - Runtime lifecycle: architecture/lifecycle.md
+    - Sources and review policy: meta/current-status.md
+    - Docs checks: tests/README.md
+    - Contributing: CONTRIBUTING.md
 
 extra:
   social:

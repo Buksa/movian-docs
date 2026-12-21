@@ -1,19 +1,17 @@
+---
+search:
+  exclude: true
+---
+
+<span id="http-json-api-plugin"></span>
+<span id="files"></span>
+<span id="features"></span>
+<span id="usage"></span>
+
 # HTTP JSON API Plugin
 
-Example of integrating with HTTP JSON APIs.
+This topic is now maintained in the [current guide](../../../api/http-api.md).
 
-## Files
+Use the maintained guide below before adapting the legacy sample to API v2.
 
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- HTTP requests
-- JSON parsing
-- API authentication
-- Error handling
-
-## Usage
-
-Demonstrates API integration patterns.
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/plugins/examples/02-intermediate/01-http-json-api/README.md).

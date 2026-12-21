@@ -22,6 +22,6 @@ families, but implementation details are not interchangeable.
   [DevKit](https://github.com/Buksa/movian-devkit) run on the host and are
   not player subsystems.
 
-The old [component inventory](components.md), [lifecycle notes](lifecycle.md)
-and [threading notes](threading.md) are historical C material. Verify symbols
-and behavior against the runtime ref in your report.
+See [runtime lifecycle](lifecycle.md) for the distinctions between process,
+page and playback state. For deeper internals use the specific runtime's
+source or Git history, not a cross-variant architecture index.

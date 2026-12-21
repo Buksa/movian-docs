@@ -1,18 +1,16 @@
+---
+search:
+  exclude: true
+---
+
+<span id="element-reference"></span>
+<span id="quick-links"></span>
+<span id="see-also"></span>
+
 # Element Reference
 
-This document has been consolidated into [Element Index](element-index.md).
+This topic is now maintained in the [current guide](../ui/view-files/elements-reference.md).
 
-Please see [Element Index](element-index.md) for the complete reference of all view file elements.
+Use the maintained GLW widget sources and test your renderer.
 
-## Quick Links
-
-- [Element Index](element-index.md) - Complete element reference
-- [Attribute Index](attribute-index.md) - Complete attribute reference
-- [View File Syntax](../ui/view-files/syntax-reference.md) - Syntax guide
-- [Widget Reference](../ui/view-files/widget-reference.md) - Widget documentation
-
-## See Also
-
-- [Elements Reference](../ui/view-files/elements-reference.md) - Detailed element documentation
-- [Properties Reference](../ui/view-files/properties-reference.md) - Property reference
-- [API Index](api-index.md) - Plugin API reference
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/reference/element-reference.md).

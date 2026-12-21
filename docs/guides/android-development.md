@@ -1,90 +1,31 @@
+---
+search:
+  exclude: true
+---
+
+<span id="android-development"></span>
+<span id="prerequisites"></span>
+<span id="setup"></span>
+<span id="install-android-sdkndk"></span>
+<span id="clone-repository"></span>
+<span id="building"></span>
+<span id="configure-build"></span>
+<span id="build-apk"></span>
+<span id="install-on-device"></span>
+<span id="development"></span>
+<span id="android-specific-code"></span>
+<span id="native-code"></span>
+<span id="java-code"></span>
+<span id="debugging"></span>
+<span id="logcat"></span>
+<span id="native-debugging"></span>
+<span id="testing"></span>
+<span id="see-also"></span>
+
 # Android Development
 
-Guide for developing Movian on Android platform.
+This topic is now maintained in the [current guide](../installation/README.md).
 
-## Prerequisites
+Check the target’s build and hardware support; a desktop or host test is not device verification.
 
-- Android SDK (API Level 21+)
-- Android NDK (r21+)
-- Java Development Kit (JDK 8+)
-- Android Studio (recommended)
-
-## Setup
-
-### Install Android SDK/NDK
-
-```bash
-# Via Android Studio
-# Or download standalone tools from developer.android.com
-
-export ANDROID_HOME=/path/to/android-sdk
-export ANDROID_NDK=/path/to/android-ndk
-```
-
-### Clone Repository
-
-```bash
-git clone https://github.com/andoma/movian.git
-cd movian
-```
-
-## Building
-
-### Configure Build
-
-```bash
-./configure.android
-```
-
-### Build APK
-
-```bash
-make
-```
-
-### Install on Device
-
-```bash
-adb install build/android/movian.apk
-```
-
-## Development
-
-### Android-Specific Code
-
-Located in `movian/android/` directory.
-
-### Native Code
-
-C/C++ code in `movian/src/` compiled via NDK.
-
-### Java Code
-
-Java wrapper in `movian/android/src/`.
-
-## Debugging
-
-### Logcat
-
-```bash
-adb logcat | grep Movian
-```
-
-### Native Debugging
-
-```bash
-ndk-gdb --start
-```
-
-## Testing
-
-- Test on different Android versions
-- Test on different screen sizes
-- Test with hardware buttons
-- Test performance
-
-## See Also
-
-- [Build System](../installation/build-system.md)
-- [Cross-Platform Guide](../installation/cross-platform.md)
-- [Development Setup](development-setup.md)
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/guides/android-development.md).

@@ -22,6 +22,7 @@ build:
 
 test check: build
 	$(PYTHON) scripts/check_docs.py site
+	node scripts/test_offline_catalog.js
 
 clean:
 	rm -rf site/

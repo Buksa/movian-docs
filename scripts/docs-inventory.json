@@ -1,0 +1,688 @@
+{
+  "pages": {
+    "CONTRIBUTING.md": {
+      "kind": "current"
+    },
+    "architecture/README.md": {
+      "kind": "moved",
+      "to": "architecture/overview.md"
+    },
+    "architecture/components.md": {
+      "kind": "moved",
+      "to": "architecture/overview.md"
+    },
+    "architecture/lifecycle.md": {
+      "kind": "current"
+    },
+    "architecture/memory-management.md": {
+      "kind": "moved",
+      "to": "architecture/overview.md"
+    },
+    "architecture/memory.md": {
+      "kind": "moved",
+      "to": "architecture/overview.md"
+    },
+    "architecture/overview.md": {
+      "kind": "current"
+    },
+    "architecture/threading-model.md": {
+      "kind": "moved",
+      "to": "architecture/overview.md"
+    },
+    "architecture/threading.md": {
+      "kind": "moved",
+      "to": "architecture/overview.md"
+    },
+    "examples-templates/INDEX.md": {
+      "kind": "moved",
+      "to": "examples-templates/README.md"
+    },
+    "examples-templates/README.md": {
+      "kind": "current"
+    },
+    "examples-templates/project-templates/README.md": {
+      "kind": "moved",
+      "to": "examples-templates/README.md"
+    },
+    "examples-templates/project-templates/basic-plugin/README.md": {
+      "kind": "moved",
+      "to": "examples-templates/README.md"
+    },
+    "examples-templates/project-templates/content-provider/README.md": {
+      "kind": "moved",
+      "to": "examples-templates/README.md"
+    },
+    "examples-templates/ui-components/README.md": {
+      "kind": "moved",
+      "to": "examples-templates/README.md"
+    },
+    "guides/README.md": {
+      "kind": "moved",
+      "to": "index.md"
+    },
+    "guides/accordion_developer_guide.md": {
+      "kind": "moved",
+      "to": "ui/widgets/list.md"
+    },
+    "guides/ai-assisted-development.md": {
+      "kind": "current"
+    },
+    "guides/android-development.md": {
+      "kind": "moved",
+      "to": "installation/README.md"
+    },
+    "guides/api-v1-to-v2-migration.md": {
+      "kind": "current"
+    },
+    "guides/building-first-plugin.md": {
+      "kind": "current"
+    },
+    "guides/canonical_url_developer_guide.md": {
+      "kind": "current"
+    },
+    "guides/command-line-options.md": {
+      "kind": "moved",
+      "to": "guides/current-devkit.md"
+    },
+    "guides/contributing-to-movian.md": {
+      "kind": "moved",
+      "to": "installation/build-system.md"
+    },
+    "guides/current-devkit.md": {
+      "kind": "current"
+    },
+    "guides/customizing-ui.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "guides/debugging-plugins.md": {
+      "kind": "current"
+    },
+    "guides/debugging-view-files.md": {
+      "kind": "current"
+    },
+    "guides/desktop-development.md": {
+      "kind": "moved",
+      "to": "installation/README.md"
+    },
+    "guides/development-setup.md": {
+      "kind": "moved",
+      "to": "guides/current-devkit.md"
+    },
+    "guides/http-networking.md": {
+      "kind": "moved",
+      "to": "plugins/api/http-api.md"
+    },
+    "guides/ios-development.md": {
+      "kind": "moved",
+      "to": "installation/README.md"
+    },
+    "guides/page.redirect_vs_openurl.md": {
+      "kind": "current"
+    },
+    "guides/pagination-and-caching.md": {
+      "kind": "current"
+    },
+    "guides/performance-optimization.md": {
+      "kind": "current"
+    },
+    "guides/performance.md": {
+      "kind": "moved",
+      "to": "guides/performance-optimization.md"
+    },
+    "guides/plugin-workflow.md": {
+      "kind": "current"
+    },
+    "guides/skin-performance-best-practices.md": {
+      "kind": "moved",
+      "to": "guides/performance-optimization.md"
+    },
+    "guides/skin-template-generator.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "guides/theme-workflow.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "index.md": {
+      "kind": "current"
+    },
+    "installation/README.md": {
+      "kind": "current"
+    },
+    "installation/build-system.md": {
+      "kind": "current"
+    },
+    "installation/cross-platform.md": {
+      "kind": "moved",
+      "to": "installation/README.md"
+    },
+    "installation/dependencies.md": {
+      "kind": "moved",
+      "to": "installation/README.md"
+    },
+    "installation/linux.md": {
+      "kind": "moved",
+      "to": "installation/README.md"
+    },
+    "installation/macos.md": {
+      "kind": "moved",
+      "to": "installation/README.md"
+    },
+    "installation/requirements.md": {
+      "kind": "moved",
+      "to": "installation/README.md"
+    },
+    "installation/troubleshooting.md": {
+      "kind": "moved",
+      "to": "installation/README.md"
+    },
+    "installation/windows.md": {
+      "kind": "moved",
+      "to": "installation/README.md"
+    },
+    "media/audio-video-ui.md": {
+      "kind": "moved",
+      "to": "media/streaming.md"
+    },
+    "media/codecs.md": {
+      "kind": "current"
+    },
+    "media/osd-system.md": {
+      "kind": "moved",
+      "to": "media/streaming.md"
+    },
+    "media/osd-view-files-reference.md": {
+      "kind": "moved",
+      "to": "media/streaming.md"
+    },
+    "media/pipeline-architecture.md": {
+      "kind": "moved",
+      "to": "media/codecs.md"
+    },
+    "media/playdeck-system.md": {
+      "kind": "moved",
+      "to": "media/streaming.md"
+    },
+    "media/streaming.md": {
+      "kind": "current"
+    },
+    "media/subtitles.md": {
+      "kind": "moved",
+      "to": "plugins/api/subtitles-api.md"
+    },
+    "mermaid-test.md": {
+      "kind": "moved",
+      "to": "tests/README.md"
+    },
+    "meta/accuracy-tracking.md": {
+      "kind": "moved",
+      "to": "meta/current-status.md"
+    },
+    "meta/current-status.md": {
+      "kind": "current"
+    },
+    "meta/deployment-checklist.md": {
+      "kind": "moved",
+      "to": "meta/current-status.md"
+    },
+    "meta/deployment-guide.md": {
+      "kind": "moved",
+      "to": "meta/current-status.md"
+    },
+    "meta/documentation-standards.md": {
+      "kind": "moved",
+      "to": "meta/current-status.md"
+    },
+    "meta/final-validation-checklist.md": {
+      "kind": "moved",
+      "to": "meta/current-status.md"
+    },
+    "meta/source-references.md": {
+      "kind": "moved",
+      "to": "meta/current-status.md"
+    },
+    "meta/update-procedures.md": {
+      "kind": "moved",
+      "to": "meta/current-status.md"
+    },
+    "plugins/README.md": {
+      "kind": "current"
+    },
+    "plugins/api-differences.md": {
+      "kind": "moved",
+      "to": "guides/api-v1-to-v2-migration.md"
+    },
+    "plugins/api-versions.md": {
+      "kind": "current"
+    },
+    "plugins/api/README.md": {
+      "kind": "current"
+    },
+    "plugins/api/core-api.md": {
+      "kind": "current"
+    },
+    "plugins/api/error-handling.md": {
+      "kind": "moved",
+      "to": "guides/debugging-plugins.md"
+    },
+    "plugins/api/html-modules-comparison.md": {
+      "kind": "current"
+    },
+    "plugins/api/http-api.md": {
+      "kind": "current"
+    },
+    "plugins/api/itemhook-api.md": {
+      "kind": "current"
+    },
+    "plugins/api/page-api.md": {
+      "kind": "current"
+    },
+    "plugins/api/performance.md": {
+      "kind": "moved",
+      "to": "guides/performance-optimization.md"
+    },
+    "plugins/api/prop-api.md": {
+      "kind": "current"
+    },
+    "plugins/api/security.md": {
+      "kind": "current"
+    },
+    "plugins/api/settings-api.md": {
+      "kind": "current"
+    },
+    "plugins/api/sqlite-api.md": {
+      "kind": "current"
+    },
+    "plugins/api/storage-api.md": {
+      "kind": "current"
+    },
+    "plugins/api/subtitles-api.md": {
+      "kind": "current"
+    },
+    "plugins/api/videoscrobbler-api.md": {
+      "kind": "current"
+    },
+    "plugins/api/xml-api.md": {
+      "kind": "current"
+    },
+    "plugins/architecture.md": {
+      "kind": "current"
+    },
+    "plugins/best-practices.md": {
+      "kind": "current"
+    },
+    "plugins/examples/01-basic/01-hello-world/README.md": {
+      "kind": "moved",
+      "to": "guides/building-first-plugin.md"
+    },
+    "plugins/examples/01-basic/02-simple-video/README.md": {
+      "kind": "moved",
+      "to": "media/streaming.md"
+    },
+    "plugins/examples/01-basic/03-all-settings-types/README.md": {
+      "kind": "moved",
+      "to": "plugins/api/settings-api.md"
+    },
+    "plugins/examples/01-basic/README.md": {
+      "kind": "moved",
+      "to": "examples-templates/README.md"
+    },
+    "plugins/examples/02-intermediate/01-http-json-api/README.md": {
+      "kind": "moved",
+      "to": "plugins/api/http-api.md"
+    },
+    "plugins/examples/02-intermediate/02-html-parser/README.md": {
+      "kind": "moved",
+      "to": "plugins/api/html-modules-comparison.md"
+    },
+    "plugins/examples/02-intermediate/03-sqlite-storage/README.md": {
+      "kind": "moved",
+      "to": "plugins/api/sqlite-api.md"
+    },
+    "plugins/examples/02-intermediate/04-search-provider/README.md": {
+      "kind": "moved",
+      "to": "plugins/search.md"
+    },
+    "plugins/examples/02-intermediate/05-pagination/README.md": {
+      "kind": "moved",
+      "to": "guides/pagination-and-caching.md"
+    },
+    "plugins/examples/02-intermediate/README.md": {
+      "kind": "moved",
+      "to": "examples-templates/README.md"
+    },
+    "plugins/examples/03-advanced/01-websocket-client/README.md": {
+      "kind": "moved",
+      "to": "plugins/api/README.md"
+    },
+    "plugins/examples/03-advanced/02-oauth-authentication/README.md": {
+      "kind": "moved",
+      "to": "plugins/api/security.md"
+    },
+    "plugins/examples/03-advanced/03-subtitle-provider/README.md": {
+      "kind": "moved",
+      "to": "plugins/api/subtitles-api.md"
+    },
+    "plugins/examples/03-advanced/04-video-scrobbler/README.md": {
+      "kind": "moved",
+      "to": "plugins/api/videoscrobbler-api.md"
+    },
+    "plugins/examples/03-advanced/README.md": {
+      "kind": "moved",
+      "to": "examples-templates/README.md"
+    },
+    "plugins/examples/README.md": {
+      "kind": "moved",
+      "to": "examples-templates/README.md"
+    },
+    "plugins/examples/advanced-ui-plugin/README.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "plugins/examples/configurable-plugin/README.md": {
+      "kind": "moved",
+      "to": "plugins/api/settings-api.md"
+    },
+    "plugins/examples/content-provider/README.md": {
+      "kind": "moved",
+      "to": "plugins/api/http-api.md"
+    },
+    "plugins/examples/hello-world/README.md": {
+      "kind": "moved",
+      "to": "guides/building-first-plugin.md"
+    },
+    "plugins/examples/search-plugin/README.md": {
+      "kind": "moved",
+      "to": "plugins/search.md"
+    },
+    "plugins/getting-started.md": {
+      "kind": "moved",
+      "to": "guides/building-first-plugin.md"
+    },
+    "plugins/lifecycle.md": {
+      "kind": "current"
+    },
+    "plugins/manifest-reference.md": {
+      "kind": "current"
+    },
+    "plugins/search.md": {
+      "kind": "current"
+    },
+    "reference/README.md": {
+      "kind": "moved",
+      "to": "plugins/api/README.md"
+    },
+    "reference/api-index.md": {
+      "kind": "moved",
+      "to": "plugins/api/README.md"
+    },
+    "reference/attribute-index.md": {
+      "kind": "moved",
+      "to": "ui/view-files/attributes-reference.md"
+    },
+    "reference/element-index.md": {
+      "kind": "moved",
+      "to": "ui/view-files/elements-reference.md"
+    },
+    "reference/element-reference.md": {
+      "kind": "moved",
+      "to": "ui/view-files/elements-reference.md"
+    },
+    "reference/faq.md": {
+      "kind": "moved",
+      "to": "reference/troubleshooting.md"
+    },
+    "reference/glossary.md": {
+      "kind": "moved",
+      "to": "architecture/overview.md"
+    },
+    "reference/troubleshooting.md": {
+      "kind": "current"
+    },
+    "tests/README.md": {
+      "kind": "current"
+    },
+    "tests/results/final-qa-validation-summary.md": {
+      "kind": "moved",
+      "to": "tests/README.md"
+    },
+    "tests/view-syntax-tests/README.md": {
+      "kind": "moved",
+      "to": "tests/README.md"
+    },
+    "ui/README.md": {
+      "kind": "current"
+    },
+    "ui/examples/README.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/getting-started.md": {
+      "kind": "moved",
+      "to": "guides/debugging-view-files.md"
+    },
+    "ui/glw-architecture.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/rendering-pipeline.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/source-analysis/README.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/source-analysis/glw_view_attrib.c.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/source-analysis/glw_view_eval.c.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/source-analysis/glw_view_lexer.c.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/source-analysis/glw_view_loader.c.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/source-analysis/glw_view_parser.c.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/source-analysis/glw_view_preproc.c.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/source-analysis/glw_view_support.c.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/source-analysis/summary.md": {
+      "kind": "moved",
+      "to": "ui/README.md"
+    },
+    "ui/theming/advanced-skin-guide.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "ui/theming/creating-skins.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "ui/theming/examples/advanced-skin/README.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "ui/theming/examples/minimal-skin/README.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "ui/theming/global-configuration.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "ui/theming/macro-customization-guide.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "ui/theming/macro-reference.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "ui/theming/minimal-skin-guide.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "ui/theming/skin-architecture.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "ui/theming/skin-structure.md": {
+      "kind": "current"
+    },
+    "ui/theming/theme-system.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "ui/theming/theme-variables.md": {
+      "kind": "moved",
+      "to": "ui/theming/skin-structure.md"
+    },
+    "ui/view-files/attributes-reference.md": {
+      "kind": "current"
+    },
+    "ui/view-files/elements-reference.md": {
+      "kind": "current"
+    },
+    "ui/view-files/expressions.md": {
+      "kind": "current"
+    },
+    "ui/view-files/preprocessor.md": {
+      "kind": "moved",
+      "to": "ui/view-files/syntax-reference.md"
+    },
+    "ui/view-files/properties-reference.md": {
+      "kind": "moved",
+      "to": "plugins/api/prop-api.md"
+    },
+    "ui/view-files/syntax-reference.md": {
+      "kind": "current"
+    },
+    "ui/view-files/syntax.md": {
+      "kind": "moved",
+      "to": "ui/view-files/syntax-reference.md"
+    },
+    "ui/view-files/widget-reference.md": {
+      "kind": "moved",
+      "to": "ui/view-files/elements-reference.md"
+    },
+    "ui/widgets/container.md": {
+      "kind": "moved",
+      "to": "ui/view-files/elements-reference.md"
+    },
+    "ui/widgets/custom-widgets.md": {
+      "kind": "moved",
+      "to": "ui/view-files/elements-reference.md"
+    },
+    "ui/widgets/grid.md": {
+      "kind": "current"
+    },
+    "ui/widgets/image.md": {
+      "kind": "current"
+    },
+    "ui/widgets/list.md": {
+      "kind": "current"
+    },
+    "ui/widgets/text.md": {
+      "kind": "moved",
+      "to": "ui/view-files/syntax-reference.md"
+    }
+  },
+  "repo_only": {
+    "AGENTS.md": "project",
+    "CHANGELOG.md": "project",
+    "CONTRIBUTING.md": "project",
+    "DEPLOY-NOW.md": "historical",
+    "GITHUB-PAGES-SETUP.md": "historical",
+    "PROGRESS.md": "historical",
+    "README.md": "project",
+    "SKIN-GENERATOR-SUMMARY.md": "historical",
+    "TASK-2-COMPLETION-REPORT.md": "historical",
+    "docs-README.md": "historical",
+    "examples/offline-catalog/README.md": "project",
+    "scripts/README.md": "project",
+    "task-reports/README.md": "project",
+    "task-reports/TEMPLATE.md": "historical",
+    "task-reports/api-v2-fixes-report.md": "historical",
+    "task-reports/pagination-caching-merge-report.md": "historical",
+    "task-reports/task-10.1-report.md": "historical",
+    "task-reports/task-10.2-report.md": "historical",
+    "task-reports/task-10.3-report.md": "historical",
+    "task-reports/task-10.4-report.md": "historical",
+    "task-reports/task-10.5-report.md": "historical",
+    "task-reports/task-11.1-missing-files-report.md": "historical",
+    "task-reports/task-11.1-requirements-report.md": "historical",
+    "task-reports/task-11.1.1-report.md": "historical",
+    "task-reports/task-11.2-links-report.md": "historical",
+    "task-reports/task-11.3.1-report.md": "historical",
+    "task-reports/task-11.3.2-verification-report.md": "historical",
+    "task-reports/task-3.2-report.md": "historical",
+    "task-reports/task-3.3-report.md": "historical",
+    "task-reports/task-4.1-report.md": "historical",
+    "task-reports/task-4.2-report.md": "historical",
+    "task-reports/task-4.3-content-provider-report.md": "historical",
+    "task-reports/task-4.3-report.md": "historical",
+    "task-reports/task-4.4-report.md": "historical",
+    "task-reports/task-4.5-report.md": "historical",
+    "task-reports/task-4.6-report.md": "historical",
+    "task-reports/task-5.1-report.md": "historical",
+    "task-reports/task-5.2-report.md": "historical",
+    "task-reports/task-5.3-report.md": "historical",
+    "task-reports/task-5.4-report.md": "historical",
+    "task-reports/task-5.5-report.md": "historical",
+    "task-reports/task-6.1-report.md": "historical",
+    "task-reports/task-6.2-report.md": "historical",
+    "task-reports/task-6.3-report.md": "historical",
+    "task-reports/task-6.4-report.md": "historical",
+    "task-reports/task-7.1-expression-functions-report.md": "historical",
+    "task-reports/task-7.1-global-configuration-completion.md": "historical",
+    "task-reports/task-7.1-macro-analysis-report.md": "historical",
+    "task-reports/task-7.1-macro-reference-completion.md": "historical",
+    "task-reports/task-7.1-system-integrations-completion-report.md": "historical",
+    "task-reports/task-7.1-system-integrations-report.md": "historical",
+    "task-reports/task-7.1-universe-analysis-report.md": "historical",
+    "task-reports/task-7.2-component-loading-report.md": "historical",
+    "task-reports/task-7.2-notification-systems-report.md": "historical",
+    "task-reports/task-7.2-page-management-report.md": "historical",
+    "task-reports/task-7.2-playdeck-system-report.md": "historical",
+    "task-reports/task-7.2-popup-overlay-system-report.md": "historical",
+    "task-reports/task-7.2-report.md": "historical",
+    "task-reports/task-7.2-universe-entry-point-report.md": "historical",
+    "task-reports/task-7.3-media-integration-report.md": "historical",
+    "task-reports/task-7.3-osd-analysis-report.md": "historical",
+    "task-reports/task-7.3-osd-system-doc-report.md": "historical",
+    "task-reports/task-7.3-report.md": "historical",
+    "task-reports/task-7.3-subtask-osd-files-report.md": "historical",
+    "task-reports/task-7.3-subtask-playdecks-report.md": "historical",
+    "task-reports/task-7.4-advanced-skin-report.md": "historical",
+    "task-reports/task-7.4-macro-customization-report.md": "historical",
+    "task-reports/task-7.4-minimal-skin-report.md": "historical",
+    "task-reports/task-7.4-performance-best-practices-report.md": "historical",
+    "task-reports/task-7.4-report.md": "historical",
+    "task-reports/task-7.4-skin-generator-report.md": "historical",
+    "task-reports/task-7.4-validation-scripts-report.md": "historical",
+    "task-reports/task-8.1-report.md": "historical",
+    "task-reports/task-8.2-report.md": "historical",
+    "task-reports/task-8.3-report.md": "historical",
+    "task-reports/task-8.4-report.md": "historical",
+    "task-reports/task-8.5-report.md": "historical",
+    "task-reports/task-9.1-report.md": "historical",
+    "tools/README.md": "project"
+  }
+}

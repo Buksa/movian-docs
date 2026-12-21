@@ -1,80 +1,31 @@
+---
+search:
+  exclude: true
+---
+
+<span id="ios-development"></span>
+<span id="prerequisites"></span>
+<span id="setup"></span>
+<span id="install-xcode"></span>
+<span id="clone-repository"></span>
+<span id="building"></span>
+<span id="open-xcode-project"></span>
+<span id="configure-signing"></span>
+<span id="build-and-run"></span>
+<span id="development"></span>
+<span id="ios-specific-code"></span>
+<span id="objective-c-code"></span>
+<span id="cc-code"></span>
+<span id="debugging"></span>
+<span id="xcode-debugger"></span>
+<span id="console-output"></span>
+<span id="testing"></span>
+<span id="see-also"></span>
+
 # iOS Development
 
-Guide for developing Movian on iOS platform.
+This topic is now maintained in the [current guide](../installation/README.md).
 
-## Prerequisites
+Check the target’s build and hardware support; a desktop or host test is not device verification.
 
-- macOS with Xcode 11+
-- iOS SDK 12.0+
-- CocoaPods (optional)
-- Apple Developer Account (for device testing)
-
-## Setup
-
-### Install Xcode
-
-Download from Mac App Store or developer.apple.com.
-
-### Clone Repository
-
-```bash
-git clone https://github.com/andoma/movian.git
-cd movian
-```
-
-## Building
-
-### Open Xcode Project
-
-```bash
-open movian/ios/Movian.xcodeproj
-```
-
-### Configure Signing
-
-1. Select project in Xcode
-2. Go to Signing & Capabilities
-3. Select your team
-4. Configure bundle identifier
-
-### Build and Run
-
-1. Select target device/simulator
-2. Click Run (⌘R)
-
-## Development
-
-### iOS-Specific Code
-
-Located in `movian/ios/` directory.
-
-### Objective-C Code
-
-iOS wrapper and UI code.
-
-### C/C++ Code
-
-Core functionality in `movian/src/`.
-
-## Debugging
-
-### Xcode Debugger
-
-Use Xcode's built-in debugger for breakpoints and inspection.
-
-### Console Output
-
-View logs in Xcode console.
-
-## Testing
-
-- Test on different iOS versions
-- Test on iPhone and iPad
-- Test with different orientations
-- Test performance
-
-## See Also
-
-- [Build System](../installation/build-system.md)
-- [macOS Development](../installation/macos.md)
-- [Development Setup](development-setup.md)
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/guides/ios-development.md).

@@ -1,23 +1,20 @@
+---
+search:
+  exclude: true
+---
+
+<span id="intermediate-plugin-examples"></span>
+<span id="01-http-json-api"></span>
+<span id="02-html-parser"></span>
+<span id="03-sqlite-storage"></span>
+<span id="04-search-provider"></span>
+<span id="05-pagination"></span>
+<span id="principles"></span>
+
 # Intermediate Plugin Examples
 
-Common patterns for real-world plugins.
+This topic is now maintained in the [current guide](../../../examples-templates/README.md).
 
-## 01-http-json-api
-HTTP requests with JSON parsing. Foundation for most video plugins.
+Choose a sample with explicit runtime and test evidence.
 
-## 02-html-parser
-Web scraping with HTML parsing using Gumbo.
-
-## 03-sqlite-storage
-Persistent storage: SQLite database and key-value store.
-
-## 04-search-provider
-Adding custom search to Movian's global search.
-
-## 05-pagination
-Handling multi-page content: "Load More" and numbered pages.
-
-## Principles
-- DRY: Don't Repeat Yourself
-- Error handling
-- Reusable helper functions
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/plugins/examples/02-intermediate/README.md).

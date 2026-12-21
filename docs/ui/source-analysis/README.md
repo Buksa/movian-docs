@@ -1,13 +1,15 @@
+---
+search:
+  exclude: true
+---
+
+<span id="glw-source-code-analysis"></span>
+<span id="planned-analysis"></span>
+
 # GLW Source Code Analysis
 
-This section will contain detailed analysis of the GLW (OpenGL Widget) system source code.
+This topic is now maintained in the [current guide](../README.md).
 
-## Planned Analysis
+Consult the matching runtime source rather than old generated counts and line numbers.
 
-- `glw_view_parser.c` - View file parsing
-- `glw_view_lexer.c` - Lexical analysis
-- `glw_view_eval.c` - Expression evaluation
-- `glw_view_attrib.c` - Attribute processing
-- `glw_renderer.c` - OpenGL rendering
-
-*This section is currently under development as part of task 5.2 - GLW source code analysis.*
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/ui/source-analysis/README.md).

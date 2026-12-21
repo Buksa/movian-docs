@@ -19,6 +19,7 @@ authoring guidance, templates and SDK-specific commands. The
 runtime and analyzer interface. This site explains how to choose and use
 them; it does not replace their versioned references.
 
-Pages marked **Historical reference** remain available at their old
-addresses. Their examples, package names, reported results, and C source
-line numbers are not current compatibility guarantees.
+Start with the [offline catalog](guides/building-first-plugin.md) for a
+minimal plugin you can check without a provider. Old URLs for consolidated
+topics take you to a short pointer to the current guide and link to the
+previous version in Git.

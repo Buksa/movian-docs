@@ -1,11 +1,12 @@
 # Movian developer documentation
 
 This community documentation maps the Movian variants, explains the
-current SDK and DevKit workflow, and preserves the historical C reference.
+current SDK and DevKit workflow, and provides a tested offline starter plugin.
 
 - [Read the site](https://buksa.github.io/movian-docs/)
 - [Choose a runtime](docs/installation/README.md)
-- [Develop a plugin](docs/plugins/README.md)
+- [Build a first plugin](docs/guides/building-first-plugin.md)
+- [Browse the plugin API](docs/plugins/api/README.md)
 - [Install and use SDK + DevKit](docs/guides/current-devkit.md)
 - [Review source versions and verification scope](docs/meta/current-status.md)
 
@@ -35,8 +36,8 @@ Contributions, improvements, and feedback are welcome.
 
 ## Build and validate the site
 
-Use Python 3.11 (as in CI) and an isolated environment. Node and a Movian
-checkout are not required for this documentation gate.
+Use Python 3.11 (as in CI). Node 22 or newer runs the offline example test;
+no Node packages or Movian checkout are needed for that test.
 
 ```sh
 git clone https://github.com/Buksa/movian-docs.git
@@ -44,23 +45,23 @@ cd movian-docs
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m mkdocs build --strict
-python scripts/check_docs.py site
+make test
 python -m mkdocs serve
 ```
 
-Open the address printed by `mkdocs serve`. The check covers generated
-pages and internal links, not external services or runtime behavior.
-Publish through the existing GitHub Pages workflow, not `mkdocs gh-deploy`.
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to update the current set.
+This tests the static site and the sample's route callbacks. Use the
+[SDK and a chosen runtime](docs/guides/current-devkit.md) for analyzer
+and real player checks. Publish only through the existing Pages workflow
+on `master`.
 
-### Current versus historical
+### Current guides and older URLs
 
-Current guides identify the runtime and link to versioned project sources.
-Historical pages stay at their existing addresses and carry a warning in
-the generated site. Their old commands, examples and test reports should
-not be used as current guarantees. The [status page](docs/meta/current-status.md)
-describes what is checked and what is not.
+Older duplicate or unverified prose was replaced with topic-specific
+links to maintained guides. Older URLs still render and include a link
+to the previous text in Git. The
+[per-document inventory](scripts/docs-inventory.json) records current
+pages, moved topics and repository-only records. Details and build
+evidence are in [source and verification scope](docs/meta/current-status.md).
 
 ## 📄 License
 

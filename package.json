@@ -5,11 +5,12 @@
   "scripts": {
     "dev": "python3 -m mkdocs serve",
     "build": "python3 -m mkdocs build --strict",
-    "test": "npm run build && python3 scripts/check_docs.py site",
+    "test": "npm run build && python3 scripts/check_docs.py site && npm run test:plugin",
     "test:examples": "node tools/test-examples.js",
     "validate:references": "node tools/validate-references.js",
     "check:links": "node tools/check-links.js",
-    "analyze:source": "node tools/analyze-source.js"
+    "analyze:source": "node tools/analyze-source.js",
+    "test:plugin": "node scripts/test_offline_catalog.js"
   },
   "keywords": [
     "movian",

@@ -1,122 +1,27 @@
+---
+search:
+  exclude: true
+---
+
+<span id="plugin-examples"></span>
+<span id="api-version-note"></span>
+<span id="available-examples"></span>
+<span id="hello-world"></span>
+<span id="content-provider"></span>
+<span id="search-plugin"></span>
+<span id="configurable-plugin"></span>
+<span id="advanced-ui-plugin"></span>
+<span id="learning-path"></span>
+<span id="common-patterns"></span>
+<span id="api-v2-module-usage"></span>
+<span id="example-structure"></span>
+<span id="testing-examples"></span>
+<span id="see-also"></span>
+
 # Plugin Examples
 
-## API Version Note
+This topic is now maintained in the [current guide](../../examples-templates/README.md).
 
-All examples in this directory use **API v2** (the modern, recommended API).
+Choose a sample with explicit runtime and test evidence.
 
-If you have existing API v1 plugins, see the [Migration Guide](../../guides/api-v1-to-v2-migration.md).
-
----
-
-## Available Examples
-
-### [Hello World](hello-world/README.md)
-Minimal plugin demonstrating basic concepts including service registration and simple page routing.
-
-**Key Concepts**:
-- Service creation
-- Basic page routing
-- Plugin structure
-
-### [Content Provider](content-provider/README.md)
-Media source integration showing how to fetch and display content from external sources.
-
-**Key Concepts**:
-- HTTP requests
-- Content parsing
-- Media item creation
-- Page navigation
-
-### [Search Plugin](search-plugin/README.md)
-Search functionality implementation with query handling and result display.
-
-**Key Concepts**:
-- Search provider registration
-- Query processing
-- Result formatting
-- Error handling
-
-### [Configurable Plugin](configurable-plugin/README.md)
-Settings and preferences management for user-configurable plugins.
-
-**Key Concepts**:
-- Settings creation
-- User preferences
-- Configuration persistence
-- Settings UI
-
-### [Advanced UI Plugin](advanced-ui-plugin/README.md)
-Custom interface elements and advanced UI patterns.
-
-**Key Concepts**:
-- Custom UI components
-- Advanced page layouts
-- User interaction
-- Rich content display
-
----
-
-## Learning Path
-
-1. **Start with Hello World** to understand basic structure
-2. **Move to Content Provider** for media integration
-3. **Try Search Plugin** for search functionality
-4. **Explore Configurable Plugin** for settings
-5. **Study Advanced UI Plugin** for custom interfaces
-
-## Common Patterns
-
-All examples demonstrate:
-
-- ✅ API v2 syntax with `require()` modules
-- ✅ Proper error handling
-- ✅ Modern ECMAScript patterns
-- ✅ Best practices for performance
-- ✅ `"apiversion": 2` in plugin.json
-
-## API v2 Module Usage
-
-All examples use the modern module system:
-
-```javascript
-// Common imports
-var http = require('movian/http');
-var service = require('movian/service');
-var page = require('movian/page');
-var store = require('movian/store');
-var settings = require('movian/settings');
-
-// Native modules
-var popup = require('native/popup');
-var string = require('native/string');
-```
-
-## Example Structure
-
-Each example includes:
-
-- `plugin.json` - Plugin manifest with `"apiversion": 2`
-- `main.js` - Main plugin code using API v2
-- `README.md` - Documentation and explanation
-- Additional resources (icons, etc.)
-
-## Testing Examples
-
-To test an example:
-
-1. Copy the example directory to Movian's plugin directory
-2. Restart Movian or reload plugins
-3. Look for the service in Movian's main menu
-4. Check logs for any errors
-
-## See Also
-
-- [Plugin Architecture](../architecture.md) - Overall plugin system
-- [API Reference](../api/README.md) - Complete API documentation
-- [Best Practices](../best-practices.md) - Development guidelines
-- [API Versions](../api-versions.md) - API version information
-- [Migration Guide](../../guides/api-v1-to-v2-migration.md) - Upgrade from API v1
-
----
-
-**Note**: All examples are verified to work with Movian 4.8+ using API v2.
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/plugins/examples/README.md).

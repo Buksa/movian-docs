@@ -1,20 +1,19 @@
+---
+search:
+  exclude: true
+---
+
+<span id="advanced-plugin-examples"></span>
+<span id="01-websocket-client"></span>
+<span id="02-oauth-authentication"></span>
+<span id="03-subtitle-provider"></span>
+<span id="04-video-scrobbler"></span>
+<span id="principles"></span>
+
 # Advanced Plugin Examples
 
-Complex features for sophisticated plugins.
+This topic is now maintained in the [current guide](../../../examples-templates/README.md).
 
-## 01-websocket-client
-Real-time communication with WebSocket.
+Choose a sample with explicit runtime and test evidence.
 
-## 02-oauth-authentication
-OAuth 2.0 flow with token storage.
-
-## 03-subtitle-provider
-Providing subtitles for videos.
-
-## 04-video-scrobbler
-Tracking video playback events.
-
-## Principles
-- YAGNI: You Aren't Gonna Need It (but here if you do)
-- Security: Token storage, API keys
-- Event-driven architecture
+[Read the previous version in Git](https://github.com/Buksa/movian-docs/blob/fe00ba16fb61d57b6daa02ab3759599e7424d8c9/docs/plugins/examples/03-advanced/README.md).
