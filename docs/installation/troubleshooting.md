@@ -1,5 +1,5 @@
 # Setup failed
 
-If `command -v mdev` is empty, check the installer output in the same shell. If only analysis fails, check `CORE` and `build.debug/movian-analyze`. If only screenshots fail, verify Xvfb and session readiness.
+Run `mdev doctor`. If the command is missing, try `~/.local/bin/mdev doctor`. Compare the reported checkout with the one you built. For a wrong path repeat [DevKit setup](../guides/devkit.md). For a missing analyzer rebuild `build.debug/movian-analyze`. If only screenshots fail, check Xvfb and look for `"ready_verified":true` in the startup response.
 
 [Continue: devkit](../guides/devkit.md)

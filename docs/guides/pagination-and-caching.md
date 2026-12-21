@@ -11,7 +11,7 @@ to reproduce duplicates, exhaustion, and errors without an account.
 | Stock C directory | Use `page.paginator` for synchronous work and report whether more rows remain. | Real demand for another batch is handled once. |
 | Asynchronous C catalog | Use `page.asyncPaginator` with explicit `page.haveMore(...)`. | Prevent simultaneous requests; ignore a reply that arrives after Back. |
 | Custom GLW grid | Identify which widget raises demand. | Reaching the edge and adding only one new item still allow the next batch. |
-| M7 pattern from SDK | The `mdev pagination` shim generates supporting files; it is not a native Go DevKit command. | The page actually uses the generated code and view. Test Go separately. |
+| M7 pattern from SDK | The SDK provides `mdev pagination` to generate supporting files. | Verify that the page uses the generated code and view on every player build you support. |
 
 ## State model
 

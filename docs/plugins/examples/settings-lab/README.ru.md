@@ -8,8 +8,8 @@
 собранного C-плеера с [DevKit](../../../guides/devkit.md):
 
 ```sh
-mdev check js --core "$CORE"
-mdev run --name settings-lab --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" -p .
+mdev check js
+mdev run --name settings-lab --display :191 -p .
 mdev open --name settings-lab docssettingslab:start
 ```
 

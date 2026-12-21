@@ -2,7 +2,7 @@
 
 ## Give it a test, not just an idea
 
-> Start with [My shelf](building-first-plugin.md). Add one row, River, after Pine forest. Selecting it must open myshelf:river titled River; Forest must still work. No network. Show the diff, check JS, use only mdev on our private display, then show each route, a screenshot and fresh log. Stop the named session. If you cannot run a step, say which one. Do not publish.
+> Start with [My shelf](building-first-plugin.md). Add River after Pine forest. No network. Show the diff and check JS. Repeat the first lesson’s private `shelf` session and verify that selecting Pine forest still opens `myshelf:forest`. Open `myshelf:start` again with the first row focused. Run `mdev key --name shelf Down`, then `mdev key --name shelf Activate`. After the screen changes, show `mdev props --name shelf global/navigators/current/currentpage/url` returning `myshelf:river` and a screenshot titled River. Do not open the detail addresses directly. Show the fresh log, stop the session and report skipped steps. Do not publish.
 
 ## Give it source material
 

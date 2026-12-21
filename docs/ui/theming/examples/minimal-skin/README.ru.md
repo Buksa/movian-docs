@@ -12,8 +12,8 @@
 
 ```sh
 cd docs/ui/theming/examples/minimal-skin
-mdev check views --core "$CORE" --skin "$PWD" universe.view theme.view pages/home.view
-mdev run --name mini --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" --skin "$PWD"
+mdev check views --skin "$PWD" universe.view theme.view pages/home.view
+mdev run --name mini --display :191 --skin "$PWD"
 mdev shot --name mini --out home.png
 mdev key --name mini Activate
 mdev shot --name mini --out forest.png

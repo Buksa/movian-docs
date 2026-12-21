@@ -10,8 +10,8 @@
 On the reviewed C API, redirect destroys the current page's nodes
 subscription. It calls a backend in synchronous mode; otherwise it
 sends the navigator an event. Do not use redirect as a universal
-substitute for a normal actionable row. Check Back history on M7 and
-Go separately.
+substitute for a normal actionable row. Check where Back takes you
+on each player build you support.
 
 ```js
 var page = require('movian/page');

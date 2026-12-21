@@ -14,8 +14,7 @@ and [fixture.json](../plugins/examples/lab/views/fixture.json) under `views/`.
 
 The manifest names `main.js`, selects ECMAScript API v2, and assigns the
 stable ID `docslab`. The entry uses ES5 syntax so the example does not
-depend on a new JavaScript engine. Only DevKit is written in Go here; the
-example plugin is JavaScript.
+depend on a new JavaScript engine.
 
 ## Exercise 1: build and open
 
@@ -24,9 +23,9 @@ from the [DevKit guide](devkit.md).
 
 ```sh
 cd docs/plugins/examples/lab
-mdev check js --core "$CORE"
-mdev check views --core "$CORE"
-mdev run --name catalog-lab --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" -p .
+mdev check js
+mdev check views
+mdev run --name catalog-lab --display :191 -p .
 mdev open --name catalog-lab docslab:start
 ```
 
@@ -93,8 +92,8 @@ From the repository root, run `node scripts/test_plugin_lab.js`. The
 test runs both batches, duplicate handling, exhaustion, reopen, a
 valid detail route and the forced error against a fake host. The entry
 script and the standalone view passed separate C analyzer checks using
-DevKit. No live rendering, playback or Go parity is established by
-these checks. For a real bug report, attach a screenshot or sanitized
+DevKit. These checks do not prove rendering, playback or compatibility
+with another player build. For a real bug report, attach a screenshot or sanitized
 log and name the exact player build and runtime you exercised.
 
 ## Next lab: a settings-driven catalog

@@ -3,8 +3,8 @@
 Save [plugin.json](plugin.json) + [main.js](main.js) together. After [setup](../../../guides/devkit.md), from that folder:
 
 ```sh
-mdev check js --core "$CORE" main.js
-mdev run --name trees --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" -p .
+mdev check js main.js
+mdev run --name trees --display :191 -p .
 mdev open --name trees docsprovider:start
 mdev shot --name trees --out ../trees.png
 ```

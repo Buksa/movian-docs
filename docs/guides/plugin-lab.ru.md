@@ -13,8 +13,7 @@
 [fixture.json](../plugins/examples/lab/views/fixture.json) в `views/`.
 
 В манифесте указаны `main.js`, API v2 и стабильный ID `docslab`.
-Используется ES5, чтобы не зависеть от новых возможностей JS. На Go
-написан DevKit, а не демонстрационный плагин.
+Используется ES5, чтобы не зависеть от новых возможностей JS.
 
 ## 1. Проверка и открытие {#exercise-1-build-and-open}
 
@@ -23,9 +22,9 @@
 
 ```sh
 cd docs/plugins/examples/lab
-mdev check js --core "$CORE"
-mdev check views --core "$CORE"
-mdev run --name catalog-lab --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" -p .
+mdev check js
+mdev check views
+mdev run --name catalog-lab --display :191 -p .
 mdev open --name catalog-lab docslab:start
 ```
 
@@ -87,7 +86,7 @@ mdev stop --name catalog-lab
 Тест проверяет обе порции, дубли, конец, повторное открытие, карточку
 и ошибку на имитации хоста. JS и .view также прошли отдельную проверку
 C-анализатором. Это не подтверждение рендера, видео или совместимости
-с Go. Для живого отчёта укажите сборку и приложите очищенный лог
+с другой сборкой плеера. Для живого отчёта укажите сборку и приложите очищенный лог
 или проверенный снимок.
 
 ## Следующее упражнение: настройки {#next-lab-a-settings-driven-catalog}

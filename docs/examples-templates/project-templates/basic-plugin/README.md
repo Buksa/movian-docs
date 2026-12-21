@@ -3,8 +3,8 @@
 Save [plugin.json](plugin.json) + [main.js](main.js) together. From that folder after [setup](../../../guides/devkit.md):
 
 ```sh
-mdev check js --core "$CORE" main.js
-mdev run --name basic --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" -p .
+mdev check js main.js
+mdev run --name basic --display :191 -p .
 mdev open --name basic docsbasic:start
 mdev shot --name basic --out ../basic.png
 ```

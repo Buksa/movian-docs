@@ -18,8 +18,8 @@ mkdir view-lab
 cp docs/plugins/examples/lab/{main.js,plugin.json} view-lab/
 cp docs/ui/examples/{*.view,fixture.json} view-lab/
 cd view-lab
-mdev check views --core "$CORE" *.view
-mdev run --name views --core "$CORE" --binary "${PLAYER:?}" --display "${TEST_DISPLAY:?}" -p .
+mdev check views *.view
+mdev run --name views --display :191 -p .
 mdev preview --name views --fixture fixture.json --shot --out layout.png basic-layout.view
 mdev stop --name views
 ```
