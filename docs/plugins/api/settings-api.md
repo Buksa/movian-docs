@@ -1,5 +1,11 @@
 # Settings and Configuration Management API
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 ## Overview
 
 Movian provides a comprehensive settings and configuration management system that allows plugins to:
@@ -27,10 +33,10 @@ Create a settings group that appears in the main Movian settings under "Applicat
 var settings = require('movian/settings');
 
 // Create global settings group
-settings.globalSettings(pluginId, title, icon, description);
+new settings.globalSettings(pluginId, title, icon, description);
 
 // Example
-settings.globalSettings('myplugin', 'My Plugin', Plugin.path + 'logo.png', 
+var group = new settings.globalSettings('myplugin', 'My Plugin', Plugin.path + 'logo.png',
                        'Configuration for My Plugin');
 ```
 
@@ -39,6 +45,9 @@ settings.globalSettings('myplugin', 'My Plugin', Plugin.path + 'logo.png',
 - `title` (string) - Display name in settings UI
 - `icon` (string) - Path to plugin icon
 - `description` (string) - Brief description of the plugin
+
+Subsequent snippets use the `group` instance, not the imported module,
+to call `createBool`, `createString` and related methods.
 
 ### URL-based Settings (kvstoreSettings)
 
@@ -66,10 +75,10 @@ var serviceSettings = new settings.kvstoreSettings(
 #### Boolean Settings
 
 ```javascript
-var boolSetting = settings.createBool(id, title, defaultValue, callback, persistent);
+var boolSetting = group.createBool(id, title, defaultValue, callback, persistent);
 
 // Example
-var enableFeature = settings.createBool('enableFeature', 'Enable Advanced Features', 
+var enableFeature = group.createBool('enableFeature', 'Enable Advanced Features',
                                        false, function(value) {
     console.log('Feature enabled:', value);
     // Update plugin behavior based on setting
@@ -95,10 +104,10 @@ enableFeature.enabled = false;
 #### String Settings
 
 ```javascript
-var stringSetting = settings.createString(id, title, defaultValue, callback, persistent);
+var stringSetting = group.createString(id, title, defaultValue, callback, persistent);
 
 // Example
-var apiUrl = settings.createString('apiUrl', 'API Server URL', 
+var apiUrl = group.createString('apiUrl', 'API Server URL',
                                   'https://api.example.com', function(value) {
     console.log('API URL changed to:', value);
     // Update API client configuration
@@ -108,10 +117,10 @@ var apiUrl = settings.createString('apiUrl', 'API Server URL',
 #### Integer Settings
 
 ```javascript
-var intSetting = settings.createInt(id, title, defaultValue, min, max, step, unit, callback, persistent);
+var intSetting = group.createInt(id, title, defaultValue, min, max, step, unit, callback, persistent);
 
 // Example
-var timeout = settings.createInt('timeout', 'Request Timeout', 30, 5, 300, 5, 'seconds', 
+var timeout = group.createInt('timeout', 'Request Timeout', 30, 5, 300, 5, 'seconds',
                                 function(value) {
     console.log('Timeout set to:', value, 'seconds');
 }, true);
@@ -126,10 +135,10 @@ var timeout = settings.createInt('timeout', 'Request Timeout', 30, 5, 300, 5, 's
 #### Multi-Option Settings
 
 ```javascript
-var multiSetting = settings.createMultiOpt(id, title, options, callback, persistent);
+var multiSetting = group.createMultiOpt(id, title, options, callback, persistent);
 
 // Example
-var quality = settings.createMultiOpt('quality', 'Video Quality', [
+var quality = group.createMultiOpt('quality', 'Video Quality', [
     ['480', '480p', false],      // [value, display_name, is_default]
     ['720', '720p', true],       // This option is default
     ['1080', '1080p', false]
@@ -146,10 +155,10 @@ var quality = settings.createMultiOpt('quality', 'Video Quality', [
 #### Action Settings
 
 ```javascript
-var actionSetting = settings.createAction(id, title, callback);
+var actionSetting = group.createAction(id, title, callback);
 
 // Example
-var clearCache = settings.createAction('clearCache', 'Clear Cache', function() {
+var clearCache = group.createAction('clearCache', 'Clear Cache', function() {
     console.log('Clearing cache...');
     // Perform cache clearing operation
 });
@@ -160,19 +169,19 @@ var clearCache = settings.createAction('clearCache', 'Clear Cache', function() {
 #### Dividers
 
 ```javascript
-settings.createDivider(title);
+group.createDivider(title);
 
 // Example
-settings.createDivider('Network Settings');
+group.createDivider('Network Settings');
 ```
 
 #### Information Displays
 
 ```javascript
-settings.createInfo(id, icon, description);
+group.createInfo(id, icon, description);
 
 // Example  
-settings.createInfo('version', Plugin.path + 'logo.png', 
+group.createInfo('version', Plugin.path + 'logo.png',
                    'Plugin version: ' + plugin.version + '\nAuthor: ' + plugin.author);
 ```
 
@@ -181,39 +190,40 @@ settings.createInfo('version', Plugin.path + 'logo.png',
 ```javascript
 var settings = require('movian/settings');
 var plugin = JSON.parse(Plugin.manifest);
+var config = {};
 
 // Create global settings
-settings.globalSettings(plugin.id, plugin.title, Plugin.path + plugin.icon, plugin.synopsis);
+var group = new settings.globalSettings(plugin.id, plugin.title, Plugin.path + plugin.icon, plugin.synopsis);
 
 // Plugin information
-settings.createInfo('info', Plugin.path + plugin.icon, 
+group.createInfo('info', Plugin.path + plugin.icon,
                    'Plugin developed by ' + plugin.author + '\nVersion: ' + plugin.version);
 
 // Network settings section
-settings.createDivider('Network Settings');
+group.createDivider('Network Settings');
 
-var apiUrl = settings.createString('apiUrl', 'API Server URL', 'https://api.example.com', 
+var apiUrl = group.createString('apiUrl', 'API Server URL', 'https://api.example.com',
                                   function(v) { config.apiUrl = v; });
 
-var timeout = settings.createInt('timeout', 'Request Timeout', 30, 5, 300, 5, 'seconds',
+var timeout = group.createInt('timeout', 'Request Timeout', 30, 5, 300, 5, 'seconds',
                                 function(v) { config.timeout = v; });
 
 // Feature settings section  
-settings.createDivider('Features');
+group.createDivider('Features');
 
-var enableCache = settings.createBool('enableCache', 'Enable Caching', true,
+var enableCache = group.createBool('enableCache', 'Enable Caching', true,
                                      function(v) { config.enableCache = v; });
 
-var quality = settings.createMultiOpt('defaultQuality', 'Default Video Quality', [
+var quality = group.createMultiOpt('defaultQuality', 'Default Video Quality', [
     ['480', '480p', false],
     ['720', '720p', true], 
     ['1080', '1080p', false]
 ], function(v) { config.defaultQuality = v; });
 
 // Actions section
-settings.createDivider('Actions');
+group.createDivider('Actions');
 
-settings.createAction('clearCache', 'Clear Cache', function() {
+group.createAction('clearCache', 'Clear Cache', function() {
     // Clear cache implementation
     console.log('Cache cleared');
 });
@@ -458,19 +468,20 @@ module.exports = config;
 // main.js - Settings integration
 var settings = require('movian/settings');
 var config = require('./config');
+var plugin = JSON.parse(Plugin.manifest);
 
-settings.globalSettings(config.PREFIX, plugin.title, config.LOGO, plugin.synopsis);
+var group = new settings.globalSettings(config.PREFIX, plugin.title, config.LOGO, plugin.synopsis);
 
 // Create settings that update config object
-settings.createString('apiUrl', 'API URL', config.apiUrl, function(v) {
+group.createString('apiUrl', 'API URL', config.apiUrl, function(v) {
     config.apiUrl = v;
 });
 
-settings.createInt('timeout', 'Timeout', config.timeout, 5, 300, 5, 'sec', function(v) {
+group.createInt('timeout', 'Timeout', config.timeout, 5, 300, 5, 'sec', function(v) {
     config.timeout = v;
 });
 
-settings.createBool('enableCache', 'Enable Cache', config.enableCache, function(v) {
+group.createBool('enableCache', 'Enable Cache', config.enableCache, function(v) {
     config.enableCache = v;
 });
 ```
@@ -545,12 +556,12 @@ var language = movieService.get('language', 'en');
 var settings = require('movian/settings');
 
 // Persistent setting (saved across sessions)
-var persistentSetting = settings.createBool('saveLogin', 'Remember Login', false, 
+var persistentSetting = group.createBool('saveLogin', 'Remember Login', false,
                                            function(v) { config.saveLogin = v; }, 
                                            true);  // persistent = true
 
 // Temporary setting (session only)
-var tempSetting = settings.createBool('debugMode', 'Debug This Session', false,
+var tempSetting = group.createBool('debugMode', 'Debug This Session', false,
                                      function(v) { config.debug = v; },
                                      false);  // persistent = false
 ```
@@ -590,7 +601,7 @@ if (configVersion < 3) {
 // Input validation in settings callbacks
 var settings = require('movian/settings');
 
-var apiUrl = settings.createString('apiUrl', 'API URL', 'https://api.example.com', 
+var apiUrl = group.createString('apiUrl', 'API URL', 'https://api.example.com',
                                   function(value) {
     // Validate URL format
     try {
@@ -603,7 +614,7 @@ var apiUrl = settings.createString('apiUrl', 'API URL', 'https://api.example.com
     }
 });
 
-var port = settings.createInt('port', 'Port', 8080, 1, 65535, 1, '', function(value) {
+var port = group.createInt('port', 'Port', 8080, 1, 65535, 1, '', function(value) {
     // Validation is automatic for integers (min/max)
     config.port = value;
 });
@@ -719,5 +730,5 @@ function safeKVSet(url, domain, key, value) {
 
 - [Plugin API Overview](core-api.md) - Core plugin APIs
 - [HTTP API](http-api.md) - Network requests and data fetching
-- [Plugin Examples](../examples/) - Working examples with settings
+- [Plugin Examples](../examples/README.md) - Working examples with settings
 - [Property System](prop-api.md) - Advanced property binding

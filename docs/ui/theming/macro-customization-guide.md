@@ -1,5 +1,7 @@
 # Macro Inheritance and Customization Guide
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 ## Overview
 
 Movian's macro system provides powerful mechanisms for code reuse and customization. This guide explains how to override default macro behavior, create custom macros for specific use cases, and leverage macro parameterization for maximum flexibility.
@@ -700,46 +702,7 @@ Create macros that adapt to application state:
 
 Create macros that adapt to screen size and orientation:
 
-```view
-#define ResponsiveGrid(ITEMS, CAPTION_FIELD) {
-  widget(grid, {
-    // Adjust columns based on screen width
-    columns: select($ui.width > 1920, 6,
-                    $ui.width > 1280, 5,
-                    $ui.width > 960, 4,
-                    $ui.width > 640, 3,
-                    2);
-    
-    spacing: select($ui.width > 1280, 2em, 1em);
-    
-    cloner(ITEMS, container_z, {
-      // Adjust item size based on orientation
-      height: select($ui.orientation == "landscape", 15em, 20em);
-      
-      focusable: true;
-      onEvent(activate, navOpen($self.url));
-      
-      GridItemBevel();
-      GridItemHighlight();
-      
-      widget(container_y, {
-        widget(image, {
-          source: $self.icon;
-          align: center;
-        });
-        
-        widget(label, {
-          caption: $self[CAPTION_FIELD];
-          align: center;
-          size: select($ui.width > 1280,
-                       $ui.fontSizeLarge,
-                       $ui.fontSizeNormal);
-        });
-      });
-    });
-  });
-}
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### Theme-Aware Macros
 
@@ -874,22 +837,7 @@ Create macros that generate other macros:
 ```
 
 **Use Consistent Prefixes**:
-```view
-// UI component macros
-#define UIButton(...) { ... }
-#define UICard(...) { ... }
-#define UIDialog(...) { ... }
-
-// Media-specific macros
-#define MediaButton(...) { ... }
-#define MediaProgress(...) { ... }
-#define MediaInfo(...) { ... }
-
-// Layout macros
-#define LayoutGrid(...) { ... }
-#define LayoutList(...) { ... }
-#define LayoutSidebar(...) { ... }
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### 2. Parameter Organization
 
@@ -926,44 +874,7 @@ Create macros that generate other macros:
 ### 3. Documentation
 
 **Document Macro Purpose and Parameters**:
-```view
-// NavigationButton - Creates a button that navigates to a URL
-// Parameters:
-//   CAPTION - Button label text
-//   ICON - Icon source path (optional)
-//   URL - Target URL for navigation
-//   ENABLED - Whether button is enabled (default: true)
-// Usage:
-//   NavigationButton(_("Settings"), "skin://icons/ic_settings_48px.svg", "settings:");
-#define NavigationButton(CAPTION, ICON=void, URL, ENABLED=true) {
-  widget(container_z, {
-    height: 2.5em;
-    focusable: ENABLED;
-    alpha: select(ENABLED, 1, 0.3);
-    onEvent(activate, navOpen(URL), ENABLED);
-    
-    ListItemBevel();
-    ListItemHighlight();
-    
-    widget(container_x, {
-      padding: [$ui.spacingNormal, $ui.spacingLarge];
-      spacing: $ui.spacingNormal;
-      
-      widget(icon, {
-        hidden: !ICON;
-        width: 2em;
-        source: ICON;
-      });
-      
-      widget(label, {
-        filterConstraintX: true;
-        caption: CAPTION;
-        style: "NavSelectedText";
-      });
-    });
-  });
-}
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### 4. Macro Composition
 
@@ -1064,24 +975,7 @@ Create macros that generate other macros:
 ### 6. Maintainability
 
 **Keep Macros Focused**:
-```view
-// Good - single responsibility
-#define IconButton(ICON, EVENT) { ... }
-#define TextButton(CAPTION, EVENT) { ... }
-#define IconTextButton(ICON, CAPTION, EVENT) { ... }
-
-// Avoid - too many responsibilities
-#define UniversalButton(
-  ICON=void,
-  CAPTION=void,
-  EVENT=void,
-  SHOW_BADGE=false,
-  BADGE_COUNT=0,
-  SHOW_TOOLTIP=false,
-  TOOLTIP_TEXT=void,
-  ...  // 20 more parameters
-) { ... }
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Version Your Macros**:
 ```view
@@ -1100,36 +994,7 @@ Create macros that generate other macros:
 ### 7. Testing Macros
 
 **Create Test Pages**:
-```view
-// test_macros.view
-#import "skin://theme.view"
 
-widget(container_y, {
-  spacing: 1em;
-  padding: [2em, 2em];
-  
-  // Test each macro variation
-  widget(label, {
-    caption: "Button Tests";
-    size: 2em;
-  });
-  
-  PrimaryButton("Primary", { print("Primary clicked"); });
-  SecondaryButton("Secondary", { print("Secondary clicked"); });
-  PrimaryButton("Disabled", void, false);
-  
-  space(2em);
-  
-  widget(label, {
-    caption: "List Item Tests";
-    size: 2em;
-  });
-  
-  ListItem("Simple Item");
-  ListItem("Item with Icon", "skin://icons/ic_star_48px.svg");
-  ListItem("Disabled Item", void, void, false);
-});
-```
 
 ---
 
@@ -1159,23 +1024,10 @@ widget(container_y, {
 ### 2. Missing Default Values
 
 **Problem**:
-```view
-// Macro requires all parameters
-#define Button(CAPTION, WIDTH, HEIGHT, COLOR) { ... }
-
-// Usage is verbose
-Button("Click", 10em, 2.5em, $ui.color1);
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Solution**:
-```view
-// Provide sensible defaults
-#define Button(CAPTION, WIDTH=10em, HEIGHT=2.5em, COLOR=$ui.color1) { ... }
-
-// Usage is simpler
-Button("Click");
-Button("Custom", 15em);
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### 3. Overriding Without Import
 
@@ -1202,30 +1054,10 @@ Button("Custom", 15em);
 ### 4. Circular Dependencies
 
 **Problem**:
-```view
-// file1.view
-#import "skin://file2.view"
-#define Macro1() { Macro2(); }
-
-// file2.view
-#import "skin://file1.view"
-#define Macro2() { Macro1(); }
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Solution**:
-```view
-// Create a common file
-// common.view
-#define BaseMacro() { ... }
-
-// file1.view
-#import "skin://common.view"
-#define Macro1() { BaseMacro(); }
-
-// file2.view
-#import "skin://common.view"
-#define Macro2() { BaseMacro(); }
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ---
 

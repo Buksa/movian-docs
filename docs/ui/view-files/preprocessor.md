@@ -1,14 +1,10 @@
 # View File Preprocessor
 
-Documentation for preprocessor directives in Movian view files.
-
 ## Overview
 
-The view file preprocessor provides:
-- File inclusion (`#import`)
-- Macro definitions (`#define`)
-- Conditional compilation
-- Text substitution
+The C view preprocessor resolves imports and expands macros before
+parsing the resulting view. It is not a C compiler preprocessor;
+do not assume `#include`, `#ifdef`, or line-continuation backslashes.
 
 ## Import Directive
 
@@ -16,66 +12,54 @@ The view file preprocessor provides:
 
 ```view
 #import "skin://theme.view"
-#import "default.view"
-#import "skin://menu/sidebar_include.view"
 ```
 
 ### Import Paths
 
-- `skin://` - Skin-relative path
-- Relative paths - Relative to current file
-- Absolute paths - From skin root
+Use `skin://...` to refer to the active skin. Use a relative path to
+include a sibling file packaged with the view. Always check the actual
+entry view with its sibling files present. A different skin can define
+different macros, and a checker can fail when an imported file is absent.
+This is distinct from the runtime's file access scope.
 
 ## Macro Definitions
-
-### Simple Macros
-
-```view
-#define MY_COLOR "#4192ff"
-#define SPACING 0.5em
-
-widget(quad, {
-    color: MY_COLOR;
-    padding: [SPACING, SPACING];
-});
-```
 
 ### Parameterized Macros
 
 ```view
-#define ListItemHighlight() { \
-    alpha: 0.1 * isHovered() + 0.2 * isNavFocused(); \
+#define SummaryLabel(TITLE, SCALE = 1) {
+    widget(label, {
+        caption: TITLE;
+        sizeScale: SCALE;
+    });
 }
 
-#define PageHeader(TITLE) { \
-    widget(label, { \
-        caption: TITLE; \
-        size: 2em; \
-    }); \
-}
-
-#define BackButton(ENABLED=true, EVENT=event("back")) { \
-    widget(container_x, { \
-        focusable: ENABLED; \
-        onEvent(activate, EVENT); \
-    }); \
-}
+widget(container_y, {
+    SummaryLabel($self.model.metadata.title);
+    SummaryLabel("A fixed secondary line", 0.85);
+});
 ```
 
 ### Macro Usage
 
-```view
-widget(container_z, {
-    ListItemHighlight();
-});
+Use parentheses even for a zero-argument macro. Default arguments follow
+required arguments. Pass logical values as arguments; do not write
+macros with an accidental dependency on whichever `$self` happens to be
+at the call site. This example takes the caption expression explicitly.
 
-PageHeader("My Page");
+## Troubleshooting
 
-BackButton(true, navOpen("home:"));
-```
+- **Missing import:** check the view's location and selected skin. Run the
+  check from the plugin directory and keep relative files in the same tree.
+- **Syntax error reported in an include:** fix the file named in the
+  diagnostic, not just the view that imported it.
+- **Looks right in syntax check, missing on screen:** check the runtime
+  fixture and property roots. Macro expansion happens before the view
+  receives data.
+- **No such helper in another skin:** copy only your own helper into the
+  plugin, or depend on the exact skin and document that requirement.
 
-## See Also
-
-- [Syntax Reference](syntax-reference.md)
-- [Macro Reference](../theming/macro-reference.md)
-- [Theme System](../theming/theme-system.md)
+See the [syntax reference](syntax-reference.md) and
+[DevKit workflow](../../guides/devkit.md). Source:
+`src/ui/glw/glw_view_preproc.c`; examples:
+`glwskins/flat/theme.view`, including `ScrollBar(TARGET, TOP_PAD = 0, BOTTOM_PAD = 0)`.

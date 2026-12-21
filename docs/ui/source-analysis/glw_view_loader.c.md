@@ -1,8 +1,9 @@
 # GLW View Loader Source Code Analysis
 
+> **Scope:** historical source notes, not a declaration or source-code listing for current Movian. Names, structures, counts and line numbers below may differ. For a current claim, cite the corresponding source at the exact runtime revision.
+
 **File**: `movian/src/ui/glw/glw_view_loader.c`  
 **Purpose**: Dynamic view file loading and transition management  
-**Status**: 🟢 Verified from source code analysis
 
 ## Overview
 
@@ -16,23 +17,7 @@ The `glw_view_loader.c` file implements the `loader` widget, which is responsibl
 
 The main structure representing a loader widget instance:
 
-```c
-typedef struct glw_view_loader {
-  glw_t w;                          // Base widget structure
-  
-  glw_scope_t *scope;               // Variable scope for loaded views
-  
-  rstr_t *url;                      // Primary view file URL
-  rstr_t *alt_url;                  // Alternative/fallback view file URL
-  
-  float delta;                      // Transition speed per frame
-  float time;                       // Transition duration in seconds
-  
-  glw_transition_type_t efx_conf;   // Transition effect type
-  char loaded;                      // Loading state flag
-  
-} glw_view_loader_t;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Key Fields**:
 - **scope**: Maintains the variable scope that will be passed to loaded views, including `$args` and `$self` properties
@@ -47,12 +32,7 @@ typedef struct glw_view_loader {
 
 Per-child data structure tracking transition state:
 
-```c
-typedef struct glw_loader_item {
-  float vl_cur;    // Current transition value (0.0 = visible, 1.0 = hidden)
-  float vl_tgt;    // Target transition value
-} glw_loader_item_t;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Transition Logic**:
 - `vl_cur = 0.0`: Child is fully visible (active view)
@@ -68,16 +48,7 @@ typedef struct glw_loader_item {
 
 **Source**: Lines 195-201
 
-```c
-static void
-glw_view_loader_ctor(glw_t *w)
-{
-  glw_view_loader_t *vl = (glw_view_loader_t *)w;
-  vl->time = 0.00001;
-  vl->scope = glw_scope_retain(w->glw_scope);
-  w->glw_flags2 |= GLW2_EXPEDITE_SUBSCRIPTIONS;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Initialize a new loader widget instance
 
@@ -90,16 +61,7 @@ glw_view_loader_ctor(glw_t *w)
 
 **Source**: Lines 208-214
 
-```c
-static void
-glw_view_loader_dtor(glw_t *w)
-{
-  glw_view_loader_t *vl = (void *)w;
-  glw_scope_release(vl->scope);
-  rstr_release(vl->url);
-  rstr_release(vl->alt_url);
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Clean up loader widget resources
 
@@ -113,10 +75,7 @@ glw_view_loader_dtor(glw_t *w)
 
 **Source**: Lines 242-286
 
-```c
-static void
-set_source(glw_t *w, rstr_t *url, int flags, glw_style_t *origin)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Load a new view file into the loader
 
@@ -167,24 +126,13 @@ set_source(glw_t *w, rstr_t *url, int flags, glw_style_t *origin)
    ```
 
 **Debug Output**: When `GLW2_DEBUG` flag is set, logs loading operations:
-```c
-if(w->glw_flags2 & GLW2_DEBUG)
-  TRACE(TRACE_DEBUG, "GLW", "%s: Loader loading %s",
-        rstr_get(w->glw_id_rstr), rstr_get(url) ?: "(void)");
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 #### set_alt()
 
 **Source**: Lines 293-297
 
-```c
-static void
-set_alt(glw_t *w, rstr_t *url)
-{
-  glw_view_loader_t *a = (glw_view_loader_t *)w;
-  rstr_set(&a->alt_url, url);
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Set the alternative/fallback URL
 
@@ -196,10 +144,7 @@ set_alt(glw_t *w, rstr_t *url)
 
 **Source**: Lines 52-81
 
-```c
-static void
-glw_loader_layout(glw_t *w, const glw_rctx_t *rc)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Update transition states and layout children
 
@@ -239,10 +184,7 @@ glw_loader_layout(glw_t *w, const glw_rctx_t *rc)
 
 **Source**: Lines 155-179
 
-```c
-static void
-glw_view_loader_render(glw_t *w, const glw_rctx_t *rc)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Render children with transition effects
 
@@ -272,10 +214,7 @@ glw_view_loader_render(glw_t *w, const glw_rctx_t *rc)
 
 **Source**: Lines 100-145
 
-```c
-static int
-glw_loader_callback(glw_t *w, void *opaque, glw_signal_t signal, void *extra)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Handle widget lifecycle signals
 
@@ -330,19 +269,7 @@ glw_loader_callback(glw_t *w, void *opaque, glw_signal_t signal, void *extra)
 
 **Source**: Lines 88-96
 
-```c
-static void
-unload_because_inactive(glw_t *w)
-{
-  glw_t *c, *next;
-  for(c = TAILQ_FIRST(&w->glw_childs); c != NULL; c = next) {
-    next = TAILQ_NEXT(c, glw_parent_link);
-    if(itemdata(c)->vl_tgt > 0) {
-      glw_destroy(c);
-    }
-  }
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Immediately destroy children marked for removal when widget becomes inactive
 
@@ -352,11 +279,7 @@ unload_because_inactive(glw_t *w)
 
 **Source**: Lines 304-318
 
-```c
-static int
-glw_view_loader_set_int(glw_t *w, glw_attribute_t attrib, int value,
-                        glw_style_t *origin)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Supported Attributes**:
 - **GLW_ATTRIB_TRANSITION_EFFECT**: Sets the transition effect type
@@ -366,11 +289,7 @@ glw_view_loader_set_int(glw_t *w, glw_attribute_t attrib, int value,
 
 **Source**: Lines 325-339
 
-```c
-static int
-glw_view_loader_set_float(glw_t *w, glw_attribute_t *attrib, float value,
-                          glw_style_t *origin)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Supported Attributes**:
 - **GLW_ATTRIB_TIME**: Sets transition duration in seconds
@@ -381,10 +300,7 @@ glw_view_loader_set_float(glw_t *w, glw_attribute_t *attrib, float value,
 
 **Source**: Lines 346-368
 
-```c
-static int
-glw_view_loader_set_prop(glw_t *w, glw_attribute_t attrib, prop_t *p)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Supported Attributes**:
 - **GLW_ATTRIB_ARGS**: Sets the `$args` property for loaded views
@@ -403,23 +319,7 @@ glw_view_loader_set_prop(glw_t *w, glw_attribute_t attrib, prop_t *p)
 
 **Source**: Lines 221-235
 
-```c
-static void
-update_autohide(glw_view_loader_t *l)
-{
-  if(!(l->w.glw_flags2 & GLW2_AUTOHIDE))
-    return;
-  
-  if(l->loaded) {
-    glw_unhide(&l->w);
-  } else {
-    glw_hide(&l->w);
-    glw_t *c;
-    while((c = TAILQ_FIRST(&l->w.glw_childs)) != NULL)
-      glw_destroy(c);
-  }
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Automatically hide/show widget based on loaded state
 
@@ -432,14 +332,7 @@ update_autohide(glw_view_loader_t *l)
 
 **Source**: Lines 186-190
 
-```c
-static void
-glw_view_loader_retire_child(glw_t *w, glw_t *c)
-{
-  glw_suspend_subscriptions(c);
-  itemdata(c)->vl_tgt = 1;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Mark a child for removal
 
@@ -452,14 +345,7 @@ glw_view_loader_retire_child(glw_t *w, glw_t *c)
 
 **Source**: Lines 375-380
 
-```c
-static const char *
-get_identity(glw_t *w, char *tmp, size_t tmpsize)
-{
-  glw_view_loader_t *l = (glw_view_loader_t *)w;
-  return rstr_get(l->url) ?: "NULL";
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Return widget identity for debugging
 
@@ -469,19 +355,7 @@ get_identity(glw_t *w, char *tmp, size_t tmpsize)
 
 **Source**: Lines 387-396
 
-```c
-static void
-mod_flags2(glw_t *w, int set, int clr)
-{
-  glw_view_loader_t *gvl = (glw_view_loader_t *)w;
-  
-  if(set & GLW2_AUTOHIDE && !gvl->loaded)
-    glw_hide(w);
-  
-  if(clr & GLW2_AUTOHIDE)
-    glw_unhide(w);
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Handle flag modifications
 
@@ -493,28 +367,7 @@ mod_flags2(glw_t *w, int set, int clr)
 
 **Source**: Lines 403-421
 
-```c
-static glw_class_t glw_view_loader = {
-  .gc_name = "loader",
-  .gc_instance_size = sizeof(glw_view_loader_t),
-  .gc_parent_data_size = sizeof(glw_loader_item_t),
-  .gc_ctor = glw_view_loader_ctor,
-  .gc_dtor = glw_view_loader_dtor,
-  .gc_set_int = glw_view_loader_set_int,
-  .gc_set_float = glw_view_loader_set_float,
-  .gc_set_prop = glw_view_loader_set_prop,
-  .gc_layout = glw_loader_layout,
-  .gc_render = glw_view_loader_render,
-  .gc_retire_child = glw_view_loader_retire_child,
-  .gc_signal_handler = glw_loader_callback,
-  .gc_set_source = set_source,
-  .gc_get_identity = get_identity,
-  .gc_set_alt = set_alt,
-  .gc_mod_flags2 = mod_flags2,
-};
-
-GLW_REGISTER_CLASS(glw_view_loader);
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Widget Name**: `loader`
 
@@ -532,20 +385,11 @@ GLW_REGISTER_CLASS(glw_view_loader);
 
 ### Basic Loader Usage
 
-```xml
-<loader id="contentLoader" 
-        source="views/content.view"
-        time="0.3"
-        effect="blend"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Dynamic Content Loading
 
-```xml
-<loader source="$page.model.viewUrl"
-        args="$page.model.data"
-        time="0.5"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Behavior**: When `$page.model.viewUrl` changes, the loader will:
 1. Suspend subscriptions on current view
@@ -556,19 +400,13 @@ GLW_REGISTER_CLASS(glw_view_loader);
 
 ### Autohide Pattern
 
-```xml
-<loader source="$page.model.optionalView"
-        autohide="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Behavior**: Widget is automatically hidden when `source` is empty or NULL
 
 ### Fallback URL
 
-```xml
-<loader source="$page.model.primaryView"
-        alt="views/fallback.view"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Behavior**: If `primaryView` fails to load, `fallback.view` is loaded instead
 
@@ -600,9 +438,7 @@ Frame M:   vl_cur = 0.0 (transition complete)
 
 ### Transition Speed Calculation
 
-```c
-delta = 1 / (time * (1000000 / gr_frameduration))
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Example** (60 FPS, 0.3 second transition):
 ```

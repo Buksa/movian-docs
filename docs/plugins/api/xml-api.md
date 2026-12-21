@@ -1,5 +1,11 @@
 # XML API
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 Complete reference for parsing and working with XML documents in Movian plugins.
 
 ## Overview
@@ -70,7 +76,7 @@ var xml = require('movian/xml');
 var http = require('movian/http');
 
 function parseRSSFeed(feedUrl, callback) {
-    http.request(feedUrl, function(err, response) {
+    http.request(feedUrl, {}, function(err, response) {
         if (err) {
             callback(err);
             return;

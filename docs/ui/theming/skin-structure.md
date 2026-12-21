@@ -1,5 +1,7 @@
 # Skin Structure and Organization
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 ## Overview
 
 Movian skins define the complete visual appearance and user interface of the application. A skin is a self-contained directory containing view files, assets, and configuration that determines how content is displayed and how users interact with the application.

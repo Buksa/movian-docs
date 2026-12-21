@@ -1,8 +1,9 @@
 # GLW View Support Functions Source Code Analysis
 
+> **Scope:** historical source notes, not a declaration or source-code listing for current Movian. Names, structures, counts and line numbers below may differ. For a current claim, cite the corresponding source at the exact runtime revision.
+
 **File**: `movian/src/ui/glw/glw_view_support.c`  
 **Purpose**: Utility functions for token manipulation and management  
-**Status**: 🟢 Verified from source code analysis
 
 ## Overview
 
@@ -14,12 +15,7 @@ The `glw_view_support.c` file provides essential utility functions for managing 
 
 Tokens are managed through a memory pool system for efficiency:
 
-```c
-token_t *glw_view_token_alloc(glw_root_t *gr)
-{
-  return pool_get(gr->gr_token_pool);
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Benefits**:
 - Fast allocation (no malloc overhead)
@@ -34,13 +30,7 @@ token_t *glw_view_token_alloc(glw_root_t *gr)
 
 **Source**: Lines 31-34
 
-```c
-token_t *
-glw_view_token_alloc(glw_root_t *gr)
-{
-  return pool_get(gr->gr_token_pool);
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Allocate a new token from the memory pool
 
@@ -59,10 +49,7 @@ glw_view_token_alloc(glw_root_t *gr)
 
 **Source**: Lines 40-127
 
-```c
-void
-glw_view_token_free(glw_root_t *gr, token_t *t)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Free a token and its associated resources
 
@@ -75,9 +62,7 @@ glw_view_token_free(glw_root_t *gr, token_t *t)
 #### Token Type Cleanup
 
 **Common Cleanup** (all types):
-```c
-rstr_release(t->file);  // Release file reference
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Type-Specific Cleanup**:
 
@@ -139,9 +124,8 @@ rstr_release(t->file);  // Release file reference
 - Expression types (TOKEN_EXPR, TOKEN_RPN, TOKEN_PURE_RPN, TOKEN_BLOCK)
 
 **Final Step**:
-```c
-pool_put(gr->gr_token_pool, t);
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
+
 - Returns token to memory pool for reuse
 
 ### Token Copying
@@ -150,10 +134,7 @@ pool_put(gr->gr_token_pool, t);
 
 **Source**: Lines 134-267
 
-```c
-token_t *
-glw_view_token_copy(glw_root_t *gr, token_t *src)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Create a shallow copy of a single token
 
@@ -167,13 +148,7 @@ glw_view_token_copy(glw_root_t *gr, token_t *src)
 
 #### Common Fields Copied
 
-```c
-dst->file = rstr_dup(src->file);
-dst->line = src->line;
-dst->type = src->type;
-dst->t_propsubr = src->t_propsubr;
-dst->t_flags = src->t_flags;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 #### Type-Specific Copying
 
@@ -264,10 +239,7 @@ dst->t_flags = src->t_flags;
 
 **Source**: Lines 289-304
 
-```c
-token_t *
-glw_view_clone_chain(glw_root_t *gr, token_t *src, token_t **lp)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Deep copy of an entire token chain
 
@@ -279,20 +251,7 @@ glw_view_clone_chain(glw_root_t *gr, token_t *src, token_t **lp)
 **Returns**: Pointer to first token in cloned chain
 
 **Behavior**:
-```c
-token_t *r = NULL, *d;
-token_t **pp = &r;
-
-for(; src != NULL; src = src->next) {
-  d = glw_view_token_copy(gr, src);
-  *pp = d;
-  pp = &d->next;
-  if(lp)
-    *lp = d;
-  d->child = glw_view_clone_chain(gr, src->child, NULL);
-}
-return r;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Process**:
 1. Iterates through source chain
@@ -310,13 +269,7 @@ return r;
 
 **Source**: Lines 281-284
 
-```c
-void
-glw_view_free_chain(glw_root_t *gr, token_t *t)
-{
-  glw_view_free_chain2(gr, t, 0);
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Free an entire token chain
 
@@ -328,21 +281,7 @@ glw_view_free_chain(glw_root_t *gr, token_t *t)
 
 **Source**: Lines 272-279
 
-```c
-static void
-glw_view_free_chain2(glw_root_t *gr, token_t *t, int indent)
-{
-  token_t *n;
-  
-  for(; t != NULL; t = n) {
-    n = t->next;
-    if(t->child != NULL)
-      glw_view_free_chain2(gr, t->child, indent + 2);
-    
-    glw_view_token_free(gr, t);
-  }
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Recursively free token chain (internal implementation)
 
@@ -361,10 +300,7 @@ glw_view_free_chain2(glw_root_t *gr, token_t *t, int indent)
 
 **Source**: Lines 311-431
 
-```c
-const char *
-token2name(token_t *t)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Convert token to human-readable string representation
 
@@ -434,24 +370,7 @@ token2name(token_t *t)
 
 **Source**: Lines 438-451
 
-```c
-void
-glw_view_print_tree(token_t *f, int indent)
-{
-  token_t *c = f;
-  
-  while(c != NULL) {
-    TRACE(TRACE_DEBUG, "GLW",
-          "%*.s%s %p (%s:%d)\n", indent, "", token2name(c), c,
-           rstr_get(c->file), c->line);
-    
-    if(c->child != NULL) {
-      glw_view_print_tree(c->child, indent + 4);
-    }
-    c = c->next;
-  }
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Print token tree structure for debugging
 
@@ -483,29 +402,7 @@ glw_view_print_tree(token_t *f, int indent)
 
 **Source**: Lines 458-474
 
-```c
-int
-glw_view_seterr(errorinfo_t *ei, token_t *b, const char *fmt, ...)
-{
-  if(ei == NULL)
-    ei = alloca(sizeof(errorinfo_t));
-  
-  va_list ap;
-  va_start(ap, fmt);
-  
-  assert(b != NULL);
-  
-  vsnprintf(ei->error, sizeof(ei->error), fmt, ap);
-  va_end(ap);
-  
-  snprintf(ei->file,  sizeof(ei->file),  "%s", rstr_get(b->file));
-  ei->line = b->line;
-  tracelog(TRACE_NO_PROP, TRACE_ERROR, "GLW", "Error %s:%d: %s",
-           rstr_get(b->file), b->line, ei->error);
-  
-  return -1;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Set error information and log error message
 
@@ -525,19 +422,10 @@ glw_view_seterr(errorinfo_t *ei, token_t *b, const char *fmt, ...)
 5. Returns -1
 
 **Usage Pattern**:
-```c
-if(error_condition)
-  return glw_view_seterr(ei, token, "Error: %s", description);
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Error Info Structure**:
-```c
-typedef struct errorinfo {
-  char error[256];  // Error message
-  char file[256];   // Source file
-  int line;         // Line number
-} errorinfo_t;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Property Name Utilities
 
@@ -545,18 +433,7 @@ typedef struct errorinfo {
 
 **Source**: Lines 481-489
 
-```c
-void
-glw_propname_to_array(const char *pname[16], const token_t *a)
-{
-  const token_t *t;
-  int i, j;
-  for(i = 0, t = a; t != NULL && i < 16 - 1; t = t->child)
-    for(j = 0; j < t->t_elements && i < 16 - 1; j++)
-      pname[i++]  = rstr_get(t->t_pnvec[j]);
-  pname[i] = NULL;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Convert property name token chain to string array
 
@@ -584,12 +461,7 @@ TOKEN_PROPERTY_NAME
 ```
 
 **Output Array**:
-```c
-pname[0] = "page"
-pname[1] = "model"
-pname[2] = "title"
-pname[3] = NULL
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Usage**: Converting property references for property system lookups
 
@@ -682,56 +554,23 @@ pname[3] = NULL
 
 ### Allocation Pattern
 
-```c
-token_t *t = glw_view_token_alloc(gr);
-t->type = TOKEN_INT;
-t->t_int = 42;
-t->file = rstr_dup(filename);
-t->line = line_number;
-t->next = NULL;
-t->child = NULL;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Deallocation Pattern
 
-```c
-// Unlink from chain first
-prev->next = token->next;
-
-// Then free
-glw_view_token_free(gr, token);
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Chain Building Pattern
 
-```c
-token_t *first = NULL;
-token_t **pp = &first;
-
-for(...) {
-  token_t *t = glw_view_token_alloc(gr);
-  // Initialize t
-  *pp = t;
-  pp = &t->next;
-}
-*pp = NULL;  // Terminate chain
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Chain Cloning Pattern
 
-```c
-token_t *original = ...;
-token_t *copy = glw_view_clone_chain(gr, original, NULL);
-// copy is independent of original
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Chain Freeing Pattern
 
-```c
-token_t *chain = ...;
-glw_view_free_chain(gr, chain);
-// All tokens in chain are freed
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ## Performance Considerations
 
@@ -758,36 +597,19 @@ glw_view_free_chain(gr, chain);
 
 ### Lexer Integration
 
-```c
-// Lexer creates tokens
-token_t *t = glw_view_token_alloc(gr);
-t->type = TOKEN_IDENTIFIER;
-t->t_rstring = rstr_alloc(identifier_text);
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Preprocessor Integration
 
-```c
-// Preprocessor clones macro bodies
-token_t *expanded = glw_view_clone_chain(gr, macro->body, NULL);
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Parser Integration
 
-```c
-// Parser consumes tokens
-token_t *t = current;
-current = current->next;
-glw_view_token_free(gr, t);
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Error Reporting Integration
 
-```c
-// Error reporting uses token location
-if(error)
-  return glw_view_seterr(ei, token, "Parse error: %s", msg);
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ## Related Files
 

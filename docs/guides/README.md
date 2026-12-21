@@ -1,32 +1,16 @@
-# Developer Guides
+# Developer guides
 
-Step-by-step tutorials and guides for Movian development.
+1. [Choose a runtime](../installation/README.md) and
+   [install DevKit / SDK](devkit.md).
+2. [Write a first plugin](building-first-plugin.md) and run the
+   [offline lab](plugin-lab.md).
+3. Move toward a provider with [HTTP](http-networking.md),
+   [pagination](pagination-and-caching.md), and [packaging](plugin-workflow.md).
+4. Add a [GLW view](debugging-view-files.md) only once the data path is
+   deterministic. Measure [performance](performance-optimization.md).
+5. If using an agent, start from a copyable prompt and explicit evidence:
+   [AI-assisted development](ai-assisted-development.md).
 
-## Getting Started Guides
-
-- [Installation Guide](../installation/README.md) - Setting up your development environment
-- [Development Setup](development-setup.md) - IDE configuration and tools
-- [Command-Line Options](command-line-options.md) - Complete reference for all startup options and debug flags
-- [Building Your First Plugin](building-first-plugin.md) - Complete plugin tutorial
-- [Customizing the UI](customizing-ui.md) - Creating custom [themes](../reference/glossary.md#theme) and layouts
-
-## Advanced Guides
-
-- [Debugging Plugins](debugging-plugins.md) - Troubleshooting plugin issues
-- [Debugging View Files](debugging-view-files.md) - UI layout debugging techniques
-- [Performance Optimization](performance-optimization.md) - Making plugins and UI faster
-- [Skin Performance Best Practices](skin-performance-best-practices.md) - Comprehensive guide to skin performance and maintainability
-- [Pagination and Caching](pagination-and-caching.md) - Best practices for async pagination with intelligent caching (built-in HTTP cache + custom cache)
-- [Navigation: page.redirect vs openUrl](page.redirect_vs_openurl.md) - Understanding navigation methods and history management
-
-## Workflow Guides
-
-- [Plugin Development Workflow](plugin-workflow.md) - Best practices for plugin development
-- [Theme Development Workflow](theme-workflow.md) - Creating and testing custom [themes](../reference/glossary.md#theme)
-- [Contributing to Movian](contributing-to-movian.md) - How to contribute to the core project
-
-## Platform-Specific Guides
-
-- [Android Development](android-development.md) - Building for Android
-- [iOS Development](ios-development.md) - Building for iOS
-- [Desktop Development](desktop-development.md) - Windows, Linux, macOS specifics
+Use [command-line options](command-line-options.md) to distinguish player
+and DevKit flags, or [the API migration guide](api-v1-to-v2-migration.md)
+for an existing v1 plugin.

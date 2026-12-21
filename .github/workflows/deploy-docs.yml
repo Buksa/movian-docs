@@ -4,11 +4,10 @@ on:
   push:
     branches:
       - master
-      - main
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -20,6 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/master'
     
     steps:
       - name: Checkout repository
@@ -38,15 +38,9 @@ jobs:
           pip install --upgrade pip
           pip install -r requirements.txt
       
-      - name: Configure Git for MkDocs
-        run: |
-          git config --global user.name "GitHub Actions"
-          git config --global user.email "actions@github.com"
-      
       - name: Build documentation
-        run: |
-          mkdocs build  --verbose
-      
+        run: python -m mkdocs build --strict
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

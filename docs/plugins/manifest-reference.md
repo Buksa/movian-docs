@@ -1,5 +1,11 @@
 # Plugin Manifest Reference (plugin.json)
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../guides/devkit.md).
+
 ## Overview
 
 The `plugin.json` file is the manifest that describes a Movian plugin's metadata, capabilities, and requirements. This file is required for all plugins and must be located in the plugin's root directory.
@@ -30,7 +36,7 @@ Specifies the plugin type. Determines how the plugin is loaded and executed.
 **Valid values:**
 - `"ecmascript"` - JavaScript plugin using Duktape runtime
 - `"views"` - UI-only plugin with view files
-- `"bitcode"` - LLVM bitcode plugin (deprecated)
+- `"bitcode"` - conditional on VMIR in the reviewed C loader, not a portable plugin target
 
 **Example:**
 ```json
@@ -51,9 +57,9 @@ Unique identifier for the plugin. Must be unique across all plugins.
 }
 ```
 
-### `version` (string, required)
+### `version` (string, required for releases)
 
-Plugin version using semantic versioning format.
+Use a comparable dotted numeric release version. This is the plugin version; the reviewed C development loader can accept a manifest without it.
 
 **Format:** `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH.BUILD`
 **Example:**
@@ -63,9 +69,9 @@ Plugin version using semantic versioning format.
 }
 ```
 
-### `title` (string, required)
+### `title` (string, recommended)
 
-Human-readable plugin name displayed in the UI.
+Human-readable plugin name displayed in the UI. The reviewed C loader falls back if it is absent.
 
 **Example:**
 ```json
@@ -87,9 +93,9 @@ Path to the main JavaScript file relative to the plugin directory.
 }
 ```
 
-### `apiversion` (integer, required for ecmascript)
+### `apiversion` (integer, explicitly set for new plugins)
 
-ECMAScript API version the plugin is designed for.
+ECMAScript API version the plugin is designed for. The reviewed C loader defaults an omitted field to legacy API 1, not API 2.
 
 **Valid values:**
 - `1` - Legacy API (deprecated, uses compatibility layer)

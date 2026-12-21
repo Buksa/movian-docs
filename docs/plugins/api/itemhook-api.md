@@ -1,5 +1,11 @@
 # Item Hook API
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 Complete reference for the Item Hook API, enabling plugins to add custom actions to video and directory items.
 
 ## Overview

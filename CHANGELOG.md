@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Source-audited handbook refresh (2026-12-21)
+- Updated the full master-based handbook for distinct C, M7 and Go runtimes.
+- Added comprehensive local DevKit and AI workflow chapters, five copyable prompts, and two offline labs.
+- Replaced incorrect API/GLW and build examples, corrected local links, and restored strict documentation CI.
+
 
 ### Added
 - Publication and deployment system documentation

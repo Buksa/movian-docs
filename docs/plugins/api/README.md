@@ -1,5 +1,11 @@
 # Plugin API Overview
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 This directory contains comprehensive documentation for all JavaScript APIs available to Movian plugins.
 
 ## API Categories
@@ -127,7 +133,7 @@ new page.Route("^myservice:(.*)$", function(page, action) {
 **Async Data Loading**:
 ```javascript
 page.loading = true;
-http.request("https://api.example.com/data", function(err, response) {
+http.request("https://api.example.com/data", {}, function(err, response) {
     page.loading = false;
     
     if (err) {
@@ -141,17 +147,7 @@ http.request("https://api.example.com/data", function(err, response) {
 ```
 
 **Settings Integration**:
-```javascript
-var settings = require('movian/settings');
-
-settings.createString('username', 'Username', '', function(v) {
-    store.username = v;
-});
-
-settings.createPassword('password', 'Password', '', function(v) {
-    store.password = v;
-});
-```
+The reviewed C settings group has no `createPassword` method. Do not present a plain text setting as a password vault. Use provider-specific authentication and keep credentials out of URLs, logs and fixtures.
 
 **Property Binding**:
 ```javascript
@@ -162,8 +158,8 @@ var myProp = prop.createRoot();
 myProp.title = "Initial Title";
 
 // Subscribe to changes
-prop.subscribe(myProp, function(value) {
-    console.log("Title changed to: " + value.title);
+prop.subscribeValue(myProp.title, function(value) {
+    console.log("Title changed to: " + value);
 });
 
 // Update property
@@ -174,25 +170,17 @@ myProp.title = "New Title";  // Triggers subscription
 
 ### Version Requirements
 
-| API | Minimum Version | Notes |
-|-----|----------------|-------|
-| Core API | 4.8+ | Basic functionality |
-| Page API | 4.8+ | Full page management |
-| HTTP API | 4.8+ | HTTP client |
-| Storage API | 4.8+ | Key-value store |
-| SQLite API | 4.8+ | Database operations |
-| Settings API | 4.8+ | Plugin settings |
-| Property API | 4.8+ | Property system |
+This page describes the reviewed C wrapper, not a minimum-version
+matrix for any release. A module existing under the same name on Go
+does not mean that its callbacks, persistence or errors match C.
+Pin an exact build and check the behavior used by the plugin.
 
 ### Deprecated APIs
 
-Some older APIs are deprecated but still supported:
-
-- `showtime.*` - Use `movian.*` instead
-- `page.appendPassiveItem()` - Use `page.appendItem()` with appropriate type
-- Old HTTP module - Use `movian/http` instead
-
-See [HTML Modules Comparison](html-modules-comparison.md) for details on module differences.
+Older examples may use `showtime/*` aliases. For new code use the
+`movian/*` wrapper. `appendPassiveItem(type, data, metadata)` is not
+deprecated in the reviewed C wrapper; it creates a non-navigable item
+and is not interchangeable with `appendItem(url, type, metadata)`.
 
 ## Module System
 
@@ -249,7 +237,7 @@ try {
 ### Async Error Handling
 
 ```javascript
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     if (err) {
         console.error("HTTP error: " + err);
         page.error("Network error: " + err);
@@ -453,11 +441,11 @@ See [HTML Modules Comparison](html-modules-comparison.md) for detailed migration
 
 ### Example Plugins
 
-- [Hello World](../examples/hello-world/) - Basic plugin structure
-- [Content Provider](../examples/content-provider/) - Media content plugin
-- [Search Plugin](../examples/search-plugin/) - Search functionality
-- [Configurable Plugin](../examples/configurable-plugin/) - Settings integration
-- [Advanced UI Plugin](../examples/advanced-ui-plugin/) - Custom UI elements
+- [Hello World](../examples/hello-world/README.md) - Basic plugin structure
+- [Content Provider](../examples/content-provider/README.md) - Media content plugin
+- [Search Plugin](../examples/search-plugin/README.md) - Search functionality
+- [Configurable Plugin](../examples/configurable-plugin/README.md) - Settings integration
+- [Advanced UI Plugin](../examples/advanced-ui-plugin/README.md) - Custom UI elements
 
 ### Related Documentation
 

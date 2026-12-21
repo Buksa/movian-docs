@@ -1,5 +1,11 @@
 # Property (Prop) API Reference
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 Complete reference for Movian's Property System - a reactive, hierarchical data binding framework that powers the plugin architecture.
 
 ## Table of Contents
@@ -1569,7 +1575,7 @@ prop.deleteChilds(page.model.nodes);
 
 ```javascript
 function asyncOperation() {
-    http.request(url, function(err, response) {
+    http.request(url, {}, function(err, response) {
         // Check if property still valid
         if (prop.isZombie(page.root)) {
             console.log("Page closed, ignoring response");
@@ -1595,7 +1601,7 @@ function asyncOperation() {
 **Pattern 1: Loading State**
 ```javascript
 page.loading = true;
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     if (!prop.isZombie(page.root)) {
         // Process response
         page.loading = false;
@@ -1669,7 +1675,7 @@ if (!prop.isZombie(root)) {
 }
 
 // GOOD: Defensive async
-http.request(url, function() {
+http.request(url, {}, function() {
     if (!prop.isZombie(root)) {
         root.value = "done";
     }
@@ -1843,7 +1849,7 @@ prop.tagGet(sub, key)
 - [Page API](page-api.md) - Page management and navigation
 - [Settings API](settings-api.md) - Plugin settings
 - [Core API](core-api.md) - Core plugin functionality
-- [API v1→v2 Migration](api-v1-to-v2-migration.md) - Migration guide
+- [API v1→v2 Migration](../../guides/api-v1-to-v2-migration.md) - Migration guide
 
 ## Source References
 

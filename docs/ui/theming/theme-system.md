@@ -1,5 +1,7 @@
 # Theme System Architecture
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 Complete guide to Movian's theming system architecture.
 
 ## Overview
@@ -50,25 +52,7 @@ onEvent(back, { $ui.logwindow = false; }, $ui.logwindow);
 
 ### Theme.view
 
-```view
-#define ListItemBevel() { \
-    widget(quad, { \
-        color: 0; \
-        alpha: 0.3; \
-    }); \
-}
-
-#define ListItemHighlight() { \
-    alpha: 0.1 * isHovered() + 0.2 * isNavFocused(); \
-}
-
-#define PageHeader(TITLE) { \
-    widget(label, { \
-        caption: TITLE; \
-        size: 2em; \
-    }); \
-}
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ## Style System
 
@@ -114,27 +98,15 @@ widget(loader, {
 
 ### Navigation
 
-```view
-$nav.pages                    // Page stack
-$nav.currentpage             // Current page
-$nav.canGoBack              // Back button state
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### Media
 
-```view
-$core.media.current.type     // Media type
-$core.audio.mastervolume     // Volume level
-$core.audio.mastermute       // Mute state
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### UI State
 
-```view
-$ui.pointerVisible           // Mouse visible
-$ui.touch                    // Touch interface
-$ui.orientation              // landscape/portrait
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ## See Also
 

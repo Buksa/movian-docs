@@ -1,5 +1,7 @@
 # Creating Custom Skins
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 This comprehensive guide walks you through creating a custom skin for Movian from scratch.
 
 ## Overview
@@ -353,57 +355,25 @@ widget(container_y, {
 
 Adapt layout based on screen size:
 
-```xml
-<widget type="container_x">
-  <!-- Desktop layout -->
-  <hidden>${$ui.width &lt; 1280}</hidden>
-  <!-- Desktop content -->
-</widget>
-
-<widget type="container_y">
-  <!-- Mobile layout -->
-  <hidden>${$ui.width &gt;= 1280}</hidden>
-  <!-- Mobile content -->
-</widget>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Theme Variants
 
 Support light and dark themes:
 
-```xml
-<!-- In theme.view -->
-<define name="colorBackground" value="${$ui.theme == 'dark' ? '0.1, 0.1, 0.1' : '0.9, 0.9, 0.9'}"/>
-<define name="colorText" value="${$ui.theme == 'dark' ? '1.0, 1.0, 1.0' : '0.1, 0.1, 0.1'}"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Animations
 
 Add smooth transitions:
 
-```xml
-<widget type="label">
-  <caption>$self.title</caption>
-  <alpha>
-    <animation>
-      <duration>$animationDuration</duration>
-      <value>${$self.focused ? 1.0 : 0.7}</value>
-    </animation>
-  </alpha>
-</widget>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Custom Fonts
 
 Use custom fonts:
 
-```xml
-<widget type="label">
-  <caption>Custom Font Text</caption>
-  <font>assets/fonts/custom-font.ttf</font>
-  <size>$fontSizeMedium</size>
-</widget>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ## Testing Your Skin
 
@@ -418,12 +388,7 @@ Use custom fonts:
 
 Enable debug mode to see layout boundaries:
 
-```xml
-<widget type="container_x">
-  <debug>true</debug>
-  <!-- Content -->
-</widget>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Live Reload
 
@@ -499,8 +464,8 @@ See [Advanced Skin Example](examples/advanced-skin/README.md) for a feature-rich
 
 - [Theme System](theme-system.md)
 - [Skin Structure](skin-structure.md)
-- [Widget Reference](../widgets/)
-- [View Files Guide](../view-files/)
+- [Widget Reference](../widgets/container.md)
+- [View Files Guide](../view-files/syntax-reference.md)
 - [Macro Reference](macro-reference.md)
 
 ## See Also

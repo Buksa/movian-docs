@@ -1,5 +1,7 @@
 # UI Examples
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 This directory contains working GLW view file examples demonstrating various UI patterns and techniques. Each example is a complete, functional view file that can be used as a reference or starting point for your own UI development.
 
 ## Available Examples

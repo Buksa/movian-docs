@@ -1,5 +1,7 @@
 # Skin Architecture and Component System
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 ## Overview
 
 Movian's skin system is built on a sophisticated component architecture that enables complete UI customization through a modular, hierarchical structure. The skin architecture uses `universe.view` as the root entry point, which orchestrates the loading and management of all UI components including pages, popups, media players, and system overlays.
@@ -298,25 +300,13 @@ cloner($nav.pages, container_z, {
 Within the cloner template, special variables provide access to page data:
 
 **`$self` - Current Page Object**:
-```view
-$self.model.type          // Page type: "directory", "video", "settings", etc.
-$self.model.metadata      // Page metadata (background, custom view)
-$self.model.contents      // Content type: "tracks", "album", "images"
-$self.model.loading       // Loading state (boolean)
-$self.url                 // Page URL
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **`$parent` - Container Reference**:
-```view
-$parent.model             // Parent container model
-$parent.url               // Parent URL
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **`$clone` - Clone-Specific State**:
-```view
-$clone.index              // Index in the cloner array
-$clone.total              // Total number of clones
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 #### Dynamic Page Loading
 
@@ -598,11 +588,7 @@ widget(backdrop, {
 ```
 
 **Scale Background Pages**:
-```view
-widget(container_z, {
-  scale: 1 - getLayer() * 0.1;  // Shrink background pages by 10%
-});
-```
+
 
 **Disable Interaction on Background Pages**:
 ```view
@@ -710,20 +696,7 @@ When a page is opened:
 
 Pages have access to navigation state through `$nav` and `$self`:
 
-```view
-// Current page loading state
-$nav.currentpage.model.loading
-
-// Page metadata
-$self.model.metadata.background
-$self.model.metadata.glwview
-
-// Page content type
-$self.model.contents  // "tracks", "album", "images", etc.
-
-// Page type
-$self.model.type  // "directory", "video", "settings", etc.
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ## Popup and Overlay System
 
@@ -800,18 +773,7 @@ When a popup is requested:
 Within the popup cloner template, special variables provide access to popup data:
 
 **`$self` - Current Popup Object**:
-```view
-$self.type              // Popup type: "message", "auth", "textDialog", etc.
-$self.eventSink         // Event sink for communication back to requester
-$self.message           // Message text (for message popups)
-$self.ok                // Show OK button (boolean)
-$self.cancel            // Show Cancel button (boolean)
-$self.buttons           // Custom button array
-$self.username          // Username field binding (auth popup)
-$self.password          // Password field binding (auth popup)
-$self.source            // Source identifier (auth popup)
-$self.reason            // Reason text (auth popup)
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### Popup Types and Implementation
 
@@ -822,50 +784,7 @@ $self.reason            // Reason text (auth popup)
 **Source Reference**: `movian/glwskins/flat/popups/message.view`
 
 **Structure**:
-```view
-#import "common.view"
-
-onEvent(cancel, deliverEvent($self.eventSink));
-onEvent(back,   deliverEvent($self.eventSink, "cancel"));
-
-widget(popup, {
-  clickable: true;
-  onEvent(click, deliverEvent($self.eventSink, "Cancel"), true, true, true);
-  
-  widget(container_z, {
-    clickable: true;
-    PopupBackdrop();
-    
-    widget(container_y, {
-      padding: 1em;
-      spacing: 2em;
-      
-      widget(label, {
-        width: select($ui.aspect > 1, $ui.width / 2, $ui.width - 4em);
-        align: center;
-        maxlines: 10;
-        caption: $self.message;
-      });
-      
-      widget(container_x, {
-        align: center;
-        spacing: 1em;
-        homogenous: true;
-        
-        cloner($self.buttons, container_z, {
-          popupButton(deliverEvent($parent.eventSink, $self.action),
-                      0.1, false, $self.title);
-        });
-        
-        popupButtonOK(deliverEvent($self.eventSink, "OK"),
-                      0.5, !$self.ok);
-        popupButtonCancel(deliverEvent($self.eventSink, "Cancel"),
-                          1.0, !$self.cancel);
-      });
-    });
-  });
-});
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Features**:
 - Adaptive width based on screen aspect ratio
@@ -1513,15 +1432,7 @@ widget(layer, {
 #### OSK State Management
 
 **Global OSK Variables**:
-```view
-$ui.osk.shift = 0;
-$ui.osk.caps = 0;
-$ui.osk.shifted = $ui.osk.shift ^^ $ui.osk.caps;
-$ui.osk.title = "...";
-$ui.osk.text = "...";
-$ui.osk.password = false;
-$ui.osk.eventSink = ...;
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **State Variables**:
 - `$ui.osk.show` - Keyboard visibility (managed by core)
@@ -1883,9 +1794,7 @@ translate($core.media.current.type, "",
 ```
 
 **Translation Function Syntax**:
-```view
-translate(value, default, match1, result1, match2, result2, ...)
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Parameters**:
 - **`value`**: `$core.media.current.type` - Current media type from core system
@@ -2201,54 +2110,27 @@ PLAYDECK_BUTTON_TOGGLE("dataroot://res/svg/Repeat.svg",
 The playdeck system integrates with Movian's core media system through the `$core.media.current` object:
 
 **Playback State**:
-```view
-$core.media.current.type              // Media type: "tracks", "radio", etc.
-$core.media.current.playstatus        // "play", "pause", "stop"
-$core.media.current.currenttime       // Current position (seconds)
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Capabilities**:
-```view
-$core.media.current.canPause          // Can pause playback
-$core.media.current.canSeek           // Can seek within media
-$core.media.current.canSkipForward    // Can skip to next
-$core.media.current.canSkipBackward   // Can skip to previous
-$core.media.current.canRepeat         // Repeat mode available
-$core.media.current.canShuffle        // Shuffle mode available
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Metadata**:
-```view
-$core.media.current.metadata.title         // Track/stream title
-$core.media.current.metadata.artist        // Artist name
-$core.media.current.metadata.album         // Album name
-$core.media.current.metadata.album_art     // Album artwork URL
-$core.media.current.metadata.duration      // Total duration (seconds)
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Control Interface**:
-```view
-$core.media.current.eventSink         // Event delivery target
-$core.media.current.repeat            // Repeat mode state (boolean)
-$core.media.current.shuffle           // Shuffle mode state (boolean)
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Radio-Specific**:
-```view
-$core.media.current.radioinfo         // Current program/song info
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Play Queue**:
-```view
-$core.playqueue.active                // Play queue available
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 #### Event Delivery System
 
 **deliverEvent() Function**:
-```view
-deliverEvent($core.media.current.eventSink, "EventName")
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Common Media Events**:
 - **`"PlayPause"`**: Toggle play/pause state
@@ -2271,109 +2153,7 @@ onEvent(activate, deliverEvent($core.media.current.eventSink, "PlayPause"));
 **Layout Strategy**: Horizontal bar at bottom of screen with controls on left, metadata in center, seek bar, and album art on right.
 
 **Complete Structure**:
-```view
-#import "skin://playdecks/playdeck_include.view"
-
-style(playdeckButtonContainer, {
-  width: 2em;
-});
-
-widget(container_z, {
-  widget(quad, {
-    color: 0;
-    alpha: 0.8;
-  });
-
-  widget(container_x, {
-    height: 2em;
-    padding: [0.5em, 0, 2em, 1];
-
-    PLAYDECK_BUTTONS();
-
-    widget(dummy, {
-      width: 0.5em;
-    });
-
-    widget(label, {
-      clickable: true;
-      focusOnClick: false;
-      onEvent(activate, {
-        $ui.showAllPlaydeckButtons = 0;
-      });
-
-      maxWidth: $ui.width / 3;
-      caption: join(" • ",
-                    $core.media.current.metadata.artist,
-                    $core.media.current.metadata.title);
-      style: "playdeckText";
-    });
-
-    widget(label, {
-      hidden: !$core.media.current.canSeek;
-      width: 4em;
-      caption: value2duration($view.tentativeSeekPosition ??
-                              $core.media.current.currenttime);
-      align: right;
-      padding:[0,0,0.5em,0];
-    });
-
-    widget(container_z, {
-      hidden: !$core.media.current.canSeek;
-      widget(container_y, {
-        align: center;
-        widget(container_z, {
-          height: 3;
-          widget(container_y, {
-            padding: 1;
-            widget(quad, {
-              alpha: 0.3;
-              additive: true;
-            });
-          });
-        });
-      });
-
-      widget(slider_x, {
-        knobOverEdges: true;
-        tentative: $view.tentativeSeekPosition;
-        alwaysGrabKnob: true;
-        clickable: true;
-        bind($core.media.current.currenttime);
-        max: $core.media.current.metadata.duration;
-        widget(icon, {
-          source: "skin://icons/dot.png";
-        });
-        widget(container_y, {
-          space(1);
-          widget(quad, {
-            height: 3;
-            alpha: 0.9;
-            additive: true;
-          });
-          space(1);
-        });
-      });
-    });
-
-    widget(label, {
-      hidden: !$core.media.current.canSeek;
-      width: 3em;
-      caption: value2duration($core.media.current.metadata.duration);
-      padding:[0.5em,0,0,0];
-    });
-
-    widget(container_x, {
-      hidden: isVoid($core.media.current.metadata.album_art);
-      width: 5em;
-      padding: [0, -4em, 0, 0];
-      widget(image, {
-        zoffset: 100;
-        source: $core.media.current.metadata.album_art);
-      });
-    });
-  });
-});
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Component Breakdown**:
 
@@ -2459,13 +2239,7 @@ widget(container_z, {
 - **No Time Display**: Current time and duration not relevant for streams
 
 **Key Sections**:
-```view
-widget(label, {
-  caption: join(" • ",
-                $core.media.current.metadata.title,
-                $core.media.current.radioinfo),
-});
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### Portrait Layout Implementation
 
@@ -2490,23 +2264,7 @@ widget(label, {
    - Aspect ratio maintained
 
 2. **Vertical Layout**:
-   ```view
-   widget(container_y, {
-     align: center;
-     height: 4em;
-     
-     // Controls row
-     widget(container_x, {
-       PLAYDECK_BUTTON_ROW();
-     });
-     
-     // Metadata label
-     widget(label, { ... });
-     
-     // Seek bar and times
-     widget(container_x, { ... });
-   });
-   ```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 3. **Centered Controls**:
    - Buttons arranged horizontally in center
@@ -2709,12 +2467,7 @@ cloner($core.notifications.nodes, container_z, {
 Within the notification cloner template, the `$self` variable provides access to notification data:
 
 **`$self` - Current Notification Object**:
-```view
-$self.text              // Notification message text (string)
-$self.icon              // Optional icon identifier (string, may be undefined)
-$self.timeout           // Display duration in seconds (number, managed by core)
-$self.type              // Notification type: "info", "warning", "error" (string, optional)
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Primary Property**: `$self.text`
 - Contains the notification message to display
@@ -2982,15 +2735,7 @@ cloner($core.clipboard.copyprogress, container_z, {
 Within the progress cloner template, the `$self` variable provides access to operation data:
 
 **`$self` - Current Progress Object**:
-```view
-$self.files             // Total number of files to copy (integer)
-$self.completed         // Number of files completed (integer)
-$self.total             // Total bytes to copy (integer, bytes)
-$self.bytesCompleted    // Bytes copied so far (integer, bytes)
-$self.currentFile       // Name of file currently being copied (string, optional)
-$self.speed             // Transfer speed in bytes/second (number, optional)
-$self.timeRemaining     // Estimated time remaining in seconds (number, optional)
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Primary Properties**:
 - **`$self.files`**: Used for status message ("Copying X files")
@@ -3777,31 +3522,7 @@ The notification system consists of two primary components:
 
 Notifications are positioned in the bottom section of the screen, above the playdeck but below popups:
 
-```view
-widget(container_y, {
-  space(1);
-  widget(container_y, {
-    delta($ui.universeBottomHeight, getHeight());
-    expediteSubscriptions: true;
-    
-    // Playdeck system
-    widget(loader, {
-      autohide: true;
-      source: translate($core.media.current.type, ...);
-    });
-    
-    // User notifications
-    cloner($core.notifications.nodes, container_z, {
-      // Notification UI...
-    });
-    
-    // Progress indicators
-    cloner($core.clipboard.copyprogress, container_z, {
-      // Progress UI...
-    });
-  });
-});
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Positioning Strategy**:
 - **Bottom Alignment**: Notifications appear at bottom of screen
@@ -3852,12 +3573,7 @@ cloner($core.notifications.nodes, container_z, {
 - **Automatic Management**: Core handles creation, display duration, and removal
 
 **Notification Object Properties**:
-```view
-$self.text              // Notification message text
-$self.type              // Notification type (info, warning, error)
-$self.timeout           // Display duration (managed by core)
-$self.icon              // Optional icon (if supported)
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Visual Structure**:
 
@@ -4015,13 +3731,7 @@ cloner($core.clipboard.copyprogress, container_z, {
 - **Real-time Updates**: Progress values update continuously
 
 **Progress Object Properties**:
-```view
-$self.files             // Number of files being processed
-$self.completed         // Number of bytes/items completed
-$self.total             // Total bytes/items to process
-$self.operation         // Operation type (copy, move, delete, etc.)
-$self.currentFile       // Current file being processed (optional)
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Visual Structure**:
 

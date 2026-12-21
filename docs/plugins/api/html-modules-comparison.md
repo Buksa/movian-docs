@@ -1,5 +1,11 @@
 # HTML Parsing Modules Comparison
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 ## Overview
 
 Movian provides multiple options for HTML parsing, each with different capabilities and API designs. This document compares the built-in `movian/html` module with the enhanced `html2.js` module found in modern plugins.
@@ -86,7 +92,7 @@ var serialized = html.DOMUtils.serializeToHTML(element, {
 | `getElementsByTagName()` | ❌ | ✅ | ✅ | Built-in uses wrong name |
 | `getElementsByClassName()` | ❌ | ✅ | ✅ | Built-in uses wrong name |
 | `querySelector()` | ❌ | ✅ | ✅ | CSS selectors |
-| `querySelectorAll()` | ❌ | ✅ | ✅ | CSS selectors |
+| `querySelectorAll() (not a portable Movian wrapper API)` | ❌ | ✅ | ✅ | CSS selectors |
 
 ### CSS Selector Support
 

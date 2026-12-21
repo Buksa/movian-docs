@@ -1,3 +1,5 @@
+> Historical project record. Use the [current handbook](docs/index.md) and [deployment guide](docs/meta/deployment-guide.md) for current instructions.
+
 # Task 2 Completion Report: Project Overview and Installation Documentation
 
 **Task ID**: 2  

@@ -1,5 +1,7 @@
 # GLW Source Code Analysis
 
+> **Scope:** historical source notes, not a declaration or source-code listing for current Movian. Names, structures, counts and line numbers below may differ. For a current claim, cite the corresponding source at the exact runtime revision.
+
 This section will contain detailed analysis of the GLW (OpenGL Widget) system source code.
 
 ## Planned Analysis

@@ -1,5 +1,7 @@
 # Macro Reference
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 ## Overview
 
 The Movian flat skin defines a comprehensive set of reusable macros in `theme.view` that provide consistent visual styling and interactive components across the entire user interface. These macros encapsulate common UI patterns and ensure visual consistency throughout the application.
@@ -678,16 +680,7 @@ widget(container_z, {
 ```
 
 **Scrollbar with property binding**:
-```view
-widget(container_z, {
-  widget(array, {
-    id: "itemarray";
-    cloner($self.model.items, ...);
-  });
-  
-  ScrollBar("itemarray");
-});
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Technical Details**:
 - **Width**: Fixed 0.6em width
@@ -997,4 +990,4 @@ All macros documented here are defined in:
 - [Skin Structure](skin-structure.md) - Understanding skin organization
 - [Theme Variables](theme-variables.md) - Global theme customization
 - [View File Syntax](../view-files/syntax-reference.md) - View file language reference
-- [Widget Reference](../widgets/) - Individual widget documentation
+- [Widget Reference](../widgets/container.md) - Individual widget documentation

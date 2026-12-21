@@ -1,90 +1,12 @@
-# Android Development
+# Android and Android TV development
 
-Guide for developing Movian on Android platform.
+Use the exact player's Android artifact and check minimum SDK and ABI.
+M7's Android support and Movian Go's Android support are separate.
+For plugins, keep ES5 where targeting C and test install, D-pad back,
+focus on the final item, and hardware playback by device model. A
+desktop screenshot cannot establish Android behavior.
 
-## Prerequisites
-
-- Android SDK (API Level 21+)
-- Android NDK (r21+)
-- Java Development Kit (JDK 8+)
-- Android Studio (recommended)
-
-## Setup
-
-### Install Android SDK/NDK
-
-```bash
-# Via Android Studio
-# Or download standalone tools from developer.android.com
-
-export ANDROID_HOME=/path/to/android-sdk
-export ANDROID_NDK=/path/to/android-ndk
-```
-
-### Clone Repository
-
-```bash
-git clone https://github.com/andoma/movian.git
-cd movian
-```
-
-## Building
-
-### Configure Build
-
-```bash
-./configure.android
-```
-
-### Build APK
-
-```bash
-make
-```
-
-### Install on Device
-
-```bash
-adb install build/android/movian.apk
-```
-
-## Development
-
-### Android-Specific Code
-
-Located in `movian/android/` directory.
-
-### Native Code
-
-C/C++ code in `movian/src/` compiled via NDK.
-
-### Java Code
-
-Java wrapper in `movian/android/src/`.
-
-## Debugging
-
-### Logcat
-
-```bash
-adb logcat | grep Movian
-```
-
-### Native Debugging
-
-```bash
-ndk-gdb --start
-```
-
-## Testing
-
-- Test on different Android versions
-- Test on different screen sizes
-- Test with hardware buttons
-- Test performance
-
-## See Also
-
-- [Build System](../installation/build-system.md)
-- [Cross-Platform Guide](../installation/cross-platform.md)
-- [Development Setup](development-setup.md)
+Android Live TV surface/decoder and plugin-driven stream routes are
+separate paths. Separate audio controls, app launch and request behavior
+when filing a report. Use the [offline lab](plugin-lab.md) first, then
+verify playback on the physical device.

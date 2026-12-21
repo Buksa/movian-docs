@@ -1,5 +1,7 @@
 # Advanced Skin Development Guide
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 ## Overview
 
 This guide explains how to create a comprehensive, production-ready skin for Movian with advanced features including custom global configuration, extended macro library, OSD integration, media player UI, popup systems, and notification handling.
@@ -521,40 +523,6 @@ widget(container_y, {
 
 Seekable progress bar with time display:
 
-```view
-widget(container_z, {
-  height: 1em;
-  focusable: true;
-  onEvent(activate, seekToTime($self.media.current.metadata.duration * (getMouseX() / getWidth())));
-  
-  widget(quad, {
-    color: $ui.colorSurface;
-    alpha: 0.5;
-  });
-  
-  widget(container_x, {
-    widget(quad, {
-      color: $ui.color1;
-      weight: $self.media.current.currenttime / $self.media.current.metadata.duration;
-    });
-    space(1 - $self.media.current.currenttime / $self.media.current.metadata.duration);
-  });
-  
-  widget(container_x, {
-    padding: [$ui.spacingSmall, $ui.spacingNormal];
-    
-    widget(label, {
-      caption: value2duration($self.media.current.currenttime);
-    });
-    
-    space(1);
-    
-    widget(label, {
-      caption: value2duration($self.media.current.metadata.duration);
-    });
-  });
-});
-```
 
 ### Control Buttons
 

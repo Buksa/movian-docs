@@ -1,5 +1,11 @@
 # Subtitles API
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 Complete reference for the Subtitles API, enabling plugins to provide subtitle search and download capabilities for video playback.
 
 ## Table of Contents
@@ -215,7 +221,7 @@ subtitles.addProvider(function(req) {
     try {
         http.request(searchUrl, {
             method: 'GET',
-            timeout: 15
+            verifySSL: true
         }, function(err, response) {
             if (err) {
                 console.error("Subtitle search failed: " + err);
@@ -466,352 +472,28 @@ subtitles.addProvider(function(req) {
 
 ## Practical Use Cases
 
-### Use Case 1: OpenSubtitles Provider
+### Use Case 1: Provider-driven subtitles
 
-Integrate with OpenSubtitles API.
-
-```javascript
-var subtitles = require('movian/subtitles');
-var http = require('movian/http');
-var crypto = require('native/crypto');
-
-// OpenSubtitles API configuration
-var OS_API_URL = "https://rest.opensubtitles.org/search";
-var OS_USER_AGENT = "MovianPlugin v1.0";
-
-subtitles.addProvider(function(req) {
-    if (!req.file) {
-        console.log("No filename available");
-        return;
-    }
-    
-    // Calculate file hash (OpenSubtitles specific)
-    // In real implementation, calculate from actual file
-    var fileHash = calculateFileHash(req.file);
-    
-    // Build search URL
-    var searchUrl = OS_API_URL;
-    var params = [];
-    
-    if (fileHash) {
-        params.push("hash=" + fileHash);
-    }
-    
-    if (req.imdb) {
-        params.push("imdbid=" + req.imdb.replace("tt", ""));
-    }
-    
-    params.push("query=" + encodeURIComponent(req.file));
-    params.push("sublanguageid=" + getOSLanguageCode(req.lang));
-    
-    searchUrl += "?" + params.join("&");
-    
-    console.log("OpenSubtitles search: " + searchUrl);
-    
-    // Search
-    http.request(searchUrl, {
-        headers: {
-            "User-Agent": OS_USER_AGENT,
-            "X-User-Agent": OS_USER_AGENT
-        },
-        timeout: 20
-    }, function(err, response) {
-        if (err) {
-            console.error("OpenSubtitles error: " + err);
-            return;
-        }
-        
-        try {
-            var data = JSON.parse(response.toString());
-            
-            if (!data || !Array.isArray(data)) {
-                return;
-            }
-            
-            data.forEach(function(sub) {
-                var score = calculateOpenSubtitlesScore(sub, req);
-                
-                req.addSubtitle(
-                    sub.SubDownloadLink,
-                    sub.SubFileName + " (" + sub.SubLanguageID + ")",
-                    getStandardLangCode(sub.SubLanguageID),
-                    sub.SubFormat.toLowerCase(),
-                    "OpenSubtitles",
-                    score
-                );
-            });
-            
-        } catch (e) {
-            console.error("Parse error: " + e.message);
-        }
-    });
-});
-
-function calculateOpenSubtitlesScore(sub, req) {
-    var score = 50;
-    
-    // Boost for hash match (exact file)
-    if (sub.MovieHashMatch) {
-        score += 40;
-    }
-    
-    // Boost for IMDB match
-    if (req.imdb && sub.IDMovieImdb === req.imdb) {
-        score += 30;
-    }
-    
-    // Boost for high rating
-    score += Math.min(10, sub.SubRating || 0);
-    
-    // Boost for downloads (popularity)
-    score += Math.min(10, (sub.SubDownloadsCnt || 0) / 1000);
-    
-    return Math.min(100, score);
-}
-
-function getOSLanguageCode(lang) {
-    // Convert ISO 639-2 to OpenSubtitles format
-    var mapping = {
-        "eng": "eng",
-        "rus": "rus",
-        "spa": "spa",
-        // ... more mappings
-    };
-    return mapping[lang] || lang;
-}
-
-function getStandardLangCode(osLang) {
-    // Convert back to ISO 639-2
-    return osLang.toLowerCase();
-}
-```
+The external service's request shape, credentials and result fields
+are not part of Movian. Keep those in a separate adapter and test it with
+a saved response from the supported provider/API revision. Old
+OpenSubtitles endpoints and sample credentials are not an installation
+recipe. The host integration is the six-argument addSubtitle call above.
 
 ### Use Case 2: Local File Provider
 
-Discover subtitles in the same folder as the video.
-
-```javascript
-var subtitles = require('movian/subtitles');
-var io = require('native/io');
-
-subtitles.addProvider(function(req) {
-    if (!req.url) {
-        console.log("No URL available for local subtitle search");
-        return;
-    }
-    
-    // Extract directory from video URL
-    var videoUrl = req.url;
-    var lastSlash = videoUrl.lastIndexOf('/');
-    
-    if (lastSlash === -1) {
-        return;
-    }
-    
-    var directory = videoUrl.substring(0, lastSlash + 1);
-    var videoName = req.file.replace(/\.[^/.]+$/, ""); // Remove extension
-    
-    console.log("Searching local subtitles in: " + directory);
-    console.log("Video name: " + videoName);
-    
-    // Common subtitle extensions
-    var extensions = ["srt", "ass", "ssa", "vtt", "sub"];
-    var languages = ["eng", "rus", "spa", "fra"]; // Priority languages
-    
-    // Search for subtitles
-    extensions.forEach(function(ext) {
-        // Check for language-specific subtitles
-        languages.forEach(function(lang) {
-            var subtitleUrl = directory + videoName + "." + lang + "." + ext;
-            
-            checkFileExists(subtitleUrl, function(exists) {
-                if (exists) {
-                    var langName = getLanguageName(lang);
-                    req.addSubtitle(
-                        subtitleUrl,
-                        langName + " (Local)",
-                        lang,
-                        ext,
-                        "LocalFiles",
-                        100 // Perfect score for local files
-                    );
-                }
-            });
-        });
-        
-        // Check for generic subtitle (no language code)
-        var genericUrl = directory + videoName + "." + ext;
-        checkFileExists(genericUrl, function(exists) {
-            if (exists) {
-                req.addSubtitle(
-                    genericUrl,
-                    "Subtitle (Local)",
-                    "eng", // Assume English if no code
-                    ext,
-                    "LocalFiles",
-                    95
-                );
-            }
-        });
-    });
-});
-
-function checkFileExists(url, callback) {
-    // Use io.stat or http.head to check if file exists
-    try {
-        http.request(url, {
-            method: 'HEAD',
-            timeout: 5
-        }, function(err, response) {
-            callback(!err && response.statusCode === 200);
-        });
-    } catch (e) {
-        callback(false);
-    }
-}
-
-function getLanguageName(code) {
-    var names = {
-        "eng": "English",
-        "rus": "Russian",
-        "spa": "Spanish",
-        "fra": "French"
-    };
-    return names[code] || code;
-}
-```
+Start with one known local subtitle asset available to the target's file
+policy. Do not guess path access merely because the plugin can read its
+own directory; playback may have a different resource context. Compare
+local discovery, subtitle loading and rendering separately.
 
 ### Use Case 3: Multi-Provider with Caching
 
-Combine multiple providers with local caching.
-
-```javascript
-var subtitles = require('movian/subtitles');
-var store = require('movian/store');
-var http = require('movian/http');
-
-// Cache storage
-var cache = store.create("subtitle_cache");
-
-// Cache duration: 24 hours
-var CACHE_DURATION = 24 * 60 * 60 * 1000;
-
-function getCachedSubtitles(key) {
-    var cached = cache[key];
-    if (!cached) return null;
-    
-    if (Date.now() - cached.timestamp > CACHE_DURATION) {
-        delete cache[key];
-        return null;
-    }
-    
-    return cached.results;
-}
-
-function setCachedSubtitles(key, results) {
-    cache[key] = {
-        timestamp: Date.now(),
-        results: results
-    };
-}
-
-// Provider 1: OpenSubtitles
-function openSubtitlesProvider(req) {
-    var cacheKey = "os_" + req.file + "_" + req.lang;
-    var cached = getCachedSubtitles(cacheKey);
-    
-    if (cached) {
-        console.log("Using cached OpenSubtitles results");
-        cached.forEach(function(sub) {
-            req.addSubtitle(sub.url, sub.title, sub.lang, sub.format, sub.source, sub.score);
-        });
-        return;
-    }
-    
-    var results = [];
-    
-    // Search OpenSubtitles...
-    // (implementation similar to Use Case 1)
-    
-    // Cache results
-    setCachedSubtitles(cacheKey, results);
-}
-
-// Provider 2: Local Files
-function localProvider(req) {
-    // Implementation from Use Case 2
-}
-
-// Register both providers
-subtitles.addProvider(openSubtitlesProvider);
-subtitles.addProvider(localProvider);
-```
-
-### Use Case 4: Custom Premium Provider
-
-Implement a custom provider with authentication.
-
-```javascript
-var subtitles = require('movian/subtitles');
-var store = require('movian/store');
-var http = require('movian/http');
-
-var config = store.create("premium_provider_config");
-
-// Settings for API key
-settings.createString("subtitle_api_key", "Subtitle API Key", "", function(value) {
-    config.api_key = value;
-});
-
-subtitles.addProvider(function(req) {
-    if (!config.api_key) {
-        console.log("No API key configured");
-        return;
-    }
-    
-    var apiUrl = "https://api.premium-subtitles.com/v1/search" +
-        "?token=" + encodeURIComponent(config.api_key) +
-        "&file=" + encodeURIComponent(req.file) +
-        "&lang=" + req.lang;
-    
-    if (req.imdb) {
-        apiUrl += "&imdb=" + req.imdb;
-    }
-    
-    http.request(apiUrl, {
-        headers: {
-            "Authorization": "Bearer " + config.api_key
-        },
-        timeout: 15
-    }, function(err, response) {
-        if (err) {
-            console.error("Premium API error: " + err);
-            return;
-        }
-        
-        try {
-            var data = JSON.parse(response.toString());
-            
-            if (data.subtitles) {
-                data.subtitles.forEach(function(sub) {
-                    req.addSubtitle(
-                        sub.download_url + "?token=" + config.api_key,
-                        sub.name + " [Premium]",
-                        sub.language,
-                        sub.format,
-                        "PremiumSubs",
-                        sub.quality_score
-                    );
-                });
-            }
-        } catch (e) {
-            console.error("Parse error: " + e);
-        }
-    });
-});
-```
-
----
+Cache by media identity, requested languages and provider. Bound and
+expire that cache; use an empty result only for a genuine empty response.
+Never cache authentication failures as missing subtitles. Deduplicate the
+same language/track from multiple sources when the provider exposes a
+stable track identity.
 
 ## Best Practices
 
@@ -828,11 +510,11 @@ subtitles.addProvider(function(req) {
 });
 ```
 
-### 2. Use Timeouts
+### 2. Keep requests bounded in the UI
 
 ```javascript
 http.request(url, {
-    timeout: 15  // 15 seconds max
+    verifySSL: true
 }, function(err, response) {
     // Handle response
 });
@@ -931,7 +613,7 @@ if (imdb) {
 var response = http.request(url);  // SYNC
 
 // ✅ Correct: Use async
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     // Handle response
 });
 ```
@@ -1044,7 +726,7 @@ request.addSubtitle(url, title, language, format, source, score);
 - [HTTP API](http-api.md) - Making API requests
 - [Store API](storage-api.md) - Caching subtitle results
 - [Video Scrobbler API](videoscrobbler-api.md) - Track video playback
-- [Plugin Examples](../examples/03-advanced/03-subtitle-provider/) - Working example
+- [Plugin Examples](../examples/03-advanced/03-subtitle-provider/README.md) - Working example
 
 **Source Files:**
 - API Implementation: `res/ecmascript/modules/movian/subtitles.js`

@@ -1,5 +1,7 @@
 # Global Configuration Architecture (universe.view)
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 ## Overview
 
 The `universe.view` file serves as the **root configuration and entry point** for Movian's skin system. It establishes the global UI state, defines system-wide variables, configures event handlers, and creates the main application container structure. This file is the foundation upon which all other view files build.
@@ -425,12 +427,7 @@ $ui.showTopIcons = $ui.pointerVisible || $ui.touch;
 **Description**: Indicates if touch input is available/active  
 **Usage**: Adapt UI for touch interaction, show touch-specific controls  
 **Example**:
-```view
-widget(button, {
-  width: select($ui.touch, 3em, 2em);   // Larger touch targets
-  height: select($ui.touch, 3em, 2em);
-});
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **`$ui.orientation`**  
 **Type**: String  
@@ -760,18 +757,14 @@ The `universe.view` works in conjunction with `theme.view`:
 ### Page System Integration
 
 Pages are loaded dynamically based on navigation:
-```view
-source: "skin://pages/" + $self.model.type + ".view"
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Page Types**: `directory`, `video`, `audio`, `settings`, `search`, etc.
 
 ### Playdeck System Integration
 
 Media-specific UI loaded based on content type and orientation:
-```view
-source: "playdecks/" + $ui.orientation + "/" + $mediaType + ".view"
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ## Debugging and Development
 
@@ -801,7 +794,6 @@ $ui.underscan_changes = true;  // Shows border adjustment guides
 
 **Verified Version**: Movian 4.8+  
 **Source File**: `movian/glwskins/flat/universe.view`  
-**Last Updated**: 2024-11-06  
 **Accuracy Status**: 🟢 Verified from source code
 
 ## See Also

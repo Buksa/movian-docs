@@ -1,3 +1,6 @@
+!!! note "Historical development material"
+    This file is not current runtime or release evidence. Use the [current verification guide](../README.md).
+
 # Final Quality Assurance Validation Summary
 
 **Date:** 2025-11-08  

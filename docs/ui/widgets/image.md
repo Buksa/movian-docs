@@ -1,5 +1,7 @@
 # Image Widgets
 
+> **Scope:** C Movian reference; registration and parser checks are not evidence of rendering, focus, or parity on Go or M7.
+
 Image widgets display graphics, icons, and visual content in Movian's user interface. They support various image formats, scaling modes, and visual effects.
 
 ## Overview
@@ -29,11 +31,7 @@ Standard image widget that preserves aspect ratio and scales to fit.
 - **color**: Color tint [R, G, B]
 
 **Example:**
-```xml
-<image source="poster.jpg"
-       aspect="0.667"
-       alignment="center"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_image.c:1450-1480`
 
@@ -48,11 +46,7 @@ Fixed or scaled icon display, typically for UI elements.
 - **color**: Icon tint color
 
 **Example:**
-```xml
-<icon source="play-icon.png"
-      size="48"
-      color="1.0,1.0,1.0"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Behavior:**
 - Automatically scales with system font size
@@ -71,13 +65,7 @@ Background image that can contain child widgets.
 - **padding**: Internal padding for children
 
 **Example:**
-```xml
-<backdrop source="panel-bg.png"
-          border="10,10,10,10"
-          padding="15,15,15,15">
-  <label caption="Content"/>
-</backdrop>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Use Cases:**
 - Panel backgrounds
@@ -95,12 +83,7 @@ Foreground image rendered on top of child content.
 - Children render behind the image
 
 **Example:**
-```xml
-<frontdrop source="frame.png"
-           border="20,20,20,20">
-  <image source="photo.jpg"/>
-</frontdrop>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Use Cases:**
 - Decorative frames
@@ -119,10 +102,7 @@ Tiles an image to fill the widget area.
 - **alpha**: Opacity
 
 **Example:**
-```xml
-<repeatedimage source="pattern.png"
-               alpha="0.3"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Use Cases:**
 - Background patterns
@@ -137,11 +117,7 @@ Tiles an image to fill the widget area.
 
 Specifies the image file to display.
 
-```xml
-<image source="http://example.com/image.jpg"/>
-<image source="file:///path/to/local/image.png"/>
-<image source="theme://icon.png"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** String (URL or file path)  
 **Protocols:** http://, https://, file://, theme://  
@@ -153,10 +129,7 @@ Specifies the image file to display.
 
 Forces a specific aspect ratio for the image.
 
-```xml
-<image source="photo.jpg" aspect="1.777"/>
-<!-- 16:9 aspect ratio -->
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Float (width/height ratio)  
 **Behavior:** Image scales to maintain specified aspect  
@@ -168,9 +141,7 @@ Forces a specific aspect ratio for the image.
 
 Rotates the image by specified degrees.
 
-```xml
-<image source="arrow.png" angle="90"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Float (degrees)  
 **Range:** 0 to 360  
@@ -182,10 +153,7 @@ Rotates the image by specified degrees.
 
 Applies a color tint to the image.
 
-```xml
-<image source="icon.png" color="1.0,0.5,0.0"/>
-<!-- Orange tint -->
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Three floats [R, G, B] (0.0 to 1.0)  
 **Default:** [1.0, 1.0, 1.0] (no tint)  
@@ -197,10 +165,7 @@ Applies a color tint to the image.
 
 Controls color saturation level.
 
-```xml
-<image source="photo.jpg" saturation="0.5"/>
-<!-- 50% desaturated -->
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Float (0.0 to 1.0)  
 **Values:**
@@ -214,9 +179,7 @@ Controls color saturation level.
 
 Controls image opacity.
 
-```xml
-<image source="overlay.png" alpha="0.7"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Float (0.0 to 1.0)  
 **Default:** 1.0 (fully opaque)  
@@ -230,12 +193,7 @@ Controls image opacity.
 
 Defines border regions for scalable panels.
 
-```xml
-<backdrop source="panel.png"
-          border="20,20,20,20">
-  <!-- Content -->
-</backdrop>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Four integers [left, top, right, bottom]  
 **Behavior:**
@@ -254,12 +212,7 @@ Defines border regions for scalable panels.
 
 Internal padding for child content (backdrop/frontdrop).
 
-```xml
-<backdrop source="bg.png"
-          padding="10,15,10,15">
-  <label caption="Padded content"/>
-</backdrop>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Four integers [left, top, right, bottom]  
 **Effect:** Offsets child widget positioning
@@ -270,9 +223,7 @@ Internal padding for child content (backdrop/frontdrop).
 
 Applies rounded corners to the image.
 
-```xml
-<image source="avatar.jpg" radius="10"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Integer (pixels)  
 **Effect:** Corner radius for rounded rectangles  
@@ -284,9 +235,7 @@ Applies rounded corners to the image.
 
 Adds a drop shadow effect.
 
-```xml
-<image source="card.png" shadow="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Boolean  
 **Effect:** Subtle shadow for depth  
@@ -298,9 +247,7 @@ Adds a drop shadow effect.
 
 Creates soft edges with alpha gradient.
 
-```xml
-<image source="photo.jpg" alphaEdges="20"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Integer (pixels)  
 **Effect:** Fades image edges to transparent  
@@ -325,10 +272,7 @@ Images progress through loading states:
 
 Images are automatically scaled to optimal resolution:
 
-```xml
-<image source="large-photo.jpg"/>
-<!-- Automatically downscaled to widget size -->
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Behavior:**
 - Images larger than widget are downscaled
@@ -353,9 +297,7 @@ Images are automatically scaled to optimal resolution:
 
 Renders image with additive blend mode.
 
-```xml
-<image source="glow.png" additive="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Boolean  
 **Effect:** Colors add to background (glow effect)  
@@ -365,9 +307,7 @@ Renders image with additive blend mode.
 
 Prevents image from scaling.
 
-```xml
-<image source="icon.png" fixedSize="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Boolean  
 **Effect:** Image displays at original pixel dimensions  
@@ -379,9 +319,7 @@ Prevents image from scaling.
 
 Constrains widget to image aspect ratio.
 
-```xml
-<image source="photo.jpg" setAspect="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Boolean  
 **Effect:** Widget dimensions follow image aspect  
@@ -395,10 +333,7 @@ Constrains widget to image aspect ratio.
 
 Icons automatically scale with system font size:
 
-```xml
-<icon source="icon.png" sizeScale="1.5"/>
-<!-- 1.5x system size -->
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Float  
 **Default:** 1.0  
@@ -410,9 +345,7 @@ Icons automatically scale with system font size:
 
 Override automatic scaling:
 
-```xml
-<icon source="icon.png" size="64"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Integer (pixels)  
 **Effect:** Fixed pixel size regardless of system scale
@@ -445,62 +378,27 @@ Override automatic scaling:
 
 ### Poster Display
 
-```xml
-<image source="movie-poster.jpg"
-       aspect="0.667"
-       alignment="center"
-       shadow="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Icon Button
 
-```xml
-<container_z focusable="true">
-  <icon source="play-icon.png"
-        size="48"
-        color="1.0,1.0,1.0"/>
-</container_z>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Panel Background
 
-```xml
-<backdrop source="panel-bg.png"
-          border="15,15,15,15"
-          padding="20,20,20,20">
-  <container_y>
-    <label caption="Title"/>
-    <label caption="Content"/>
-  </container_y>
-</backdrop>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Avatar with Rounded Corners
 
-```xml
-<image source="avatar.jpg"
-       radius="50"
-       aspect="1.0"
-       alignment="center"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Decorative Frame
 
-```xml
-<frontdrop source="ornate-frame.png"
-           border="30,30,30,30"
-           padding="25,25,25,25">
-  <image source="photo.jpg"/>
-</frontdrop>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Background Pattern
 
-```xml
-<repeatedimage source="texture.png"
-               alpha="0.2"
-               color="0.5,0.5,0.5"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ## Troubleshooting
 

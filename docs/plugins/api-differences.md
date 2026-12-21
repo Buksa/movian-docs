@@ -1,5 +1,11 @@
 # API v1 to v2 Differences Reference
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../guides/devkit.md).
+
 ## Overview
 
 This document provides a complete mapping of API v1 methods to their API v2 equivalents. Use this as a quick reference during migration.
@@ -730,7 +736,7 @@ These API v1 methods have no direct API v2 equivalent or are handled differently
 - [API Versions](api-versions.md) - API version overview
 - [Migration Guide](../guides/api-v1-to-v2-migration.md) - Step-by-step migration
 - [Plugin Architecture](architecture.md) - Plugin system overview
-- [API Reference](api/) - Complete API v2 documentation
+- [API Reference](api/README.md) - Complete API v2 documentation
 
 ## Source References
 

@@ -1,5 +1,7 @@
 # View File Syntax Guide
 
+> **Scope:** C Movian reference; registration and parser checks are not evidence of rendering, focus, or parity on Go or M7.
+
 Comprehensive syntax guide for Movian view files.
 
 ## Overview
@@ -10,12 +12,7 @@ View files use a declarative syntax for defining UI layouts. This guide covers t
 
 ### Widget Declaration
 
-```view
-widget(type, {
-    property: value;
-    property: expression;
-});
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### Nested Widgets
 
@@ -62,38 +59,15 @@ widget(container_x, {
 
 ### Variables
 
-```view
-$ui.color1                    // Global UI variable
-$nav.canGoBack               // Navigation state
-$self.title                  // Current item
-$clone.variable              // Clone-local
-$parent.property             // Parent property
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### Functions
 
-```view
-select($condition, trueVal, falseVal)
-iir($value, 4)
-isHovered()
-isNavFocused()
-fmt("Count: %d", $count)
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### Operators
 
-```view
-// Arithmetic
-width: $ui.width / 2
-alpha: 0.1 * isHovered()
-
-// Logical
-hidden: !$condition
-focusable: $a || $b
-
-// Comparison
-hidden: $value > 10
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ## Event Handling
 
@@ -119,15 +93,7 @@ widget(container_x, {
 
 ### Macros
 
-```view
-#define MY_MACRO(PARAM) { \
-    widget(label, { \
-        caption: PARAM; \
-    }); \
-}
-
-MY_MACRO("Hello");
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ## See Also
 

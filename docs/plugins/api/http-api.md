@@ -1,5 +1,11 @@
 # HTTP and Networking API Reference
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 ## Overview
 
 Movian provides comprehensive HTTP and networking capabilities for plugins through multiple JavaScript modules. The HTTP system is built on a native C implementation that provides robust, feature-rich networking functionality including caching, authentication, SSL support, and WebSocket connections.
@@ -11,7 +17,7 @@ The HTTP system in Movian consists of several layers:
 ```mermaid
 graph TB
     A[Plugin JavaScript Code] --> B[movian/http.js]
-    A --> C[http.js - Node.js Compatible]
+    A --> C[http.js - Compatibility wrapper]
     A --> D[websocket.js]
     B --> E[native/io.httpReq]
     C --> E
@@ -61,7 +67,7 @@ var options = {
   headers: {
     'Content-Type': 'application/json',
     'User-Agent': 'MyPlugin/1.0',
-    'Authorization': 'Bearer token123'
+    // Provider credentials belong in runtime state, not in examples.
   },
   
   // POST data (multiple formats supported)
@@ -133,35 +139,21 @@ http.request(url, {}, function(error, response) {
 });
 ```
 
-### 2. Standard http Module (Node.js Compatible)
+### 2. Standard http Module
 
-For compatibility with Node.js code, Movian provides a basic `http` module:
+The C checkout also contains modules named `http` and `https`. They
+are not Node.js. In the reviewed implementation the two-argument
+callback syntax is accepted but not invoked; this module uses the
+request's event hooks. Prefer `movian/http.request(url, options,
+callback)` for new plugins. The `options` position is real: use `{}`
+when you do not need settings.
 
-```javascript
-var http = require('http');
-
-// Node.js style request
-var req = http.request('https://api.example.com/data', function(response) {
-  response.on('data', function(chunk) {
-    console.log('Received data:', chunk);
-  });
-  
-  response.on('end', function() {
-    console.log('Request completed');
-  });
-});
-
-req.on('error', function(error) {
-  console.error('Request error:', error);
-});
-
-req.end();
-
-// Simplified GET request
-http.get('https://api.example.com/data', function(response) {
-  // Handle response
-});
-```
+For HTTPS explicitly request certificate verification using
+`{ verifySSL: true }` on the cited C implementation; keep the same
+security requirement on each target. Do not assume a `timeout` key
+is supported: it is absent from this wrapper's reviewed option list.
+If a UI stops waiting, suppress stale publication; that is not proof
+the underlying native request was cancelled.
 
 ## Advanced HTTP Features
 
@@ -1163,7 +1155,7 @@ The HTTP implementation in Movian is primarily located in:
 
 - **JavaScript Modules**:
   - `movian/res/ecmascript/modules/movian/http.js` - Main HTTP module
-  - `movian/res/ecmascript/modules/http.js` - Node.js compatible module
+  - `movian/res/ecmascript/modules/http.js` - partial event-oriented compatibility module
   - `movian/res/ecmascript/modules/websocket.js` - WebSocket support
 
 - **HTTP Client Library**: `movian/src/fileaccess/http_client.c`

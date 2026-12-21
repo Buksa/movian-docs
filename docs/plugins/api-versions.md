@@ -1,5 +1,11 @@
 # Movian Plugin API Versions
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../guides/devkit.md).
+
 ## Overview
 
 Movian supports two ECMAScript API versions for plugins:
@@ -56,7 +62,6 @@ var service = plugin.createService(title, url, "video", true);
 
 plugin.addURI("myplugin:start", function(page) {
   page.type = "directory";
-  page.contents = "items";
   page.metadata.title = "My Plugin";
 });
 ```
@@ -103,7 +108,6 @@ service.create("My Plugin", "myplugin:start", "video", true);
 
 new page.Route("myplugin:start", function(page) {
   page.type = "directory";
-  page.contents = "items";
   page.metadata.title = "My Plugin";
   
   var response = http.request(url);
@@ -131,7 +135,7 @@ var popup = require('native/popup');
 var string = require('native/string');
 ```
 
-See [API Reference](api/) for complete module documentation.
+See [API Reference](api/README.md) for complete module documentation.
 
 ## Version Detection
 
@@ -278,7 +282,7 @@ See [API v1 to v2 Migration Guide](../guides/api-v1-to-v2-migration.md) for comp
 - [API Differences Reference](api-differences.md) - Complete API mapping
 - [Plugin Architecture](architecture.md) - Overall plugin system
 - [Manifest Reference](manifest-reference.md) - plugin.json specification
-- [API Reference](api/) - Complete API v2 documentation
+- [API Reference](api/README.md) - Complete API v2 documentation
 
 ## Source References
 

@@ -1,8 +1,9 @@
 # GLW View Preprocessor Source Code Analysis
 
+> **Scope:** historical source notes, not a declaration or source-code listing for current Movian. Names, structures, counts and line numbers below may differ. For a current claim, cite the corresponding source at the exact runtime revision.
+
 **File**: `movian/src/ui/glw/glw_view_preproc.c`  
 **Purpose**: View file preprocessing with macros, includes, and imports  
-**Status**: 🟢 Verified from source code analysis
 
 ## Overview
 
@@ -16,15 +17,7 @@ The `glw_view_preproc.c` file implements a C-style preprocessor for GLW view fil
 
 Represents a macro definition:
 
-```c
-typedef struct macro {
-  token_t *body;                    // Macro body (token chain)
-  rstr_t *rname;                    // Macro name
-  struct macro_arg_queue args;     // Macro arguments
-  
-  LIST_ENTRY(macro) link;          // List linkage
-} macro_t;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Key Fields**:
 - **body**: The token chain representing the macro's body
@@ -35,14 +28,7 @@ typedef struct macro {
 
 Represents a macro argument:
 
-```c
-typedef struct macro_arg {
-  token_t *first, *last;           // Argument value range in invocation
-  rstr_t *rname;                   // Argument name
-  token_t *ma_def;                 // Default value (if any)
-  TAILQ_ENTRY(macro_arg) link;    // Queue linkage
-} macro_arg_t;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Key Fields**:
 - **first/last**: Pointers to the first and last tokens of the argument value in a macro invocation
@@ -53,22 +39,13 @@ typedef struct macro_arg {
 
 Tracks imported files to prevent duplicate imports:
 
-```c
-typedef struct import {
-  rstr_t *rname;                   // Imported file path
-  LIST_ENTRY(import) link;         // List linkage
-} import_t;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Maintains a list of already-imported files to ensure each file is imported only once per preprocessing session.
 
 ### List Structures
 
-```c
-LIST_HEAD(macro_list, macro);           // List of defined macros
-TAILQ_HEAD(macro_arg_queue, macro_arg); // Queue of macro arguments
-LIST_HEAD(import_list, import);         // List of imported files
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ## Key Functions
 
@@ -78,33 +55,7 @@ LIST_HEAD(import_list, import);         // List of imported files
 
 **Source**: Lines 467-487
 
-```c
-int
-glw_view_preproc(glw_root_t *gr, token_t *p, errorinfo_t *ei, int may_unlock)
-{
-  struct macro_list ml;
-  macro_t *m;
-  struct import_list il;
-  import_t *i;
-  int r;
-  
-  LIST_INIT(&ml);
-  LIST_INIT(&il);
-  
-  r = glw_view_preproc0(gr, p, ei, &ml, &il, may_unlock);
-  
-  while((m = LIST_FIRST(&ml)) != NULL)
-    macro_destroy(gr, m);
-  
-  while((i = LIST_FIRST(&il)) != NULL) {
-    LIST_REMOVE(i, link);
-    rstr_release(i->rname);
-    free(i);
-  }
-  
-  return r;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Entry point for preprocessing a token chain
 
@@ -124,36 +75,12 @@ glw_view_preproc(glw_root_t *gr, token_t *p, errorinfo_t *ei, int may_unlock)
 
 **Source**: Lines 72-465
 
-```c
-static int
-glw_view_preproc0(glw_root_t *gr, token_t *p, errorinfo_t *ei,
-                  struct macro_list *ml, struct import_list *il,
-                  int may_unlock)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Core preprocessing logic
 
 **Main Loop Structure**:
-```c
-while(1) {
-  t = p->next;
-  if(t->type == TOKEN_END)
-    return 0;
-  
-  // Check for macro invocation
-  if(t->type == TOKEN_IDENTIFIER) {
-    // Handle macro expansion
-  }
-  
-  // Check for preprocessor directive
-  if(t->type != TOKEN_HASH) {
-    p = p->next;
-    continue;
-  }
-  
-  // Process directive (#include, #import, #define)
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Processing Order**:
 1. Macro invocations (identifier followed by parenthesis)
@@ -166,22 +93,7 @@ while(1) {
 
 **Source**: Lines 283-295
 
-```c
-if(!strcmp(rstr_get(t->t_rstring), "include")) {
-  consumetoken();
-  
-  if(t->type != TOKEN_RSTRING) 
-    return glw_view_seterr(ei, t, "Invalid filename after include");
-  
-  x = t->next;
-  if((n = glw_view_load1(gr, t->t_rstring, ei, t, may_unlock)) == NULL)
-    return -1;
-  
-  n->next = x;
-  consumetoken();
-  continue;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Syntax**: `#include "filename.view"`
 
@@ -194,10 +106,7 @@ if(!strcmp(rstr_get(t->t_rstring), "include")) {
 **Use Case**: Include common view fragments multiple times
 
 **Example**:
-```xml
-#include "common/header.view"
-#include "common/footer.view"
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Key Difference from #import**: Files can be included multiple times
 
@@ -205,35 +114,7 @@ if(!strcmp(rstr_get(t->t_rstring), "include")) {
 
 **Source**: Lines 302-327
 
-```c
-if(!strcmp(rstr_get(t->t_rstring), "import")) {
-  import_t *i;
-  consumetoken();
-  
-  if(t->type != TOKEN_RSTRING) 
-    return glw_view_seterr(ei, t, "Invalid filename after import");
-  
-  LIST_FOREACH(i, il, link) {
-    if(!strcmp(rstr_get(i->rname), rstr_get(t->t_rstring)))
-      break;
-  }
-  
-  if(i == NULL) {
-    i = malloc(sizeof(import_t));
-    i->rname = rstr_dup(t->t_rstring);
-    LIST_INSERT_HEAD(il, i, link);
-    
-    x = t->next;
-    if((n = glw_view_load1(gr, t->t_rstring, ei, t, may_unlock)) == NULL)
-      return -1;
-    
-    n->next = x;
-    consumetoken();
-  }
-  
-  continue;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Syntax**: `#import "filename.view"`
 
@@ -248,10 +129,7 @@ if(!strcmp(rstr_get(t->t_rstring), "import")) {
 **Use Case**: Import macro definitions or common code once
 
 **Example**:
-```xml
-#import "macros/ui-components.view"
-#import "macros/ui-components.view"  <!-- Second import is ignored -->
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Key Difference from #include**: Files are imported only once per preprocessing session
 
@@ -259,24 +137,7 @@ if(!strcmp(rstr_get(t->t_rstring), "import")) {
 
 **Source**: Lines 334-456
 
-```c
-if(!strcmp(rstr_get(t->t_rstring), "define")) {
-  consumetoken();
-  
-  if(t->type != TOKEN_IDENTIFIER)
-    return glw_view_seterr(ei, t, "Invalid macro name");
-  
-  m = calloc(1, sizeof(macro_t));
-  TAILQ_INIT(&m->args);
-  LIST_INSERT_HEAD(ml, m, link);
-  
-  m->rname = rstr_dup(t->t_rstring);
-  consumetoken();
-  
-  // Parse argument list
-  // Parse macro body
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Syntax**: `#define macroname(arg1, arg2, ...) { body }`
 
@@ -291,49 +152,10 @@ if(!strcmp(rstr_get(t->t_rstring), "define")) {
 **Source**: Lines 348-407
 
 **Simple Arguments**:
-```c
-if(t->type != TOKEN_RIGHT_PARENTHESIS) {
-  while(1) {
-    if(t->type != TOKEN_IDENTIFIER)
-      return glw_view_seterr(ei, t, "Expected macro argument");
-    
-    macro_arg_t *ma = macro_add_arg(m, t->t_rstring);
-    consumetoken();
-    
-    // Check for default value or continue
-  }
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Default Arguments**:
-```c
-if(t->type == TOKEN_ASSIGNMENT) {
-  // Default argument
-  consumetoken();
-  
-  ma->ma_def = t;
-  int depth = 0;
-  while(t->next->type != TOKEN_END) {
-    if(t->next->type == TOKEN_LEFT_PARENTHESIS)
-      depth++;
-    if(t->next->type == TOKEN_RIGHT_PARENTHESIS) {
-      if(depth == 0)
-        break;
-      depth--;
-    }
-    if(t->next->type == TOKEN_SEPARATOR) {
-      break;
-    }
-    t = t->next;
-  }
-  
-  token_t *x = t->next;
-  t->next = NULL;
-  t = x;
-  
-  defaultargs = 1;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Rules**:
 - Default arguments must come after non-default arguments
@@ -341,47 +163,13 @@ if(t->type == TOKEN_ASSIGNMENT) {
 - Default values end at comma or closing parenthesis
 
 **Example**:
-```c
-#define widget(name, width=100, height=50) { ... }
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 #### Body Parsing
 
 **Source**: Lines 413-456
 
-```c
-if(t->type != TOKEN_BLOCK_OPEN)
-  return glw_view_seterr(ei, t, "Expected '{' after macro header");
-consumetoken();
-
-x = p;
-
-while(1) {
-  t = p->next;
-  if(t->type == TOKEN_END)
-    return glw_view_seterr(ei, x->next, "Unexpected end of input in "
-                           "macro definition");
-  
-  if(t->type == TOKEN_BLOCK_CLOSE) {
-    if(balance == 0) {
-      consumetoken();
-      break;
-    }
-    balance--;
-  } else if(t->type == TOKEN_BLOCK_OPEN) {
-    balance++;
-  } else if(t->type == TOKEN_IDENTIFIER) {
-    // Mark argument references
-    TAILQ_FOREACH(ma, &m->args, link) {
-      if(!strcmp(rstr_get(ma->rname), rstr_get(t->t_rstring))) {
-        t->tmp = ma;
-        break;
-      }
-    }
-  }
-  p = p->next;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Behavior**:
 1. Expects opening brace `{`
@@ -396,14 +184,7 @@ while(1) {
 
 **Source**: Lines 82-86
 
-```c
-if(t->type == TOKEN_IDENTIFIER) {
-  n = t->next;
-  if(n->type == TOKEN_LEFT_PARENTHESIS) {
-    LIST_FOREACH(m, ml, link)
-      if(!strcmp(rstr_get(m->rname), rstr_get(t->t_rstring)))
-        break;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Trigger**: Identifier followed by left parenthesis that matches a defined macro name
 
@@ -413,34 +194,7 @@ if(t->type == TOKEN_IDENTIFIER) {
 
 **Source**: Lines 94-143
 
-```c
-if(p->next->type == TOKEN_IDENTIFIER &&
-   p->next->next->type == TOKEN_ASSIGNMENT) {
-  
-  TAILQ_FOREACH(ma, &m->args, link)
-    ma->first = NULL;
-  p = p->next;
-  
-  while(1) {
-    TAILQ_FOREACH(ma, &m->args, link)
-      if(!strcmp(rstr_get(ma->rname), rstr_get(p->t_rstring)))
-        break;
-    
-    p = p->next;
-    if(ma != NULL)
-      ma->first = p->next;
-    
-    // Parse argument value (tracking balance)
-    
-    if(ma != NULL)
-      ma->last = p;
-    
-    if(t->type == TOKEN_RIGHT_PARENTHESIS)
-      break;
-    p = t->next;
-  }
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Syntax**: `macroname(arg1=value1, arg2=value2)`
 
@@ -450,53 +204,13 @@ if(p->next->type == TOKEN_IDENTIFIER &&
 - Mixing named and positional arguments is not supported
 
 **Example**:
-```c
-widget(height=200, name="myWidget", width=150)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 #### Positional Arguments
 
 **Source**: Lines 147-195
 
-```c
-TAILQ_FOREACH(ma, &m->args, link) {
-  ma->first = p->next;
-  
-  if(ma->first->type == TOKEN_RIGHT_PARENTHESIS) {
-    ma->first = NULL;
-    break;
-  }
-  
-  while(1) {
-    t = p->next;
-    if(t->type == TOKEN_END)
-      return glw_view_seterr(ei, p, "Unexpected end of input in "
-                             "macro invocation");
-    
-    if(t->type == TOKEN_RIGHT_PARENTHESIS && balance == 0) {
-      macro_arg_t *x = TAILQ_NEXT(ma, link);
-      // Clear remaining arguments
-      while(x != NULL) {
-        x->first = NULL;
-        x = TAILQ_NEXT(x, link);
-      }
-      break;
-    }
-    
-    // Track balance and find separator
-    
-    if(t->type == TOKEN_SEPARATOR && balance == 0)
-      break;
-    p = p->next;
-  }
-  
-  ma->last = p;
-  
-  if(t->type == TOKEN_RIGHT_PARENTHESIS)
-    break;
-  p = p->next;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Syntax**: `macroname(value1, value2, value3)`
 
@@ -506,62 +220,13 @@ TAILQ_FOREACH(ma, &m->args, link) {
 - Missing arguments use default values or remain NULL
 
 **Example**:
-```c
-widget("myWidget", 150, 200)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Expansion
 
 **Source**: Lines 203-241
 
-```c
-p = x;
-b = NULL;
-p->next = d;
-
-for(a = m->body; a != NULL; a = a->next) {
-  
-  if(a->tmp != NULL && a->next->type != TOKEN_ASSIGNMENT) {
-    ma = a->tmp;
-    e = ma->first;
-    
-    if(e == NULL && ma->ma_def != NULL) {
-      // Use default value
-      token_t *last;
-      b = glw_view_clone_chain(gr, ma->ma_def, &last);
-      p->next = b;
-      p = last;
-    } else {
-      // Use provided value
-      while(1) {
-        if(e == NULL)
-          return glw_view_seterr(ei, t, 
-                                 "Too few arguments to macro %s",
-                                 rstr_get(m->rname));
-        
-        b = glw_view_token_copy(gr, e);
-        p->next = b;
-        p = b;
-        
-        if(e == ma->last)
-          break;
-        e = e->next;
-      }
-    }
-  } else {
-    // Copy non-argument token
-    b = glw_view_token_copy(gr, a);
-    p->next = b;
-    p = b;
-  }
-}
-
-if(b != NULL)
-  b->next = d;
-
-p = x;
-glw_view_free_chain(gr, c);
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Process**:
 1. Iterate through macro body tokens
@@ -584,16 +249,7 @@ glw_view_free_chain(gr, c);
 
 **Source**: Lines 62-68
 
-```c
-static macro_arg_t *
-macro_add_arg(macro_t *m, rstr_t *name)
-{
-  macro_arg_t *ma = calloc(1, sizeof(macro_arg_t));
-  ma->rname = rstr_dup(name);
-  TAILQ_INSERT_TAIL(&m->args, ma, link);
-  return ma;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Add an argument to a macro definition
 
@@ -603,26 +259,7 @@ macro_add_arg(macro_t *m, rstr_t *name)
 
 **Source**: Lines 44-58
 
-```c
-static void
-macro_destroy(glw_root_t *gr, macro_t *m)
-{
-  macro_arg_t *ma;
-  
-  while((ma = TAILQ_FIRST(&m->args)) != NULL) {
-    TAILQ_REMOVE(&m->args, ma, link);
-    rstr_release(ma->rname);
-    if(ma->ma_def)
-      glw_view_free_chain(gr, ma->ma_def);
-    free(ma);
-  }
-  
-  LIST_REMOVE(m, link);
-  glw_view_free_chain(gr, m->body);
-  rstr_release(m->rname);
-  free(m);
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Free all resources associated with a macro
 
@@ -638,9 +275,7 @@ macro_destroy(glw_root_t *gr, macro_t *m)
 
 **Source**: Line 70
 
-```c
-#define consumetoken() assert(p != t); p->next = t->next; glw_view_token_free(gr, t); t = p->next
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Purpose**: Remove current token from chain and advance
 
@@ -658,9 +293,7 @@ macro_destroy(glw_root_t *gr, macro_t *m)
 
 All errors use `glw_view_seterr()` to report issues:
 
-```c
-return glw_view_seterr(ei, t, "Error message");
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Common Errors**:
 
@@ -724,96 +357,37 @@ return glw_view_seterr(ei, t, "Error message");
 ### Simple Macro
 
 **Definition**:
-```c
-#define button(label) {
-  container_x {
-    label {
-      caption = $label;
-    }
-  }
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Invocation**:
-```c
-button("Click Me")
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Expansion**:
-```xml
-container_x {
-  label {
-    caption = "Click Me";
-  }
-}
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### Macro with Default Arguments
 
 **Definition**:
-```c
-#define widget(name, width=100, height=50) {
-  container_x {
-    id = $name;
-    width = $width;
-    height = $height;
-  }
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Invocations**:
-```c
-widget("myWidget")                    // Uses defaults: 100, 50
-widget("myWidget", 200)               // Uses: 200, 50
-widget("myWidget", 200, 100)          // Uses: 200, 100
-widget(name="myWidget", height=100)   // Uses: 100, 100 (named args)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Complex Macro with Nested Blocks
 
 **Definition**:
-```c
-#define listItem(title, subtitle, icon) {
-  container_x {
-    image {
-      source = $icon;
-    }
-    container_y {
-      label {
-        caption = $title;
-      }
-      label {
-        caption = $subtitle;
-      }
-    }
-  }
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Invocation**:
-```c
-listItem("Title", "Subtitle", "icon.png")
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### File Organization
 
 **macros.view**:
-```c
-#define button(label) { ... }
-#define listItem(title, subtitle) { ... }
-#define header(text) { ... }
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **main.view**:
-```c
-#import "macros.view"
-
-widget {
-  button("Click Me")
-  listItem("Item 1", "Description")
-  header("My App")
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ## Performance Considerations
 

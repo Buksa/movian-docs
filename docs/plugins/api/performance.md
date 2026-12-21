@@ -1,5 +1,11 @@
 # Performance Optimization
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 Best practices for creating fast and efficient Movian plugins.
 
 ## Overview
@@ -18,7 +24,7 @@ Performance optimization focuses on:
 ```javascript
 // GOOD: Async request
 page.loading = true;
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     page.loading = false;
     if (!err) {
         processData(response);
@@ -42,12 +48,12 @@ function checkComplete() {
     }
 }
 
-http.request(url1, function(err, response) {
+http.request(url1, {}, function(err, response) {
     results.data1 = response;
     checkComplete();
 });
 
-http.request(url2, function(err, response) {
+http.request(url2, {}, function(err, response) {
     results.data2 = response;
     checkComplete();
 });
@@ -110,7 +116,7 @@ function setCachedData(key, value) {
 function loadPage(page, offset, limit) {
     var url = baseUrl + "?offset=" + offset + "&limit=" + limit;
     
-    http.request(url, function(err, response) {
+    http.request(url, {}, function(err, response) {
         if (!err) {
             var data = JSON.parse(response.toString());
             displayItems(page, data.items);
@@ -135,40 +141,20 @@ for (var i = 0; i < 1000; i++) {
 }
 
 // GOOD: Batch with transaction
-db.begin();
+db.query('BEGIN');
 var stmt = db.prepare("INSERT INTO items VALUES (?)");
 for (var i = 0; i < 1000; i++) {
     stmt.bind(i).execute();
 }
 stmt.finalize();
-db.commit();
+db.query('COMMIT');
 ```
 
 ## Memory Management
 
 ### Avoid Memory Leaks
 
-```javascript
-// BAD: Leaks subscriptions
-function createPage() {
-    prop.subscribe(someProp, function() {
-        // Callback never cleaned up
-    });
-}
-
-// GOOD: Clean up subscriptions
-function createPage() {
-    var subscriptions = [];
-    
-    subscriptions.push(prop.subscribe(someProp, callback));
-    
-    page.onDestroy(function() {
-        subscriptions.forEach(function(sub) {
-            sub.destroy();
-        });
-    });
-}
-```
+The C API v2 `Page` wrapper has no `onDestroy` method. Prefer resources bound to the owner property, guard late callbacks against a closed page, and check cleanup using Back/reopen rather than a timer.
 
 ### Limit Cache Size
 
@@ -207,7 +193,7 @@ function processQueue() {
         var req = requestQueue.shift();
         activeRequests++;
         
-        http.request(req.url, function(err, response) {
+        http.request(req.url, {}, function(err, response) {
             activeRequests--;
             req.callback(err, response);
             processQueue();
@@ -229,7 +215,7 @@ function deduplicatedRequest(url, callback) {
     
     pendingRequests[url] = [callback];
     
-    http.request(url, function(err, response) {
+    http.request(url, {}, function(err, response) {
         var callbacks = pendingRequests[url];
         delete pendingRequests[url];
         

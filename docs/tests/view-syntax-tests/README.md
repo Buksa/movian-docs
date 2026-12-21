@@ -1,3 +1,6 @@
+!!! note "Historical development material"
+    This file is not current runtime or release evidence. Use the [current verification guide](../README.md).
+
 # GLW View File Syntax Test Suite
 
 This directory contains comprehensive test view files that validate the documented GLW view file syntax. Each test file focuses on specific syntax features and serves as both validation and reference examples.

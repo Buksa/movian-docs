@@ -1,5 +1,11 @@
 # Page API Reference
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 The Page API is the core interface for creating and managing pages in Movian plugins. Pages represent navigable screens that display content to users.
 
 ## Overview
@@ -68,31 +74,21 @@ new page.Route("myplugin:item:(.*):(.*)", function(page, type, id) {
 
 #### page.type
 
-Sets the page type, which determines how content is displayed.
-
-```javascript
-page.type = "directory";  // List of items
-page.type = "video";      // Video player
-page.type = "audio";      // Audio player
-page.type = "image";      // Image viewer
-```
-
-**Valid Types:**
-- `"directory"` - Item list/grid
-- `"video"` - Video playback
-- `"audio"` - Audio playback
-- `"image"` - Image display
-- `"item"` - Single item view
+The C wrapper writes `page.model.type`. A normal plugin catalog uses
+`page.type = "directory"`; select playback via a navigable video row
+instead of assuming `page.type = "video"` starts playback. Page types
+are interpreted by the active Navigator/GLW skin. The type of a child row
+in `page.appendItem(uri, type, metadata)` is a separate field, so a
+catalog can contain both `directory` and `video` rows.
 
 #### page.contents
 
-Specifies how items are organized on the page.
-
-```javascript
-page.contents = "items";  // Standard list
-page.contents = "grid";   // Grid layout
-page.contents = "list";   // Detailed list
-```
+The API v2 `Page` wrapper does not define a `contents` setter. Assigning
+an arbitrary JavaScript member does not write a property consumed by
+the skin. Use `page.type = 'directory'` for ordinary catalogs; for a
+custom presentation follow the [GLW guide](../../ui/view-files/syntax-reference.md)
+and publish the expected properties. The old `page.contents` appears in
+historical v1 examples, not as a v2 layout switch.
 
 #### page.loading
 
@@ -490,4 +486,4 @@ new page.Route("myplugin:categories", function(page) {
 - [Core API](core-api.md)
 - [HTTP API](http-api.md)
 - [Settings API](settings-api.md)
-- [Plugin Examples](../examples/)
+- [Plugin Examples](../examples/README.md)

@@ -1,5 +1,11 @@
 # Plugin Development Best Practices
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../guides/devkit.md).
+
 This guide outlines best practices for developing high-quality Movian plugins based on analysis of official examples and real-world plugins.
 
 ## Table of Contents
@@ -108,7 +114,7 @@ var CONFIG = {
 };
 
 // ❌ Bad: Magic numbers scattered throughout code
-var response = http.request(url, { timeout: 30000 });
+var response = http.request(url, {});
 if (items.length > 25) { /* ... */ }
 setTimeout(callback, 300000);
 ```
@@ -120,7 +126,7 @@ setTimeout(callback, 300000);
 function makeApiRequest(endpoint, options) {
     var url = CONFIG.API_BASE_URL + endpoint;
     var requestOptions = Object.assign({
-        timeout: CONFIG.DEFAULT_TIMEOUT,
+
         headers: getDefaultHeaders()
     }, options);
     
@@ -288,7 +294,7 @@ function apiRequest(url, callback) {
         return;
     }
     
-    http.request(url, function(error, response) {
+    http.request(url, {}, function(error, response) {
         if (!error) {
             cache.set(cacheKey, response);
         }
@@ -309,7 +315,7 @@ function apiRequest(url, callback) {
         return;
     }
     
-    http.request(url, function(error, response) {
+    http.request(url, {}, function(error, response) {
         if (!error) {
             cache.set(cacheKey, response);
         }
@@ -791,7 +797,7 @@ function fetchApiData(endpoint, options) {
 // ✅ Good: Centralized settings management
 var PluginSettings = {
     init: function() {
-        settings.globalSettings(PLUGIN_PREFIX, "Plugin Name", "logo.png", "Plugin Settings");
+        this.group = new settings.globalSettings(PLUGIN_PREFIX, "Plugin Name", "logo.png", "Plugin Settings");
         
         this.createBasicSettings();
         this.createAdvancedSettings();
@@ -799,14 +805,14 @@ var PluginSettings = {
     },
     
     createBasicSettings: function() {
-        settings.createDivider("Basic Settings");
+        this.group.createDivider("Basic Settings");
         
-        settings.createString("apiKey", "API Key", "", function(value) {
+        this.group.createString("apiKey", "API Key", "", function(value) {
             storage.apiKey = value;
             console.log("API key " + (value ? "configured" : "cleared"));
         });
         
-        settings.createBool("enableCache", "Enable Caching", true, function(value) {
+        this.group.createBool("enableCache", "Enable Caching", true, function(value) {
             storage.cacheEnabled = value;
             if (!value) {
                 Cache.clear();
@@ -815,22 +821,22 @@ var PluginSettings = {
     },
     
     createAdvancedSettings: function() {
-        settings.createDivider("Advanced Settings");
+        this.group.createDivider("Advanced Settings");
         
-        settings.createInt("timeout", "Request Timeout (seconds)", 30, 5, 300, 5, "sec", function(value) {
+        this.group.createInt("timeout", "Request Timeout (seconds)", 30, 5, 300, 5, "sec", function(value) {
             storage.requestTimeout = value * 1000;
         });
     },
     
     createActions: function() {
-        settings.createDivider("Actions");
+        this.group.createDivider("Actions");
         
-        settings.createAction("clearCache", "Clear Cache", function() {
+        this.group.createAction("clearCache", "Clear Cache", function() {
             Cache.clear();
             console.log("Cache cleared");
         });
         
-        settings.createAction("testConnection", "Test API Connection", function() {
+        this.group.createAction("testConnection", "Test API Connection", function() {
             ApiClient.testConnection();
         });
     }
@@ -849,7 +855,7 @@ var ApiClient = {
         
         var url = this.baseUrl + endpoint;
         var requestOptions = {
-            timeout: storage.requestTimeout || CONFIG.DEFAULT_TIMEOUT,
+
             headers: this.getDefaultHeaders()
         };
         
@@ -870,7 +876,7 @@ var ApiClient = {
         var response = http.request(url, requestOptions);
         
         if (response.statuscode < 200 || response.statuscode >= 300) {
-            throw new Error('HTTP ' + response.statuscode + ': ' + response.statusMessage);
+            throw new Error('HTTP ' + response.statuscode);
         }
         
         return JSON.parse(response.toString());

@@ -1,8 +1,7 @@
 # GLW View System: Complete Source Analysis Summary
 
-**Status**: 🟢 Comprehensive analysis complete  
-**Last Updated**: 2024  
-**Movian Version**: 4.8+
+> **Scope:** historical source notes, not a declaration or source-code listing for current Movian. Names, structures, counts and line numbers below may differ. For a current claim, cite the corresponding source at the exact runtime revision.
+
 
 ## Overview
 
@@ -59,12 +58,7 @@ graph TB
 - Scope propagation for data binding
 
 **Usage Example**:
-```xml
-<loader source="$page.model.viewUrl"
-        args="$page.model.data"
-        time="0.3"
-        effect="blend"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### 2. Preprocessing System
 
@@ -91,17 +85,7 @@ graph TB
 - Recursive expansion
 
 **Usage Example**:
-```c
-#define button(label, width=100) {
-  container_x {
-    width = $width;
-    label { caption = $label; }
-  }
-}
-
-button("Click Me")
-button("Wide Button", 200)
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### 3. Lexical Analysis
 
@@ -136,16 +120,7 @@ button("Wide Button", 200)
 - Handle blocks and expressions
 
 **Widget Definition Syntax**:
-```xml
-widgettype {
-  attribute = value;
-  attribute = expression;
-  
-  childwidget {
-    ...
-  }
-}
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 **Supported Constructs**:
 - Widget instantiation
@@ -313,56 +288,15 @@ widgettype {
 
 ### Token Structure
 
-```c
-typedef struct token {
-  token_type_t type;        // Token type
-  struct token *next;       // Next token in chain
-  struct token *child;      // Child token chain
-  
-  rstr_t *file;            // Source file
-  int line;                // Line number
-  
-  union {
-    int t_int;             // Integer value
-    float t_float;         // Float value
-    rstr_t *t_rstring;     // String value
-    prop_t *t_prop;        // Property reference
-    glw_attribute_t t_attrib; // Attribute ID
-    // ... other type-specific fields
-  };
-} token_t;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Widget Structure
 
-```c
-typedef struct glw {
-  glw_class_t *glw_class;   // Widget class
-  glw_t *glw_parent;        // Parent widget
-  
-  TAILQ_HEAD(, glw) glw_childs; // Children
-  TAILQ_ENTRY(glw) glw_parent_link;
-  
-  glw_scope_t *glw_scope;   // Variable scope
-  
-  float glw_alpha;          // Alpha value
-  int glw_flags;            // Flags
-  
-  // ... widget-specific data
-} glw_t;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Scope Structure
 
-```c
-typedef struct glw_scope {
-  int refcount;
-  struct {
-    prop_t *p;              // Property
-    prop_sub_t *s;          // Subscription
-  } gs_roots[GLW_ROOT_num];
-} glw_scope_t;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Scope Roots**:
 - `GLW_ROOT_SELF` - $self (current item)
@@ -384,9 +318,7 @@ typedef struct glw_scope {
 4. Update attribute when property changes
 
 **Example**:
-```xml
-<label caption="$page.model.title"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Flow**:
 ```
@@ -405,24 +337,10 @@ Property Change → Subscription Callback → Attribute Update → Widget Refres
 5. Insert into token stream
 
 **Example**:
-```c
-#define card(title, image) {
-  container_y {
-    image { source = $image; }
-    label { caption = $title; }
-  }
-}
-
-card("My Title", "icon.png")
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Expansion**:
-```xml
-container_y {
-  image { source = "icon.png"; }
-  label { caption = "My Title"; }
-}
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### Dynamic Loading
 
@@ -436,10 +354,7 @@ container_y {
 5. Destroy old view when hidden
 
 **Example**:
-```xml
-<loader source="$page.model.viewUrl"
-        args="$page.model.data"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Flow**:
 ```
@@ -457,13 +372,7 @@ Property Change → Load View → Parse → Create Widgets → Transition → Di
 4. Changes propagate through bindings
 
 **Example**:
-```xml
-<!-- Parent -->
-<loader source="item.view" args="$item"/>
-
-<!-- item.view -->
-<label caption="$args.title"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ## Performance Considerations
 
@@ -498,53 +407,23 @@ Property Change → Load View → Parse → Create Widgets → Transition → Di
 
 ### Conditional Rendering
 
-```xml
-<container_y alpha="$enabled ? 1.0 : 0.3">
-  <label caption="$title"/>
-</container_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### List Rendering
 
-```xml
-<list_y>
-  <cloner source="$items">
-    <container_x>
-      <label caption="$self.title"/>
-    </container_x>
-  </cloner>
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Reusable Components
 
-```c
-#define listItem(title, subtitle) {
-  container_x {
-    container_y {
-      label { caption = $title; }
-      label { caption = $subtitle; }
-    }
-  }
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Dynamic Content
 
-```xml
-<loader source="$page.model.contentView"
-        args="$page.model.contentData"
-        time="0.3"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Event Handling
 
-```xml
-<container_x focusable="true"
-             onEvent(activate, navOpen($self.url))>
-  <label caption="$self.title"/>
-</container_x>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ## Error Handling
 
@@ -592,9 +471,7 @@ Error views/main.view:42: Unexpected token '}' after expression
 
 ### Token Tree Printing
 
-```c
-glw_view_print_tree(token_chain, 0);
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 **Output**:
 ```
@@ -608,9 +485,7 @@ glw_view_print_tree(token_chain, 0);
 ### Debug Logging
 
 Enable GLW debug flag:
-```xml
-<widget debug="true">
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Output**:
 ```
@@ -622,9 +497,7 @@ GLW: myWidget: Attribute width set to 100
 ### Property Inspection
 
 Use debug assignment:
-```xml
-<label caption!="$page.model.title"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 Logs property value changes.
 
@@ -712,10 +585,7 @@ Views bind to properties:
 - Plugin properties ($self.*)
 
 **Example**:
-```xml
-<label caption="$page.model.title"/>
-<image source="$global.settings.theme.icon"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Event System
 
@@ -725,9 +595,7 @@ Views can:
 - Trigger plugin actions
 
 **Example**:
-```xml
-<container_x onEvent(activate, navOpen($self.url))>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Theme System
 
@@ -737,9 +605,7 @@ Views can:
 - Adapt to different themes
 
 **Example**:
-```xml
-<label color="$ui.color.text"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ## Related Documentation
 

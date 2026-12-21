@@ -1,5 +1,11 @@
 # Video Scrobbler API
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 Complete reference for the Video Scrobbler API, which enables plugins to track video playback events and build features like watch history, progress tracking, and external service integration (e.g., Trakt.tv).
 
 ## Table of Contents
@@ -939,7 +945,7 @@ scrobbler.onstop = function(data) {
 
 // ✅ Correct: Use async callback
 scrobbler.onstop = function(data) {
-    http.request('https://api.example.com/scrobble', function(err, response) {
+    http.request('https://api.example.com/scrobble', {}, function(err, response) {
         // Async - Good!
     });
 };
@@ -1027,7 +1033,7 @@ prop.duration        // Total duration in seconds
 - [Store API](storage-api.md) - Persistent storage for watch history
 - [Property API](prop-api.md) - Working with property objects
 - [HTTP API](http-api.md) - Sending data to external services
-- [Plugin Examples](../examples/03-advanced/04-video-scrobbler/) - Complete working example
+- [Plugin Examples](../examples/03-advanced/04-video-scrobbler/README.md) - Complete working example
 
 **Source Files:**
 - API Implementation: `res/ecmascript/modules/movian/videoscrobbler.js`

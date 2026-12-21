@@ -1,5 +1,7 @@
 # Container Widgets
 
+> **Scope:** C Movian reference; registration and parser checks are not evidence of rendering, focus, or parity on Go or M7.
+
 Container widgets are fundamental layout components in Movian's GLW system that organize and position child widgets. They provide flexible layout mechanisms for building complex user interfaces.
 
 ## Overview
@@ -31,13 +33,7 @@ Arranges child widgets horizontally from left to right.
 - Can use table mode for column-based layouts
 
 **Example:**
-```xml
-<container_x spacing="10" padding="5,10,5,10">
-  <image source="icon1.png"/>
-  <label caption="Item 1"/>
-  <image source="icon2.png"/>
-</container_x>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_container.c:1100-1120`
 
@@ -58,15 +54,7 @@ Arranges child widgets vertically from top to bottom.
 - Can anchor to top or bottom
 
 **Example:**
-```xml
-<container_y spacing="15" alignment="top">
-  <label caption="Title"/>
-  <label caption="Subtitle"/>
-  <container_x>
-    <!-- Nested horizontal container -->
-  </container_x>
-</container_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_container.c:600-650`
 
@@ -85,14 +73,7 @@ Stacks child widgets on top of each other (z-axis layering).
 - Copies constraints from first visible child
 
 **Example:**
-```xml
-<container_z>
-  <image source="background.png"/>
-  <container_y>
-    <label caption="Overlay Text"/>
-  </container_y>
-</container_z>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_container.c:800-850`
 
@@ -102,11 +83,7 @@ Stacks child widgets on top of each other (z-axis layering).
 
 Controls the gap between child widgets.
 
-```xml
-<container_x spacing="20">
-  <!-- 20 pixel gap between children -->
-</container_x>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Integer (pixels)  
 **Default:** 0  
@@ -116,11 +93,7 @@ Controls the gap between child widgets.
 
 Internal padding around the container's content area.
 
-```xml
-<container_y padding="10,20,10,20">
-  <!-- left:10, top:20, right:10, bottom:20 -->
-</container_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Four integers [left, top, right, bottom]  
 **Default:** [0, 0, 0, 0]  
@@ -135,11 +108,7 @@ Controls how children are positioned when they don't fill the container.
 - `center` - Center alignment
 - `right` / `bottom` - Align to end
 
-```xml
-<container_x alignment="center">
-  <!-- Children centered horizontally -->
-</container_x>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_container.c:350-380`
 
@@ -149,13 +118,7 @@ Controls how children are positioned when they don't fill the container.
 
 When enabled on container_x, all children receive equal width based on the largest child.
 
-```xml
-<container_x homogenous="true">
-  <button caption="OK"/>
-  <button caption="Cancel"/>
-  <!-- Both buttons get same width -->
-</container_x>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_container.c:180-200`
 
@@ -163,12 +126,7 @@ When enabled on container_x, all children receive equal width based on the large
 
 Children without fixed constraints can specify a weight to control space distribution.
 
-```xml
-<container_x>
-  <widget weight="1.0"/>  <!-- Gets 1/3 of space -->
-  <widget weight="2.0"/>  <!-- Gets 2/3 of space -->
-</container_x>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_container.c:150-170`
 
@@ -176,11 +134,7 @@ Children without fixed constraints can specify a weight to control space distrib
 
 Children can request space based on aspect ratios.
 
-```xml
-<container_x>
-  <image aspect="1.777"/>  <!-- 16:9 aspect ratio -->
-</container_x>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_container.c:220-250`
 
@@ -188,18 +142,7 @@ Children can request space based on aspect ratios.
 
 Container_x supports table mode for column-aligned layouts.
 
-```xml
-<table>
-  <container_x tableMode="true">
-    <label caption="Name:"/>
-    <label caption="John"/>
-  </container_x>
-  <container_x tableMode="true">
-    <label caption="Age:"/>
-    <label caption="30"/>
-  </container_x>
-</table>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_container.c:70-110`
 
@@ -243,44 +186,15 @@ Containers support navigation events:
 
 ### Centered Content
 
-```xml
-<container_z>
-  <container_y alignment="center">
-    <container_x alignment="center">
-      <label caption="Centered Text"/>
-    </container_x>
-  </container_y>
-</container_z>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Header/Content/Footer Layout
 
-```xml
-<container_y>
-  <container_x height="50">
-    <!-- Header -->
-  </container_x>
-  <container_y weight="1.0">
-    <!-- Content (fills remaining space) -->
-  </container_y>
-  <container_x height="40">
-    <!-- Footer -->
-  </container_x>
-</container_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Sidebar Layout
 
-```xml
-<container_x>
-  <container_y width="200">
-    <!-- Sidebar -->
-  </container_y>
-  <container_y weight="1.0">
-    <!-- Main content -->
-  </container_y>
-</container_x>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ## See Also
 

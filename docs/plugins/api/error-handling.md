@@ -1,5 +1,11 @@
 # Error Handling
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 Best practices and patterns for error handling in Movian plugins.
 
 ## Overview
@@ -43,7 +49,7 @@ try {
 ### Network Errors
 
 ```javascript
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     if (err) {
         if (err.code === 'ETIMEDOUT') {
             page.error("Request timed out");
@@ -100,7 +106,7 @@ function safeOperation() {
 
 ```javascript
 function asyncOperation(callback) {
-    http.request(url, function(err, response) {
+    http.request(url, {}, function(err, response) {
         if (err) {
             callback(err, null);
             return;
@@ -196,7 +202,7 @@ page.error("Temporary error, please try again");
 ```javascript
 page.loading = true;
 
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     page.loading = false;
     
     if (err) {
@@ -212,11 +218,11 @@ http.request(url, function(err, response) {
 
 ```javascript
 function loadContent(page) {
-    http.request(primaryUrl, function(err, response) {
+    http.request(primaryUrl, {}, function(err, response) {
         if (err) {
             console.log("Primary source failed, trying fallback");
             
-            http.request(fallbackUrl, function(err2, response2) {
+            http.request(fallbackUrl, {}, function(err2, response2) {
                 if (err2) {
                     page.error("All sources failed");
                     return;
@@ -289,7 +295,7 @@ function retryRequest(url, maxRetries, callback) {
     function attempt() {
         attempts++;
         
-        http.request(url, function(err, response) {
+        http.request(url, {}, function(err, response) {
             if (err && attempts < maxRetries) {
                 console.log("Retry attempt", attempts);
                 setTimeout(attempt, 1000 * attempts);  // Exponential backoff
@@ -366,17 +372,17 @@ function updateState(newState) {
 ```javascript
 function atomicUpdate(db, operations) {
     try {
-        db.begin();
+        db.query('BEGIN');
         
         operations.forEach(function(op) {
             op(db);
         });
         
-        db.commit();
+        db.query('COMMIT');
         return true;
     } catch (e) {
         console.error("Transaction failed:", e);
-        db.rollback();
+        db.query('ROLLBACK');
         return false;
     }
 }

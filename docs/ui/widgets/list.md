@@ -1,5 +1,7 @@
 # List Widgets
 
+> **Scope:** C Movian reference; registration and parser checks are not evidence of rendering, focus, or parity on Go or M7.
+
 List widgets provide scrollable containers for displaying collections of items. They support smooth scrolling, focus management, and efficient rendering of large datasets.
 
 ## Overview
@@ -26,15 +28,7 @@ Vertical scrolling list that arranges items top to bottom.
 - **clipBlur**: Blur amount for clipped items
 
 **Example:**
-```xml
-<list_y spacing="10" 
-        scrollThresholdTop="100"
-        scrollThresholdBottom="100">
-  <label caption="Item 1"/>
-  <label caption="Item 2"/>
-  <label caption="Item 3"/>
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_list.c:700-730`
 
@@ -47,13 +41,7 @@ Horizontal scrolling list that arranges items left to right.
 - Scrolls horizontally instead of vertically
 
 **Example:**
-```xml
-<list_x spacing="15">
-  <image source="thumb1.jpg"/>
-  <image source="thumb2.jpg"/>
-  <image source="thumb3.jpg"/>
-</list_x>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_list.c:750-780`
 
@@ -63,11 +51,7 @@ Horizontal scrolling list that arranges items left to right.
 
 Controls the gap between list items.
 
-```xml
-<list_y spacing="20">
-  <!-- 20 pixel gap between items -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Integer (pixels)  
 **Default:** 0  
@@ -79,11 +63,7 @@ Controls the gap between list items.
 
 Internal padding around the list content area.
 
-```xml
-<list_y padding="10,20,10,20">
-  <!-- left:10, top:20, right:10, bottom:20 -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Four integers [left, top, right, bottom]  
 **Default:** [0, 0, 0, 0]  
@@ -97,11 +77,7 @@ Internal padding around the list content area.
 
 Distance from top/left edge where scrolling begins.
 
-```xml
-<list_y scrollThresholdTop="150">
-  <!-- Scroll starts 150px from top -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Integer (pixels)  
 **Default:** 0  
@@ -113,11 +89,7 @@ Distance from top/left edge where scrolling begins.
 
 Distance from bottom/right edge where scrolling begins.
 
-```xml
-<list_y scrollThresholdBottom="150">
-  <!-- Scroll starts 150px from bottom -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Integer (pixels)  
 **Default:** 0  
@@ -129,11 +101,7 @@ Distance from bottom/right edge where scrolling begins.
 
 Alpha fade amount for items being clipped at edges.
 
-```xml
-<list_y clipAlpha="0.5">
-  <!-- Items fade to 50% at edges -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Float (0.0 to 1.0)  
 **Default:** 0.0 (no fade)  
@@ -145,11 +113,7 @@ Alpha fade amount for items being clipped at edges.
 
 Blur amount for items being clipped at edges.
 
-```xml
-<list_y clipBlur="0.8">
-  <!-- Items blur at edges -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Float (0.0 to 1.0)  
 **Default:** 0.0 (no blur)  
@@ -163,12 +127,7 @@ Blur amount for items being clipped at edges.
 
 Lists automatically scroll to keep focused items visible:
 
-```xml
-<list_y scrollThresholdTop="100"
-        scrollThresholdBottom="100">
-  <!-- Focused item stays within thresholds -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Behavior:**
 1. User navigates to item
@@ -193,11 +152,7 @@ Lists maintain scroll position state:
 
 Lists track visible page size for scrolling:
 
-```xml
-<list_y>
-  <!-- Page size = visible height -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Calculation:** Automatically determined from widget size  
 **Usage:** Controls scroll distance and pagination
@@ -210,12 +165,7 @@ Lists track visible page size for scrolling:
 
 Lists suggest focus to appropriate items:
 
-```xml
-<list_y>
-  <widget focusable="true"/>
-  <widget focusable="true"/>
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Behavior:**
 - Suggests first focusable item on entry
@@ -228,11 +178,7 @@ Lists suggest focus to appropriate items:
 
 Lists support floating focus mode:
 
-```xml
-<list_y floatingFocus="true">
-  <!-- Focus floats to visible items -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Effect:** Focus automatically moves to visible items  
 **Use Case:** Dynamic content loading
@@ -287,11 +233,7 @@ Lists support touch/mouse scrolling:
 
 Lists only render visible items:
 
-```xml
-<list_y>
-  <!-- Only items in viewport are rendered -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Behavior:**
 - Items outside viewport are skipped
@@ -304,11 +246,7 @@ Lists only render visible items:
 
 Items outside visible area are marked as clipped:
 
-```xml
-<list_y>
-  <!-- Clipped items don't render -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Flag:** `GLW_CLIPPED` set on invisible items  
 **Effect:** Skips rendering and layout for clipped items
@@ -331,12 +269,7 @@ Items outside visible area are marked as clipped:
 
 Items can have fixed or flexible sizes:
 
-```xml
-<list_y>
-  <widget height="100"/>  <!-- Fixed height -->
-  <widget/>               <!-- Flexible height -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Behavior:**
 - Fixed size items maintain dimensions
@@ -349,67 +282,23 @@ Items can have fixed or flexible sizes:
 
 ### Simple Vertical List
 
-```xml
-<list_y spacing="5" padding="10,10,10,10">
-  <label caption="Item 1"/>
-  <label caption="Item 2"/>
-  <label caption="Item 3"/>
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Scrollable Menu
 
-```xml
-<list_y scrollThresholdTop="50"
-        scrollThresholdBottom="50"
-        clipAlpha="0.3">
-  <container_x focusable="true" height="60">
-    <icon source="icon1.png"/>
-    <label caption="Menu Item 1"/>
-  </container_x>
-  <container_x focusable="true" height="60">
-    <icon source="icon2.png"/>
-    <label caption="Menu Item 2"/>
-  </container_x>
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Horizontal Thumbnail Strip
 
-```xml
-<list_x spacing="10" 
-        scrollThresholdPre="100"
-        scrollThresholdPost="100">
-  <image source="thumb1.jpg" width="200" height="150"/>
-  <image source="thumb2.jpg" width="200" height="150"/>
-  <image source="thumb3.jpg" width="200" height="150"/>
-</list_x>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Dynamic Content List
 
-```xml
-<list_y id="contentList">
-  <cloner>
-    <!-- Items dynamically created from data -->
-    <container_y focusable="true">
-      <label caption="$item.title"/>
-      <label caption="$item.description"/>
-    </container_y>
-  </cloner>
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Fading Edge List
 
-```xml
-<list_y clipAlpha="0.5"
-        clipBlur="0.7"
-        scrollThresholdTop="100"
-        scrollThresholdBottom="100">
-  <!-- Items fade and blur at edges -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ## Advanced Features
 
@@ -417,12 +306,7 @@ Items can have fixed or flexible sizes:
 
 Lists can anchor to bottom:
 
-```xml
-<list_y bottomGravity="true">
-  <!-- New items appear at bottom -->
-  <!-- Scroll position stays at bottom -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Use Case:** Chat messages, logs  
 **Behavior:** Automatically scrolls to show newest items
@@ -433,11 +317,7 @@ Lists can anchor to bottom:
 
 Touch scrolling with momentum:
 
-```xml
-<list_y>
-  <!-- Flick to scroll with momentum -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Behavior:**
 - Drag to scroll
@@ -451,11 +331,7 @@ Touch scrolling with momentum:
 
 Lists support pagination for large datasets:
 
-```xml
-<list_y>
-  <!-- Automatically manages pages -->
-</list_y>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Signals:**
 - `GLW_SIGNAL_PAGINATION` - Request more items
@@ -498,6 +374,6 @@ Lists support pagination for large datasets:
 
 - [Container Widgets](container.md) - Basic layout containers
 - [Grid Layouts](grid.md) - Grid-based layouts
-- [Scroll System](../glw-architecture.md#rendering-pipeline) - Scrolling internals
-- [Focus Management](../glw-architecture.md#focus-management) - Focus system
+- [Scroll System](../rendering-pipeline.md) - Scrolling internals
+- [Focus Management](../glw-architecture.md#widget-lifecycle-and-events) - Focus system
 - [View File Syntax](../view-files/syntax-reference.md) - Complete syntax reference

@@ -1,5 +1,11 @@
 # Security Considerations
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 Security best practices for Movian plugin development.
 
 ## Overview
@@ -117,15 +123,7 @@ function login(username, password) {
 
 ### Encrypt Sensitive Data
 
-```javascript
-// Use Movian's secure storage for sensitive data
-var settings = require('movian/settings');
-
-settings.createPassword('apiKey', 'API Key', '', function(value) {
-    // Value is stored securely
-    store.apiKey = value;
-});
-```
+The reviewed C settings group has no `createPassword` method. Do not present a plain text setting as a password vault. Use provider-specific authentication and keep credentials out of URLs, logs and fixtures.
 
 ## HTTPS Requirements
 

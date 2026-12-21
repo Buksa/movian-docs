@@ -1,5 +1,8 @@
 # Configurable Plugin Example
 
+!!! warning "Legacy sample"
+    This example is preserved for its original approach, not verified as a current runnable package. Use the [tested offline lab](../../../guides/plugin-lab.md) for new development. Verify each API and endpoint on your target before reusing anything below.
+
 This example demonstrates comprehensive settings and configuration management in Movian plugins, showcasing all available setting types, persistent storage patterns, and configuration best practices.
 
 ## Features Demonstrated

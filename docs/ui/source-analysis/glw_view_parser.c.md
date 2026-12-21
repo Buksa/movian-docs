@@ -1,5 +1,7 @@
 # GLW View Parser Analysis (glw_view_parser.c)
 
+> **Scope:** historical source notes, not a declaration or source-code listing for current Movian. Names, structures, counts and line numbers below may differ. For a current claim, cite the corresponding source at the exact runtime revision.
+
 **File**: `movian/src/ui/glw/glw_view_parser.c`  
 **Purpose**: Core parser for GLW view files, handles expression parsing and RPN conversion  
 **Lines**: ~800 lines  
@@ -12,42 +14,14 @@ The GLW view parser is responsible for converting tokenized view file content in
 ## Key Data Structures
 
 ### Token Queue
-```c
-typedef struct tokenqueue {
-  token_t *head, *tail;
-} tokenqueue_t;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
+
 - **Purpose**: FIFO queue for managing tokens during RPN conversion
 - **Usage**: Output queue in Shunting Yard algorithm
 
 ### Token Precedence Table
-```c
-static const int tokenprecedence[TOKEN_num] = {
-  [TOKEN_ASSIGNMENT]         = 1,
-  [TOKEN_COND_ASSIGNMENT]    = 1,
-  [TOKEN_REF_ASSIGNMENT]     = 1,
-  [TOKEN_DEBUG_ASSIGNMENT]   = 1,
-  [TOKEN_LINK_ASSIGNMENT]    = 1,
-  [TOKEN_COLON]              = 2,
-  [TOKEN_QUESTIONMARK]       = 3,
-  [TOKEN_TENARY]             = 3,
-  [TOKEN_NULL_COALESCE]      = 4,
-  [TOKEN_BOOLEAN_OR]         = 5,
-  [TOKEN_BOOLEAN_AND]        = 6,
-  [TOKEN_BOOLEAN_XOR]        = 7,
-  [TOKEN_EQ]                 = 8,
-  [TOKEN_NEQ]                = 8,
-  [TOKEN_LT]                 = 8,
-  [TOKEN_GT]                 = 8,
-  [TOKEN_ADD]                = 9,
-  [TOKEN_SUB]                = 9,
-  [TOKEN_MULTIPLY]           = 10,
-  [TOKEN_DIVIDE]             = 10,
-  [TOKEN_MODULO]             = 11,
-  [TOKEN_BLOCK]              = 12,
-  [TOKEN_BOOLEAN_NOT]        = 13,
-};
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
+
 - **Purpose**: Defines operator precedence for expression parsing
 - **Range**: 1 (lowest) to 13 (highest precedence)
 - **Note**: Higher numbers = higher precedence (evaluated first)
@@ -68,26 +42,7 @@ static const int tokenprecedence[TOKEN_num] = {
 - Validates expression syntax during conversion
 
 **Token Processing**:
-```c
-switch(t->type) {
-  case TOKEN_PROPERTY_REF:
-  case TOKEN_RSTRING:
-  case TOKEN_FLOAT:
-  case TOKEN_INT:
-    // Direct to output queue
-    t = tokenqueue_enqueue(&outq, t, curfunc);
-    break;
-    
-  case TOKEN_ADD:
-  case TOKEN_SUB:
-  case TOKEN_MULTIPLY:
-    // Operator precedence handling
-    while(stack && tokenprecedence[t->type] <= tokenprecedence[stack->type])
-      tokenqueue_enqueue(&outq, tokenstack_pop(&stack), NULL);
-    t = tokenstack_push(&stack, t);
-    break;
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 #### `parse_prep_expression(token_t *expr, errorinfo_t *ei, glw_root_t *gr)`
 **Purpose**: Preprocesses expressions before RPN conversion  
@@ -101,15 +56,7 @@ switch(t->type) {
 5. **Internationalization**: `_("text")` → translated string
 
 **Property Chain Building**:
-```c
-if((t->type == TOKEN_DOLLAR || t->type == TOKEN_AMPERSAND) 
-   && t1 != NULL && t1->type == TOKEN_IDENTIFIER) {
-  t0->type = TOKEN_PROPERTY_NAME;
-  t0->t_elements = 1;
-  t0->t_pnvec[0] = t1->t_rstring;
-  // Continue building chain for .foo.bar.baz
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Block and Expression Management
 
@@ -184,13 +131,7 @@ RPN -> [attribute] -> [value] -> [assignment operator]
 ## Property Name Handling
 
 ### Property Chain Structure
-```c
-typedef struct {
-  int t_elements;                    // Number of elements in chain
-  rstr_t *t_pnvec[TOKEN_PROPERTY_NAME_VEC_SIZE];  // Property name vector
-  struct token *child;               // Overflow chain for long paths
-} property_name_token;
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Chain Building Process
 1. **Initial**: `$foo` → `TOKEN_PROPERTY_NAME` with 1 element
@@ -201,14 +142,7 @@ typedef struct {
 ## Function Resolution
 
 ### Built-in Function Handling
-```c
-if(!strcmp(rstr_get(t->t_rstring), "_") &&
-   t1->next->type == TOKEN_RSTRING &&
-   t1->next->next->type == TOKEN_RIGHT_PARENTHESIS) {
-  // Special case for internationalization function _("text")
-  glw_view_nls_string(t, rstr_get(t1->next->t_rstring));
-}
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
 
 ### Function Call Structure
 - **Detection**: `IDENTIFIER` followed by `TOKEN_LEFT_PARENTHESIS`
@@ -224,9 +158,8 @@ if(!strcmp(rstr_get(t->t_rstring), "_") &&
 4. **Unexpected EOF**: Incomplete expressions
 
 ### Error Reporting
-```c
-glw_view_seterr(ei, t, "Unbalanced parentheses");
-```
+*Historical implementation sketch omitted; consult the actual C source at your revision.*
+
 - **Context**: Includes file name and line number
 - **Token Reference**: Points to problematic token
 - **Message**: Descriptive error text

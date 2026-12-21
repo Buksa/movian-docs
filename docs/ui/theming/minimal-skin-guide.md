@@ -1,5 +1,7 @@
 # Minimal Skin Creation Guide
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 This guide walks through creating a minimal but functional Movian skin, explaining each component and the essential patterns needed for skin development.
 
 ## Overview

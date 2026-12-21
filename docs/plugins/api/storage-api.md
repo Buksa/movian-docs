@@ -1,5 +1,11 @@
 # Storage and Database API Reference
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 This document provides comprehensive reference for Movian's storage and database capabilities including key-value store, SQLite database, and file system access.
 
 ## Table of Contents
@@ -31,7 +37,7 @@ Retrieves a string value from the key-value store.
 
 **Parameters:**
 - `url` (string): URL identifier for the data scope
-- `domain` (string): Domain identifier ('plugin', 'app', etc.)
+- `domain` (string): Domain identifier (`'plugin'` on the reviewed C implementation)
 - `key` (string): Key name
 
 **Returns:**
@@ -121,9 +127,7 @@ kvstore.set('plugin:myplugin', 'plugin', 'notifications', false);
 
 ### Domain Types
 
-- `'plugin'`: Plugin-specific data (most common)
-- `'app'`: Application-wide data
-- `'user'`: User-specific data
+The reviewed C binding accepts only `'plugin'`. Other domain strings raise an error. Scope data within that domain using an explicit URL and key.
 
 ### URL Scoping
 
@@ -190,7 +194,7 @@ customStore.data = 'custom data';
 
 #### Automatic Persistence
 
-Store objects automatically save changes to disk after a 5-second delay:
+The reviewed C store schedules a write five seconds after its last setter call. A nested mutation of a returned object does not invoke the outer setter. Reassign a new object or array, and test quick exit and restart separately: the finalizer is not a durability guarantee.
 
 ```javascript
 var store = require('movian/store');

@@ -1,5 +1,11 @@
 # Core Plugin API Reference
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 This document provides comprehensive reference for Movian's core plugin APIs including service registration, page management, and property system.
 
 ## Table of Contents

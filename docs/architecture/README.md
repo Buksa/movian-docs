@@ -1,27 +1,22 @@
 # Movian Architecture
 
-This section covers Movian's core architecture and system design.
-
 ## Contents
 
-- [System Overview](overview.md) - High-level architecture and [components](../reference/glossary.md#component)
-- [Component Interaction](components.md) - How major systems communicate
-- [Application Lifecycle](lifecycle.md) - Startup, initialization, and shutdown
-- [Threading Model](threading-model.md) - Thread management and synchronization
-- [Memory Management](memory-management.md) - Resource allocation patterns
+- [System overview](overview.md): runtime boundaries and data flow.
+- [Component interactions](components.md): service, route, properties, UI and playback.
+- [Lifecycle](lifecycle.md): startup, page and shutdown evidence.
+- [Threading](threading.md) and [concurrency diagnosis](threading-model.md).
+- [Memory patterns](memory.md) and [native implementation map](memory-management.md).
 
 ## Architecture Diagrams
 
-The architecture documentation includes comprehensive diagrams showing:
-- System [component](../reference/glossary.md#component) relationships
-- Data flow between subsystems
-- Plugin integration points
-- UI rendering pipeline
+The [overview](overview.md#high-level-architecture) shows responsibility
+boundaries. The [media pipeline](../media/pipeline-architecture.md#data-flow)
+follows one selected video separately from the navigation and skin.
 
 ## Source References
 
-Key files for understanding Movian's architecture:
-- `src/main.c` - Application entry point
-- `src/navigator.c` - Navigation and page management
-- `src/service.c` - Service registration system
-- `src/plugins.c` - Plugin loading and [lifecycle](../reference/glossary.md#lifecycle)
+The pages use public Movian 6 and Movian Go source anchors. C M7 builds
+do not automatically inherit every feature or implementation detail,
+and a named DevKit session is host tooling rather than an architecture
+component.

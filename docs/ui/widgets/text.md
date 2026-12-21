@@ -1,5 +1,7 @@
 # Text Widgets
 
+> **Scope:** C Movian reference; registration and parser checks are not evidence of rendering, focus, or parity on Go or M7.
+
 Text widgets display and edit text content in Movian's user interface. They support rich formatting, multiple fonts, and various display modes.
 
 ## Overview
@@ -28,13 +30,7 @@ Displays static or dynamic text content.
 - **alignment**: Text alignment (left, center, right, justified)
 
 **Example:**
-```xml
-<label caption="Hello World" 
-       font="sans-serif"
-       size="1.2"
-       color="1.0,1.0,1.0"
-       alignment="center"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_text_bitmap.c:1480-1510`
 
@@ -50,12 +46,7 @@ Editable text input field with cursor and keyboard support.
 - **dirRequest**: Enable directory picker (boolean)
 
 **Example:**
-```xml
-<text caption="Enter name"
-      description="Your name"
-      size="1.0"
-      focusable="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Source:** `glw_text_bitmap.c:1520-1550`
 
@@ -65,9 +56,7 @@ Editable text input field with cursor and keyboard support.
 
 The text content to display or edit.
 
-```xml
-<label caption="Static Text"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** String  
 **Binding:** Can be bound to a property for dynamic updates  
@@ -79,9 +68,7 @@ The text content to display or edit.
 
 Specifies the font family to use.
 
-```xml
-<label caption="Text" font="sans-serif"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** String  
 **Default:** System default font  
@@ -93,9 +80,7 @@ Specifies the font family to use.
 
 Controls the font size.
 
-```xml
-<label caption="Large Text" size="1.5"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Float (em units) or Integer (pixels)  
 **Default:** 1.0 (current system size)  
@@ -107,9 +92,7 @@ Controls the font size.
 
 Alternative way to specify size as a multiplier.
 
-```xml
-<label caption="Text" sizeScale="1.2"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Float  
 **Default:** 1.0  
@@ -121,9 +104,7 @@ Alternative way to specify size as a multiplier.
 
 Limits the number of text lines displayed.
 
-```xml
-<label caption="Long text..." maxLines="3"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Integer  
 **Default:** 1  
@@ -135,9 +116,7 @@ Limits the number of text lines displayed.
 
 Sets maximum width for text rendering.
 
-```xml
-<label caption="Text" maxWidth="400"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Integer (pixels)  
 **Default:** Unlimited  
@@ -149,9 +128,7 @@ Sets maximum width for text rendering.
 
 Sets the text color.
 
-```xml
-<label caption="Red Text" color="1.0,0.0,0.0"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Three floats [R, G, B] (0.0 to 1.0)  
 **Default:** [1.0, 1.0, 1.0] (white)
@@ -162,9 +139,7 @@ Sets the text color.
 
 Internal padding around text content.
 
-```xml
-<label caption="Text" padding="10,5,10,5"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Four integers [left, top, right, bottom]  
 **Default:** [0, 0, 0, 0]  
@@ -176,9 +151,7 @@ Internal padding around text content.
 
 Controls text alignment within the widget.
 
-```xml
-<label caption="Centered" alignment="center"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Values:**
 - `left` - Left-aligned
@@ -196,9 +169,7 @@ Controls text alignment within the widget.
 
 Renders text in bold weight.
 
-```xml
-<label caption="Bold Text" bold="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Boolean  
 **Default:** false
@@ -207,9 +178,7 @@ Renders text in bold weight.
 
 Renders text in italic style.
 
-```xml
-<label caption="Italic Text" italic="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Boolean  
 **Default:** false
@@ -218,9 +187,7 @@ Renders text in italic style.
 
 Adds an outline effect to text.
 
-```xml
-<label caption="Outlined" outline="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Boolean  
 **Default:** false  
@@ -230,9 +197,7 @@ Adds an outline effect to text.
 
 Adds a drop shadow to text.
 
-```xml
-<label caption="Shadow Text" shadow="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Boolean  
 **Default:** false  
@@ -244,9 +209,7 @@ Adds a drop shadow to text.
 
 Truncates text with ellipsis (...) when it exceeds bounds.
 
-```xml
-<label caption="Very long text..." ellipsize="true" maxLines="1"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Boolean  
 **Default:** false  
@@ -260,9 +223,7 @@ Truncates text with ellipsis (...) when it exceeds bounds.
 
 Sets a background color for the text widget.
 
-```xml
-<label caption="Text" backgroundColor="0.2,0.2,0.2"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Three floats [R, G, B]  
 **Default:** Transparent
@@ -271,11 +232,7 @@ Sets a background color for the text widget.
 
 Controls background opacity.
 
-```xml
-<label caption="Text" 
-       backgroundColor="0.0,0.0,0.0"
-       backgroundAlpha="0.8"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Float (0.0 to 1.0)  
 **Default:** 0.0 (transparent)
@@ -305,11 +262,7 @@ The `text` widget supports:
 
 Hides input characters for secure entry.
 
-```xml
-<text caption="" 
-      description="Enter password"
-      password="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Type:** Boolean  
 **Effect:** Displays asterisks (*) instead of actual characters
@@ -320,11 +273,7 @@ Hides input characters for secure entry.
 
 Enables file or directory selection dialogs.
 
-```xml
-<text caption="/path/to/file"
-      description="Select file"
-      fileRequest="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Properties:**
 - `fileRequest` - Enable file picker
@@ -336,11 +285,7 @@ Enables file or directory selection dialogs.
 
 Text widgets can be bound to properties for dynamic updates.
 
-```xml
-<label>
-  <bind property="title"/>
-</label>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Behavior:**
 - Automatically updates when property changes
@@ -387,11 +332,7 @@ Text widgets progress through rendering states:
 
 ### Multi-line Text
 
-```xml
-<label caption="Line 1&#10;Line 2&#10;Line 3"
-       maxLines="5"
-       alignment="left"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Line Breaks:** Use `&#10;` or `\n` for line breaks  
 **Wrapping:** Automatic word wrapping when maxWidth is set
@@ -400,11 +341,7 @@ Text widgets progress through rendering states:
 
 When bound to rich text properties, basic HTML is supported:
 
-```xml
-<label>
-  <bind property="richText"/>
-</label>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Supported Tags:**
 - `<b>` - Bold
@@ -418,11 +355,7 @@ When bound to rich text properties, basic HTML is supported:
 
 Text widgets automatically adjust constraints based on content:
 
-```xml
-<label caption="Dynamic"
-       maxLines="1"/>
-<!-- Widget height adjusts to font size -->
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 **Constraint Behavior:**
 - Single-line labels constrain both width and height
@@ -435,44 +368,19 @@ Text widgets automatically adjust constraints based on content:
 
 ### Title Text
 
-```xml
-<label caption="Movie Title"
-       font="sans-serif"
-       size="2.0"
-       bold="true"
-       alignment="center"
-       shadow="true"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Body Text
 
-```xml
-<label caption="Description text..."
-       maxLines="5"
-       maxWidth="600"
-       size="1.0"
-       alignment="justified"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Input Field
 
-```xml
-<text caption=""
-      description="Enter text"
-      focusable="true"
-      padding="10,5,10,5"
-      backgroundColor="0.1,0.1,0.1"
-      backgroundAlpha="0.8"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ### Truncated Label
 
-```xml
-<label caption="Very long filename.txt"
-       maxLines="1"
-       ellipsize="true"
-       maxWidth="300"/>
-```
+*Omitted XML-style sketch: GLW uses `widget(class, { ... });`, not XML.*
 
 ## Troubleshooting
 

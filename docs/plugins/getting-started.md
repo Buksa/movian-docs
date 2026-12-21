@@ -1,5 +1,11 @@
 # Getting Started with Movian Plugins
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../guides/devkit.md).
+
 This guide will help you create your first Movian plugin and understand the basics of plugin development.
 
 ## Prerequisites
@@ -71,7 +77,6 @@ service.create("My First Plugin", "myfirstplugin:start", "video", true,
 // Route handler
 new page.Route("myfirstplugin:start", function(page) {
   page.type = "directory";
-  page.contents = "items";
   page.metadata.title = "My First Plugin";
   
   page.appendItem("", "separator", {
@@ -114,7 +119,7 @@ Now that you've created your first plugin, explore these topics:
 var settings = require('movian/settings');
 
 // Note: Plugin is a global object
-var mySettings = new settings.globalSettings("My Plugin Settings", 
+var mySettings = new settings.globalSettings(Plugin.id, "My Plugin Settings",
   Plugin.path + "icon.png", "My Plugin Configuration");
 
 mySettings.createString("apikey", "API Key", "", function(v) {
@@ -179,7 +184,7 @@ new page.Route("myplugin:page:(.*)", function(page, id) {
 ## Resources
 
 - [Complete API Reference](api/core-api.md)
-- [Plugin Examples](examples/)
+- [Plugin Examples](examples/README.md)
 - [Community Plugins](https://github.com/topics/movian-plugin)
 - [Movian Forum](https://movian.tv/forum)
 

@@ -1,5 +1,7 @@
 # Custom Widgets
 
+> **Scope:** C Movian reference; registration and parser checks are not evidence of rendering, focus, or parity on Go or M7.
+
 Guide to creating custom reusable widgets in Movian view files.
 
 ## Overview
@@ -14,52 +16,11 @@ Custom widgets are reusable UI components defined using macros. They provide:
 
 ### Simple Widget
 
-```view
-#define MyButton(CAPTION) { \
-    widget(container_z, { \
-        height: 2em; \
-        focusable: true; \
-        \
-        widget(quad, { \
-            color: select(isNavFocused(), "#4192ff", "#333333"); \
-        }); \
-        \
-        widget(label, { \
-            caption: CAPTION; \
-            align: center; \
-        }); \
-    }); \
-}
-
-// Usage
-MyButton("Click Me");
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ### Parameterized Widget
 
-```view
-#define CustomCard(TITLE, ICON, ACTION, ENABLED=true) { \
-    widget(container_z, { \
-        width: 15em; \
-        height: 10em; \
-        focusable: ENABLED; \
-        \
-        onEvent(activate, ACTION); \
-        \
-        widget(image, { \
-            source: ICON; \
-        }); \
-        \
-        widget(label, { \
-            caption: TITLE; \
-            valign: bottom; \
-        }); \
-    }); \
-}
-
-// Usage
-CustomCard("Settings", "icon.png", navOpen("settings:"), true);
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ## Widget Libraries
 
@@ -74,12 +35,7 @@ CustomCard("Settings", "icon.png", navOpen("settings:"), true);
 
 ### Using Libraries
 
-```view
-#import "widgets.view"
-
-Button("Click", navOpen("page:"));
-Card("Title", "icon.png");
-```
+*This former fragment is not a standalone example on the checked C analyzer. Use the complete examples in the GLW syntax guide.*
 
 ## Best Practices
 

@@ -1,5 +1,11 @@
 # SQLite API
 
+!!! note "Runtime scope"
+    Source reference for these API examples is the public C Movian 6 branch.
+    Use API v2 and ES5 for portable plugin code. M7 and Movian Go
+    need their own runtime check; similarly named APIs do not establish
+    equal behavior. Start with the [DevKit guide](../../guides/devkit.md).
+
 Complete reference for SQLite database operations in Movian plugins.
 
 ## Overview
@@ -104,7 +110,7 @@ db.query("DELETE FROM users WHERE id = ?", 1);
  */
 db.query("SELECT * FROM users");
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) != null) {
     console.log(row.name + " <" + row.email + ">");
 }
 ```
@@ -114,19 +120,19 @@ while ((row = db.step()) !== undefined) {
 // Query with parameters
 db.query("SELECT * FROM users WHERE active = ?", 1);
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) != null) {
     console.log(row.name);
 }
 
 // Query with ORDER BY
 db.query("SELECT * FROM users ORDER BY name ASC");
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) != null) {
     // Process row...
 }
 
 // Query with LIMIT
 db.query("SELECT * FROM history ORDER BY timestamp DESC LIMIT ?", 10);
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) != null) {
     // Process row...
 }
 ```
@@ -162,7 +168,7 @@ db.query("INSERT INTO users (name, email, age) VALUES (?, ?, ?)",
 // SELECT with parameters
 db.query("SELECT * FROM users WHERE age > ?", 25);
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) != null) {
     console.log(row.name + " is " + row.age + " years old");
 }
 
@@ -276,7 +282,7 @@ var CacheDB = {
         this.db.query("SELECT value FROM cache WHERE key = ?", key);
         var row = this.db.step();
         
-        if (row !== undefined) {
+        if (row != null) {
             return JSON.parse(row.value);
         }
         return null;
@@ -352,7 +358,7 @@ var HistoryDB = {
         this.db.query("SELECT * FROM history ORDER BY timestamp DESC LIMIT ?", limit || 20);
         var results = [];
         var row;
-        while ((row = this.db.step()) !== undefined) {
+        while ((row = this.db.step()) != null) {
             results.push(row);
         }
         return results;
@@ -364,7 +370,7 @@ var HistoryDB = {
             url
         );
         var row = this.db.step();
-        return row !== undefined ? row : null;
+        return row != null ? row : null;
     },
     
     clear: function() {
@@ -403,7 +409,7 @@ var SearchIndex = {
         );
         var results = [];
         var row;
-        while ((row = this.db.step()) !== undefined) {
+        while ((row = this.db.step()) != null) {
             results.push(row);
         }
         return results;
@@ -426,7 +432,7 @@ db.query("SELECT * FROM users WHERE name = '" + userName + "'");
 // GOOD: Parameterized query
 db.query("SELECT * FROM users WHERE name = ?", userName);
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) != null) {
     // Process row...
 }
 ```

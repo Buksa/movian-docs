@@ -1,5 +1,7 @@
 # Advanced Skin Example
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 This is a comprehensive advanced skin for Movian that demonstrates a complete theming system with custom global configuration, extended macro library, OSD integration, popup systems, and media player UI.
 
 ## Overview

@@ -1,3 +1,6 @@
+!!! note "Historical development material"
+    This file is not current runtime or release evidence. Use the [current verification guide](tests/README.md).
+
 # Mermaid Diagram Test
 
 This page tests Mermaid diagram rendering in the documentation.

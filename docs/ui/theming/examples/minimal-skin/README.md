@@ -1,5 +1,7 @@
 # Minimal Skin Example
 
+> **Scope:** these notes describe C skin patterns, not a portable plugin API. Copy examples only after verifying the current target skin, macro definitions and analyzer output. M7 and Go behavior must be tested separately.
+
 This is a minimal working skin for Movian that demonstrates the essential components and macro patterns needed to create a functional custom skin.
 
 ## Overview

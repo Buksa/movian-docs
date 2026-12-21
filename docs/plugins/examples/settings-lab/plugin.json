@@ -1,0 +1,9 @@
+{
+    "type": "ecmascript",
+    "id": "docs_settings_lab",
+    "title": "Offline Settings Lab",
+    "category": "other",
+    "version": "1.0.0",
+    "file": "main.js",
+    "apiversion": 2
+}

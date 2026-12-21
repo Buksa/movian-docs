@@ -1,72 +1,27 @@
 # Subtitle Support
 
-Movian supports various subtitle formats and provides subtitle rendering capabilities.
-
 ## Supported Formats
 
-### Text-Based Formats
-
-- **SRT (SubRip)**: Most common format
-- **VTT (WebVTT)**: Web-based subtitles
-- **ASS/SSA**: Advanced SubStation Alpha (styled subtitles)
-- **SUB**: MicroDVD format
-
-### Image-Based Formats
-
-- **PGS**: Blu-ray subtitles
-- **VobSub**: DVD subtitles
-- **DVB**: Digital TV subtitles
+Subtitle formats need both detection and rendering. Text tracks (for
+example SRT or ASS) differ from bitmap overlays (such as VobSub). The
+reviewed C tree contains [external subtitle parsing](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/subtitles/ext_subtitles.c),
+[ASS handling](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/subtitles/sub_ass.c) and [VobSub](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/subtitles/vobsub.c).
+Seeing the track listed does not prove styling or timing on every renderer.
 
 ## Loading Subtitles
 
-### External Subtitle Files
-
-```javascript
-{
-  sources: [{
-    url: "http://example.com/video.mp4"
-  }],
-  subtitles: [{
-    url: "http://example.com/subtitles.srt",
-    language: "en",
-    title: "English"
-  }]
-}
-```
-
-### Embedded Subtitles
-
-Subtitles embedded in container (MKV, MP4) are automatically detected.
+- **Embedded:** use a sample with several distinguishable tracks and check
+  their visible selection, language labels and timing after seeking.
+- **External:** use a local subtitle you control; confirm the player
+  selects or manually loads it and check encoding and time offset.
+- **Plugin provider:** use [the subtitle-provider API](../plugins/api/subtitles-api.md)
+  with a fixture containing zero, one and several matching results.
+  Report provider results separately from successful loading by the player.
 
 ## Subtitle Styling
 
-### ASS/SSA Styling
-
-Full support for ASS styling:
-
-- Fonts and colors
-- Positioning
-- Effects and animations
-
-### Basic Styling
-
-For SRT and VTT:
-
-- Font size
-- Color
-- Position
-- Background
-
-## Configuration
-
-### User Settings
-
-- Subtitle language preference
-- Font size
-- Color and background
-- Position on screen
-
-## See Also
-
-- [Media Pipeline](pipeline-architecture.md)
-- [Video Player UI](audio-video-ui.md)
+Test multiline text, characters outside ASCII and a different video
+aspect ratio. Compare settings while the same track and position are
+selected. ASS formatting, text and bitmap overlays need separate cases.
+On failure record sample, format, renderer and selected track, without
+including private stream URLs.

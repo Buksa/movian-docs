@@ -1,3 +1,5 @@
+> Historical project record. Use the [current handbook](docs/index.md) and [deployment guide](docs/meta/deployment-guide.md) for current instructions.
+
 # Movian Documentation Project
 
 This directory contains the complete documentation infrastructure for the Movian media player architecture, plugin development, and UI customization.
