@@ -7,7 +7,6 @@ exclude_docs: |
   /tests/**
   !/tests/README.md
   !/tests/README.ru.md
-  /ui/theming/examples/**/*.view
 
 # Preserve older article URLs without crowding the main learning path.
 not_in_nav: |
@@ -108,6 +107,8 @@ plugins:
               "Sources and versions": "Источники и версии"
               "GLW views": "Виды GLW"
               "First view": "Первый вид"
+              "Four view examples": "Четыре примера видов"
+              "Minimal skin": "Минимальный скин"
               "Syntax": "Синтаксис"
               "Widgets": "Виджеты"
               "Attributes": "Атрибуты"
@@ -192,6 +193,8 @@ nav:
     - Sources and versions: meta/source-references.md
   - GLW views:
     - First view: ui/README.md
+    - Four view examples: ui/examples/README.md
+    - Minimal skin: ui/theming/examples/minimal-skin/README.md
     - Syntax: ui/view-files/syntax-reference.md
     - Widgets: ui/view-files/elements-reference.md
     - Attributes: ui/view-files/attributes-reference.md

@@ -1,0 +1,6 @@
+#import "theme.view"
+
+widget(container_z, {
+  Backdrop();
+  #include "pages/home.view"
+});

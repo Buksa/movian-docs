@@ -1,0 +1,12 @@
+widget(container_y, {
+  align: center;
+  spacing: 12;
+  widget(label, {
+    align: center;
+    caption: "My shelf";
+  });
+  widget(label, {
+    align: center;
+    caption: $self.model.metadata.title;
+  });
+});

@@ -13,4 +13,4 @@ widget(array, {
 
 Source example, not a rendered result. [Class registration](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/ui/glw/glw_array.c#L750).
 
-[Check a view](../../guides/debugging-view-files.md)
+[Try a two-column grid and a partial last row](../examples/README.md)

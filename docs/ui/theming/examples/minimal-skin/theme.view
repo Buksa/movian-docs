@@ -1,0 +1,5 @@
+#define Backdrop() {
+  widget(quad, {
+    color: [0.04, 0.12, 0.20];
+  });
+}

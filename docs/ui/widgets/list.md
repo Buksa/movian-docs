@@ -12,4 +12,4 @@ widget(list_y, {
 
 Source example, not a rendered result. [Class registration](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/ui/glw/glw_list.c#L723).
 
-[Check a view](../../guides/debugging-view-files.md)
+[Compare a list and a grid with the same data](../examples/README.md)

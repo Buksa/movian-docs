@@ -1,5 +1,7 @@
 # A first GLW view
 
+Try [four copyable views](examples/README.md) in the standard skin, or run the [minimal skin](theming/examples/minimal-skin/README.md) in its own test session.
+
 A view describes what to draw. The [catalog fixture](../plugins/examples/lab/views/fixture.json) gives it a title without a request. Save [title.view](../plugins/examples/lab/views/title.view) beside that file:
 
 ```text

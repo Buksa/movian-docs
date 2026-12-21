@@ -56,6 +56,7 @@ assert {Path("."), Path("guides/devkit"), Path("guides/plugin-lab"),
         Path("guides/debugging-plugins"), Path("guides/plugin-workflow"),
         Path("examples-templates/project-templates/basic-plugin"),
         Path("examples-templates/project-templates/content-provider"),
+        Path("ui/examples"), Path("ui/theming/examples/minimal-skin"),
         Path("plugins/examples/settings-lab")} <= translations
 
 en_home = Page(root / "index.html")
@@ -83,6 +84,9 @@ for page_path, artifacts in {
     "plugins/examples/settings-lab": ("plugin.json", "main.js"),
     "examples-templates/project-templates/basic-plugin": ("plugin.json", "main.js"),
     "examples-templates/project-templates/content-provider": ("plugin.json", "main.js"),
+    "ui/examples": ("fixture.json", "basic-layout.view", "lists-and-grids.view",
+                    "text-and-images.view", "interactive-elements.view"),
+    "ui/theming/examples/minimal-skin": ("universe.view", "theme.view", "pages/home.view"),
 }.items():
     for prefix in (Path("."), Path("ru")):
         article = "guides/plugin-lab" if page_path == "plugins/examples/lab" else page_path
