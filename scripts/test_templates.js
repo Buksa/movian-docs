@@ -64,8 +64,8 @@ test('basic: service, Forest and return', () => {
 test('provider: offline browsing and search, optional HTTP success and errors', () => {
     let reply;
     const calls = [];
-    const { open, search, start } = load('content-provider', url => {
-        calls.push(url);
+    const { open, search, start } = load('content-provider', (url, options) => {
+        calls.push([url, options?.noFail]);
         if (!reply) throw new Error('offline');
         return reply;
     });
@@ -87,10 +87,12 @@ test('provider: offline browsing and search, optional HTTP success and errors', 
     }
     assert.deepEqual(calls, []);
     const remote = home.rows[2][0];
-    assert.equal(open(remote).type, 'openerror');
-    assert.deepEqual(calls, ['https://jsonplaceholder.typicode.com/posts/1']);
-    for (const [statuscode, text] of [[403, '{"title":"Denied"}'], [200, 'bad'], [200, '{}'], [200, '{"title":" "}']]) {
-        reply = { statuscode, toString: () => text };
+    assert.equal(open(remote).message, 'Cannot load sample');
+    assert.deepEqual(calls, [['https://jsonplaceholder.typicode.com/posts/1', true]]);
+    reply = { statuscode: 403, toString: () => '{"title":"Denied"}' };
+    assert.equal(open(remote).message, 'Request failed');
+    for (const text of ['bad', '{}', '{"title":" "}']) {
+        reply = { statuscode: 200, toString: () => text };
         assert.equal(open(remote).type, 'openerror');
     }
     reply = { statuscode: 200, toString: () => '{"title":"Example"}' };

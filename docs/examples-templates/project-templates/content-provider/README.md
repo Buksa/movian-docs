@@ -15,4 +15,6 @@ Expect Oak, Pine and an online row. The start route passes an empty string to `a
 
 ## Optional online check
 
+`{noFail: true}` lets the route inspect a returned HTTP error. A 403 with a body should show **Request failed**. A thrown request or invalid JSON shows **Cannot load sample**.
+
 Only `mdev open --name trees docsprovider:remote` or selecting the online row requests a public JSONPlaceholder post. Expect its title or an error, never an endless spinner. Stop with `mdev stop --name trees`. `node scripts/test_templates.js` from the docs checkout simulates success and failure; it does not contact the site or test the search UI.

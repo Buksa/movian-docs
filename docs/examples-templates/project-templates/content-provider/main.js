@@ -35,7 +35,7 @@ new page.Route(prefix + '(Oak|Pine)$', details);
 new page.Route(prefix + 'remote$', function (p) {
     var record;
     try {
-        var response = http.request('https://jsonplaceholder.typicode.com/posts/1');
+        var response = http.request('https://jsonplaceholder.typicode.com/posts/1', {noFail: true});
         if (response.statuscode !== 200) return p.error('Request failed');
         record = JSON.parse(response.toString());
     } catch (err) {

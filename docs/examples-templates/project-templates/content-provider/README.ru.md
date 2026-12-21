@@ -15,4 +15,6 @@ mdev shot --name trees --out ../trees.png
 
 ## По желанию: сеть
 
+С параметром `{noFail: true}` обработчик может проверить статус ответа. Для 403 с телом ответа ожидается **Request failed**. При исключении во время запроса или некорректном JSON — **Cannot load sample**.
+
 Только переход `mdev open --name trees docsprovider:remote` или выбор сетевой строки запрашивает публичную запись JSONPlaceholder. Нужен заголовок или ошибка, не вечная загрузка. Остановка: `mdev stop --name trees`. Команда `node scripts/test_templates.js` из корня справочника имитирует ответы и ошибки, не проверяет сайт и экран поиска.
