@@ -499,8 +499,8 @@ See [Advanced Skin Example](examples/advanced-skin/README.md) for a feature-rich
 
 - [Theme System](theme-system.md)
 - [Skin Structure](skin-structure.md)
-- [Widget Reference](../widgets/)
-- [View Files Guide](../view-files/)
+- [Widget Reference](../widgets/container.md)
+- [View Files Guide](../view-files/syntax-reference.md)
 - [Macro Reference](macro-reference.md)
 
 ## See Also

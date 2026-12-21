@@ -131,7 +131,7 @@ var popup = require('native/popup');
 var string = require('native/string');
 ```
 
-See [API Reference](api/) for complete module documentation.
+See [API Reference](api/README.md) for complete module documentation.
 
 ## Version Detection
 
@@ -278,7 +278,7 @@ See [API v1 to v2 Migration Guide](../guides/api-v1-to-v2-migration.md) for comp
 - [API Differences Reference](api-differences.md) - Complete API mapping
 - [Plugin Architecture](architecture.md) - Overall plugin system
 - [Manifest Reference](manifest-reference.md) - plugin.json specification
-- [API Reference](api/) - Complete API v2 documentation
+- [API Reference](api/README.md) - Complete API v2 documentation
 
 ## Source References
 

@@ -1029,7 +1029,7 @@ function makeRequest() {
 - [API Versions](../plugins/api-versions.md) - API version overview
 - [API Differences](../plugins/api-differences.md) - Complete API mapping
 - [Plugin Architecture](../plugins/architecture.md) - Plugin system overview
-- [API Reference](../plugins/api/) - Complete API v2 documentation
+- [API Reference](../plugins/api/README.md) - Complete API v2 documentation
 - [Best Practices](../plugins/best-practices.md) - Plugin development best practices
 
 ## Source References
@@ -1051,7 +1051,7 @@ If you encounter issues during migration:
 
 1. Check this guide's [Troubleshooting](#troubleshooting) section
 2. Review the [API Differences](../plugins/api-differences.md) reference
-3. Examine working [plugin examples](../plugins/examples/)
+3. Examine working [plugin examples](../plugins/examples/README.md)
 4. Check Movian logs for error messages
 5. Test with minimal code first, then add complexity
 

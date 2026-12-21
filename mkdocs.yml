@@ -1,13 +1,21 @@
-site_name: Movian Architecture Documentation
-site_description: Comprehensive documentation for Movian media player development
+site_name: Movian Developer Documentation
+site_description: Runtime guides, plugin development and historical Movian references
 site_author: Movian Documentation Team
 site_url: https://buksa.github.io/movian-docs/
 
 # Default docs_dir: docs
 
-repo_name: movian/movian
-repo_url: https://github.com/andoma/movian
+repo_name: Buksa/movian-docs
+repo_url: https://github.com/Buksa/movian-docs
 edit_uri: ""
+
+hooks:
+  - scripts/docs_status.py
+
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn
 
 theme:
   name: material
@@ -71,6 +79,9 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Current workflow:
+    - SDK and DevKit: guides/current-devkit.md
+    - Source and verification scope: meta/current-status.md
   - Getting Started:
     - Overview: installation/README.md
     - System Requirements: installation/requirements.md
@@ -149,7 +160,7 @@ nav:
       - Skin Architecture: ui/theming/skin-architecture.md
     - Examples: ui/examples/README.md
     - Source Analysis: ui/source-analysis/README.md
-  - Media System:
+  - Media System (historical):
     - OSD System: media/osd-system.md
     - Audio & Video UI: media/audio-video-ui.md
     - Playdeck System: media/playdeck-system.md
@@ -165,19 +176,19 @@ nav:
     - Skin Performance Best Practices: guides/skin-performance-best-practices.md
     - Pagination and Caching: guides/pagination-and-caching.md
     - Navigation Methods: guides/page.redirect_vs_openurl.md    
-  - Reference:
+  - Reference (historical):
     - API Index: reference/api-index.md
     - Element Index: reference/element-index.md
     - Attribute Index: reference/attribute-index.md
     - Glossary: reference/glossary.md
     - FAQ: reference/faq.md
     - Troubleshooting: reference/troubleshooting.md
-  - Examples & Templates:
+  - Examples & Templates (historical):
     - Overview: examples-templates/README.md
     - Project Templates: examples-templates/INDEX.md
   - Testing & Quality:
     - Overview: tests/README.md
-  - Meta:
+  - Project archive:
     - Documentation Standards: meta/documentation-standards.md
     - Update Procedures: meta/update-procedures.md
     - Deployment Guide: meta/deployment-guide.md
@@ -188,6 +199,4 @@ nav:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/andoma/movian
-  version:
-    provider: mike
+      link: https://github.com/Buksa/movian-docs

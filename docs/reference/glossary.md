@@ -8,7 +8,7 @@ This glossary defines all technical terms used throughout the Movian documentati
 A set of functions, protocols, and tools that allow different software components to communicate. In Movian, this primarily refers to the JavaScript APIs available to plugins for accessing native functionality.
 
 **Related Terms**: [ECMAScript Runtime](#ecmascript-runtime), [Plugin System](#plugin-system)  
-**Documentation**: [Plugin API Reference](../plugins/api/)
+**Documentation**: [Plugin API Reference](../plugins/api/README.md)
 
 ### Architecture Layer
 Platform-specific code abstraction layer located in `src/arch/` that provides consistent interfaces for threading, file system access, and other OS-specific functionality across different platforms.
@@ -28,7 +28,7 @@ Pluggable content handler architecture that provides support for different media
 
 **Source Location**: `movian/src/backend/`  
 **Related Terms**: [Media Pipeline](#media-pipeline), [Service Registry](#service-registry)  
-**Documentation**: [Media System](../media/)
+**Documentation**: [Media System](../media/pipeline-architecture.md)
 
 ### Bitstream
 A sequence of binary data representing encoded audio or video content. Movian includes bitstream parsing utilities for various media formats.
@@ -75,7 +75,7 @@ JavaScript execution environment that runs plugin code. Provides sandboxed acces
 
 **Source Location**: `movian/src/ecmascript/`  
 **Related Terms**: [Plugin System](#plugin-system), [API](#api-application-programming-interface)  
-**Documentation**: [Plugin Development](../plugins/)
+**Documentation**: [Plugin Development](../plugins/README.md)
 
 ### Event System
 Message-passing mechanism for handling user interactions, system events, and component communication. Events are dispatched through a central event system.
@@ -214,7 +214,7 @@ Architecture that allows third-party JavaScript code to extend Movian functional
 
 **Source Location**: `movian/src/plugins.c`  
 **Related Terms**: [ECMAScript Runtime](#ecmascript-runtime), [Manifest](#manifest-plugin)  
-**Documentation**: [Plugin Development](../plugins/)
+**Documentation**: [Plugin Development](../plugins/README.md)
 
 ### Preprocessor (View File)
 Component that processes view files before parsing, handling include directives, conditional compilation, and macro expansion.
@@ -264,7 +264,7 @@ Theming architecture that allows complete customization of the user interface th
 
 **Source Location**: `movian/glwskins/`  
 **Related Terms**: [View Files](#view-files), [Theme](#theme)  
-**Documentation**: [Theming System](../ui/theming/)
+**Documentation**: [Theming System](../ui/theming/skin-structure.md)
 
 ### SQLite
 Embedded database engine used for persistent storage of plugin data, settings, and application state.
@@ -304,7 +304,7 @@ Scheduling priority assigned to threads to ensure critical operations (like audi
 User interface architecture built on the GLW rendering engine, providing widgets, layout management, and event handling for creating interactive interfaces.
 
 **Related Terms**: [GLW](#glw-opengl-widget), [View Files](#view-files)  
-**Documentation**: [UI System & Theming](../ui/)
+**Documentation**: [UI System & Theming](../ui/README.md)
 
 ## V
 
@@ -318,7 +318,7 @@ Component responsible for decoding compressed video streams into displayable fra
 XML-like files with `.view` extension that define user interface layouts, styling, and behavior using the GLW widget system.
 
 **Related Terms**: [GLW](#glw-opengl-widget), [Skin System](#skin-system), [Widget](#widget)  
-**Documentation**: [View Files](../ui/view-files/)
+**Documentation**: [View Files](../ui/view-files/syntax-reference.md)
 
 ### View Loader
 Component responsible for loading view files from the filesystem, resolving includes, and managing the view file compilation process.
@@ -332,7 +332,7 @@ Component responsible for loading view files from the filesystem, resolving incl
 Individual UI element in the GLW system, such as containers, text labels, images, or interactive controls. Each widget type has specific properties and behaviors.
 
 **Related Terms**: [GLW](#glw-opengl-widget), [View Files](#view-files)  
-**Documentation**: [Widget Reference](../ui/widgets/)
+**Documentation**: [Widget Reference](../ui/widgets/container.md)
 
 ## Cross-Reference Index
 

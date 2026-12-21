@@ -110,7 +110,7 @@ Movian is a cross-platform media player with a powerful plugin system and custom
    - **UI/Themes**: Read [View Files Syntax](../ui/view-files/syntax-reference.md)
    - **Core**: Read [Architecture Overview](../architecture/overview.md)
 3. **Study Examples**:
-   - Plugin: [Hello World Example](../plugins/examples/hello-world/)
+   - Plugin: [Hello World Example](../plugins/examples/hello-world/README.md)
    - UI: [Basic Layout Example](../ui/examples/basic-layout.view)
 4. **Build Something**: Start with a simple plugin or view file
 5. **Test and Iterate**: Use Movian's built-in debugging tools
@@ -167,7 +167,7 @@ new page.Route("myservice:start", function(page) {
 
 4. **Install and test**: Copy to Movian plugins directory
 
-See [Plugin Examples](../plugins/examples/) for more complete implementations.
+See [Plugin Examples](../plugins/examples/README.md) for more complete implementations.
 
 ### Do I need to compile Movian to develop plugins?
 

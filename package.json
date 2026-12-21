@@ -1,18 +1,15 @@
 {
   "name": "movian-documentation",
   "version": "1.0.0",
-  "description": "Comprehensive documentation for Movian media player architecture",
+  "description": "Developer documentation and archived references for Movian",
   "scripts": {
-    "install": "pip install -r requirements.txt",
-    "dev": "mkdocs serve",
-    "build": "mkdocs build",
-    "deploy": "mkdocs gh-deploy",
-    "test": "npm run test:examples && npm run validate:references && npm run check:links",
+    "dev": "python3 -m mkdocs serve",
+    "build": "python3 -m mkdocs build --strict",
+    "test": "npm run build && python3 scripts/check_docs.py site",
     "test:examples": "node tools/test-examples.js",
     "validate:references": "node tools/validate-references.js",
     "check:links": "node tools/check-links.js",
-    "analyze:source": "node tools/analyze-source.js",
-    "generate:api": "node tools/generate-api-docs.js"
+    "analyze:source": "node tools/analyze-source.js"
   },
   "keywords": [
     "movian",
@@ -33,10 +30,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/movian-docs/movian-docs.git"
+    "url": "https://github.com/Buksa/movian-docs.git"
   },
   "bugs": {
-    "url": "https://github.com/movian-docs/movian-docs/issues"
+    "url": "https://github.com/Buksa/movian-docs/issues"
   },
-  "homepage": "https://movian-docs.github.io/"
+  "homepage": "https://buksa.github.io/movian-docs/"
 }

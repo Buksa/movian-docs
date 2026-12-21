@@ -546,7 +546,7 @@ Add borders to visualize layout:
 - **[Elements Reference](../ui/view-files/elements-reference.md)** - Detailed element documentation
 - **[Attributes Reference](attribute-index.md)** - Complete attribute catalog
 - **[Syntax Reference](../ui/view-files/syntax-reference.md)** - View file syntax
-- **[Widget Documentation](../ui/widgets/)** - Widget-specific guides
+- **[Widget Documentation](../ui/widgets/container.md)** - Widget-specific guides
 - **[GLW Architecture](../ui/glw-architecture.md)** - System architecture
 
 ### By Topic
@@ -561,8 +561,8 @@ Add borders to visualize layout:
 - [Image Widgets](../ui/widgets/image.md)
 
 **Examples**:
-- [Basic Examples](../ui/examples/)
-- [Skin Examples](../ui/theming/examples/)
+- [Basic Examples](../ui/examples/README.md)
+- [Skin Examples](../ui/theming/examples/minimal-skin/README.md)
 
 ## Accuracy Status
 

@@ -1,3 +1,5 @@
+> **Historical instructions.** Do not use this file to publish the site. See the [current README](README.md).
+
 # 🚀 Готово к публикации на GitHub Pages!
 
 ## ✅ Что уже настроено

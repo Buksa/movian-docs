@@ -1,3 +1,5 @@
+> **Historical instructions.** Do not use this file to publish the site. See the [current README](README.md).
+
 # GitHub Pages Setup Guide
 
 ## Автоматическая настройка GitHub Pages для Movian Documentation

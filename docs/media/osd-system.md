@@ -1245,7 +1245,7 @@ These patterns can be applied to other UI components in custom skins and plugins
 - **[Macro System Reference](../ui/theming/macro-reference.md)** - All available UI macros
 - **[Global Configuration](../ui/theming/global-configuration.md)** - System integration variables
 - **[Skin Architecture](../ui/theming/skin-architecture.md)** - Overall skin component system
-- **[Widget Reference](../ui/widgets/)** - Widget documentation and usage
+- **[Widget Reference](../ui/widgets/container.md)** - Widget documentation and usage
 
 ---
 

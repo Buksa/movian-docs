@@ -10,7 +10,7 @@ If you have existing API v1 plugins, see the [Migration Guide](../../guides/api-
 
 ## Available Examples
 
-### [Hello World](hello-world/)
+### [Hello World](hello-world/README.md)
 Minimal plugin demonstrating basic concepts including service registration and simple page routing.
 
 **Key Concepts**:
@@ -18,7 +18,7 @@ Minimal plugin demonstrating basic concepts including service registration and s
 - Basic page routing
 - Plugin structure
 
-### [Content Provider](content-provider/)
+### [Content Provider](content-provider/README.md)
 Media source integration showing how to fetch and display content from external sources.
 
 **Key Concepts**:
@@ -27,7 +27,7 @@ Media source integration showing how to fetch and display content from external 
 - Media item creation
 - Page navigation
 
-### [Search Plugin](search-plugin/)
+### [Search Plugin](search-plugin/README.md)
 Search functionality implementation with query handling and result display.
 
 **Key Concepts**:
@@ -36,7 +36,7 @@ Search functionality implementation with query handling and result display.
 - Result formatting
 - Error handling
 
-### [Configurable Plugin](configurable-plugin/)
+### [Configurable Plugin](configurable-plugin/README.md)
 Settings and preferences management for user-configurable plugins.
 
 **Key Concepts**:
@@ -45,7 +45,7 @@ Settings and preferences management for user-configurable plugins.
 - Configuration persistence
 - Settings UI
 
-### [Advanced UI Plugin](advanced-ui-plugin/)
+### [Advanced UI Plugin](advanced-ui-plugin/README.md)
 Custom interface elements and advanced UI patterns.
 
 **Key Concepts**:
@@ -112,7 +112,7 @@ To test an example:
 ## See Also
 
 - [Plugin Architecture](../architecture.md) - Overall plugin system
-- [API Reference](../api/) - Complete API documentation
+- [API Reference](../api/README.md) - Complete API documentation
 - [Best Practices](../best-practices.md) - Development guidelines
 - [API Versions](../api-versions.md) - API version information
 - [Migration Guide](../../guides/api-v1-to-v2-migration.md) - Upgrade from API v1

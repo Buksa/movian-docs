@@ -1,3 +1,5 @@
+> **Historical instructions.** Do not use this file to publish the site. See the [current README](README.md).
+
 # Movian Documentation Project
 
 This directory contains the complete documentation infrastructure for the Movian media player architecture, plugin development, and UI customization.

@@ -490,4 +490,4 @@ new page.Route("myplugin:categories", function(page) {
 - [Core API](core-api.md)
 - [HTTP API](http-api.md)
 - [Settings API](settings-api.md)
-- [Plugin Examples](../examples/)
+- [Plugin Examples](../examples/README.md)

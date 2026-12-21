@@ -997,4 +997,4 @@ All macros documented here are defined in:
 - [Skin Structure](skin-structure.md) - Understanding skin organization
 - [Theme Variables](theme-variables.md) - Global theme customization
 - [View File Syntax](../view-files/syntax-reference.md) - View file language reference
-- [Widget Reference](../widgets/) - Individual widget documentation
+- [Widget Reference](../widgets/container.md) - Individual widget documentation

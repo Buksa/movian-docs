@@ -265,8 +265,8 @@ Now that you understand the basics, explore:
 - [GLW Architecture](glw-architecture.md) - Deep dive into the rendering engine
 - [View Files Reference](view-files/elements-reference.md) - Complete widget documentation
 - [Theming Guide](theming/theme-system.md) - Create custom themes
-- [Widget Reference](widgets/) - Detailed widget documentation
-- [Examples](examples/) - Working UI examples
+- [Widget Reference](widgets/container.md) - Detailed widget documentation
+- [Examples](examples/README.md) - Working UI examples
 
 ## Best Practices
 
@@ -316,14 +316,14 @@ Now that you understand the basics, explore:
 
 ## Resources
 
-- [Complete Widget Reference](widgets/)
-- [View File Examples](examples/)
+- [Complete Widget Reference](widgets/container.md)
+- [View File Examples](examples/README.md)
 - [Skin Development Guide](theming/skin-structure.md)
-- [GLW Source Analysis](source-analysis/)
+- [GLW Source Analysis](source-analysis/README.md)
 
 ## See Also
 
 - [GLW Architecture](glw-architecture.md)
-- [View Files](view-files/)
-- [Theming System](theming/)
-- [Widget Reference](widgets/)
+- [View Files](view-files/syntax-reference.md)
+- [Theming System](theming/skin-structure.md)
+- [Widget Reference](widgets/container.md)

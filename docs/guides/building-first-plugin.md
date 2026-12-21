@@ -212,4 +212,4 @@ new page.Route("^myfirst:search:(.*)$", function(page, query) {
 - [Plugin Architecture](../plugins/architecture.md)
 - [API Reference](../plugins/api/README.md)
 - [Best Practices](../plugins/best-practices.md)
-- [Example Plugins](../plugins/examples/)
+- [Example Plugins](../plugins/examples/README.md)

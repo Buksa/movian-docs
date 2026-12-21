@@ -740,8 +740,8 @@ caption = $item.title;
 - [Skin Structure](../ui/theming/skin-structure.md)
 
 **Examples**:
-- [Basic Examples](../ui/examples/)
-- [Skin Examples](../ui/theming/examples/)
+- [Basic Examples](../ui/examples/README.md)
+- [Skin Examples](../ui/theming/examples/minimal-skin/README.md)
 
 ## Accuracy Status
 

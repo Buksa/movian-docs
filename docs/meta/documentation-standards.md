@@ -184,7 +184,7 @@ Term
 
 - Use descriptive text: `[Movian GitHub Repository](https://github.com/andoma/movian)`
 - Avoid "click here" or "this link"
-- Include context: "See the [ECMAScript specification](URL_HERE) for details"
+- Include context: "See the `ECMAScript specification` for details"
 
 #### Source Code References
 
@@ -238,8 +238,8 @@ var result = function_name("value", 42, {
 **Version**: Movian 4.8+
 
 **See Also**:
-- [Related Function](LINK_HERE)
-- [Related Guide](LINK_HERE)
+- `Related Function`
+- `Related Guide`
 ```
 
 ### Code Examples
@@ -382,7 +382,7 @@ Always specify version applicability:
 ```markdown
 **Version**: Movian 4.8+
 
-**Deprecated**: This API is deprecated as of Movian 5.0. Use [new_api](LINK_HERE) instead.
+**Deprecated**: This API is deprecated as of Movian 5.0. Use `new_api` instead.
 
 **Experimental**: This feature is experimental and may change in future versions.
 ```
@@ -443,7 +443,7 @@ Use admonitions to highlight important information:
   
   **Example**: Practical example showing the term in use.
   
-  **See Also**: [Related Term](LINK_HERE)
+  **See Also**: `Related Term`
 ```
 
 ### Common Terms
@@ -475,7 +475,7 @@ When documenting deprecated features:
 !!! warning "Deprecated"
     This API is deprecated as of Movian 5.0 and will be removed in Movian 6.0.
     
-    **Migration**: Use [new_api](LINK_HERE) instead. See [Migration Guide](LINK_HERE) for details.
+    **Migration**: Use `new_api` instead. See `Migration Guide` for details.
     
     **Reason**: Explanation of why feature was deprecated.
 ```

@@ -179,7 +179,7 @@ new page.Route("myplugin:page:(.*)", function(page, id) {
 ## Resources
 
 - [Complete API Reference](api/core-api.md)
-- [Plugin Examples](examples/)
+- [Plugin Examples](examples/README.md)
 - [Community Plugins](https://github.com/topics/movian-plugin)
 - [Movian Forum](https://movian.tv/forum)
 

@@ -912,4 +912,4 @@ hidden: isVoid($core.media.current.eventSink);
 - [Audio/Video UI Integration](audio-video-ui.md) - Media system overview
 - [Macro System Reference](../ui/theming/macro-reference.md) - Shared macro definitions
 - [Global Configuration](../ui/theming/global-configuration.md) - Universe.view integration
-- [Widget Reference](../ui/widgets/) - Container and control widgets
+- [Widget Reference](../ui/widgets/container.md) - Container and control widgets

@@ -730,7 +730,7 @@ These API v1 methods have no direct API v2 equivalent or are handled differently
 - [API Versions](api-versions.md) - API version overview
 - [Migration Guide](../guides/api-v1-to-v2-migration.md) - Step-by-step migration
 - [Plugin Architecture](architecture.md) - Plugin system overview
-- [API Reference](api/) - Complete API v2 documentation
+- [API Reference](api/README.md) - Complete API v2 documentation
 
 ## Source References
 

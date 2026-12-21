@@ -1056,9 +1056,9 @@ AI = быстрый прототип + шаблоны
 - [API Migration Guide](api-v1-to-v2-migration.md) — миграция с v1
 
 **Примеры:**
-- [Hello World](../plugins/examples/hello-world/) — минимальный пример
-- [Content Provider](../plugins/examples/content-provider/) — полноценный плагин
-- [Search Plugin](../plugins/examples/search-plugin/) — поиск
+- [Hello World](../plugins/examples/hello-world/README.md) — минимальный пример
+- [Content Provider](../plugins/examples/content-provider/README.md) — полноценный плагин
+- [Search Plugin](../plugins/examples/search-plugin/README.md) — поиск
 
 ### Финальные рекомендации:
 

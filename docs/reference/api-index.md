@@ -799,13 +799,13 @@ if (page.model && page.model.metadata) {
   - [Getting Started Guide](../plugins/getting-started.md)
   - [Plugin Architecture](../plugins/architecture.md)
   - [Best Practices](../plugins/best-practices.md)
-  - [Plugin Examples](../plugins/examples/)
+  - [Plugin Examples](../plugins/examples/README.md)
 
 - **UI Development:**
   - [View Files Syntax](../ui/view-files/syntax-reference.md)
-  - [Widget System](../ui/widgets/)
-  - [Theming Guide](../ui/theming/)
-  - [UI Examples](../ui/examples/)
+  - [Widget System](../ui/widgets/container.md)
+  - [Theming Guide](../ui/theming/skin-structure.md)
+  - [UI Examples](../ui/examples/README.md)
 
 - **Reference Materials:**
   - [Glossary](glossary.md)

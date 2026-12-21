@@ -1,33 +1,27 @@
-# Plugin Development
+# Plugin development
 
-Complete guide for developing Movian plugins using JavaScript.
+For code shared between C Movian and Movian Go, start with **API v2** and
+write JavaScript compatible with **ES5**. Movian Go uses goja; that does
+not make newer JavaScript portable to C runtimes using Duktape.
+Use only the modules and options confirmed for your target.
 
-## Getting Started
+1. Start from the current SDK [authoring skill](https://github.com/Buksa/movian-plugin-sdk/tree/main/plugins/movian/skills/authoring).
+   Confirm the manifest fields and imports against the
+   [API skill](https://github.com/Buksa/movian-plugin-sdk/tree/main/plugins/movian/skills/api)
+   and the [Go plugin notes](https://github.com/czz/movian-go/blob/master/PLUGINS.md)
+   if targeting Go.
+2. Keep credentials outside source and fixtures. Test a local fixture
+   before relying on a provider response or a live endpoint.
+3. Use the [SDK and DevKit workflow](../guides/current-devkit.md) to check
+   syntax, open a route and verify its result in an isolated session.
+4. Record runtime version, platform, plugin revision, test path, and
+   whether the behavior was observed or inferred from source.
 
-- [Plugin Basics](getting-started.md) - Your first plugin
-- [Plugin Architecture](architecture.md) - How plugins work
-- [Manifest Reference](manifest-reference.md) - plugin.json specification
-- [Plugin Lifecycle](lifecycle.md) - Loading, initialization, and cleanup
+For paginated M7 grids, the SDK's `mdev pagination` can scaffold a pager
+and GLW view. It is not a standalone DevKit command. Use the
+[SDK pagination guide](https://github.com/Buksa/movian-plugin-sdk/blob/main/plugins/movian/skills/authoring/references/catalog-pagination.md);
+the SDK demo was exercised on M7, not established as Go-compatible.
 
-## [API](../reference/glossary.md#api-application-programming-interface) Documentation
-
-- [Core API](api/core-api.md) - Essential plugin functions
-- [HTTP API](api/http-api.md) - Network requests and responses
-- [Storage API](api/storage-api.md) - Persistent data and settings
-- [Page API](api/page-api.md) - UI pages and navigation
-- [SQLite API](api/sqlite-api.md) - Database operations
-
-## Examples
-
-- [Hello World](examples/hello-world/) - Minimal plugin example
-- [Content Provider](examples/content-provider/) - Media content plugin
-- [Search Plugin](examples/search-plugin/) - Search functionality
-- [Configurable Plugin](examples/configurable-plugin/) - Settings and preferences
-- [Advanced UI Plugin](examples/advanced-ui-plugin/) - Complex user interfaces
-
-## Best Practices
-
-- [Development Patterns](best-practices.md) - Recommended approaches
-- [Error Handling](api/error-handling.md) - Robust error management
-- [Performance](api/performance.md) - Optimization techniques
-- [Security](api/security.md) - Safe plugin development
+The [older API notes](api/README.md) and [examples](examples/README.md)
+are preserved for reference. Do not infer that a module, method or example
+works on every build because it appears in that archive.

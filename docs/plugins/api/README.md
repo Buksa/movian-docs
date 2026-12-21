@@ -453,11 +453,11 @@ See [HTML Modules Comparison](html-modules-comparison.md) for detailed migration
 
 ### Example Plugins
 
-- [Hello World](../examples/hello-world/) - Basic plugin structure
-- [Content Provider](../examples/content-provider/) - Media content plugin
-- [Search Plugin](../examples/search-plugin/) - Search functionality
-- [Configurable Plugin](../examples/configurable-plugin/) - Settings integration
-- [Advanced UI Plugin](../examples/advanced-ui-plugin/) - Custom UI elements
+- [Hello World](../examples/hello-world/README.md) - Basic plugin structure
+- [Content Provider](../examples/content-provider/README.md) - Media content plugin
+- [Search Plugin](../examples/search-plugin/README.md) - Search functionality
+- [Configurable Plugin](../examples/configurable-plugin/README.md) - Settings integration
+- [Advanced UI Plugin](../examples/advanced-ui-plugin/README.md) - Custom UI elements
 
 ### Related Documentation
 

@@ -1044,7 +1044,7 @@ request.addSubtitle(url, title, language, format, source, score);
 - [HTTP API](http-api.md) - Making API requests
 - [Store API](storage-api.md) - Caching subtitle results
 - [Video Scrobbler API](videoscrobbler-api.md) - Track video playback
-- [Plugin Examples](../examples/03-advanced/03-subtitle-provider/) - Working example
+- [Plugin Examples](../examples/03-advanced/03-subtitle-provider/README.md) - Working example
 
 **Source Files:**
 - API Implementation: `res/ecmascript/modules/movian/subtitles.js`

@@ -1250,5 +1250,5 @@ widget(container_z, {
 - [OSD System](osd-system.md) - On-screen display and settings interface
 - [Skin Architecture](../ui/theming/skin-architecture.md) - Overall skin component system
 - [Macro Reference](../ui/theming/macro-reference.md) - Available UI macros
-- [Widget System](../ui/widgets/) - Widget documentation
+- [Widget System](../ui/widgets/container.md) - Widget documentation
 - [Global Configuration](../ui/theming/global-configuration.md) - System integration variables

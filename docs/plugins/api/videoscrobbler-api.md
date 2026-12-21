@@ -1027,7 +1027,7 @@ prop.duration        // Total duration in seconds
 - [Store API](storage-api.md) - Persistent storage for watch history
 - [Property API](prop-api.md) - Working with property objects
 - [HTTP API](http-api.md) - Sending data to external services
-- [Plugin Examples](../examples/03-advanced/04-video-scrobbler/) - Complete working example
+- [Plugin Examples](../examples/03-advanced/04-video-scrobbler/README.md) - Complete working example
 
 **Source Files:**
 - API Implementation: `res/ecmascript/modules/movian/videoscrobbler.js`

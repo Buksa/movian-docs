@@ -1843,7 +1843,7 @@ prop.tagGet(sub, key)
 - [Page API](page-api.md) - Page management and navigation
 - [Settings API](settings-api.md) - Plugin settings
 - [Core API](core-api.md) - Core plugin functionality
-- [API v1→v2 Migration](api-v1-to-v2-migration.md) - Migration guide
+- [API v1→v2 Migration](../../guides/api-v1-to-v2-migration.md) - Migration guide
 
 ## Source References
 
