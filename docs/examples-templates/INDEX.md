@@ -1,9 +1,5 @@
-# Example index
+# Select a template
 
-| Need | Local walkthrough |
-| --- | --- |
-| Manifest, service, route | [First plugin](../guides/building-first-plugin.md) |
-| Complete downloadable plugin | [Offline catalog](../guides/plugin-lab.md) |
-| Test HTTP and pagination | [HTTP wrapper](../plugins/api/http-api.md), [pagination](../guides/pagination-and-caching.md) |
-| Start a view | [GLW syntax](../ui/view-files/syntax-reference.md) and [fixture preview](../guides/debugging-view-files.md) |
-| Ask an agent for a first pass | [Prompts and acceptance criteria](../guides/ai-assisted-development.md) |
+Choose [Basic](project-templates/basic-plugin/README.md) for one link or [Provider](project-templates/content-provider/README.md) for local search and one optional request. Copy the two files together. Rename the ID before installing a second copy.
+
+[Continue: manifest reference](../plugins/manifest-reference.md)

@@ -1,21 +1,5 @@
-# HTML Parser Plugin
+# Extract one link
 
-!!! warning "Legacy sample"
-    This example is preserved for its original approach, not verified as a current runnable package. Use the [tested offline lab](../../../../guides/plugin-lab.md) for new development. Verify each API and endpoint on your target before reusing anything below.
+Use static HTML before fetching a page. Test a link with no href and a document with no links. Inspect the attributes collection rather than assuming a browser DOM.
 
-Example of parsing HTML content.
-
-## Files
-
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- HTML parsing
-- Element selection
-- Content extraction
-
-## Usage
-
-Shows how to scrape data from HTML pages.
+[Continue: html modules comparison](../../../api/html-modules-comparison.md)

@@ -1,21 +1,5 @@
-# Subtitle Provider Plugin
+# Check one subtitle match
 
-!!! warning "Legacy sample"
-    This example is preserved for its original approach, not verified as a current runnable package. Use the [tested offline lab](../../../../guides/plugin-lab.md) for new development. Verify each API and endpoint on your target before reusing anything below.
+Start with one authorized file of known language and timing. Register a candidate only for the matching request. Compare a second clip with no match.
 
-Example of implementing a subtitle provider.
-
-## Files
-
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- Subtitle search
-- Provider registration
-- Language handling
-
-## Usage
-
-Integrates with Movian's subtitle system.
+[Continue: subtitles api](../../../api/subtitles-api.md)

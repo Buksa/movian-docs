@@ -1,22 +1,5 @@
-# Hello World Plugin
+# Hello world
 
-!!! warning "Legacy sample"
-    This example is preserved for its original approach, not verified as a current runnable package. Use the [tested offline lab](../../../../guides/plugin-lab.md) for new development. Verify each API and endpoint on your target before reusing anything below.
+Copy the basic template. Change only the detail title to Hello. Open the detail address and compare the page title with the unchanged row label.
 
-Basic plugin example demonstrating Movian API v2 fundamentals.
-
-## Files
-
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- Service registration
-- Basic routing
-- Settings integration
-- Async loading example
-
-## Usage
-
-Install in Movian plugins folder and access from main menu.
+[Continue: overview](../../../../examples-templates/project-templates/basic-plugin/README.md)

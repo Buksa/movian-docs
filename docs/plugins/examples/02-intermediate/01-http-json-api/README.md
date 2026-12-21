@@ -1,22 +1,5 @@
-# HTTP JSON API Plugin
+# One JSON record
 
-!!! warning "Legacy sample"
-    This example is preserved for its original approach, not verified as a current runnable package. Use the [tested offline lab](../../../../guides/plugin-lab.md) for new development. Verify each API and endpoint on your target before reusing anything below.
+Open `docsprovider:remote` in the provider exercise. Compare a successful response with malformed JSON and an HTTP error in the fixture test. Only success should yield a title.
 
-Example of integrating with HTTP JSON APIs.
-
-## Files
-
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- HTTP requests
-- JSON parsing
-- API authentication
-- Error handling
-
-## Usage
-
-Demonstrates API integration patterns.
+[Continue: overview](../../../../examples-templates/project-templates/content-provider/README.md)

@@ -1,9 +1,5 @@
-# Developer reference
+# Where to look
 
-Choose a topic below, then check the runtime scope on that page.
+For the entry point see the [manifest](../plugins/manifest-reference.md). For something visible on screen see the [widget index](element-index.md). For a JavaScript call look up its module.
 
-- [API module index](api-index.md): page, service, network, settings, storage and hooks.
-- [GLW elements](element-index.md) and [attributes](attribute-index.md): source-backed lists.
-- [Glossary](glossary.md): player, plugin, DevKit and GLW terminology.
-- [FAQ](faq.md) and [troubleshooting](troubleshooting.md): diagnose by layer.
-- [Runtime and source revisions](../meta/source-references.md): what was reviewed.
+[Continue: api index](api-index.md)

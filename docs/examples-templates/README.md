@@ -1,11 +1,5 @@
-# Examples and templates
+# Examples versus templates
 
-Start with the [offline catalog lab](../guides/plugin-lab.md), whose
-manifest, JavaScript and GLW fixture are served directly by this site.
-It tests rows, stable routes, pagination, error behavior and a view
-binding without contacting a provider. Use the [AI prompts](../guides/ai-assisted-development.md)
-to extend this sample with saved data or a regression.
+A lab has a deliberate test case such as a repeated row. A template is a starting point for your own files. Keep an unchanged copy for comparison.
 
-Also see the [example collection](../plugins/examples/README.md).
-Those older examples are useful for comparison; unless a README
-explicitly reports a current test, don't assume they run unchanged.
+[Continue: INDEX](INDEX.md)
