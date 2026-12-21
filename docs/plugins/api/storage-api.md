@@ -6,4 +6,4 @@ For structured queries see [SQLite](sqlite-api.md).
 
 [Read `movian/store`](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/res/ecmascript/modules/movian/store.js#L6)
 
-[Worked example](../examples/settings-lab/README.md)
+[Related](../examples/settings-lab/README.md)

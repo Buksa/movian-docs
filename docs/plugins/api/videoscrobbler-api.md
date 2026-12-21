@@ -4,4 +4,4 @@ Construct `new scrobblers.VideoScrobbler()` after importing `var scrobblers = re
 
 [Read `movian/videoscrobbler`](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/res/ecmascript/modules/movian/videoscrobbler.js#L4)
 
-[Worked example](../../guides/canonical_url_developer_guide.md)
+[Related](../../guides/canonical_url_developer_guide.md)

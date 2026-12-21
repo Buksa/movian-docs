@@ -15,4 +15,4 @@ try {
 
 [Read `movian/sqlite`](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/res/ecmascript/modules/movian/sqlite.js#L5)
 
-[Worked example](../examples/settings-lab/README.md)
+[Related](../examples/settings-lab/README.md)

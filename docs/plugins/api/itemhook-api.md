@@ -4,4 +4,4 @@
 
 [Read `movian/itemhook`](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/res/ecmascript/modules/movian/itemhook.js#L7)
 
-[Worked example](../../guides/page.redirect_vs_openurl.md)
+[Related](../../guides/page.redirect_vs_openurl.md)
