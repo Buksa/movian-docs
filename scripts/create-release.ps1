@@ -77,32 +77,13 @@ if ($tagExists) {
 
 # Run tests
 Write-Info "Running validation tests..."
-if (Get-Command make -ErrorAction SilentlyContinue) {
-    try {
-        make test-examples 2>$null
-        Write-Success "Code examples validated"
-    } catch {
-        Write-Warning "Code example validation failed or not available"
-    }
-    
-    try {
-        make test-links 2>$null
-        Write-Success "Links validated"
-    } catch {
-        Write-Warning "Link validation failed or not available"
-    }
-} else {
-    Write-Warning "Make not available, skipping automated tests"
-}
-
-# Build documentation
-Write-Info "Building documentation..."
-try {
-    mkdocs build --clean
-    Write-Success "Documentation built successfully"
-} catch {
-    Write-ErrorMsg "Documentation build failed"
+if (-not (Get-Command make -CommandType Application -ErrorAction SilentlyContinue)) {
+    Write-ErrorMsg "Make is required to validate the release"
     exit 1
+}
+make test
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
 }
 
 # Update CHANGELOG.md

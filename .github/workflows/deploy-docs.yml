@@ -33,13 +33,17 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
       
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Install dependencies
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
       
-      - name: Build documentation
-        run: python -m mkdocs build --strict
+      - name: Build and validate documentation
+        run: make test
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

@@ -6,22 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Source-audited handbook refresh (2026-12-21)
-- Updated the full master-based handbook for distinct C, M7 and Go runtimes.
-- Added comprehensive local DevKit and AI workflow chapters, five copyable prompts, and two offline labs.
-- Replaced incorrect API/GLW and build examples, corrected local links, and restored strict documentation CI.
-
 
 ### Added
-- Publication and deployment system documentation
-- Comprehensive update procedures guide
-- Version control and release management workflows
+- English and Russian lessons for building a two-screen plugin with an AI agent, selecting a row in a private test session and checking the result independently.
+- Two offline labs, two API v2 project templates, four GLW views and a minimal skin.
 
 ### Changed
-- Enhanced deployment automation with GitHub Actions
+- Reorganized the handbook around a beginner path, with source-linked references and troubleshooting.
+- Required a strict build, language checks and offline plugin tests before release and Pages deployment.
 
 ### Fixed
-- N/A
+- Replaced legacy API examples and broken catalog addresses. The fixtures now follow row links and flag common post-ES5 syntax.
+- Removed obsolete validators, test results and unused JavaScript dependencies.
 
 ## [1.0.0] - 2024-11-08
 

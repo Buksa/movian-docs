@@ -81,30 +81,7 @@ fi
 
 # Run tests
 print_info "Running validation tests..."
-if command -v make &> /dev/null; then
-    if make test-examples 2>/dev/null; then
-        print_success "Code examples validated"
-    else
-        print_warning "Code example validation failed or not available"
-    fi
-    
-    if make test-links 2>/dev/null; then
-        print_success "Links validated"
-    else
-        print_warning "Link validation failed or not available"
-    fi
-else
-    print_warning "Make not available, skipping automated tests"
-fi
-
-# Build documentation
-print_info "Building documentation..."
-if mkdocs build --clean; then
-    print_success "Documentation built successfully"
-else
-    print_error "Documentation build failed"
-    exit 1
-fi
+make test
 
 # Update CHANGELOG.md
 print_info "Updating CHANGELOG.md..."
