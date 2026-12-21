@@ -6,10 +6,6 @@
     "dev": "mkdocs serve",
     "build": "python3 -m mkdocs build --strict",
     "test": "make test",
-    "test:examples": "node tools/test-examples.js",
-    "validate:references": "node tools/validate-references.js",
-    "check:links": "node tools/check-links.js",
-    "analyze:source": "node tools/analyze-source.js",
     "test:plugin": "make test-plugins"
   },
   "keywords": [
@@ -21,11 +17,6 @@
   ],
   "author": "Movian Documentation Team",
   "license": "MIT",
-  "devDependencies": {
-    "fs-extra": "^11.1.0",
-    "glob": "^10.3.0",
-    "yargs": "^17.7.0"
-  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Buksa/movian-docs.git"
