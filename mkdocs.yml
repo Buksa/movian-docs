@@ -16,6 +16,8 @@ validation:
 
 theme:
   name: material
+  language: en
+  custom_dir: overrides
   palette:
     - scheme: default
       primary: blue grey
@@ -35,7 +37,6 @@ theme:
     - navigation.expand
     - navigation.top
     - navigation.indexes
-    - navigation.instant
     - navigation.tracking
     - search.highlight
     - search.share
@@ -47,6 +48,131 @@ theme:
     - toc.integrate
 
 plugins:
+  - i18n:
+      docs_structure: suffix
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: ru
+          name: Русский
+          build: true
+          site_name: Справочник разработчика Movian
+          site_description: Практическая документация по плагинам, GLW и DevKit
+          nav_translations:
+              "Home": "Главная"
+              "Developer Workflow": "Рабочий процесс"
+              "DevKit, SDK and mdev": "DevKit, SDK и mdev"
+              "Offline plugin lab": "Практикум: офлайн-каталог"
+              "Offline settings lab": "Практикум: настройки"
+              "AI development and prompts": "Разработка с AI и промпты"
+              "Build your first plugin": "Первый плагин"
+              "Packaging and verification": "Упаковка и проверка"
+              "Troubleshooting plugins": "Отладка плагинов"
+              "Getting Started": "Начало работы"
+              "Overview": "Обзор"
+              "System Requirements": "Системные требования"
+              "Linux Installation": "Установка на Linux"
+              "Windows Installation": "Установка на Windows"
+              "Cross-platform": "Выбор платформы"
+              "macOS Installation": "Установка на macOS"
+              "Build System": "Система сборки"
+              "Troubleshooting": "Устранение неполадок"
+              "Architecture": "Архитектура"
+              "Components": "Компоненты"
+              "Lifecycle": "Жизненный цикл"
+              "Threading": "Потоки"
+              "Plugin Development": "Разработка плагинов"
+              "Plugin Lifecycle": "Жизненный цикл плагина"
+              "Manifest Reference": "Справочник по манифесту"
+              "API Versions": "Версии API"
+              "API Differences": "Различия API"
+              "Best Practices": "Рекомендации"
+              "API Reference": "Справочник API"
+              "Core APIs": "Основные API"
+              "HTTP & Networking": "HTTP и сеть"
+              "HTML Modules Comparison": "Сравнение модулей HTML"
+              "Storage APIs": "Хранение данных"
+              "Settings APIs": "Настройки"
+              "Page APIs": "Страницы"
+              "Property APIs": "Свойства"
+              "Video Scrobbler": "История просмотра"
+              "Subtitles": "Субтитры"
+              "Item Hook": "Перехват элементов"
+              "Examples": "Примеры"
+              "Basic": "Начальные"
+              "Simple Video": "Простое видео"
+              "All Settings Types": "Типы настроек"
+              "Intermediate": "Средний уровень"
+              "HTML Parser": "Разбор HTML"
+              "SQLite Storage": "Хранилище SQLite"
+              "Search Provider": "Провайдер поиска"
+              "Pagination": "Пагинация"
+              "Advanced": "Продвинутые"
+              "WebSocket Client": "Клиент WebSocket"
+              "OAuth Authentication": "Аутентификация OAuth"
+              "Subtitle Provider": "Провайдер субтитров"
+              "Legacy Examples": "Исторические примеры"
+              "Hello World (Old)": "Hello World (старый)"
+              "Content Provider": "Провайдер контента"
+              "Search Plugin": "Плагин поиска"
+              "Configurable Plugin": "Настраиваемый плагин"
+              "Advanced UI Plugin": "Плагин с собственным UI"
+              "UI & Theming": "Интерфейс и оформление"
+              "GLW Architecture": "Архитектура GLW"
+              "Rendering Pipeline": "Конвейер отрисовки"
+              "View Files": "Файлы .view"
+              "Syntax Reference": "Синтаксис"
+              "Elements Reference": "Элементы"
+              "Attributes Reference": "Атрибуты"
+              "Expressions": "Выражения"
+              "Widgets": "Виджеты"
+              "Container Widgets": "Контейнеры"
+              "Text Widgets": "Текст"
+              "Image Widgets": "Изображения"
+              "List Widgets": "Списки"
+              "Grid Widgets": "Сетки"
+              "Theming": "Оформление"
+              "Skin Structure": "Структура скина"
+              "Theme Variables": "Переменные темы"
+              "Macro Reference": "Справочник макросов"
+              "Global Configuration": "Глобальная конфигурация"
+              "Skin Architecture": "Архитектура скина"
+              "Source Analysis": "Анализ исходников"
+              "Media System": "Воспроизведение"
+              "Playback and streaming": "Воспроизведение и стриминг"
+              "Media pipeline": "Медиаконвейер"
+              "OSD System": "Экранные элементы OSD"
+              "Audio & Video UI": "Интерфейс аудио и видео"
+              "Playdeck System": "Панель Playdeck"
+              "OSD View Files Reference": "Файлы .view для OSD"
+              "Guides": "Руководства"
+              "API v1→v2 Migration": "Переход с API v1 на v2"
+              "Command-Line Options": "Аргументы командной строки"
+              "Debugging View Files": "Отладка файлов .view"
+              "Performance Optimization": "Оптимизация производительности"
+              "Skin Template Generator": "Генератор шаблонов скина"
+              "Skin Performance Best Practices": "Производительность скинов"
+              "Pagination and Caching": "Пагинация и кэширование"
+              "Navigation Methods": "Способы навигации"
+              "Playback identity and resume": "История и возобновление"
+              "Reference": "Справочник"
+              "API Index": "Указатель API"
+              "Element Index": "Указатель элементов"
+              "Attribute Index": "Указатель атрибутов"
+              "Glossary": "Словарь"
+              "FAQ": "Частые вопросы"
+              "Examples & Templates": "Примеры и шаблоны"
+              "Project Templates": "Шаблоны проектов"
+              "Testing & Quality": "Тестирование"
+              "Meta": "О документации"
+              "Documentation Standards": "Стандарты документации"
+              "Update Procedures": "Порядок обновления"
+              "Deployment Guide": "Публикация"
+              "Deployment Checklist": "Проверки перед публикацией"
+              "Accuracy Tracking": "Учёт проверок"
+              "Source References": "Источники"
   - search:
       lang: en
       separator: '[\s\-,:!=\[\]()"/]+|(?!\b)(?=[A-Z][a-z])|\.(?!\d)|&[lg]t;'

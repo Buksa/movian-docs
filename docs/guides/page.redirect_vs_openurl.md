@@ -1,17 +1,17 @@
-# Навигация: item, redirect и открытие URL
+# Navigation: items, redirect, and opening URLs
 
-| Задача | Механизм | Поведение |
+| Goal | Mechanism | Behavior |
 | --- | --- | --- |
-| Дать пользователю перейти к деталям | `page.appendItem(target, 'directory', metadata)` | Переход после выбора строки, обычный Back. |
-| Разрешить один маршрут в другой | `page.redirect(target)` внутри route handler | Завершает работу текущего обработчика. Не достраивайте эту же страницу после redirect. |
-| Открыть URL из item-hook | Навигационный объект, переданный в handler | Контекстная возможность, а не глобальная функция на любой странице. |
-| Открыть URL снаружи для проверки | `mdev open --name NAME URL` | Проверяет управляемую сессию, а не API плагина. |
+| Let the user open details | `page.appendItem(target, 'directory', metadata)` | Opens when the row is selected; normal Back navigation. |
+| Resolve one route to another | `page.redirect(target)` inside the route handler | Redirect and return; do not continue populating that page. |
+| Open a URL from an item hook | Navigation object passed to the handler | Context-specific, not a global function available on any page. |
+| Open a URL from a test host | `mdev open --name NAME URL` | Drives a configured session. This is not a plugin API. |
 
-В проверенном C API `redirect` уничтожает подписку текущей страницы на
-nodes. В синхронном варианте он обращается к backend, иначе отправляет
-событие навигатору. Поэтому его не стоит вызывать как универсальную
-замену перехода при любом действии. Не предполагайте одинаковое
-поведение истории в M7 и Go без runtime-теста.
+On the reviewed C API, redirect destroys the current page's nodes
+subscription. It calls a backend in synchronous mode; otherwise it
+sends the navigator an event. Do not use redirect as a universal
+substitute for a normal actionable row. Check Back history on M7 and
+Go separately.
 
 ```js
 var page = require('movian/page');
@@ -22,7 +22,6 @@ new page.Route('demo:legacy$', function (p) {
 });
 ```
 
-Проверьте существование цели, обратную навигацию, повторное открытие и
-отсутствие циклов. Если пользователь должен сначала увидеть список,
-предпочтите обычную строку каталога. [Офлайн-лаборатория](plugin-lab.md) ·
-[API страниц](../plugins/api/page-api.md).
+Check the destination exists, Back works, reopening works, and the redirects
+do not form a loop. If the user should see a list first, use a normal
+catalog row. [Offline lab](plugin-lab.md) · [Page API](../plugins/api/page-api.md).

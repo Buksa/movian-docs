@@ -1,141 +1,136 @@
-# Разработка плагинов Movian с помощью AI
+# AI-assisted Movian plugin development
 
-AI полезен как помощник по коду: находит похожую реализацию, пишет небольшой
-патч, придумывает тестовые данные и проверяет крайние случаи. Он не определяет,
-на какой сборке работает плагин. Сначала укажите конкретную платформу и версию,
-затем проверяйте отдельно синтаксис, поведение кода и результат в плеере.
+Use an AI assistant to find a reference implementation, draft a small patch,
+build fixtures, or review edge cases. It cannot determine which player build
+your plugin actually works on. Name the target first, then check syntax, code
+behavior, and the result in the player separately.
 
-## Что дать агенту
+## What to give the assistant
 
-- Путь к плагину и его `plugin.json`; один конкретный сценарий и как его воспроизвести.
-- Целевой плеер: C Movian 6, конкретная сборка M7 или Movian Go. Если целей две,
-  просите отдельный результат для каждой. Для общего кода используйте API v2 и ES5.1.
-- Путь к исходникам, по которым можно проверить API. При спорной сигнатуре просите
-  назвать файл, функцию и ревизию, а не ссылаться на память или аналогию с Node.js.
-- Небольшой локальный fixture: например, JSON из трёх элементов без токенов и персональных
-  данных. Доступ к пользовательскому профилю, ключи, реальные cookies и вывод
-  окружения в промпт не нужны.
-- Границы изменения: не трогать ID, уже опубликованные маршруты и настройки без
-  отдельной причины; не подключать новые зависимости; не пушить и не публиковать.
+- The plugin path and its `plugin.json`, plus one reproducible scenario.
+- The exact player: C Movian 6, a specific M7 build, or Movian Go. Ask for
+  independent results if supporting two runtimes. Use API v2 and ES5.1 for shared code.
+- The relevant source checkout. Ask for a file, symbol, and revision for any
+  disputed API signature. Node.js behavior is not an API reference for Movian.
+- Small local fixtures, such as three JSON rows. Keep provider keys, real cookies,
+  account data, and environment dumps out of the prompt.
+- Boundaries: preserve plugin IDs, published routes, and settings unless there is
+  a specific reason to change them. Do not add dependencies, push, or publish.
 
-Рабочий цикл: **контракт → маленький патч → отрицательный тест → запуск → проверяемый
-отчёт**. Не просите «сделать плагин целиком» до проверки первого экрана.
-Используйте [DevKit](devkit.md) для команд и [лабораторию плагинов](plugin-lab.md)
-для самостоятельного повторения.
+Work in this order: **contract → small patch → negative test → runtime check →
+report**. Validate the first screen before commissioning a whole plugin.
+Use the [DevKit guide](devkit.md) and the [offline plugin lab](plugin-lab.md).
 
-## Промпт 1. Офлайн-каталог с нуля
+## Prompt 1: Start an offline catalog
 
 ```text
-Ты разработчик плагинов Movian. В текущем репозитории создай маленький офлайн-плагин
-с API v2 и ES5.1. Целевой runtime: [точная сборка C Movian/M7 или Go].
+Build a small offline Movian plugin in this checkout with API v2 and ES5.1.
+Target runtime: [exact C Movian/M7 or Go build].
 
-Сделай plugin.json и указанный в нём JS-файл. Зарегистрируй один сервис и два
-несовпадающих маршрута, каталог и карточку. Каталог показывает три тестовые записи,
-одна из них открывает карточку; из карточки можно вернуться. Используй movian/service
-и movian/page. Не подключай сеть, CSS, браузерный DOM и зависимости Node в плагине.
-Проверь сигнатуры по исходникам. Обработай завершение loading на обоих маршрутах.
+Create plugin.json and the entry JS file. Register one service and two distinct
+routes: a catalog and an item detail page. Populate the catalog with three
+fixture rows. Open one row and return from its detail page. Use movian/service
+and movian/page. Do not use the network, CSS, browser DOM, or Node dependencies
+inside the plugin. Verify the signatures in source. Settle loading on both routes.
 
-Приёмка: 3 элемента в каталоге, открывается ожидаемый заголовок карточки,
-Back возвращает в каталог без дублей. Проверь JS через mdev check js.
-Если плеер доступен, прогони через отдельную именованную сессию; иначе назови
-это офлайн-проверкой и дай шаги для живой проверки. Перечисли изменённые файлы.
+Acceptance: three catalog rows, the expected detail title, and no duplicates on
+Back. Run mdev check js. If the player is available, test through a disposable
+named session; otherwise report offline-only evidence and list the steps
+needed for a live run. List the changed files.
 ```
 
-Если потом добавляете видео, начните с одного разрешённого локального файла:
-открытие карточки и запуск воспроизведения — разные проверки.
+If you then add video, use one authorized local sample first. Opening the
+detail route and starting playback are different checks.
 
-## Промпт 2. Провайдер, поиск и пагинация
+## Prompt 2: Provider, search, and pagination
 
 ```text
-Ты сопровождаешь существующий API-v2 каталог на ES5.1. Добавь провайдер и пагинацию
-в отдельный небольшой модуль. Для начала проверяй только fixtures/*.json:
-первая страница, следующая с дублем и одним новым ID, пустая с продолжением,
-последняя без продолжения и ошибка запроса. Не добавляй сетевые ключи.
+Add provider and pagination logic to an existing API-v2 ES5.1 catalog in a
+small module. Start against fixtures/*.json: first page, next page with one
+duplicate and one new ID, empty page with continuation, final page, and error.
+Do not add API keys.
 
-Сохрани ID, обычный маршрут каталога и формат сохранённых настроек. Сопоставь
-данные провайдера с полями страницы в одном месте. Для одного поколения страницы
-допускай один активный запрос. Продвигай курсор только после успешного ответа,
-увеличивай счётчик после фактического добавления, не публикуй поздний ответ
-в закрытую страницу. Не переноси контракт M7 на Go без проверки.
+Keep the plugin ID, public route and saved settings format. Map provider entries
+to Movian rows in one place. Allow one active request per page generation.
+Advance the cursor on success, count rows only after appending, and prevent
+late replies from updating a closed page. Do not assume M7 and Go agree.
 
-Приёмка: повтор не создаёт дубль, один новый элемент не блокирует подгрузку,
-ошибка допускает повтор, последняя страница останавливает загрузку,
-Back/reopen не восстанавливает старый запрос. Если есть поиск, добавь тест,
-где старый запрос возвращается позже нового. Отдельно покажи тест данных
-и проверку спроса на следующий набор карточек в реальном GLW.
+Acceptance: a repeat adds no duplicate; one new row does not stop pagination;
+a failure can be retried; the final page stops new requests; Back/reopen does
+not revive a stale request. If there is search, also test that the older response
+can arrive after the newer one. Report the fixture results separately from
+whether real GLW demands more rows.
 ```
 
-На M7 можно сравнить с офлайн-демо SDK `mdev pagination --demo ./pagerdemo`.
-Это команда **обёртки SDK**, а не самостоятельная команда нативного DevKit.
-Наличие демо не доказывает, что конкретный провайдер или Go ведёт себя так же.
+The SDK's offline M7 demonstration is `mdev pagination --demo ./pagerdemo`.
+It belongs to the **SDK shim**, not standalone DevKit. The demo does not
+prove that a provider or Movian Go behaves the same way.
 
-## Промпт 3. GLW и проверка внешнего вида
+## Prompt 3: GLW layout and remote focus
 
 ```text
-Ты работаешь над GLW-вью плагина. Цель — сохранить верстку и фокус при длинных
-названиях, отсутствии постера и переходе на последнюю строку. Меняй только
-views/ и локальный тестовый fixture, если контракт JS не требует изменения.
+Update a Movian plugin GLW view to handle long titles, missing posters, and
+focus on the last row. Change only views/ and a local fixture unless the
+existing JS contract demonstrably needs to change.
 
-Сначала покажи фактическое дерево свойств и контекст $self для cloner.
-Не используй CSS/HTML в .view и не придумывай имена виджетов или атрибутов.
-Подтверди их по исходникам целевого runtime или существующему рабочему скину.
-Сохрани проверяемые локальные пути к include и картинкам. ACL не расширяй.
+Show the actual properties and the cloner's $self scope first. Do not use
+HTML/CSS or invent widget and attribute names. Check them in the target
+source or a working skin. Keep includes and images in known local paths.
+Do not widen file access.
 
-Приёмка: mdev check views проходит. В именованной сессии сделай mdev preview
-с JSON fixture и сохрани скриншоты до/после при одинаковом окне.
-Отдельно проверь направления на пульте или его доступном эквиваленте,
-Back/reopen и отсутствие постера. Если картинки не проверены визуально,
-не пиши «рендер исправлен» только потому, что парсер принял файл.
+Acceptance: mdev check views passes. Use mdev preview with a JSON fixture
+in a named session. Capture before/after images at the same viewport. Test
+the remote or equivalent controls, Back/reopen, and missing artwork separately.
+Do not report a visual fix based only on the parser.
 ```
 
-Для карусели или округления постеров начните с поддерживаемого виджета
-и атрибута. Проверяйте реальное обрезание изображения на контрастном фоне,
-а не форму SVG-подложки. Повторите на нужной сборке: одинаковый синтаксис
-ещё не означает одинаковую геометрию и навигацию.
+For a carousel or rounded poster, start with a supported widget and attribute.
+Check whether the **image** is actually clipped against a contrasting backdrop;
+an SVG backdrop can be rounded while the poster remains square. Repeat on each target.
 
-## Промпт 4. Ревью совместимости и миграция
+## Prompt 4: Compatibility review and migration
 
 ```text
-Ты ревьюер плагина Movian. Сравни предлагаемое изменение с текущим кодом.
-Цели: [версия C Movian/M7] и [версия/коммит Movian Go]. Сначала не меняй файлы.
+Review the proposed change for [exact C Movian/M7 build] and [Movian Go version
+or commit]. Do not edit files at first.
 
-Составь таблицу: символ/вызов, точный файл и ревизия источника, что подтверждено
-для C, что подтверждено для Go, что не проверено. Проверь manifest API v2,
-ES5.1, require, аргументы методов, lifecycle, сетевые ошибки и обработку Back.
-Не смешивай старые this.addURI/this.createService с интерфейсом API v2.
-Не считай Node-тест или C-анализатор проверкой Go.
+List each relevant symbol or call, its exact source file and revision, what
+is confirmed for C, what is confirmed for Go, and what was not checked.
+Review API-v2 manifest, ES5.1, require, argument shapes, lifecycle, network
+errors and Back. Do not mix legacy this.addURI/this.createService with API
+v2, or count a Node test or C analyzer as evidence on Go.
 
-Предложи минимальную правку и один отрицательный сценарий, который выявляет
-проблему до правки. Сохранение опубликованных URI, ID плагина и настроек
-проверь отдельно. Опиши незапущенные проверки и нужную для них сборку.
+Propose the smallest change and one negative test that exposes the problem
+before the fix. Check old published URLs, plugin ID, and saved settings
+separately. State any unrun checks and which build would be needed.
 ```
 
-Например, при миграции видеокаталога полезно проверить две отдельные вещи:
-старую закладку после обновления и сохранение позиции при смене временной ссылки
-на тот же эпизод. Успешное открытие новой страницы не проверяет ни то, ни другое.
+For a video catalog, test an old bookmark after upgrading and resume after
+a temporary stream URL changes for the same episode. Opening a new page
+successfully tests neither.
 
-## Промпт 5. Диагностика зависания без переписывания плагина
+## Prompt 5: Reproduce a late callback after Back
 
 ```text
-В каталоге после Back иногда остаётся spinner или поздний ответ заполняет закрытую
-страницу. Не переделывай весь плагин. Построй детерминированный тест с управляемым
-отложенным ответом: открыть маршрут → начать загрузку → Back → завершить ответ →
-открыть заново. Найди, кто владеет page/loading и когда callback теряет право
-публикации. Покажи ожидаемые свойства и результат до/после. Если нужен лог,
-используй отдельную сессию и не показывай URL с ключами, cookie и заголовки
-авторизации. Если проблему не удалось воспроизвести, не угадывай исправление.
+Sometimes the catalog spinner remains active after Back, or a late reply
+fills a closed page. Do not rewrite the plugin. Use a controllable delayed
+response: open route → start loading → Back → resolve response → reopen.
+Find who owns page/loading and when the callback loses permission to
+publish. Show the expected properties and the before/after results.
+If you need a log, use a disposable session and exclude keys, cookies
+and authorization headers. If you cannot reproduce the problem, do not guess a fix.
 ```
 
-## Как проверить отчёт агента
+## How to read the assistant's report
 
-| Что агент сделал | Что действительно доказано |
+| Result | What it actually establishes |
 | --- | --- |
-| Проверил синтаксис JS и GLW | Исходники принял анализатор. Это не загрузка модулей, не плеер и не рендер. |
-| Проверил fixture в Node | Логика работает на подставленном хосте. Это не контракт движка. |
-| Открыл маршрут и увидел заголовок или нужное свойство | Сработал заданный сценарий на конкретном экземпляре. Это не проверка медиадекодера. |
-| Сохранил и просмотрел скриншот | Подтверждён этот кадр. Фокус, пульт и Back проверяются отдельными действиями. |
-| В логе есть свежий результат JS reload именно для плагина | Есть подтверждение перезагрузки для этой сессии. Обновившаяся страница сама по себе не доказательство. |
+| JS and GLW passed analysis | The analyzer accepted the files. It did not resolve modules, run the player, or render. |
+| Node fixture passed | Logic worked against a fake host, not necessarily the real bridge. |
+| Route opened with the expected property/title | The scenario worked on this build. No decoder was tested. |
+| Screenshot captured and inspected | That frame was rendered. Remote focus and Back are separate checks. |
+| Fresh JS reload result for the specific plugin | The plugin reloaded in this session. A page refresh by itself does not prove it. |
 
-Если агент приводит неизвестный метод, потребуйте подтверждения в коде либо
-предложение без него. Если он выдаёт прогон на одной платформе за проверку двух,
-разделите строки отчёта. Шаблоны отчётов и команды — в [DevKit](devkit.md).
+Ask for source evidence for unknown methods or a design that avoids them.
+Ask for separate rows for separate targets. The [DevKit guide](devkit.md)
+has commands and reporting guidance.

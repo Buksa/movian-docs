@@ -1,60 +1,56 @@
-# Пагинация и кэширование в Movian
+# Pagination and caching in Movian
 
-Здесь речь о состоянии каталога, а не о кэше картинок и не о буфере
-видеопотока. Сначала сверьте [API страниц](../plugins/api/page-api.md) и
-пройдите [офлайн-лабораторию](plugin-lab.md): провайдер там детерминированный
-и позволяет воспроизводить повторы, конец списка и ошибку без аккаунта.
+Cache catalog data separately from images and video buffers. Read the
+[page API](../plugins/api/page-api.md) and try the [offline lab](plugin-lab.md)
+to reproduce duplicates, exhaustion, and errors without an account.
 
-## Выбор механизма
+## Choose a mechanism
 
-| Интерфейс | Что использовать | Что доказать |
+| UI | Mechanism | What to verify |
 | --- | --- | --- |
-| Стандартная C-страница | `page.paginator` для синхронного случая; возвращает признак «есть ещё». | Событие следующей страницы действительно приходит, результат обрабатывается один раз. |
-| Асинхронный C-каталог | `page.asyncPaginator` плюс явный `page.haveMore(...)`. | Есть защита от параллельного запроса, поздний ответ после Back отбрасывается. |
-| Собственный GLW-грид | Проверить, откуда приходит запрос на новую страницу. | Фокус у края списка и добавление одной уникальной карточки снова разрешают загрузку. |
-| Готовый паттерн для M7 | SDK-команда `mdev pagination` создаёт вспомогательные файлы; это не команда отдельного Go DevKit. | Ваша страница подключила код и вид, а не просто скопировала файлы. Для Go нужен отдельный тест. |
+| Stock C directory | Use `page.paginator` for synchronous work and report whether more rows remain. | Real demand for another batch is handled once. |
+| Asynchronous C catalog | Use `page.asyncPaginator` with explicit `page.haveMore(...)`. | Prevent simultaneous requests; ignore a reply that arrives after Back. |
+| Custom GLW grid | Identify which widget raises demand. | Reaching the edge and adding only one new item still allow the next batch. |
+| M7 pattern from SDK | The `mdev pagination` shim generates supporting files; it is not a native Go DevKit command. | The page actually uses the generated code and view. Test Go separately. |
 
-## Модель состояния
+## State model
 
-На одно открытие каталога храните собственные `cursor`, `busy`,
-`done`, множество выданных ID и признак актуальности запроса. Не
-используйте общий счётчик страниц на все поисковые запросы. В обработчике
-провайдера нормализуйте и валидируйте ответ до добавления карточек.
+Keep a cursor, in-flight flag, terminal flag, set of seen IDs and request
+generation **per open route or search**. Normalize and validate provider
+results before appending any items.
 
-1. Откройте страницу и сразу задайте тип, заголовок и состояние загрузки.
-2. Запустите первый запрос явно. Следующие начинаются только при спросе и
-   отсутствии запроса в работе.
-3. Добавляйте уникальные элементы, но сохраняйте признак конца от
-   протокола провайдера. Ответ из одних повторов не всегда означает конец.
-4. Продвигайте курсор только после успешного ответа. При ошибке оставьте
-   ранее показанные строки и разрешите осмысленный повтор.
-5. После Back, смены запроса или фильтра помечайте прежнюю операцию
-   устаревшей; она не должна ничего дописывать в новую страницу.
+1. Set page type, title, and loading state at route entry.
+2. Start the initial request explicitly. For later batches, wait for
+   demand and ensure no request is running.
+3. Append unique rows but preserve the provider's end-of-list contract.
+   An all-duplicate response is not necessarily the last page.
+4. Advance the cursor only after success. On failure keep earlier rows
+   and allow a meaningful retry.
+5. On Back, a new query, or a changed filter, invalidate the old operation.
+   A late reply must not append to the new page.
 
-## Где кэшировать
+## Cache boundaries
 
-- **HTTP-кэш** подходит для разрешённых кэшируемых GET. Сверьте реальные
-  параметры и поведение на своём runtime; не угадывайте попадание по
-  скорости ответа и не кэшируйте 401/403 как пустой каталог.
-- **Прикладной кэш** нужен, когда важно разделить учётную запись, запрос,
-  фильтр, сортировку и курсор. Ограничьте размер и возраст; сохранённые
-  страницы должны быть пригодны к повторному построению, не ссылаться
-  на закрытый Page.
-- **Закладки и состояние пользователя** не являются кэшем. Не
-  очищайте их вместе с изображениями/ответами и не сохраняйте токены в
-  диагностических данных.
+- **HTTP cache:** suitable for cacheable, authorized GET responses. Verify
+  the real options on your target; latency does not prove a cache hit.
+  Do not turn 401 or 403 into a cached empty catalog.
+- **Application cache:** key by account, query, filters, sort, and cursor
+  as applicable. Bound age and size. Store data that can recreate a page
+  instead of references to the old Page object.
+- **Bookmarks and user state** are not cache. Do not clear them while
+  evicting catalogs or images. Do not save tokens in diagnostics.
 
-## Матрица проверки
+## Verification matrix
 
-| Сценарий | Ожидание |
+| Scenario | Expected result |
 | --- | --- |
-| Первая и вторая страницы | Порядок и курсор правильные; строки не дублируются. |
-| Два сигнала сразу | Один запрос на один курсор. |
-| Ответ с одной новой карточкой | Добавление не блокирует следующую загрузку, если есть следующий курсор. |
-| Последняя страница | Нет бесконечного опроса или спиннера. |
-| Ошибка на второй | Первая остаётся видна; повтор использует тот же курсор. |
-| Back во время запроса | Поздний ответ не обновляет закрытую страницу. |
-| Перезапуск/смена аккаунта | Чужой кэш не используется; данные профиля не пропадают. |
+| First two batches | Correct order and cursor; no duplicate rows. |
+| Two simultaneous signals | One request for a given cursor. |
+| Just one new row | Later demand still works when a next cursor exists. |
+| Last page | No repeated polling or endless spinner. |
+| Second page fails | The first stays visible; retry uses the same cursor. |
+| Back during request | A late response does not update a closed page. |
+| Restart or account switch | No cross-account cache reuse; profile state survives. |
 
-[Офлайн-пример](plugin-lab.md) · [GLW Grid](../ui/widgets/grid.md) ·
-[Промпты для AI](ai-assisted-development.md).
+[Offline lab](plugin-lab.md) · [GLW Grid](../ui/widgets/grid.md) ·
+[AI prompts](ai-assisted-development.md).

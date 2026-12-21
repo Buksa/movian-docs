@@ -1,18 +1,18 @@
-# Стабильный canonicalUrl и история просмотра
+# Stable canonicalUrl and playback history
 
-У плагина могут быть три разных URL: маршрут страницы эпизода, фактический
-URL медиапотока и стабильный ключ истории. Когда провайдер меняет CDN или
-временную подпись, меняется поток, но ключ одного и того же эпизода должен
-оставаться прежним. Не кладите в него токены, подписанные параметры,
-локализованный заголовок или индекс карточки в списке.
+A plugin can have three different URLs: the episode page, the actual
+media stream, and the stable playback-history key. A different CDN or a
+new signature can change the stream URL without changing the episode's
+identity. Do not put credentials, signed parameters, translated titles,
+or row positions into the history key.
 
-## Пример для API v2
+## API v2 example
 
-В проверенном C wrapper `page.appendItem(..., 'video', ...)` для
-`videoparams:` берёт строковый `canonicalUrl` как ключ для
-`bindPlayInfo`. Если его нет, wrapper пытается использовать URL из
-`sources`. Это описание конкретной ветки, а не обещание, что все модули
-и сборки одинаково сохранят позицию.
+In the reviewed C wrapper, `page.appendItem(..., 'video', ...)` for
+a `videoparams:` URL uses the string `canonicalUrl` as the key for
+`bindPlayInfo`. Without it the wrapper tries the URL in `sources`.
+This describes the cited implementation, not a guarantee that all
+modules and builds persist progress the same way.
 
 ```js
 function appendEpisode(page, episodeId, mediaUrl, title) {
@@ -27,23 +27,22 @@ function appendEpisode(page, episodeId, mediaUrl, title) {
 }
 ```
 
-Если сами открываете `episodeKey`, обеспечьте соответствующий маршрут.
-Не переносите автоматом приватный HTTP-заголовок плагина в медиапоток:
-сначала проверьте поведение проигрывателя и разрешённый способ доступа.
+If the plugin also opens `episodeKey` as a URL, register a matching route.
+Do not automatically forward the plugin's private HTTP headers to the
+player stream. Confirm what the player accepts and which access is authorized.
 
-## Как подтвердить resume
+## Verify resume
 
-1. В отдельном профиле проиграйте эпизод до известных 25–30 секунд.
-2. Выйдите из воспроизведения; запросите другой URL того же эпизода.
-3. Подтвердите, что идентификатор не изменился и позиция действительно
-   воспроизводится, а не только отображается в метаданных.
-4. Откройте соседний эпизод и убедитесь, что позиция не унаследована.
-5. Для HLS отдельно подтвердите ход таймера и запись позиции: поломка
-   clock может выглядеть как ошибка канонического ключа.
+1. Play an episode for a measured 25–30 seconds in a disposable profile.
+2. Leave playback and obtain a new stream URL for the same episode.
+3. Check that the key is unchanged and playback actually resumes, not just
+   that metadata displays a position.
+4. Open the next episode. It must not inherit the previous position.
+5. For HLS, verify the clock and stored progress separately; a faulty
+   clock can look like a broken canonical key.
 
-Для каталога, коллекции и эпизода используйте стабильные разные ключи.
-Не записывайте экспериментальные значения напрямую в глобальную
-историю. [Проверка воспроизведения](../media/streaming.md) ·
-[API страниц](../plugins/api/page-api.md).
+Use separate, stable keys for a catalog, a collection, and an episode. Do
+not write experimental values directly into the user's global history.
+[Playback checks](../media/streaming.md) · [Page API](../plugins/api/page-api.md).
 
-Источник: [C page wrapper](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/res/ecmascript/modules/movian/page.js).
+Source: [C page wrapper](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/res/ecmascript/modules/movian/page.js).

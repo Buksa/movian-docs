@@ -13,7 +13,7 @@ target before using a module in shared code.
 | `movian/html` | `parse(html)`; not a browser DOM. | [HTML modules](../plugins/api/html-modules-comparison.md) |
 | `movian/xml` | `parse(str)`, `htsmsg(x)`; verify traversal shape. | [XML](../plugins/api/xml-api.md) |
 | `movian/prop` | `global`, `createRoot`, `makeProp`, `subscribeValue`. | [Properties](../plugins/api/prop-api.md) |
-| `movian/settings` | `globalSettings(id, title, icon, description)`, with settings-group methods. | [Settings](../plugins/api/settings-api.md) |
+| `movian/settings` | `new globalSettings(id, title, icon, description)`, with settings-group methods. | [Settings](../plugins/api/settings-api.md) |
 | `movian/store` | `create(name)`, delayed persistent writes in the reviewed C source. | [Storage](../plugins/api/storage-api.md) |
 | `movian/sqlite` | `new DB(name)`, `query`, `step`, `upgradeSchema`; release when finished. | [SQLite](../plugins/api/sqlite-api.md) |
 | `movian/itemhook` | `create(config)`; the callback gets the clicked item and scoped navigator helper. | [Item hooks](../plugins/api/itemhook-api.md) |

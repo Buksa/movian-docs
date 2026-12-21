@@ -4,6 +4,12 @@ Full documentation for plugin authors: API v2, GLW, DevKit, offline
 plugin labs and AI-assisted development. Installation and API details
 distinguish C Movian 6, M7 and Movian Go.
 
+**Languages:** [English](https://buksa.github.io/movian-docs/) ·
+[Русский](https://buksa.github.io/movian-docs/ru/).
+English is the full reference. The Russian edition has its own
+navigation and translations of the core workflow, labs, and prompts;
+untranslated articles are clearly marked and remain readable in English.
+
 - [Choose a runtime](docs/installation/README.md)
 - [Use DevKit and the SDK](docs/guides/devkit.md)
 - [Build an offline plugin](docs/guides/plugin-lab.md)
@@ -47,8 +53,12 @@ make test
 python -m mkdocs serve
 ```
 
-The documentation gate checks strict MkDocs and both offline plugin
-fixtures. No player is installed or started. Use [DevKit](docs/guides/devkit.md)
+The documentation gate checks both MkDocs languages in strict mode,
+the language switcher and fallbacks, and both offline plugin fixtures.
+To translate a page, add a sibling `name.ru.md` alongside `name.md`.
+Keep example files shared, link to unsuffixed Markdown paths, and keep
+existing section IDs when translating headings. Language navigation is
+configured in `mkdocs.yml`. No player is installed or started. Use [DevKit](docs/guides/devkit.md)
 and a named player for real UI and playback tests.
 
 Published GitHub Pages serves the master branch's reviewed workflow output.

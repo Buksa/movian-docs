@@ -11,6 +11,7 @@ build:
 	$(PYTHON) -m mkdocs build --strict
 
 test: build
+	$(PYTHON) scripts/test_i18n.py
 	node scripts/test_plugin_lab.js
 	node scripts/test_settings_lab.js
 

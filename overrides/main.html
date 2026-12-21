@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+  {% if i18n_page_locale == "ru" and i18n_file_locale == "en" %}
+    <aside class="admonition note" aria-label="Язык этой статьи" data-translation-fallback>
+      <p class="admonition-title">Статья пока на английском</p>
+      <p>Показываем оригинал, чтобы сохранить полную справку и ссылки.</p>
+    </aside>
+    <div lang="en">{{ super() }}</div>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
