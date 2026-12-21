@@ -10,7 +10,7 @@
     "validate:references": "node tools/validate-references.js",
     "check:links": "node tools/check-links.js",
     "analyze:source": "node tools/analyze-source.js",
-    "test:plugin": "node scripts/test_plugin_lab.js && node scripts/test_settings_lab.js"
+    "test:plugin": "make test-plugins"
   },
   "keywords": [
     "movian",
@@ -22,11 +22,8 @@
   "author": "Movian Documentation Team",
   "license": "MIT",
   "devDependencies": {
-    "cheerio": "^1.0.0-rc.12",
     "fs-extra": "^11.1.0",
     "glob": "^10.3.0",
-    "markdown-it": "^13.0.0",
-    "node-fetch": "^3.3.0",
     "yargs": "^17.7.0"
   },
   "repository": {

@@ -17,14 +17,13 @@
     "test:skin-structure:verbose": "bash run-skin-structure-validation.sh --verbose",
     "test:qa": "bash run-qa-validation.sh",
     "test:qa:verbose": "bash run-qa-validation.sh --verbose",
-    "validate": "node plugin-integration-tests.js",
+    "validate": "bash run-plugin-tests.sh",
     "validate:view-syntax": "node view-syntax-validator.js",
     "validate:macros": "node macro-validator.js",
     "validate:skin-structure": "node skin-structure-validator.js",
     "validate:file-refs": "node file-reference-validator.js",
     "validate:links": "node link-validator.js",
-    "validate:cross-refs": "node cross-reference-validator.js",
-    "install-deps": "npm install vm2"
+    "validate:cross-refs": "node cross-reference-validator.js"
   },
   "keywords": [
     "movian",
@@ -36,11 +35,8 @@
   ],
   "author": "Movian Documentation Team",
   "license": "MIT",
-  "dependencies": {
-    "vm2": "^3.9.19"
-  },
   "engines": {
-    "node": ">=12.0.0"
+    "node": ">=22"
   },
   "repository": {
     "type": "git",

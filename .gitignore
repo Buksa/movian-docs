@@ -65,6 +65,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # Test artifacts
+docs/tests/results/
 /tmp/movian-build-test-*
 dependency-results.json
 build-test.log

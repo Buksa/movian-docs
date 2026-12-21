@@ -77,9 +77,7 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         --plugin-only)
-            RUN_DEPENDENCY_CHECK=0
-            RUN_BUILD_VALIDATION=0
-            shift
+            exec bash "$SCRIPT_DIR/run-plugin-tests.sh"
             ;;
         --performance)
             RUN_PERFORMANCE_TESTS=1
@@ -118,13 +116,13 @@ main() {
     if [ "$RUN_DEPENDENCY_CHECK" = "1" ]; then
         info "Running dependency check..."
         
-        if [ -x "$SCRIPT_DIR/dependency-check.py" ]; then
+        if [ -f "$SCRIPT_DIR/dependency-check.py" ]; then
             if python3 "$SCRIPT_DIR/dependency-check.py" ${VERBOSE:+--quiet}; then
                 success "Dependency check passed"
-                ((tests_passed++))
+                ((++tests_passed))
             else
                 error "Dependency check failed"
-                ((tests_failed++))
+                ((++tests_failed))
             fi
         else
             warning "Dependency check script not found or not executable"
@@ -136,18 +134,18 @@ main() {
     if [ "$RUN_BUILD_VALIDATION" = "1" ]; then
         info "Running build validation..."
         
-        if [ -x "$SCRIPT_DIR/build-validation.sh" ]; then
+        if [ -f "$SCRIPT_DIR/build-validation.sh" ]; then
             local build_args=""
             if [ "$RUN_PERFORMANCE_TESTS" = "1" ]; then
                 build_args="--performance"
             fi
             
-            if "$SCRIPT_DIR/build-validation.sh" $build_args; then
+            if bash "$SCRIPT_DIR/build-validation.sh" $build_args; then
                 success "Build validation passed"
-                ((tests_passed++))
+                ((++tests_passed))
             else
                 error "Build validation failed"
-                ((tests_failed++))
+                ((++tests_failed))
             fi
         else
             warning "Build validation script not found or not executable"
@@ -159,18 +157,13 @@ main() {
     if [ "$RUN_PLUGIN_TESTS" = "1" ]; then
         info "Running plugin integration tests..."
         
-        if [ -x "$SCRIPT_DIR/run-plugin-tests.sh" ]; then
-            local plugin_args=""
-            if [ "$VERBOSE" = "1" ]; then
-                plugin_args="--verbose"
-            fi
-            
-            if "$SCRIPT_DIR/run-plugin-tests.sh" $plugin_args; then
+        if [ -f "$SCRIPT_DIR/run-plugin-tests.sh" ]; then
+            if bash "$SCRIPT_DIR/run-plugin-tests.sh"; then
                 success "Plugin integration tests passed"
-                ((tests_passed++))
+                ((++tests_passed))
             else
                 error "Plugin integration tests failed"
-                ((tests_failed++))
+                ((++tests_failed))
             fi
         else
             warning "Plugin integration test script not found or not executable"
@@ -185,7 +178,7 @@ main() {
     
     # Check for required files
     local required_files=(
-        "README.md"
+        "index.md"
         "installation/README.md"
         "installation/linux.md"
         "installation/macos.md"
@@ -200,7 +193,7 @@ main() {
             fi
         else
             error "Missing required file: $file"
-            ((doc_errors++))
+            ((++doc_errors))
         fi
     done
     
@@ -229,16 +222,16 @@ except Exception as e:
     sys.exit(1)
         " 2>/dev/null; then
             error "Markdown syntax error in: $file"
-            ((doc_errors++))
+            ((++doc_errors))
         fi
     done < <(find "$DOCS_DIR" -name "*.md" -print0)
     
     if [ "$doc_errors" -eq 0 ]; then
         success "Documentation validation passed"
-        ((tests_passed++))
+        ((++tests_passed))
     else
         error "Documentation validation failed ($doc_errors errors)"
-        ((tests_failed++))
+        ((++tests_failed))
     fi
     
     echo
@@ -288,8 +281,6 @@ check_prerequisites() {
         exit 1
     fi
     
-    # Make test scripts executable
-    chmod +x "$SCRIPT_DIR"/*.sh "$SCRIPT_DIR"/*.py 2>/dev/null || true
 }
 
 # Run prerequisite check and main function
