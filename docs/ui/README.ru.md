@@ -1,19 +1,11 @@
-# Интерфейс Movian и GLW
+# Первый вид GLW
 
-GLW связывает дерево свойств Movian с виджетами. Если интерфейс нужен
-только вашему плагину, начните с его .view. Полный скин меняет навигацию,
-управление и перекрывающие элементы самого плеера.
+Вид описывает, что рисовать. [Тестовый JSON](../plugins/examples/lab/views/fixture.json) передаёт заголовок без сетевого запроса. Сохраните рядом [title.view](../plugins/examples/lab/views/title.view):
 
-| Цель | Где смотреть |
-| --- | --- |
-| Написать или исправить .view | [Синтаксис](view-files/syntax-reference.md), [области свойств](view-files/properties-reference.md), [препроцессор](view-files/preprocessor.md). |
-| Подобрать виджет или атрибут | [Виджеты C](view-files/elements-reference.md), [атрибуты](view-files/attributes-reference.md). |
-| Сделать ряд или сетку | [Списки](widgets/list.md), [сетки и Coverflow](widgets/grid.md). |
-| Повторить результат | [DevKit и preview](../guides/devkit.md), [офлайн-практикум](../guides/plugin-lab.md). |
-| Изменить весь скин | [Структура скина](theming/skin-structure.md), [рендеринг](rendering-pipeline.md). |
+```text
+widget(label, {
+  caption: $self.model.metadata.title;
+});
+```
 
-Начните с JSON с одним заголовком. Добавьте длинное название, отсутствующий
-постер и переход фокуса. Исходники и парсер задают синтаксис конкретной
-ревизии. Фокус, масштабирование и обрезание проверяйте в реальном рендере.
-Закруглённая SVG-подложка не означает округление картинки; один
-правильный снимок не подтверждает Back или пагинацию.
+[Откройте предпросмотр](../guides/plugin-lab.md). Ожидается **Catalog Lab Preview**. Измените только заголовок в JSON и повторите. Это проверка привязки в предпросмотре, не реального маршрута. Внутри повторяющейся строки сначала выясните, на что там указывает `$self`. [Виджеты](view-files/elements-reference.md) · [Атрибуты](view-files/attributes-reference.md).

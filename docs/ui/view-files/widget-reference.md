@@ -1,2 +1,5 @@
+# Class or helper?
 
-> **Scope:** C Movian reference; registration and parser checks are not evidence of rendering, focus, or parity on Go or M7.
+Find the class registration before copying a name from a screenshot. If the name belongs to a skin macro, track its definition and imports.
+
+[Continue: elements reference](elements-reference.md)
