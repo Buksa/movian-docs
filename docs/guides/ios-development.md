@@ -1,10 +1,5 @@
-# iOS and platform limits
+# Scope of mobile checks
 
-An `ios/` directory or build configuration in historical C source
-does not imply a current supported iOS download or reproduced build.
-The reviewed Movian Go build status does not list iOS as a port.
-Do not use a Linux/Android APK or executable as an iOS installation path.
+Do not infer iOS availability from a desktop build. Ask for the target build and a supported test environment before planning a touch workflow. Until then report offline checks only.
 
-For plugin work choose a release and target listed in
-[runtime selection](../installation/README.md). Report iOS compatibility
-only when an exact build and installation process have been tested.
+[Continue: overview](../tests/README.md)

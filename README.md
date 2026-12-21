@@ -1,8 +1,9 @@
 # Movian Developer Handbook
 
-Full documentation for plugin authors: API v2, GLW, DevKit, offline
-plugin labs and AI-assisted development. Installation and API details
-distinguish C Movian 6, M7 and Movian Go.
+Build a Movian plugin with an AI agent and check the result yourself.
+Start with [two screens](docs/guides/building-first-plugin.md).
+The handbook targets M7 API v2 and distinguishes public C source,
+offline fixtures and live player evidence.
 
 **Languages:** [English](https://buksa.github.io/movian-docs/) ·
 [Русский](https://buksa.github.io/movian-docs/ru/).
@@ -10,7 +11,7 @@ English is the full reference. The Russian edition has its own
 navigation and translations of the core workflow, labs, and prompts;
 untranslated articles are clearly marked and remain readable in English.
 
-- [Choose a runtime](docs/installation/README.md)
+- [Prepare a test player](docs/installation/README.md)
 - [Use DevKit and the SDK](docs/guides/devkit.md)
 - [Build an offline plugin](docs/guides/plugin-lab.md)
 - [Use AI with testable prompts](docs/guides/ai-assisted-development.md)
@@ -54,7 +55,8 @@ python -m mkdocs serve
 ```
 
 The documentation gate checks both MkDocs languages in strict mode,
-the language switcher and fallbacks, and both offline plugin fixtures.
+the language switcher and fallbacks, site downloads, two labs and both
+project templates. Run `make test-plugins` for just the Node fixtures.
 To translate a page, add a sibling `name.ru.md` alongside `name.md`.
 Keep example files shared, link to unsuffixed Markdown paths, and keep
 existing section IDs when translating headings. Language navigation is

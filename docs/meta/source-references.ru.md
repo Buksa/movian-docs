@@ -1,35 +1,7 @@
-# Исходники, ревизии и уровни проверки
+# Источники и версии
 
-Эта таблица относится к ревизиям, сверенным 21 декабря 2026.
-Она не обещает, что у проектов одинаковый API или что ветки не меняются.
+Цель — M7. Основа справочника — **открытая ветка C movian6**, а не утверждение о совпадении бинарных сборок. Сначала смотрите реализацию, затем инструкции SDK и примеры открытых плагинов. Тест Node проверяет логику, анализатор C — синтаксис, именованная сессия — конкретную сборку. Не переносите результат запуска на другую платформу.
 
-| Проект | Ревизия | Что проверялось |
-| --- | --- | --- |
-| C Movian 6 | `08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50` | Обёртки API, метаданные, парсер GLW, реестр, скин, модель и медиаконвейер. |
-| Movian Go | `fac8b24fb552a6fa25ffa090c0ac9548d40229bb` | Модули хоста и отличия реализаций. Релиз 8.4.6 соответствует другому коммиту. |
-| Plugin SDK | `24352f4cd97c6a4c9cb4304ef3bb904ac3bbd33f` | Практики, примеры, команды обёртки и закреплённая версия DevKit. |
-| DevKit | `5a4e09ff3eba2231144c56defa26d52bf4e5a0c2` в исходниках; dev.22 для команд | Нативный CLI. `lib/devkit.pin` в указанном SDK выбирает dev.22. |
-| M7 | Публичные сборки для конкретных устройств | Нужен отчёт с указанного устройства или свой прогон; не выводится из C-репозитория. |
-
-## Что считается подтверждением {#how-to-use-evidence}
-
-- **Сверено по исходникам:** найдена обёртка, функция, атрибут или правило
-  парсера. Это не проверка каждой сборки.
-- **Проверено офлайн:** C-анализатор принял код или Node-тест проверил
-  логику на fixture. Это не рендер.
-- **Наблюдалось при запуске:** есть сборка, платформа, команды, данные и
-  результат. Отчёт по M7 не доказывает Go или поведение другой платформы.
-- **Не проверено / историческое:** пример не даётся за актуальную
-  инструкцию. Он может помочь найти старую реализацию.
-
-Для новых утверждений указывайте файл и коммит. Рабочий пример
-должен читаться на сайте; ссылка на внешний репозиторий нужна для
-сверки, а не для продолжения инструкции.
-
-## Ссылки на исходники {#source-references}
-
-[C](https://github.com/Buksa/movian/tree/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50) ·
-[Go](https://github.com/czz/movian-go/tree/fac8b24fb552a6fa25ffa090c0ac9548d40229bb) ·
-[SDK](https://github.com/Buksa/movian-plugin-sdk/tree/24352f4cd97c6a4c9cb4304ef3bb904ac3bbd33f) ·
-[DevKit](https://github.com/Buksa/movian-devkit/releases) ·
-[загрузки M7](https://apps.movian.eu/).
+- [C: plugin loader](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/plugins.c#L632-L775), [JavaScript wrappers](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/res/ecmascript/modules/movian/page.js), [GLW](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/ui/glw/glw_view_attrib.c#L1372).
+- [SDK](https://github.com/Buksa/movian-plugin-sdk/tree/24352f4/plugins/movian/skills), [DevKit pin](https://github.com/Buksa/movian-plugin-sdk/blob/24352f4/lib/devkit.pin#L6-L7), [DevKit open](https://github.com/Buksa/movian-devkit/blob/1b3e277/cmd/mdev/runtime_attach.go#L159-L207).
+- [PCRadio: service](https://github.com/Buksa/movian-plugin-pcradio/blob/bc834f2/index.js#L10), [RuTracker: route](https://github.com/Buksa/movian-rutracker/blob/72bdaab/src/ui/routes.js#L212), [AniLibria: service](https://github.com/Buksa/movian-plugin-anilibria.tv/blob/cde2c1c/anilibria.js#L34).

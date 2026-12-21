@@ -1,9 +1,5 @@
-# Customizing the UI
+# Decide whether to add a view
 
-Start with stock directory items so focus, navigation and metadata can be
-validated before customizing the appearance. Then use one small
-[self-contained GLW view](plugin-lab.md) with a documented model.
-Verify that long text and missing artwork do not move focus. A plugin
-view is far smaller in scope than replacing the skin globally.
+Try a normal directory first. If the requested change is only a row title, edit the metadata. For custom layout, preview one label against a fixture before adding focus behavior.
 
-[GLW syntax](../ui/view-files/syntax-reference.md) · [Skin workflow](theme-workflow.md).
+[Continue: overview](../ui/README.md)

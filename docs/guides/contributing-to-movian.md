@@ -1,10 +1,5 @@
-# Contributing to Movian
+# Plugin issue or player issue?
 
-Identify the correct repo: player runtime, Plugin SDK, Go DevKit or this
-handbook. Fork/work in a review branch and follow that repo's own rules.
-Prefer one issue with a narrow test. Include a sanitized fixture and a
-before/after observation; don't send a generic report across all forks.
+Reduce the problem to one route using local data. Include the build and observed title. If the route works but the view fails, attach the smallest failing view and fixture, not a profile.
 
-For this handbook, check the [documentation gate](../tests/README.md) and
-[review baseline](../meta/source-references.md). For player/platform
-issues state the exact build, decoder/UI path and how to reproduce.
+[Continue: debugging view files](debugging-view-files.md)

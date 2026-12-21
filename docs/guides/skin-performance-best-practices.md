@@ -1,13 +1,5 @@
-# Skin performance and maintainability
+# Measure a skin change
 
-The fastest-looking static screenshot is not evidence of smooth input.
-Compare the same poster set and viewport, rapid focus changes, scroll
-through the page boundary, and Back/reopen. Measure with and without
-diagnostic logging. Prefer small, focused changes that don't alter card
-semantics or destroy focus.
+Use one fixture and resolution. Compare a short list, a full screen and repeated scrolling. Check focus at the boundary. A static image cannot measure dropped frames.
 
-Keep presentation paths separate from provider I/O, avoid binding a
-hidden tree to a model it does not need, and confirm any clipping,
-animation or preloading changes on each renderer. Do not prescribe
-hidden/focus behavior from one release as an optimization for all.
-[Measurement guide](performance-optimization.md) · [Grid](../ui/widgets/grid.md).
+[Continue: debugging view files](debugging-view-files.md)

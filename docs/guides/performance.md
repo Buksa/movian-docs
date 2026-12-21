@@ -1,8 +1,5 @@
-# Performance guide
+# Pick a useful timing
 
-Use [performance optimization](performance-optimization.md) for the
-measurement plan. Start by selecting one user action (open a catalog,
-scroll a row, play a file or return with Back), collect a repeatable
-baseline and measure the same action after changes. Record runtime,
-device, data and observation method. Synthetic and device results are
-different measurements.
+State where timing starts and ends: opening the address, seeing the title and reaching a usable row are different events. Report which one you measured.
+
+[Continue: performance optimization](performance-optimization.md)

@@ -1,18 +1,5 @@
-# Plugin development workflow
+# Package only what you tested
 
-1. Identify the player build and API level. Choose a deterministic route
-   and use [DevKit](devkit.md) with a new named profile.
-2. Use the C analyzer for JS/GLW syntax. Use normal JS tests for pure
-   parser and pagination logic; don't treat Node as the runtime.
-3. Run the player, check model title/rows, interact and check cleanup.
-   Watch/reload only if the runtime emits fresh plugin evidence.
-4. Test playback separately with a permitted sample, including clock,
-   seek, Back and reopening. Check D-pad separately from mouse.
-5. Create a ZIP containing `plugin.json`, the entry file and needed
-   assets at the correct relative paths. Do not include credentials,
-   caches, logs or `.git`. Inspect the file list, then install the ZIP on
-   an empty profile and upgrade a disposable copy of the prior version.
-6. Document observed platform/runtime combinations, not assumed ones.
+From the two-file `my-shelf` folder, use a **new** archive: `zip ../my-shelf.zip plugin.json main.js`. Inspect it with `unzip -l ../my-shelf.zip`. Expect exactly two files at the root, not a folder containing them. For other projects include all referenced views, modules and artwork. Never include profiles, logs or credentials.
 
-[Offline lab](plugin-lab.md) · [Manifest](../plugins/manifest-reference.md) ·
-[AI review prompt](ai-assisted-development.md).
+Extract to an empty directory and repeat [the route checks](building-first-plugin.md) with that directory as `-p .` and a fresh name. This tests extracted files, **not** installation through a store. Keep the last working archive until you verify the update.

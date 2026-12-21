@@ -1,12 +1,5 @@
-# Documentation accuracy tracking
+# When is a claim current?
 
-For each numerical, version or compatibility claim, state source,
-platform and observation type. Example: “C analyzer accepted the 4-file
-offline lab; no Go runtime was exercised.” An analyzer run and a D-pad
-test answer different questions. If a plugin depends on an optional
-backend, test that specific binary contains it rather than documenting
-a universal feature flag.
+Record the source revision next to the claim. Distinguish an export found in source, a fixture result and a live observation. If no evidence survives, remove the claim or mark it unverified.
 
-When you find a mismatch, record path, current wording, source of truth
-and what was fixed. Keep historical completion reports as history, not
-current test status. [Baseline sources](source-references.md).
+[Continue: source references](source-references.md)

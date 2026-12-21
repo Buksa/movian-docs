@@ -1,9 +1,5 @@
-# Desktop development
+# Desktop practice
 
-First run the desktop player normally, then start a fresh
-[DevKit session](devkit.md) or use an explicit Windows target. Keep the
-display and persistent/cache directories known. Use screenshots and
-keyboard focus in the same viewport between runs. Cross-compiled
-desktop packages need native launch verification.
+Keep the player, analyzer, plugin and Xvfb in the same Linux environment. A named session makes it possible to compare the player's data with its hidden screen.
 
-[Linux](../installation/linux.md) · [macOS](../installation/macos.md) · [Windows](../installation/windows.md).
+[Continue: devkit](devkit.md)

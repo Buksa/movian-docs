@@ -1,35 +1,20 @@
-# Choose and install a Movian runtime
+# Prepare a test player
 
-Movian is a family of media players. Choose by device and by the features
-you need, not by the largest version number. For a plugin compatibility
-claim record the exact executable/version and the host/console model.
+Use a coding agent that can edit files and run commands in a new folder. Do not share your player profile. Ask it to run one line at a time and stop at the first error. Review any system package installation yourself.
 
-| Runtime | What to install or build | For plugin authors |
-| --- | --- | --- |
-| Original Showtime / Movian (C) | Original source is mainly a historical reference. | Don't copy legacy `showtime/*` or `plugin.addURI` examples into a new API v2 manifest. |
-| Movian 6 (C) | Use the current `movian6` fork source for configure, player, analyzer and fixtures. | Useful public source oracle for C API/GLW; not the source of every M7 binary. |
-| M7 (deank, C) | Use the download for your platform on the M7 site. Android and PS3 builds have independent versions. | Verify the actual M7 build when targeting its UI or Android decoder behavior. |
-| Movian Go | Choose a release binary for your OS/architecture, or build the selected Go checkout. | goja accepts more syntax, but the implemented APIs and backend features can differ. |
-| PS3 Next / PS5 experiments | Treat each as a separate project and follow that release's package notes. | Don't extrapolate plugin APIs, network shares or renderer behavior from desktop. |
+## Linux or a Linux shell in WSL
 
-## Quick route for a plugin author
+Ask the agent to check Git, a C compiler, Make, Python 3, [the Ubuntu headers](https://github.com/Buksa/movian/blob/08cbfc5fd/README.markdown#linux-debug-build), `libgmp-dev`, `libgnutls28-dev` and `xvfb`. Start in an empty folder. The third repository holds these exercises.
 
-- **Linux/macOS:** if a supported binary exists, start there. Install
-  [DevKit](../guides/devkit.md) separately. To run offline C analysis,
-  build `movian-analyze` in a C checkout or supply an existing analyzer.
-- **Windows:** choose a native supported runtime. DevKit can attach to
-  an explicitly configured loopback runtime; Unix named runs are not
-  a Windows feature. [Windows notes](windows.md) cover WSL separately.
-- **Android/TV:** verify APK flavor, ABI and minimum Android version.
-  Test focus with the physical remote and playback with the device's decoder.
-- **Consoles and SBCs:** check the target release, not the desktop build
-  matrix. The player's backend, FFmpeg and endpoint support can differ.
+```sh
+mkdir movian-work && cd movian-work
+git clone --branch movian6 https://github.com/Buksa/movian.git
+git clone https://github.com/Buksa/movian-plugin-sdk.git
+git clone https://github.com/Buksa/movian-docs.git
+export CORE="$PWD/movian"
+(cd "$CORE" && ./support/configure-linux-debug.sh && make BUILD=debug && make BUILD=debug movian-analyze)
+```
 
-[Linux](linux.md) · [macOS](macos.md) · [Windows](windows.md) ·
-[Build the right component](build-system.md) · [Troubleshooting](troubleshooting.md).
+Look inside `movian/build.debug` for `movian-analyze` and `movian`. The latter is a public C practice player, **not an M7 installer**. For your final check use a Linux M7 executable with matching resources and set `M7` to its absolute path. Never launch it by hand.
 
-Sources: [original C](https://github.com/andoma/movian),
-[Movian 6](https://github.com/Buksa/movian/tree/movian6),
-[M7 downloads](https://apps.movian.eu/), [Movian Go releases](https://github.com/czz/movian-go/releases),
-[PS3 Next releases](https://github.com/Cruslan/PS3-Movian-Next/releases),
-[PS5 releases](https://github.com/brinza666/movian_ps5/releases).
+Keep this terminal open so `CORE` stays set. Next: [install the SDK and DevKit](../guides/devkit.md). No player yet? Try [offline tests](../tests/README.md) first.

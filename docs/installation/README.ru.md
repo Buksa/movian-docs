@@ -1,36 +1,20 @@
-# Как выбрать и установить Movian
+# Подготовьте тестовый плеер
 
-Выбирайте плеер по устройству и нужным функциям, а не по наибольшему
-номеру версии. Для проверки совместимости записывайте точную версию,
-платформу и модель устройства.
+Выберите агента, который умеет менять файлы и выполнять команды в новой папке. Не давайте ему свой профиль плеера. Попросите выполнять по одной строке и остановиться при первой ошибке. Установку системных пакетов подтверждайте сами, прочитав список.
 
-| Вариант | Что поставить или собрать | Что важно автору плагина |
-| --- | --- | --- |
-| Оригинальный Showtime / Movian (C) | Старый исходный код полезен как исторический справочник. | Не копируйте примеры с `showtime/*` и `plugin.addURI` в новый плагин API v2. |
-| Movian 6 (C) | Репозиторий `movian6`: плеер, анализатор, конфигурация и тестовые данные. | Публичная база для проверки C API и GLW, но не исходники каждой сборки M7. |
-| M7 (deank, C) | Пакет для нужной платформы с сайта M7. Android и PS3 имеют независимые сборки. | Интерфейс и декодер проверяйте именно на целевой версии M7. |
-| Movian Go | Готовый бинарник под вашу ОС и архитектуру или сборка выбранного коммита. | goja принимает более новый JS, но набор API и бэкенды могут отличаться. |
-| PS3 Next / PS5 | Отдельные проекты со своими пакетами и примечаниями к релизу. | Не переносите результаты с десктопа на сетевые ресурсы, GLW и API консоли. |
+## Linux или терминал Linux в WSL
 
-## Быстрый старт для автора плагина {#quick-route-for-a-plugin-author}
+Попросите агента проверить Git, компилятор C, Make, Python 3, [пакеты для Ubuntu](https://github.com/Buksa/movian/blob/08cbfc5fd/README.markdown#linux-debug-build), `libgmp-dev`, `libgnutls28-dev` и `xvfb`. Начните в пустой папке. В третьем репозитории лежат упражнения.
 
-- **Linux/macOS:** для начала подойдёт подходящий готовый бинарник.
-  [DevKit](../guides/devkit.md) ставится отдельно. Для офлайн-проверок
-  нужен `movian-analyze` из C-дерева или уже собранный анализатор.
-- **Windows:** запустите нативный плеер отдельно. DevKit подключается к
-  явно настроенному loopback-адресу. Именованный запуск процесса относится
-  к Unix; про WSL см. [заметки для Windows](windows.md).
-- **Android и TV:** проверьте вариант APK, ABI и минимальный Android.
-  Фокус проверяйте физическим пультом, видео — декодером устройства.
-- **Консоли и одноплатники:** сверяйтесь с релизом для цели. Поддержка
-  бэкенда, FFmpeg и управляющих HTTP-команд может отличаться.
+```sh
+mkdir movian-work && cd movian-work
+git clone --branch movian6 https://github.com/Buksa/movian.git
+git clone https://github.com/Buksa/movian-plugin-sdk.git
+git clone https://github.com/Buksa/movian-docs.git
+export CORE="$PWD/movian"
+(cd "$CORE" && ./support/configure-linux-debug.sh && make BUILD=debug && make BUILD=debug movian-analyze)
+```
 
-[Linux](linux.md) · [macOS](macos.md) · [Windows](windows.md) ·
-[Сборка](build-system.md) · [Устранение неполадок](troubleshooting.md).
+В `movian/build.debug` должны появиться анализатор `movian-analyze` и `movian`. Это открытый учебный плеер на C, **не установщик M7**. Для итоговой проверки возьмите Linux-сборку M7 с её ресурсами и запишите полный путь к исполняемому файлу в `M7`. Не запускайте его вручную.
 
-Источники: [оригинальный C](https://github.com/andoma/movian),
-[Movian 6](https://github.com/Buksa/movian/tree/movian6),
-[загрузки M7](https://apps.movian.eu/),
-[Movian Go](https://github.com/czz/movian-go/releases),
-[PS3 Next](https://github.com/Cruslan/PS3-Movian-Next/releases),
-[PS5](https://github.com/brinza666/movian_ps5/releases).
+Не закрывайте терминал, чтобы сохранить `CORE`. Дальше [установите SDK и DevKit](../guides/devkit.md). Пока нет плеера? Начните с [офлайн-тестов](../tests/README.md).
