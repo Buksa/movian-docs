@@ -1,9 +1,17 @@
 site_name: Movian Developer Handbook
-site_description: Practical plugin, GLW, runtime and DevKit development documentation
+site_description: Build and check your first Movian plugin with AI
 site_author: Movian Documentation Team
 site_url: https://buksa.github.io/movian-docs/
 
-# Default docs_dir: docs
+exclude_docs: |
+  /tests/**
+  !/tests/README.md
+  !/tests/README.ru.md
+  /ui/theming/examples/**/*.view
+
+# Preserve older article URLs without crowding the main learning path.
+not_in_nav: |
+  /**
 
 repo_name: Buksa/movian-docs
 repo_url: https://github.com/Buksa/movian-docs
@@ -59,120 +67,64 @@ plugins:
           name: Русский
           build: true
           site_name: Справочник разработчика Movian
-          site_description: Практическая документация по плагинам, GLW и DevKit
+          site_description: "Первый плагин Movian с ИИ: от идеи до проверки"
           nav_translations:
               "Home": "Главная"
-              "Developer Workflow": "Рабочий процесс"
-              "DevKit, SDK and mdev": "DevKit, SDK и mdev"
-              "Offline plugin lab": "Практикум: офлайн-каталог"
-              "Offline settings lab": "Практикум: настройки"
-              "AI development and prompts": "Разработка с AI и промпты"
-              "Build your first plugin": "Первый плагин"
-              "Packaging and verification": "Упаковка и проверка"
-              "Troubleshooting plugins": "Отладка плагинов"
-              "Getting Started": "Начало работы"
-              "Overview": "Обзор"
-              "System Requirements": "Системные требования"
-              "Linux Installation": "Установка на Linux"
-              "Windows Installation": "Установка на Windows"
-              "Cross-platform": "Выбор платформы"
-              "macOS Installation": "Установка на macOS"
-              "Build System": "Система сборки"
-              "Troubleshooting": "Устранение неполадок"
-              "Architecture": "Архитектура"
-              "Components": "Компоненты"
-              "Lifecycle": "Жизненный цикл"
-              "Threading": "Потоки"
-              "Plugin Development": "Разработка плагинов"
-              "Plugin Lifecycle": "Жизненный цикл плагина"
-              "Manifest Reference": "Справочник по манифесту"
-              "API Versions": "Версии API"
-              "API Differences": "Различия API"
-              "Best Practices": "Рекомендации"
-              "API Reference": "Справочник API"
-              "Core APIs": "Основные API"
-              "HTTP & Networking": "HTTP и сеть"
-              "HTML Modules Comparison": "Сравнение модулей HTML"
-              "Storage APIs": "Хранение данных"
-              "Settings APIs": "Настройки"
-              "Page APIs": "Страницы"
-              "Property APIs": "Свойства"
-              "Video Scrobbler": "История просмотра"
-              "Subtitles": "Субтитры"
-              "Item Hook": "Перехват элементов"
-              "Examples": "Примеры"
-              "Basic": "Начальные"
-              "Simple Video": "Простое видео"
-              "All Settings Types": "Типы настроек"
-              "Intermediate": "Средний уровень"
-              "HTML Parser": "Разбор HTML"
-              "SQLite Storage": "Хранилище SQLite"
-              "Search Provider": "Провайдер поиска"
-              "Pagination": "Пагинация"
-              "Advanced": "Продвинутые"
-              "WebSocket Client": "Клиент WebSocket"
-              "OAuth Authentication": "Аутентификация OAuth"
-              "Subtitle Provider": "Провайдер субтитров"
-              "Legacy Examples": "Исторические примеры"
-              "Hello World (Old)": "Hello World (старый)"
-              "Content Provider": "Провайдер контента"
-              "Search Plugin": "Плагин поиска"
-              "Configurable Plugin": "Настраиваемый плагин"
-              "Advanced UI Plugin": "Плагин с собственным UI"
-              "UI & Theming": "Интерфейс и оформление"
-              "GLW Architecture": "Архитектура GLW"
-              "Rendering Pipeline": "Конвейер отрисовки"
-              "View Files": "Файлы .view"
-              "Syntax Reference": "Синтаксис"
-              "Elements Reference": "Элементы"
-              "Attributes Reference": "Атрибуты"
-              "Expressions": "Выражения"
-              "Widgets": "Виджеты"
-              "Container Widgets": "Контейнеры"
-              "Text Widgets": "Текст"
-              "Image Widgets": "Изображения"
-              "List Widgets": "Списки"
-              "Grid Widgets": "Сетки"
-              "Theming": "Оформление"
-              "Skin Structure": "Структура скина"
-              "Theme Variables": "Переменные темы"
-              "Macro Reference": "Справочник макросов"
-              "Global Configuration": "Глобальная конфигурация"
-              "Skin Architecture": "Архитектура скина"
-              "Source Analysis": "Анализ исходников"
-              "Media System": "Воспроизведение"
-              "Playback and streaming": "Воспроизведение и стриминг"
-              "Media pipeline": "Медиаконвейер"
-              "OSD System": "Экранные элементы OSD"
-              "Audio & Video UI": "Интерфейс аудио и видео"
-              "Playdeck System": "Панель Playdeck"
-              "OSD View Files Reference": "Файлы .view для OSD"
-              "Guides": "Руководства"
-              "API v1→v2 Migration": "Переход с API v1 на v2"
-              "Command-Line Options": "Аргументы командной строки"
-              "Debugging View Files": "Отладка файлов .view"
-              "Performance Optimization": "Оптимизация производительности"
-              "Skin Template Generator": "Генератор шаблонов скина"
-              "Skin Performance Best Practices": "Производительность скинов"
-              "Pagination and Caching": "Пагинация и кэширование"
-              "Navigation Methods": "Способы навигации"
-              "Playback identity and resume": "История и возобновление"
-              "Reference": "Справочник"
-              "API Index": "Указатель API"
-              "Element Index": "Указатель элементов"
-              "Attribute Index": "Указатель атрибутов"
+              "Start here": "Начало работы"
+              "Prepare a player": "Подготовьте плеер"
+              "SDK and DevKit": "SDK и DevKit"
+              "First plugin with AI": "Первый плагин с ИИ"
+              "Brief and review": "Задание и проверка"
+              "Package your work": "Упаковка"
               "Glossary": "Словарь"
-              "FAQ": "Частые вопросы"
-              "Examples & Templates": "Примеры и шаблоны"
-              "Project Templates": "Шаблоны проектов"
-              "Testing & Quality": "Тестирование"
-              "Meta": "О документации"
-              "Documentation Standards": "Стандарты документации"
-              "Update Procedures": "Порядок обновления"
-              "Deployment Guide": "Публикация"
-              "Deployment Checklist": "Проверки перед публикацией"
-              "Accuracy Tracking": "Учёт проверок"
-              "Source References": "Источники"
+              "Labs and recipes": "Практикумы и рецепты"
+              "Choose an exercise": "Выбор упражнения"
+              "Two screens": "Два экрана"
+              "Catalog and preview": "Каталог и предпросмотр"
+              "Settings": "Настройки"
+              "Search and HTTP": "Поиск и HTTP"
+              "Requests": "Запросы"
+              "Pagination and caching": "Подгрузка и кэш"
+              "Navigation": "Переходы"
+              "Expandable sections": "Раскрывающиеся разделы"
+              "Playback history": "История просмотра"
+              "Reference": "Справочник"
+              "API by task": "API по задачам"
+              "Manifest": "Манифест"
+              "Plugin lifecycle": "Жизненный цикл"
+              "Migrating old code": "Переход на API v2"
+              "Service": "Сервис"
+              "Pages and search": "Страницы и поиск"
+              "HTTP": "HTTP"
+              "HTML": "HTML"
+              "Settings API": "API настроек"
+              "Storage": "Хранение данных"
+              "SQLite": "SQLite"
+              "Properties": "Свойства"
+              "Item actions": "Действия"
+              "Subtitles": "Субтитры"
+              "Playback events": "События воспроизведения"
+              "XML": "XML"
+              "Sources and versions": "Источники и версии"
+              "GLW views": "Виды GLW"
+              "First view": "Первый вид"
+              "Syntax": "Синтаксис"
+              "Widgets": "Виджеты"
+              "Attributes": "Атрибуты"
+              "Expressions": "Выражения"
+              "Scopes": "Области видимости"
+              "Containers": "Контейнеры"
+              "Text": "Текст"
+              "Images": "Изображения"
+              "Lists": "Списки"
+              "Grids": "Сетки"
+              "Macros": "Макросы"
+              "Troubleshooting": "Решение проблем"
+              "Plugin symptoms": "Что не так с плагином"
+              "View problems": "Отладка вида"
+              "Setup problems": "Проблемы установки"
+              "Offline checks": "Офлайн-проверки"
+              "DevKit commands": "Команды DevKit"
   - search:
       lang: en
       separator: '[\s\-,:!=\[\]()"/]+|(?!\b)(?=[A-Z][a-z])|\.(?!\d)|&[lg]t;'
@@ -202,131 +154,61 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Developer Workflow:
-    - DevKit, SDK and mdev: guides/devkit.md
-    - Offline plugin lab: guides/plugin-lab.md
-    - Offline settings lab: plugins/examples/settings-lab/README.md
-    - AI development and prompts: guides/ai-assisted-development.md
-    - Build your first plugin: guides/building-first-plugin.md
-    - Packaging and verification: guides/plugin-workflow.md
-    - Troubleshooting plugins: guides/debugging-plugins.md
-  - Getting Started:
-    - Overview: installation/README.md
-    - System Requirements: installation/requirements.md
-    - Linux Installation: installation/linux.md
-    - Windows Installation: installation/windows.md
-    - Cross-platform: installation/cross-platform.md
-    - macOS Installation: installation/macos.md
-    - Build System: installation/build-system.md
-    - Troubleshooting: installation/troubleshooting.md
-  - Architecture:
-    - Overview: architecture/overview.md
-    - Components: architecture/components.md
-    - Lifecycle: architecture/lifecycle.md
-    - Threading: architecture/threading.md
-  - Plugin Development:
-    - Overview: plugins/README.md
-    - Getting Started: plugins/architecture.md
-    - Plugin Lifecycle: plugins/lifecycle.md
-    - Manifest Reference: plugins/manifest-reference.md
-    - API Versions: plugins/api-versions.md
-    - API Differences: plugins/api-differences.md
-    - Best Practices: plugins/best-practices.md
-    - API Reference:
-      - Core APIs: plugins/api/core-api.md
-      - HTTP & Networking: plugins/api/http-api.md
-      - HTML Modules Comparison: plugins/api/html-modules-comparison.md
-      - Storage APIs: plugins/api/storage-api.md
-      - Settings APIs: plugins/api/settings-api.md
-      - Page APIs: plugins/api/page-api.md
-      - Property APIs: plugins/api/prop-api.md
-      - Video Scrobbler: plugins/api/videoscrobbler-api.md
-      - Subtitles: plugins/api/subtitles-api.md
-      - XML: plugins/api/xml-api.md
-      - Item Hook: plugins/api/itemhook-api.md
-    - Examples:
-      - Overview: plugins/examples/README.md
-      - Basic:
-        - Hello World: plugins/examples/01-basic/01-hello-world/README.md
-        - Simple Video: plugins/examples/01-basic/02-simple-video/README.md
-        - All Settings Types: plugins/examples/01-basic/03-all-settings-types/README.md
-      - Intermediate:
-        - HTTP JSON API: plugins/examples/02-intermediate/01-http-json-api/README.md
-        - HTML Parser: plugins/examples/02-intermediate/02-html-parser/README.md
-        - SQLite Storage: plugins/examples/02-intermediate/03-sqlite-storage/README.md
-        - Search Provider: plugins/examples/02-intermediate/04-search-provider/README.md
-        - Pagination: plugins/examples/02-intermediate/05-pagination/README.md
-      - Advanced:
-        - WebSocket Client: plugins/examples/03-advanced/01-websocket-client/README.md
-        - OAuth Authentication: plugins/examples/03-advanced/02-oauth-authentication/README.md
-        - Subtitle Provider: plugins/examples/03-advanced/03-subtitle-provider/README.md
-        - Video Scrobbler: plugins/examples/03-advanced/04-video-scrobbler/README.md
-      - Legacy Examples:
-        - Hello World (Old): plugins/examples/hello-world/README.md
-        - Content Provider: plugins/examples/content-provider/README.md
-        - Search Plugin: plugins/examples/search-plugin/README.md
-        - Configurable Plugin: plugins/examples/configurable-plugin/README.md
-        - Advanced UI Plugin: plugins/examples/advanced-ui-plugin/README.md
-  - UI & Theming:
-    - Overview: ui/README.md
-    - GLW Architecture: ui/glw-architecture.md
-    - Rendering Pipeline: ui/rendering-pipeline.md
-    - View Files:
-      - Syntax Reference: ui/view-files/syntax-reference.md
-      - Elements Reference: ui/view-files/elements-reference.md
-      - Attributes Reference: ui/view-files/attributes-reference.md
-      - Expressions: ui/view-files/expressions.md
-    - Widgets:
-      - Container Widgets: ui/widgets/container.md
-      - Text Widgets: ui/widgets/text.md
-      - Image Widgets: ui/widgets/image.md
-      - List Widgets: ui/widgets/list.md
-      - Grid Widgets: ui/widgets/grid.md
-    - Theming:
-      - Skin Structure: ui/theming/skin-structure.md
-      - Theme Variables: ui/theming/theme-variables.md
-      - Macro Reference: ui/theming/macro-reference.md
-      - Global Configuration: ui/theming/global-configuration.md
-      - Skin Architecture: ui/theming/skin-architecture.md
-    - Examples: ui/examples/README.md
-    - Source Analysis: ui/source-analysis/README.md
-  - Media System:
-    - Playback and streaming: media/streaming.md
-    - Media pipeline: media/pipeline-architecture.md
-    - OSD System: media/osd-system.md
-    - Audio & Video UI: media/audio-video-ui.md
-    - Playdeck System: media/playdeck-system.md
-    - OSD View Files Reference: media/osd-view-files-reference.md
-  - Guides:
-    - Overview: guides/README.md
-    - API v1→v2 Migration: guides/api-v1-to-v2-migration.md
-    - Command-Line Options: guides/command-line-options.md
-    - Debugging View Files: guides/debugging-view-files.md
-    - Performance Optimization: guides/performance-optimization.md
-    - Skin Template Generator: guides/skin-template-generator.md
-    - Skin Performance Best Practices: guides/skin-performance-best-practices.md
-    - Pagination and Caching: guides/pagination-and-caching.md
-    - Navigation Methods: guides/page.redirect_vs_openurl.md
-    - Playback identity and resume: guides/canonical_url_developer_guide.md
-  - Reference:
-    - API Index: reference/api-index.md
-    - Element Index: reference/element-index.md
-    - Attribute Index: reference/attribute-index.md
+  - Start here:
+    - Prepare a player: installation/README.md
+    - SDK and DevKit: guides/devkit.md
+    - First plugin with AI: guides/building-first-plugin.md
+    - Brief and review: guides/ai-assisted-development.md
+    - Package your work: guides/plugin-workflow.md
     - Glossary: reference/glossary.md
-    - FAQ: reference/faq.md
-    - Troubleshooting: reference/troubleshooting.md
-  - Examples & Templates:
-    - Overview: examples-templates/README.md
-    - Project Templates: examples-templates/INDEX.md
-  - Testing & Quality:
-    - Overview: tests/README.md
-  - Meta:
-    - Documentation Standards: meta/documentation-standards.md
-    - Update Procedures: meta/update-procedures.md
-    - Deployment Guide: meta/deployment-guide.md
-    - Deployment Checklist: meta/deployment-checklist.md
-    - Accuracy Tracking: meta/accuracy-tracking.md
-    - Source References: meta/source-references.md
+  - Labs and recipes:
+    - Choose an exercise: plugins/examples/README.md
+    - Two screens: examples-templates/project-templates/basic-plugin/README.md
+    - Catalog and preview: guides/plugin-lab.md
+    - Settings: plugins/examples/settings-lab/README.md
+    - Search and HTTP: examples-templates/project-templates/content-provider/README.md
+    - Requests: guides/http-networking.md
+    - Pagination and caching: guides/pagination-and-caching.md
+    - Navigation: guides/page.redirect_vs_openurl.md
+    - Expandable sections: guides/accordion_developer_guide.md
+    - Playback history: guides/canonical_url_developer_guide.md
+  - Reference:
+    - API by task: reference/api-index.md
+    - Manifest: plugins/manifest-reference.md
+    - Plugin lifecycle: plugins/lifecycle.md
+    - Migrating old code: guides/api-v1-to-v2-migration.md
+    - Service: plugins/api/core-api.md
+    - Pages and search: plugins/api/page-api.md
+    - HTTP: plugins/api/http-api.md
+    - HTML: plugins/api/html-modules-comparison.md
+    - Settings API: plugins/api/settings-api.md
+    - Storage: plugins/api/storage-api.md
+    - SQLite: plugins/api/sqlite-api.md
+    - Properties: plugins/api/prop-api.md
+    - Item actions: plugins/api/itemhook-api.md
+    - Subtitles: plugins/api/subtitles-api.md
+    - Playback events: plugins/api/videoscrobbler-api.md
+    - XML: plugins/api/xml-api.md
+    - Sources and versions: meta/source-references.md
+  - GLW views:
+    - First view: ui/README.md
+    - Syntax: ui/view-files/syntax-reference.md
+    - Widgets: ui/view-files/elements-reference.md
+    - Attributes: ui/view-files/attributes-reference.md
+    - Expressions: ui/view-files/expressions.md
+    - Scopes: ui/view-files/properties-reference.md
+    - Containers: ui/widgets/container.md
+    - Text: ui/widgets/text.md
+    - Images: ui/widgets/image.md
+    - Lists: ui/widgets/list.md
+    - Grids: ui/widgets/grid.md
+    - Macros: ui/theming/macro-reference.md
+  - Troubleshooting:
+    - Plugin symptoms: guides/debugging-plugins.md
+    - View problems: guides/debugging-view-files.md
+    - Setup problems: installation/troubleshooting.md
+    - Offline checks: tests/README.md
+    - DevKit commands: guides/command-line-options.md
 
 extra:
   social:

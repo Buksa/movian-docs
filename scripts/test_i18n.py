@@ -39,16 +39,30 @@ def output_path(src):
     return path.parent if stem in {"README", "index"} else path.parent / stem
 
 
-translations = {output_path(p) for p in docs.rglob("*.ru.md")}
+# The test tree also contains scripts and local results, not handbook pages.
+assert {p.relative_to(root / "tests").as_posix()
+        for p in (root / "tests").rglob("*") if p.is_file()} == {"index.html"}
+
+
+def published(src):
+    path = src.relative_to(docs)
+    return path.parts[0] != "tests" or path in {Path("tests/README.md"), Path("tests/README.ru.md")}
+
+
+translations = {output_path(p) for p in docs.rglob("*.ru.md") if published(p)}
 assert {Path("."), Path("guides/devkit"), Path("guides/plugin-lab"),
         Path("guides/ai-assisted-development"),
+        Path("installation"), Path("guides/building-first-plugin"),
+        Path("guides/debugging-plugins"), Path("guides/plugin-workflow"),
+        Path("examples-templates/project-templates/basic-plugin"),
+        Path("examples-templates/project-templates/content-provider"),
         Path("plugins/examples/settings-lab")} <= translations
 
 en_home = Page(root / "index.html")
 base = en_home.canonical
 for locale, prefix in (("en", Path(".")), ("ru", Path("ru"))):
     for src in docs.rglob("*.md"):
-        if src.name.endswith(".ru.md"):
+        if src.name.endswith(".ru.md") or not published(src):
             continue
         path = output_path(src)
         page = Page(root / prefix / path / "index.html")
@@ -65,14 +79,17 @@ assert set(search["config"]["lang"]) == {"en", "ru"}
 locations = {entry["location"] for entry in search["docs"]}
 assert {"", "ru/", "guides/devkit/", "ru/guides/devkit/"} <= locations
 for page_path, artifacts in {
-    "guides/plugin-lab": ("lab/plugin.json", "lab/main.js", "lab/views/fixture.json"),
-    "plugins/examples/settings-lab": ("settings-lab/plugin.json", "settings-lab/main.js"),
+    "plugins/examples/lab": ("plugin.json", "main.js", "views/fixture.json", "views/title.view"),
+    "plugins/examples/settings-lab": ("plugin.json", "main.js"),
+    "examples-templates/project-templates/basic-plugin": ("plugin.json", "main.js"),
+    "examples-templates/project-templates/content-provider": ("plugin.json", "main.js"),
 }.items():
     for prefix in (Path("."), Path("ru")):
-        page = Page(root / prefix / page_path / "index.html")
+        article = "guides/plugin-lab" if page_path == "plugins/examples/lab" else page_path
+        page = Page(root / prefix / article / "index.html")
         targets = {urljoin(page.canonical, href) for href in page.links}
         for artifact in artifacts:
-            p = Path("plugins/examples") / artifact
+            p = Path(page_path) / artifact
             assert urljoin(base, p.as_posix()) in targets, (page_path, prefix, p)
             assert (root / p).read_bytes() == (docs / p).read_bytes(), p
 print(f"Language switches, search, shared fixtures and {len(translations)} RU translations passed.")
