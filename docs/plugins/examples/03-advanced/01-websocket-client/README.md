@@ -1,5 +1,18 @@
-# Do you need a persistent connection?
+# WebSocket Client Plugin
 
-A one-off catalog fetch needs no live connection. The earlier socket sample was not verified on M7. For live updates first specify what happens on disconnect, reconnect and leaving the page.
+Example of WebSocket communication in Movian.
 
-[Continue: http api](../../../api/http-api.md)
+## Files
+
+- `main.js` - Plugin implementation
+- `plugin.json` - Plugin manifest
+
+## Features
+
+- WebSocket connections
+- Real-time messaging
+- Connection management
+
+## Usage
+
+Demonstrates bidirectional communication.

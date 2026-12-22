@@ -1,5 +1,18 @@
-# Extract one link
+# HTML Parser Plugin
 
-Use static HTML before fetching a page. Test a link with no href and a document with no links. Inspect the attributes collection rather than assuming a browser DOM.
+Example of parsing HTML content.
 
-[Continue: html modules comparison](../../../api/html-modules-comparison.md)
+## Files
+
+- `main.js` - Plugin implementation
+- `plugin.json` - Plugin manifest
+
+## Features
+
+- HTML parsing
+- Element selection
+- Content extraction
+
+## Usage
+
+Shows how to scrape data from HTML pages.

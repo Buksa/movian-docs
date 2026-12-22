@@ -1,0 +1,9 @@
+{
+  "type": "ecmascript",
+  "id": "docsprovider",
+  "apiversion": 2,
+  "file": "main.js",
+  "title": "Tree catalog",
+  "version": "1.0.0",
+  "category": "video"
+}

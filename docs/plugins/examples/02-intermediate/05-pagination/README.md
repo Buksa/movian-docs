@@ -1,5 +1,18 @@
-# Fetch the next batch
+# Pagination Plugin
 
-Use the lab’s two batches. Count Bravo after the second batch. Ask for more after the last batch and check that the list stays unchanged.
+Example of paginated content loading.
 
-[Continue: plugin lab](../../../../guides/plugin-lab.md)
+## Files
+
+- `main.js` - Plugin implementation
+- `plugin.json` - Plugin manifest
+
+## Features
+
+- Page navigation
+- Lazy loading
+- Progress indicators
+
+## Usage
+
+Shows efficient loading of large datasets.

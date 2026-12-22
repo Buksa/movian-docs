@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { load, screen } = require('./plugin_host');
-const templates = 'examples-templates/project-templates/';
+const templates = 'ai-handbook/examples/';
 
 test('basic: service, Forest and return', () => {
     const { open, start } = load(templates + 'basic-plugin');

@@ -1,0 +1,17 @@
+widget(container_x, {
+  widget(list_y, {
+    cloner($self.model.nodes, label, {
+      height: 64;
+      align: center;
+      caption: $self.metadata.title;
+    });
+  });
+  widget(array, {
+    childTilesX: 2;
+    cloner($self.model.nodes, label, {
+      height: 64;
+      align: center;
+      caption: $self.metadata.title;
+    });
+  });
+});

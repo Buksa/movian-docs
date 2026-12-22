@@ -1,0 +1,12 @@
+# Two screens without a network
+
+Save [plugin.json](plugin.json) + [main.js](main.js) together. From that folder after [setup](../../devkit.md):
+
+```sh
+mdev check js main.js
+mdev run --name basic --display :191 -p .
+mdev open --name basic docsbasic:start
+mdev shot --name basic --out ../basic.png
+```
+
+Expect **My shelf** with one **Forest** row. Open `mdev open --name basic docsbasic:forest` and check the return link. Stop with `mdev stop --name basic`. For your own copy [change the ID](../../first-plugin.md).

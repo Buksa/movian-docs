@@ -1,9 +1,10 @@
-# Movian Developer Handbook
+# Movian Documentation
 
-Build a Movian plugin with an AI agent and check the result yourself.
-Start with [two screens](docs/guides/building-first-plugin.md).
-The handbook targets M7 API v2 and distinguishes public C source,
-offline fixtures and live player evidence.
+Developer documentation for Movian: plugins, GLW views and skins, media,
+architecture and building from source.
+
+New to plugins? The [AI Handbook](docs/ai-handbook/README.md) shows how to build
+one with an AI agent and check the result yourself.
 
 **Languages:** [English](https://buksa.github.io/movian-docs/) ·
 [Русский](https://buksa.github.io/movian-docs/ru/).
@@ -11,11 +12,11 @@ English is the full reference. The Russian edition has its own
 navigation and translations of the core workflow, labs, and prompts;
 untranslated articles are clearly marked and remain readable in English.
 
-- [Prepare a test player](docs/installation/README.md)
-- [Use DevKit and the SDK](docs/guides/devkit.md)
-- [Build an offline plugin](docs/guides/plugin-lab.md)
-- [Use AI with testable prompts](docs/guides/ai-assisted-development.md)
-- [Check sources and scope](docs/meta/source-references.md)
+- [Prepare a test player](docs/ai-handbook/setup.md)
+- [Use DevKit and the SDK](docs/ai-handbook/devkit.md)
+- [Build an offline plugin](docs/ai-handbook/catalog-lab.md)
+- [Use AI with testable prompts](docs/ai-handbook/working-with-ai.md)
+- [Check sources and scope](docs/ai-handbook/sources.md)
 
 ## ⚠️ Disclaimer
 
@@ -60,7 +61,7 @@ project templates. Run `make test-plugins` for just the Node fixtures.
 To translate a page, add a sibling `name.ru.md` alongside `name.md`.
 Keep example files shared, link to unsuffixed Markdown paths, and keep
 existing section IDs when translating headings. Language navigation is
-configured in `mkdocs.yml`. No player is installed or started. Use [DevKit](docs/guides/devkit.md)
+configured in `mkdocs.yml`. No player is installed or started. Use [DevKit](docs/ai-handbook/devkit.md)
 and a named player for real UI and playback tests.
 
 Published GitHub Pages serves the master branch's reviewed workflow output.

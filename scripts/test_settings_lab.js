@@ -15,7 +15,7 @@ function globalSettings(id, title) {
     };
 }
 
-const { open, start } = load('plugins/examples/settings-lab', { 'movian/settings': { globalSettings } });
+const { open, start } = load('ai-handbook/examples/settings-lab', { 'movian/settings': { globalSettings } });
 assert.equal(new URL(start).protocol, 'docssettingslab:');
 const standard = ['docssettingslab:details:standard', 'directory', 'Standard'];
 const home = open(start);

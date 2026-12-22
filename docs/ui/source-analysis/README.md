@@ -1,5 +1,13 @@
-# Trace a GLW question
+# GLW Source Code Analysis
 
-For names, start in the attribute table or a class registration. For a blank caption, inspect the model and scope. For a parse error, reduce the file until only the failing block remains.
+This section will contain detailed analysis of the GLW (OpenGL Widget) system source code.
 
-[Continue: attributes reference](../view-files/attributes-reference.md)
+## Planned Analysis
+
+- `glw_view_parser.c` - View file parsing
+- `glw_view_lexer.c` - Lexical analysis
+- `glw_view_eval.c` - Expression evaluation
+- `glw_view_attrib.c` - Attribute processing
+- `glw_renderer.c` - OpenGL rendering
+
+*This section is currently under development as part of task 5.2 - GLW source code analysis.*

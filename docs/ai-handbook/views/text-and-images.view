@@ -1,0 +1,11 @@
+widget(container_y, {
+  align: center;
+  widget(image, {
+    height: 96;
+    source: "skin://icons/ic_folder_48px.svg";
+  });
+  widget(label, {
+    align: center;
+    caption: $self.model.metadata.title;
+  });
+});
