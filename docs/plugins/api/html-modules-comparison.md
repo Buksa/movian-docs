@@ -16,23 +16,23 @@ Movian provides multiple options for HTML parsing, each with different capabilit
 
 ```javascript
 var html = require('movian/html');
+var htmlString = '<div id="myId" class="item"></div>';
 var result = html.parse(htmlString);
-
-// Access document and root
-var document = result.document;
 var root = result.root;
 
-// Basic element access
-var element = document.getElementById('myId');
-var elements = document.getElementByTagName('div');    // Plural alias: returns an array
-var items = document.getElementByClassName('item');    // Plural alias: returns an array
+// Search from the root node.
+var element = root.getElementById('myId');
+var elements = root.getElementByTagName('div');    // Alias of getElementsByTagName()
+var items = root.getElementByClassName('item');    // Alias of getElementsByClassName()
 
 // Properties
-console.log(element.nodeName);     // Element tag name
-console.log(element.nodeType);     // Node type constant
-console.log(element.textContent);  // Text content
-console.log(element.children);     // Child elements
-console.log(element.attributes);   // Attributes array
+if (element) {
+  console.log(element.nodeName);     // Element tag name
+  console.log(element.nodeType);     // Node type constant
+  console.log(element.textContent);  // Text content
+  console.log(element.children);     // Child elements
+  console.log(element.attributes);   // Attributes array
+}
 ```
 
 #### Naming Aliases
@@ -53,12 +53,13 @@ The singular and plural method names are both exported aliases. Both tag and cla
 
 ```javascript
 var html = require('./utils/html2');  // Plugin-local module
+var htmlString = '<div id="myId" class="item"></div>';
 var document = html.parse(htmlString);
 
 // Standard DOM API
 var element = document.getElementById('myId');
-var elements = document.getElementsByTagName('div');     // ✅ Standard naming
-var items = document.getElementsByClassName('item');     // ✅ Standard naming
+var elements = document.getElementsByTagName('div');
+var items = document.getElementsByClassName('item');
 
 // CSS Selectors
 var selected = document.querySelector('.menu-item');
@@ -72,13 +73,15 @@ var serialized = html.DOMUtils.serializeToHTML(element, {
 });
 ```
 
+The `html2.js` column describes a plugin-local wrapper and was not checked against Movian source. Only HTML/SVG/MathML names known to Gumbo can be searched; other tag names throw `Unknown tag`.
+
 ## Detailed Feature Comparison
 
 | Feature | movian/html | html2.js | Standard DOM |
 |---------|-------------|----------|--------------|
 | **Parser Engine** | ✅ Gumbo | ✅ Gumbo | N/A |
-| **Memory Usage** | ✅ Low | ⚠️ Higher | N/A |
-| **Performance** | ✅ Fast | ⚠️ Feature-rich | N/A |
+| **Memory Usage** | Not measured | Not checked | N/A |
+| **Performance** | Not measured | Not checked | N/A |
 
 ### Element Access Methods
 
@@ -138,7 +141,7 @@ var serialized = html.DOMUtils.serializeToHTML(element, {
 |---------|-------------|----------|-------------|
 | **HTML Serialization** | ❌ | ✅ | Convert back to HTML |
 | **Pretty Printing** | ❌ | ✅ | Formatted HTML output |
-| **Error Handling** | ⚠️ Basic | ✅ Comprehensive | Parsing error management |
+| **Error Handling** | ❌ Parse errors are not exposed | ✅ Comprehensive | Parsing error management |
 | **NodeList Methods** | ❌ | ✅ | `forEach()`, `item()` |
 | **Document Properties** | ❌ | ✅ | `body`, `head`, `title` |
 | **Utility Functions** | ❌ | ✅ | Content extraction helpers |
@@ -173,7 +176,7 @@ Both modules use the same native Gumbo parser, so parsing speed is similar. The 
 | **Parsing Speed** | ✅ Fastest | ✅ Fast |
 | **Memory Usage** | ✅ Minimal | ⚠️ Higher |
 | **Feature Set** | ⚠️ Limited | ✅ Complete |
-| **Standards Compliance** | ❌ Non-standard | ✅ W3C-like |
+| **Standards Compliance** | ⚠️ Limited DOM-like API | ✅ W3C-like |
 | **Development Speed** | ⚠️ Slower | ✅ Faster |
 
 ## Usage Recommendations
@@ -218,47 +221,36 @@ Both modules use the same native Gumbo parser, so parsing speed is similar. The 
 ```javascript
 // Before (movian/html)
 var html = require('movian/html');
+var htmlString = '<div></div>';
 var result = html.parse(htmlString);
-var elements = result.document.getElementByTagName('div');  // Valid alias; plural form also works
+var root = result.root;
+var elements = root.getElementByTagName('div');  // Valid alias; plural form also works
 
 // After (plugin-local html2.js wrapper; not a Movian core module)
 var html = require('./utils/html2');
+var htmlString = '<div class="active"></div>';
 var document = html.parse(htmlString);
 var elements = document.getElementsByTagName('div');        // Correct name
 
 // Additional capabilities from the plugin-local wrapper, not movian/html
 var selected = document.querySelectorAll('div.content > p');
+var element = document.getElementsByTagName('div')[0];
 var matches = element.matches('.active[data-id]');
 ```
 
-### Handling Method Name Differences
+### Starting Searches at the Root
 
 ```javascript
-// Compatibility wrapper for built-in module
-function wrapBuiltinHTML(htmlModule) {
-  var originalParse = htmlModule.parse;
-  
-  htmlModule.parse = function(htmlString) {
-    var result = originalParse(htmlString);
-    
-    // Fix method names
-    if (result.document.getElementByTagName) {
-      result.document.getElementsByTagName = result.document.getElementByTagName;
-    }
-    if (result.document.getElementByClassName) {
-      result.document.getElementsByClassName = result.document.getElementByClassName;
-    }
-    
-    return result.document;
-  };
-  
-  return htmlModule;
+// movian/html searches start from the root node returned by parse().
+function parseRoot(htmlModule, htmlString) {
+  var result = htmlModule.parse(htmlString);
+  return result.root;
 }
 
 // Usage
-var html = wrapBuiltinHTML(require('movian/html'));
-var document = html.parse(htmlString);
-var elements = document.getElementsByTagName('div'); // Now works correctly
+var html = require('movian/html');
+var root = parseRoot(html, htmlString);
+var elements = root.getElementsByTagName('div');
 ```
 
 ## Best Practices
@@ -269,9 +261,9 @@ var elements = document.getElementsByTagName('div'); // Now works correctly
    - Simple parsing → Built-in module
    - Complex parsing → Enhanced module
 
-2. **Handle API Differences**
-   - Use wrapper functions for compatibility
-   - Document which module you're using
+2. **Use the root node for built-in searches**
+   - Start searches from `html.parse(source).root`
+   - Document whether examples use core `movian/html` or a plugin-local wrapper
 
 3. **Performance Considerations**
    - Profile your specific use case

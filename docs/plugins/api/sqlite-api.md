@@ -8,7 +8,7 @@ The SQLite API provides full database functionality for plugins that need struct
 
 - Database creation and management
 - SQL query execution
-- Prepared statements for performance
+- Parameterized queries
 - Transaction support
 - Type-safe parameter binding
 
@@ -82,7 +82,11 @@ db.query(sql, param1, param2);
 db.query("CREATE TABLE users (" +
          "  id INTEGER PRIMARY KEY," +
          "  name TEXT NOT NULL," +
-         "  email TEXT UNIQUE" +
+         "  email TEXT UNIQUE," +
+         "  age INTEGER," +
+         "  active INTEGER DEFAULT 1," +
+         "  status TEXT," +
+         "  created_date INTEGER" +
          ")");
 
 // Insert data with parameters
@@ -145,7 +149,7 @@ db.query(sql, param1, param2);
 
 **Parameter Types**:
 - `null` - NULL value
-- `number` - INTEGER or REAL
+- `number` - bound as a double; an INTEGER-affinity column can store whole values as integers
 - `string` - TEXT
 - `boolean` - INTEGER (0 or 1)
 
@@ -382,8 +386,8 @@ var SearchIndex = {
     init: function() {
         this.db = new sqlite.DB('search.db');
         this.db.query(
-            "CREATE VIRTUAL TABLE IF NOT EXISTS search_index " +
-            "USING fts4(title, description, tags)"
+            "CREATE TABLE IF NOT EXISTS search_index " +
+            "(docid INTEGER PRIMARY KEY, title TEXT, description TEXT, tags TEXT)"
         );
     },
     
@@ -398,8 +402,8 @@ var SearchIndex = {
     search: function(query) {
         this.db.query(
             "SELECT docid, title, description FROM search_index " +
-            "WHERE search_index MATCH ?",
-            query
+            "WHERE title LIKE ? OR description LIKE ? OR tags LIKE ?",
+            '%' + query + '%', '%' + query + '%', '%' + query + '%'
         );
         var results = [];
         var row;
@@ -439,10 +443,10 @@ for (var i = 0; i < 1000; i++) {
     db.query("INSERT INTO data VALUES (?)", i);
 }
 
-// GOOD: Transaction for bulk operations
-db.query("BEGIN TRANSACTION");
-for (var i = 0; i < 1000; i++) {
-    db.query("INSERT INTO data VALUES (?)", i);
+// Wrap whatever batch you have in SQL transaction commands.
+db.query("BEGIN");
+for (var i = 0; i < rows.length; i++) {
+    db.query("INSERT INTO data VALUES (?)", rows[i]);
 }
 db.query("COMMIT");
 ```
@@ -461,8 +465,7 @@ db.query("CREATE INDEX IF NOT EXISTS idx_user_status_date ON users(status, creat
 ### Clean Up Resources
 
 ```javascript
-// Close database when plugin unloads
-db.close();
+// The database is released on plugin unload. If you call close(), never use db afterward.
 ```
 
 ## Error Handling
@@ -476,7 +479,7 @@ try {
     
 } catch (e) {
     console.error("Database error: " + e);
-    console.error("Error code: " + db.lastErrorCode);
+    if (db) console.error("Error code: " + db.lastErrorCode);
     console.error("Error message: " + db.lastErrorString);
     // Handle error appropriately
 }
@@ -528,11 +531,11 @@ try {
 
 ## Performance Tips
 
-1. **Use transactions** for multiple operations
+1. **Use SQL transaction commands** for atomic groups of operations
 2. **Create indexes** on frequently queried columns
-3. **Use prepared statements** for repeated queries
+3. **Remember each query is prepared anew**; the wrapper does not reuse statements
 4. **Limit result sets** with LIMIT clause
-5. **Vacuum database** periodically to reclaim space
+5. **Run VACUUM only when needed**; the source documents no periodic schedule
 6. **Use appropriate data types** for efficiency
 7. **Avoid SELECT *** - specify needed columns
 

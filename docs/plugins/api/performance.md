@@ -19,7 +19,7 @@ Performance optimization focuses on:
 // GOOD: Async request
 var http = require('movian/http');
 page.loading = true;
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     page.loading = false;
     if (!err) {
         processData(response);
@@ -44,12 +44,12 @@ function checkComplete() {
     }
 }
 
-http.request(url1, function(err, response) {
+http.request(url1, {}, function(err, response) {
     results.data1 = response;
     checkComplete();
 });
 
-http.request(url2, function(err, response) {
+http.request(url2, {}, function(err, response) {
     results.data2 = response;
     checkComplete();
 });
@@ -112,7 +112,7 @@ function setCachedData(key, value) {
 function loadPage(page, offset, limit) {
     var url = baseUrl + "?offset=" + offset + "&limit=" + limit;
     
-    http.request(url, function(err, response) {
+    http.request(url, {}, function(err, response) {
         if (!err) {
             var data = JSON.parse(response.toString());
             displayItems(page, data.items);
@@ -162,33 +162,14 @@ try {
 ### Avoid Memory Leaks
 
 !!! warning "Not in movian6"
-    `page.onDestroy()` is not part of the API. `prop.subscribe()` accepts an `autoDestroy` option; subscriptions should be attached to properties whose lifecycle matches the work.
+    `page.onDestroy()` is not part of the API. Attach subscriptions to the page property and pass `autoDestroy: true`.
 ```javascript
 var prop = require('movian/prop');
-var subscription = prop.subscribe(someProp, callback, {
-    autoDestroy: true
-});
-```
 
-```javascript
-// BAD: Leaks subscriptions
-function createPage() {
-    prop.subscribe(someProp, function() {
-        // Callback never cleaned up
-    });
-}
-
-// GOOD: Clean up subscriptions
-function createPage() {
-    var subscriptions = [];
-    
-    subscriptions.push(prop.subscribe(someProp, callback));
-    
-    page.onDestroy(function() {
-        subscriptions.forEach(function(sub) {
-            sub.destroy();
-        });
-    });
+function createPage(page) {
+    prop.subscribe(page.root, function() {
+        // Update page-derived state.
+    }, { autoDestroy: true });
 }
 ```
 
@@ -229,7 +210,7 @@ function processQueue() {
         var req = requestQueue.shift();
         activeRequests++;
         
-        http.request(req.url, function(err, response) {
+        http.request(req.url, {}, function(err, response) {
             activeRequests--;
             req.callback(err, response);
             processQueue();
@@ -251,7 +232,7 @@ function deduplicatedRequest(url, callback) {
     
     pendingRequests[url] = [callback];
     
-    http.request(url, function(err, response) {
+    http.request(url, {}, function(err, response) {
         var callbacks = pendingRequests[url];
         delete pendingRequests[url];
         

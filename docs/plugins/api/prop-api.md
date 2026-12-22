@@ -37,7 +37,7 @@ The Property System is the backbone of Movian's reactive architecture. It provid
 
 - **Page Management**: Creating and managing page content and metadata
 - **UI State**: Tracking loading states, errors, and user interactions
-- **Settings**: Managing plugin configuration with persistence
+- **Settings**: the property-tree side of movian/settings; persistence is handled by that module
 - **Data Synchronization**: Keeping UI in sync with backend data
 - **Event Handling**: Responding to user actions and system events
 
@@ -70,14 +70,14 @@ Properties are organized as nodes in a tree structure. A node is either a scalar
 ```text
 // Property tree structure example
 page (root)
-├── metadata
-│   ├── title = "My Page"
-│   ├── icon = "http://example.com/icon.png"
-│   └── description = "Page description"
-├── type = "directory"
-├── loading = false
-├── entries = 10
-└── nodes (children container)
+├── model
+│   ├── metadata
+│   │   ├── title = "My Page"
+│   │   └── icon = "http://example.com/icon.png"
+│   ├── type = "directory"
+│   ├── loading = false
+│   └── nodes (children container)
+└── entries = 10
     ├── item1
     ├── item2
     └── ...
@@ -94,7 +94,7 @@ var root = prop.createRoot("myProp");
 // These operations go through the Proxy handler
 root.metadata = {};           // Creates child 'metadata'
 root.metadata.title = "Test"; // Sets value on nested child
-var title = root.metadata.title; // Gets value
+var title = String(root.metadata.title); // Property access returns a Proxy; String() reads its value.
 ```
 
 **How it works:**
@@ -110,7 +110,7 @@ Movian uses consistent property paths across the system:
 |------|---------|---------|
 | `metadata` | Display metadata (title, icon) | `page.metadata.title` |
 | `type` | Node type (directory, video, action) | `page.type = "directory"` |
-| `enabled` | Whether item is enabled | `item.enabled = true` |
+| `enabled` | Whether item is enabled | `item.root.enabled = true` or `item.enable()` |
 | `options` | Item options/actions | `item.addOptAction(...)` |
 | `eventSink` | Event handling endpoint | `prop.subscribe(root.eventSink, ...)` |
 | `nodes` | Container for child items | `page.model.nodes` |
@@ -302,7 +302,7 @@ For formatted text, use RichText objects:
 var root = prop.createRoot("test");
 var richText = {
     toRichString: function() {
-        return "Formatted: **bold** text";
+        return "Formatted: <b>bold</b> text";
     }
 };
 
@@ -557,7 +557,7 @@ prop.setParent(item1, parent);
 prop.setParent(item2, parent);
 
 // Move item2 before item1
-prop.moveBefore(item2.root, item1.root);
+prop.moveBefore(item2, item1);
 
 // Order is now: item2, item1
 ```
@@ -621,8 +621,10 @@ Removes the link from a property.
 
 **Example:**
 ```javascript
-// Assuming prop is linked
-prop.unlink(prop);
+var source = prop.createRoot("source");
+var target = prop.createRoot("target");
+prop.link(source, target);
+prop.unlink(target);
 ```
 
 ### Navigation and Enumeration
@@ -703,8 +705,10 @@ Subscribes to all events on a property.
 
 **Callback Signature:**
 ```javascript
-var eventHandler = function(type, value, value2, nav) {
-    // value and value2 depend on the event; nav is appended when supplied.
+var eventHandler = function(type, a, b, c) {
+    // Values after type depend on the event; nav is appended after its event arguments.
+    // For one-argument events such as action/unicode/propref, nav is b.
+    // For two-argument events such as uri/movechild, nav is c.
 };
 ```
 
@@ -811,7 +815,7 @@ var generalOptions = {
 
 ### Event Types
 
-When using `prop.subscribe()`, the callback receives these event types. A third navigation argument may be appended for external events that carry navigation context.
+When using `prop.subscribe()`, the callback receives these event types. A navigation argument is appended after the event-specific values: third for one-value events and fourth for two-value events.
 
 | Type | Arguments | Description | Common Usage |
 |------|-----------|-------------|--------------|
@@ -856,8 +860,8 @@ Sends a supported `redirect` or `openurl` event to a property. Other event type 
 // Send a redirect event
 prop.sendEvent(page.root.eventSink, "redirect", "plugin:myplugin:page2");
 
-// Send an open-url event with the supported argument object
-prop.sendEvent(item.root.eventSink, "openurl", {
+// Open a URL: openurl is handled by a navigator's eventSink.
+prop.sendEvent(prop.global.navigators.current.eventSink, "openurl", {
     url: "plugin:myplugin:related"
 });
 ```
@@ -946,20 +950,22 @@ new page.Route("example:list", function(page) {
 });
 ```
 
-### prop.asyncPaginator
+### page.asyncPaginator
 
 Alternative pagination mode for asynchronous loading.
 
 **Usage:** `Page` async pagination in `page.js`
 
 When set as a function, called for async pagination:
+After asynchronous loading, call `page.haveMore(more)`; unlike `paginator`, setting `asyncPaginator` does not initiate pagination by itself, so call `page.haveMore(true)` initially.
+
 
 ```javascript
 page.asyncPaginator = function() {
     // Async loading logic
     loadDataAsync(function(data) {
         // Add items
-        // Call prop.haveMore()
+        page.haveMore(data.hasMore);
     });
 };
 ```
@@ -1100,8 +1106,8 @@ root.value = "string";
 
 console.log(prop.isValue(root)); // false (root is a directory)
 
-root.child = {};
-console.log(prop.isValue(root.child)); // false (it's a directory)
+root.child = { nested: 1 };
+console.log(prop.isValue(root.child)); // false (it has a child)
 ```
 
 ### prop.print(prop)
@@ -1428,7 +1434,7 @@ var scrobbler = new videoscrobbler.VideoScrobbler();
 scrobbler.onstart = function(data, videoProp, originProp) {
     // VideoScrobbler already wraps these two property arguments.
     console.log("Started: " + data.title);
-    console.log("Current time: " + videoProp.currenttime);
+    console.log("Current time: " + videoProp.currenttime.valueOf());
     
     // Subscribe to play status
     var sub = propApi.subscribeValue(videoProp.playstatus, function(status) {
@@ -1441,14 +1447,11 @@ scrobbler.onstart = function(data, videoProp, originProp) {
 };
 
 scrobbler.onstop = function(data, prop, origin) {
-    if (typeof data.duration !== "number" ||
-        typeof data.stopposition !== "number" ||
-        data.duration <= 0) {
-        console.log("Playback position unavailable");
-        return;
-    }
-
-    var percent = (data.stopposition / data.duration) * 100;
+    var duration = data.duration || 0;
+    // No stopposition with a known duration means watched, or no position reported.
+    var percent = duration > 0
+        ? (typeof data.stopposition === "number" ? data.stopposition / duration * 100 : 100)
+        : 0;
     console.log("Stopped at " + percent.toFixed(1) + "%");
 
     if (percent > 90) {
@@ -1553,7 +1556,7 @@ prop.deleteChilds(page.model.nodes);
 
 ```javascript
 function asyncOperation() {
-    http.request(url, function(err, response) {
+    http.request(url, {}, function(err, response) {
         // Check if property still valid
         if (prop.isZombie(page.root)) {
             console.log("Page closed, ignoring response");
@@ -1569,7 +1572,7 @@ function asyncOperation() {
 ### Performance
 
 1. **Avoid deep property trees** - Keep hierarchies shallow
-2. **Batch updates** - Make multiple changes before triggering events
+2. **Avoid redundant writes** - Each changed value notifies subscribers; there is no batch-update API
 3. **Use specific subscriptions** - Subscribe to specific properties, not root
 4. **Cache property references** - Don't look up properties repeatedly
 5. **Clean up subscriptions** - Prevent memory leaks
@@ -1579,7 +1582,7 @@ function asyncOperation() {
 **Pattern 1: Loading State**
 ```javascript
 page.loading = true;
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     if (!prop.isZombie(page.root)) {
         // Process response
         page.loading = false;
@@ -1593,22 +1596,26 @@ var firstName = prop.createRoot("first");
 var lastName = prop.createRoot("last");
 var fullName = prop.createRoot("full");
 
+var first = firstName.value;
+var last = lastName.value;
+
 function update() {
-    fullName.value = firstName.value + " " + lastName.value;
+    fullName.value = String(first) + " " + String(last);
 }
 
-prop.subscribeValue(firstName, update, { autoDestroy: true });
-prop.subscribeValue(lastName, update, { autoDestroy: true });
+prop.subscribeValue(first, update, { autoDestroy: true });
+prop.subscribeValue(last, update, { autoDestroy: true });
 ```
 
 **Pattern 3: Settings with Validation**
 ```javascript
 var setting = prop.createRoot("setting");
 
-prop.subscribeValue(setting, function(value) {
+var settingValue = setting.value;
+prop.subscribeValue(settingValue, function(value) {
     if (value < 0 || value > 100) {
         console.error("Invalid value, resetting");
-        setting.value = 50;
+        settingValue.value = 50;
     }
 }, { autoDestroy: true });
 ```
@@ -1644,7 +1651,7 @@ sub.destroy();
 ```javascript
 // BAD: No check
 prop.destroy(root);
-root.value = "test"; // Error!
+root.value = "test"; // silently ignored on a destroyed property
 
 // GOOD: Check first
 prop.destroy(root);
@@ -1653,7 +1660,7 @@ if (!prop.isZombie(root)) {
 }
 
 // GOOD: Defensive async
-http.request(url, function() {
+http.request(url, {}, function() {
     if (!prop.isZombie(root)) {
         root.value = "done";
     }
@@ -1662,20 +1669,20 @@ http.request(url, function() {
 
 ### 3. Circular Dependencies
 
-**Problem:** Subscriptions that update each other create infinite loops.
+**Problem:** A feedback cycle occurs only if each callback changes the other value. Setting an unchanged value does not notify.
 
 ```javascript
-// BAD: Circular update
-prop.subscribe(prop1, function() {
-    prop2.value = prop1.value;
+// BAD: Each callback changes the other value, so values can keep changing.
+prop.subscribeValue(prop1.value, function(value) {
+    prop2.value = Number(value) + 1;
 });
-prop.subscribe(prop2, function() {
-    prop1.value = prop2.value; // Infinite loop!
+prop.subscribeValue(prop2.value, function(value) {
+    prop1.value = Number(value) + 1;
 });
 
 // GOOD: One-way binding
-prop.subscribe(prop1, function() {
-    prop2.value = prop1.value;
+prop.subscribeValue(prop1.value, function(value) {
+    prop2.value = value;
 });
 ```
 

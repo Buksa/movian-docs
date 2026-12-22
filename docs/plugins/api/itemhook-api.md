@@ -5,6 +5,8 @@ Complete reference for the Item Hook API, enabling plugins to add custom actions
 ## Overview
 
 The Item Hook API allows plugins to register context menu actions that appear when users interact with video or directory items. This enables features like "Add to Favorites", "Open on IMDb", or custom actions.
+Hooks are removed automatically on plugin unload; call `hook.destroy()` only to remove one before unload.
+
 
 ## Module Import
 
@@ -46,7 +48,7 @@ var handler = function(item, nav) {
     // nav - Navigation object with openURL() method
     
     console.log("Selected: " + item.metadata.title);
-    nav.openURL("plugin://myplugin:action:" + item.url);
+    nav.openURL("myplugin:action:" + String(item.url)); // Must match your page.Route pattern.
 };
 ```
 
@@ -56,24 +58,24 @@ var handler = function(item, nav) {
 
 ```javascript
 var itemhook = require('movian/itemhook');
-var store = require('movian/store');
+var store = require('movian/store').create('myfavorites');
 
-var favorites = store.create("myfavorites");
+var favorites = store;
 
 itemhook.create({
     itemtype: "video",
     title: "Add to Favorites",
     icon: Plugin.path + "heart.png",
     handler: function(item, nav) {
-        var list = favorites.list || [];
+        var list = (favorites.list || []).slice(0);
         list.push({
-            title: item.metadata.title,
-            url: item.url,
+            title: String(item.metadata.title),
+            url: String(item.url),
             added: Date.now()
         });
         favorites.list = list;
         
-        console.log("Added to favorites: " + item.metadata.title);
+        console.log("Added to favorites: " + String(item.metadata.title));
     }
 });
 ```
@@ -86,7 +88,7 @@ itemhook.create({
     title: "View on IMDb",
     icon: Plugin.path + "imdb.png",
     handler: function(item, nav) {
-        var imdbId = item.metadata.imdb_id;
+        var imdbId = item.metadata.imdb_id.valueOf(); // Set by your plugin when available.
         if (imdbId) {
             nav.openURL("https://www.imdb.com/title/" + imdbId);
         }
@@ -98,7 +100,7 @@ itemhook.create({
 
 - Always check if required metadata exists
 - Use nav.openURL() for navigation
-- Clean up hooks when plugin unloads
+- Hooks are destroyed automatically on unload; call hook.destroy() only for earlier cleanup
 
 ## API Quick Reference
 
@@ -120,4 +122,4 @@ hook.destroy();
 ## See Also
 
 - Source: `res/ecmascript/modules/movian/itemhook.js`
-- Example: `docs/plugins/examples/03-advanced/`
+- Source: `res/ecmascript/modules/movian/itemhook.js`

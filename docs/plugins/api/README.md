@@ -30,12 +30,12 @@ This directory contains comprehensive documentation for all JavaScript APIs avai
 - Key-value store operations
 - Plugin-specific storage
 - Data persistence patterns
-- Storage quotas and limits
+- Persistent files and their delayed save
 
 **[SQLite API](sqlite-api.md)** - Database operations
 - Database creation and management
 - SQL query execution
-- Prepared statements
+- Parameterized queries
 - Transaction handling
 
 ### Network APIs
@@ -76,7 +76,7 @@ This directory contains comprehensive documentation for all JavaScript APIs avai
 
 ## API Reference Format
 
-Each API document follows this structure:
+Most API documents include some of these sections:
 
 1. **Overview** - Purpose and use cases
 2. **Module Import** - How to access the API
@@ -95,7 +95,7 @@ Each API document follows this structure:
 var service = require('movian/service');
 var page = require('movian/page');
 var http = require('movian/http');
-var store = require('movian/store');
+var store = require('movian/store').create('main');
 
 // Note: Plugin is a global object, no need to require it
 
@@ -114,8 +114,8 @@ new page.Route("^myservice:(.*)$", function(page, action) {
     
     // Display items
     data.items.forEach(function(item) {
-        page.appendItem("video", item.title, {
-            url: item.video_url,
+        page.appendItem(item.video_url, "video", {
+            title: item.title,
             icon: item.thumbnail
         });
     });
@@ -127,7 +127,7 @@ new page.Route("^myservice:(.*)$", function(page, action) {
 **Async Data Loading**:
 ```javascript
 page.loading = true;
-http.request("https://api.example.com/data", function(err, response) {
+http.request("https://api.example.com/data", {}, function(err, response) {
     page.loading = false;
     
     if (err) {
@@ -147,7 +147,7 @@ There is no masked password setting in `movian/settings`; `createString()` is an
 ```javascript
 var settings = require('movian/settings');
 var store = require('movian/store').create('credentials');
-var pluginSettings = settings.globalSettings(
+var pluginSettings = new settings.globalSettings(
     'myplugin', 'My Plugin', Plugin.path + 'logo.png', 'Plugin settings'
 );
 
@@ -158,13 +158,20 @@ pluginSettings.createString('username', 'Username', '', function(v) {
 // Use the native keyring-backed credential dialog for credentials.
 var popup = require('native/popup');
 var credentials = popup.getAuthCredentials(
-    'example-service', 'Sign in', true, 'credentials', false
+    'example-service', 'Sign in', false, 'credentials', false
 );
+if (!credentials) {
+    credentials = popup.getAuthCredentials(
+        'example-service', 'Sign in', true, 'credentials', false
+    );
+}
 if (credentials && !credentials.rejected) {
     // Use credentials.username and credentials.password for the request.
     // Do not persist or log credentials.password here.
 }
 ```
+
+**Store persistence**: Assign a new value to a top-level store key; nested mutations are not saved automatically.
 
 **Property Binding**:
 ```javascript
@@ -175,9 +182,9 @@ var myProp = prop.createRoot();
 myProp.title = "Initial Title";
 
 // Subscribe to changes
-prop.subscribe(myProp, function(value) {
-    console.log("Title changed to: " + value.title);
-});
+prop.subscribeValue(myProp.title, function(value) {
+    console.log("Title changed to: " + value);
+}, { autoDestroy: true });
 
 // Update property
 myProp.title = "New Title";  // Triggers subscription
@@ -189,21 +196,21 @@ myProp.title = "New Title";  // Triggers subscription
 
 | API | Minimum Version | Notes |
 |-----|----------------|-------|
-| Core API | 4.8+ | Basic functionality |
-| Page API | 4.8+ | Full page management |
-| HTTP API | 4.8+ | HTTP client |
-| Storage API | 4.8+ | Key-value store |
-| SQLite API | 4.8+ | Database operations |
-| Settings API | 4.8+ | Plugin settings |
-| Property API | 4.8+ | Property system |
+| Core API | Not established | Checked against movian6 source only |
+| Page API | Not established | Checked against movian6 source only |
+| HTTP API | Not established | Checked against movian6 source only |
+| Storage API | Not established | Checked against movian6 source only |
+| SQLite API | Not established | Checked against movian6 source only |
+| Settings API | Not established | Checked against movian6 source only |
+| Property API | Not established | Checked against movian6 source only |
 
 ### Legacy and Compatibility APIs
 
 The current source still exposes these legacy and compatibility APIs:
 
-- `showtime.*` - Use `movian.*` instead
+- `showtime.*` - Available only to API v1 plugins; API v2 uses `require('movian/...')`.
 - `page.appendPassiveItem()` - API v2 method for passive items with a `data` payload
-- Old HTTP module - Use `movian/http` instead
+- `require('http')` - Node-like API; use `req.on('response', ...)` and `req.end()`. A callback passed to `request()` is ignored.
 
 See [HTML Modules Comparison](html-modules-comparison.md) for details on module differences.
 
@@ -218,7 +225,7 @@ var page = require('movian/page');
 var service = require('movian/service');
 
 // Legacy modules (compatibility)
-var http = require('http');  // Old style, still works
+var nodeHttp = require('http');  // Node-like API: use req.on('response', ...) and req.end(); request() callbacks are ignored.
 
 // Plugin-local modules
 var utils = require('./utils');  // Relative path
@@ -262,7 +269,7 @@ try {
 ### Async Error Handling
 
 ```javascript
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     if (err) {
         console.error("HTTP error: " + err);
         page.error("Network error: " + err);
@@ -308,7 +315,7 @@ console.log("Data:", JSON.stringify(data, null, 2));
 // Trace function calls
 function myFunction(arg) {
     console.log("myFunction called with:", arg);
-    // Function body...
+    var result = arg;  // replace with your function result
     console.log("myFunction returning:", result);
     return result;
 }

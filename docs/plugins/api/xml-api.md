@@ -68,7 +68,7 @@ var xml = require('movian/xml');
 var http = require('movian/http');
 
 function parseRSSFeed(feedUrl, callback) {
-    http.request(feedUrl, function(err, response) {
+    http.request(feedUrl, {}, function(err, response) {
         if (err) {
             callback(err);
             return;
@@ -104,14 +104,12 @@ var doc = xml.parse(xmlString);
 // Access elements
 var value = doc.root.child.valueOf();
 
-// Get attribute
-var attr = doc.root['@id'];
+// XML attributes are exposed under their source names, without an @ prefix.
+var attr = doc.root.id;
 
-// Filter nodes
+// Filter child nodes and count the resulting array.
 var items = doc.root.filterNodes('item');
-
-// Get count
-var count = doc.root.item.length;
+var count = items.length;
 ```
 
 ## See Also

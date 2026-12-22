@@ -31,7 +31,7 @@ Retrieves a string value from the key-value store.
 
 **Parameters:**
 - `url` (string): URL identifier for the data scope
-- `domain` (string): Domain identifier ('plugin', 'app', etc.)
+- `domain` (string): Must be `'plugin'`; other values throw.
 - `key` (string): Key name
 
 **Returns:**
@@ -121,9 +121,7 @@ kvstore.set('plugin:myplugin', 'plugin', 'notifications', false);
 
 ### Domain Types
 
-- `'plugin'`: Plugin-specific data (most common)
-- `'app'`: Application-wide data
-- `'user'`: User-specific data
+- `'plugin'`: The only domain accepted by the JavaScript `native/kvstore` API; other values throw.
 
 ### URL Scoping
 
@@ -182,7 +180,8 @@ Creates a store from a specific file path.
 ```javascript
 var store = require('movian/store');
 
-var customStore = store.createFromPath('/path/to/custom/store.json');
+require('native/fs').mkdirs(Core.storagePath + '/custom');
+var customStore = store.createFromPath(Core.storagePath + '/custom/store.json');
 customStore.data = 'custom data';
 ```
 
@@ -203,6 +202,8 @@ myStore.setting2 = 'value2';  // Resets save timer
 ```
 
 #### Property Access
+Only assigning a top-level key with a new value is saved. Do not rely on nested mutation, `delete`, or `for-in` to update stored data.
+
 
 Store objects behave like regular JavaScript objects:
 
@@ -229,8 +230,11 @@ if ('user' in myStore) {
   console.log('User data exists');
 }
 
-// Delete properties
-delete myStore.user.age;
+// Nested edits do not trigger the store's top-level set trap.
+// Copy the object, edit it, then reassign it to persist the change.
+var updatedUser = JSON.parse(JSON.stringify(myStore.user));
+delete updatedUser.age;
+myStore.user = updatedUser;
 ```
 
 #### Finalization
@@ -241,7 +245,7 @@ Store objects automatically save on garbage collection:
 // Store is automatically saved when object is finalized
 var myStore = store.create('temp');
 myStore.data = 'important data';
-myStore = null; // Triggers finalization and save
+myStore = null; // The pending timer still saves after its 5-second delay.
 ```
 
 ---
@@ -333,7 +337,7 @@ Upgrades database schema using SQL files.
 - `path` (string): Path to directory containing numbered SQL files
 
 **Returns:**
-- `boolean`: True if upgrade successful
+- No value on success; throws on failure.
 
 **Example:**
 ```javascript
@@ -341,11 +345,11 @@ var sqlite = require('movian/sqlite');
 var db = new sqlite.DB('movies');
 
 // Upgrade using files: 001.sql, 002.sql, etc.
-var success = db.upgradeSchema(Plugin.path + 'sql/');
-if (success) {
+try {
+  db.upgradeSchema(Plugin.path + 'sql/');
   console.log('Database schema updated');
-} else {
-  console.log('Schema upgrade failed:', db.lastErrorString);
+} catch (e) {
+  console.log('Schema upgrade failed:', e);
 }
 ```
 
@@ -360,7 +364,7 @@ var db = new sqlite.DB('temp');
 
 // Use database...
 
-db.close(); // Clean up
+db.close(); // Optional; do not use db after this call.
 ```
 
 ### Database Properties
@@ -409,8 +413,9 @@ Gets the last SQLite error code.
 var sqlite = require('movian/sqlite');
 var db = new sqlite.DB('movies');
 
-db.query('SELECT * FROM nonexistent_table');
-if (db.lastErrorCode !== 0) {
+try {
+  db.query('SELECT * FROM nonexistent_table');
+} catch (e) {
   console.log('Error code:', db.lastErrorCode);
   console.log('Error message:', db.lastErrorString);
 }
@@ -438,15 +443,15 @@ Synchronously reads a file.
 - `path` (string): File path to read
 
 **Returns:**
-- `string`: File contents
+- `Duktape.Buffer`; call `.toString()` for text
 
 **Example:**
 ```javascript
 var fs = require('fs');
 
 try {
-  var content = fs.readFileSync(Plugin.path + 'config.json');
-  var config = JSON.parse(content);
+  var content = fs.readFileSync(Core.storagePath + '/config.json');
+  var config = JSON.parse(content.toString());
   console.log('Config loaded:', config);
 } catch (e) {
   console.log('Failed to read config:', e.message);
@@ -473,7 +478,8 @@ var config = {
 };
 
 try {
-  fs.writeFileSync(Plugin.path + 'config.json', JSON.stringify(config, null, 2));
+  require('native/fs').mkdirs(Core.storagePath);
+  fs.writeFileSync(Core.storagePath + '/config.json', JSON.stringify(config, null, 2));
   console.log('Config saved');
 } catch (e) {
   console.log('Failed to save config:', e.message);
@@ -540,13 +546,9 @@ try {
 ```javascript
 var store = require('movian/store');
 
-try {
-  var myStore = store.createFromPath('/invalid/path/store.json');
-  myStore.data = 'test';
-} catch (e) {
-  console.log('Store error:', e.message);
-  // Handle file permission or path errors
-}
+var myStore = store.createFromPath(Core.storagePath + '/store.json');
+myStore.data = 'test';
+// A delayed write error is logged after 5 seconds; this assignment try/catch cannot catch it.
 ```
 
 #### SQLite Errors
@@ -569,9 +571,9 @@ try {
 var fs = require('fs');
 
 try {
-  var content = fs.readFileSync('/nonexistent/file.txt');
+  var content = fs.readFileSync(Core.storagePath + '/missing.txt');
 } catch (e) {
-  if (e.message.indexOf('No such file') !== -1) {
+  if (String(e).indexOf('No such file') !== -1) {
     console.log('File not found');
   } else if (e.message.indexOf('Permission denied') !== -1) {
     console.log('Access denied');
@@ -609,9 +611,7 @@ function initDatabase() {
   
   try {
     // Try to upgrade schema
-    if (!db.upgradeSchema(Plugin.path + 'sql/')) {
-      throw new Error('Schema upgrade failed: ' + db.lastErrorString);
-    }
+    db.upgradeSchema(Plugin.path + 'sql/'); // throws on failure
   } catch (e) {
     console.log('Database initialization failed:', e.message);
     
@@ -620,9 +620,7 @@ function initDatabase() {
     // Note: In real implementation, you might want to backup/remove old DB
     db = new sqlite.DB('mydata_new');
     
-    if (!db.upgradeSchema(Plugin.path + 'sql/')) {
-      throw new Error('Failed to create new database');
-    }
+    db.upgradeSchema(Plugin.path + 'sql/'); // throws on failure
   }
   
   return db;
@@ -666,7 +664,7 @@ DataManager.prototype.initDatabase = function() {
   db.query(
     'CREATE TABLE IF NOT EXISTS user_data (' +
       'item_id INTEGER, key TEXT, value TEXT, ' +
-      'PRIMARY KEY (item_id, key), FOREIGN KEY (item_id) REFERENCES items(id)' +
+      'PRIMARY KEY (item_id, key), FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE' +
     ')'
   );
   
@@ -696,7 +694,8 @@ DataManager.prototype.setBooleanSetting = function(key, value) {
 
 // Cache management
 DataManager.prototype.getCached = function(key) {
-  var cached = this.cache[key];
+  var entries = this.cache.entries || {};
+  var cached = entries[key];
   if (cached && cached.expires > Date.now()) {
     return cached.data;
   }
@@ -704,19 +703,22 @@ DataManager.prototype.getCached = function(key) {
 };
 
 DataManager.prototype.setCached = function(key, data, ttlSeconds) {
-  this.cache[key] = {
+  var entries = JSON.parse(JSON.stringify(this.cache.entries || {}));
+  entries[key] = {
     data: data,
     expires: Date.now() + (ttlSeconds * 1000)
   };
+  this.cache.entries = entries;
 };
 
 DataManager.prototype.clearExpiredCache = function() {
   var now = Date.now();
-  for (var key in this.cache) {
-    if (this.cache[key].expires <= now) {
-      delete this.cache[key];
-    }
+  var oldEntries = this.cache.entries || {};
+  var entries = {};
+  for (var key in oldEntries) {
+    if (oldEntries[key].expires > now) entries[key] = oldEntries[key];
   }
+  this.cache.entries = entries;
 };
 
 // Database operations
@@ -782,8 +784,6 @@ DataManager.prototype.cleanup = function() {
   // Clean up old items (older than 30 days)
   var thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
   this.db.query('DELETE FROM items WHERE updated_at < ?', thirtyDaysAgo);
-  
-  this.db.close();
 };
 
 // Usage example
@@ -841,7 +841,7 @@ var sqlite = require('movian/sqlite');
 
 function BackupManager(pluginId) {
   this.pluginId = pluginId;
-  this.backupPath = Core.storagePath + '/backups/' + pluginId;
+  this.backupPath = Core.storagePath + '/backups';
   
   // Ensure backup directory exists
   require('native/fs').mkdirs(this.backupPath);
@@ -863,8 +863,8 @@ BackupManager.prototype.createBackup = function() {
     var settingsStore = store.create('settings');
     var cacheStore = store.create('cache');
     
-    backup.data.settings = this.cloneObject(settingsStore);
-    backup.data.cache = this.cloneObject(cacheStore);
+    backup.data.settings = this.cloneObject(settingsStore.data || {});
+    backup.data.cache = this.cloneObject(cacheStore.data || {});
     
     // Backup database
     backup.data.database = this.exportDatabase();
@@ -883,7 +883,7 @@ BackupManager.prototype.createBackup = function() {
 
 BackupManager.prototype.restoreBackup = function(backupFile) {
   try {
-    var backupData = JSON.parse(fs.readFileSync(backupFile));
+    var backupData = JSON.parse(fs.readFileSync(backupFile).toString());
     
     if (backupData.pluginId !== this.pluginId) {
       throw new Error('Backup is for different plugin: ' + backupData.pluginId);
@@ -915,27 +915,11 @@ BackupManager.prototype.restoreBackup = function(backupFile) {
 };
 
 BackupManager.prototype.cloneObject = function(obj) {
-  var clone = {};
-  for (var key in obj) {
-    if (obj.hasOwnProperty && obj.hasOwnProperty(key)) {
-      clone[key] = obj[key];
-    }
-  }
-  return clone;
+  return JSON.parse(JSON.stringify(obj));
 };
 
 BackupManager.prototype.restoreObject = function(target, source) {
-  // Clear existing data
-  for (var key in target) {
-    if (target.hasOwnProperty && target.hasOwnProperty(key)) {
-      delete target[key];
-    }
-  }
-  
-  // Restore data
-  for (var key in source) {
-    target[key] = source[key];
-  }
+  target.data = source;
 };
 
 BackupManager.prototype.exportDatabase = function() {
@@ -945,20 +929,21 @@ BackupManager.prototype.exportDatabase = function() {
   };
   
   try {
-    // Get all table names
+    // Finish the sqlite_master query before starting another query on db.
     db.query("SELECT name FROM sqlite_master WHERE type='table'");
     
     var row;
+    var tableNames = [];
     while ((row = db.step()) !== null) {
-      var tableName = row.name;
-      
-      // Skip system tables
-      if (tableName.indexOf('sqlite_') === 0) {
-        continue;
+      if (row.name.indexOf('sqlite_') !== 0) {
+        tableNames.push(row.name);
       }
-      
-      // Export table data
-      db.query('SELECT * FROM ' + tableName);
+    }
+
+    for (var i = 0; i < tableNames.length; i++) {
+      var tableName = tableNames[i];
+      var quotedName = tableName.replace(/"/g, '""');
+      db.query('SELECT * FROM "' + quotedName + '"');
       
       var tableData = [];
       var dataRow;
@@ -983,30 +968,33 @@ BackupManager.prototype.importDatabase = function(importData) {
   var db = new sqlite.DB('data');
   
   try {
-    // Clear existing data
-    for (var tableName in importData.tables) {
-      db.query('DELETE FROM ' + tableName);
-    }
+    // In this example user_data references items; clear dependents first.
+    db.query('BEGIN');
+    db.query('DELETE FROM user_data');
+    db.query('DELETE FROM items');
     
-    // Import data
-    for (var tableName in importData.tables) {
-      var tableData = importData.tables[tableName];
-      
+    // Import data with items before dependent user_data.
+    var tableNames = ['items', 'user_data'];
+    for (var tableIndex = 0; tableIndex < tableNames.length; tableIndex++) {
+      var tableName = tableNames[tableIndex];
+      var tableData = importData.tables[tableName] || [];
       for (var i = 0; i < tableData.length; i++) {
         var row = tableData[i];
         var columns = Object.keys(row);
         var placeholders = columns.map(function() { return '?'; }).join(', ');
         var values = columns.map(function(col) { return row[col]; });
-        
-        var sql = 'INSERT INTO ' + tableName + ' (' + columns.join(', ') + ') VALUES (' + placeholders + ')';
+        var sql = 'INSERT INTO "' + tableName + '" (' + columns.join(', ') +
+                  ') VALUES (' + placeholders + ')';
         db.query.apply(db, [sql].concat(values));
       }
     }
+    db.query('COMMIT');
     
     db.close();
     console.log('Database import completed');
     
   } catch (e) {
+    try { db.query('ROLLBACK'); } catch (rollbackError) {}
     console.log('Database import failed:', e.message);
     db.close();
     throw e;

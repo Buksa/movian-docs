@@ -99,14 +99,14 @@ var scrobbler = new videoscrobbler.VideoScrobbler();
 // Set up event handlers
 scrobbler.onstart = function(data, prop, origin) {
     console.log("Started watching: " + data.title);
-};
+}
 ```
 
 ### Properties
 
 #### scrobbler.paused
 
-**Type:** `boolean` (read-only)
+**Type:** boolean; the module updates it, so treat it as read-only.
 
 **Description:** Indicates whether the current video is paused.
 
@@ -137,7 +137,7 @@ Destroys the scrobbler instance and unregisters the event hook.
 scrobbler.destroy();
 ```
 
-**Important:** While destruction is optional (the system will clean up when the plugin unloads), it's good practice to call destroy() in cleanup handlers.
+The hook is tied to the plugin context and is destroyed on unload. Call destroy() only when stopping the scrobbler before unload; no plugin-unload callback is provided.
 
 ---
 
@@ -153,7 +153,7 @@ Called when a video starts playing.
 ```javascript
 scrobbler.onstart = function(data, prop, origin) {
     // Handle video start
-};
+}
 ```
 
 **Parameters:**
@@ -163,6 +163,8 @@ scrobbler.onstart = function(data, prop, origin) {
 
 **Example:**
 ```javascript
+var history = require('movian/store').create('history');
+
 scrobbler.onstart = function(data, prop, origin) {
     console.log("Started: " + data.title);
     console.log("Duration: " + data.duration + " seconds");
@@ -172,8 +174,8 @@ scrobbler.onstart = function(data, prop, origin) {
         title: data.title,
         url: data.canonical_url,
         timestamp: Date.now()
-    };
-};
+    }
+}
 ```
 
 **When Called:**
@@ -189,7 +191,7 @@ Called when a video stops playing (user closes video, stops playback, or video e
 ```javascript
 scrobbler.onstop = function(data, prop, origin) {
     // Handle video stop
-};
+}
 ```
 
 **Parameters:**
@@ -197,33 +199,32 @@ scrobbler.onstop = function(data, prop, origin) {
 - `prop` (Property): Video property object
 - `origin` (Property): Origin property object
 
-**Optional playback fields:** `duration` and, on some stop paths, `stopposition`. The core does not add `startposition`; these values are not guaranteed for every backend.
+**Optional playback fields:** `duration` and `stopposition`. With a known duration, absent `stopposition` means playback was counted as watched at the threshold or end, or no stop position was reported. The core does not add `startposition`; these fields are not guaranteed for every playback backend.
 
 **Example:**
 ```javascript
 scrobbler.onstop = function(data, prop, origin) {
     var duration = data.duration || 0;
-    var stopPos = data.stopposition || 0;
+    // Missing stopposition means the video was counted as watched, or no position was reported.
+    var percentWatched = duration > 0
+        ? (typeof data.stopposition === "number" ? data.stopposition / duration * 100 : 100)
+        : 0;
     
     // stopposition is absolute; no startposition field is supplied.
-    var percentWatched = 0;
-    if (duration > 0) {
-        percentWatched = (stopPos / duration) * 100;
-    }
     
     console.log("Stopped: " + data.title);
     console.log("Watched: " + percentWatched.toFixed(1) + "%");
     
-    // Mark as watched if > 90%
-    if (percentWatched > 90) {
+    // Mark as watched at the core's threshold.
+    if (percentWatched >= 90) {
         markAsWatched(data);
     }
     
-    // Save resume position if not finished
+    // Save resume position if a reported position is not finished.
     if (percentWatched < 90 && percentWatched > 5) {
-        saveResumePosition(data.canonical_url, stopPos);
+        saveResumePosition(data.canonical_url, data.stopposition);
     }
-};
+}
 ```
 
 **When Called:**
@@ -240,7 +241,7 @@ Called when the video is paused.
 ```javascript
 scrobbler.onpause = function(data, prop, origin) {
     // Handle video pause
-};
+}
 ```
 
 **Parameters:**
@@ -254,9 +255,9 @@ scrobbler.onpause = function(data, prop, origin) {
     console.log("Paused: " + data.title);
     
     // Save current position for resume
-    var currentPos = prop.currenttime;
+    var currentPos = prop.currenttime.valueOf();
     saveResumePosition(data.canonical_url, currentPos);
-};
+}
 ```
 
 **When Called:**
@@ -272,7 +273,7 @@ Called when the video resumes from pause.
 ```javascript
 scrobbler.onresume = function(data, prop, origin) {
     // Handle video resume
-};
+}
 ```
 
 **Parameters:**
@@ -287,7 +288,7 @@ scrobbler.onresume = function(data, prop, origin) {
     
     // Resume tracking
     resumeAnalytics(data);
-};
+}
 ```
 
 **When Called:**
@@ -298,7 +299,7 @@ scrobbler.onresume = function(data, prop, origin) {
 
 ## Data Object Structure
 
-The `data` parameter is the playback-info map created by the core, not a full item or player-state snapshot. It contains `canonical_url` and may contain `title`, `mimetype`, `imdbid`, `season`, `episode`, `year`, and playback-backend fields such as `duration` or `stopposition`. These optional fields are not guaranteed across playback paths; `startposition` is not added by the core. Current playback properties are passed separately as `prop`.
+The `data` parameter is the playback-info map created by the core, not a full item or player-state snapshot. It contains `canonical_url` and may contain `title`, `mimetype`, `imdbid`, `season`, `episode`, `year`, and playback fields such as `duration` or `stopposition`. These optional fields are not guaranteed across playback paths; `startposition` is not added by the core. The core raises these events only for direct file playback (`fa_video`); HLS and other playback backends do not call the scrobbler. Current playback properties are passed separately as `prop`.
 
 ### Core Fields
 
@@ -325,7 +326,7 @@ The core does not add a `startposition` field. Some playback paths add `stopposi
 ### Complete Data Example
 
 ```javascript
-{
+var data = {
     // Core
     title: "Breaking Bad S01E01",
     canonical_url: "plugin://myplugin:video:123",
@@ -339,8 +340,8 @@ The core does not add a `startposition` field. Some playback paths add `stopposi
     
     // Optional playback-backend fields
     duration: 3480,
-    stopposition: 3480
-}
+    stopposition: 1200  // Example of an early stop; absent when counted as watched.
+};
 ```
 
 ---
@@ -353,27 +354,29 @@ The `prop` parameter provides access to the video's property tree, allowing you 
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `prop.playstatus` | string | Current status: 'play', 'pause', 'stop' |
-| `prop.currenttime` | number | Current playback position (seconds) |
-| `prop.duration` | number | Total duration (seconds) |
+| `prop.playstatus` | Property | Read its string value with `.valueOf()` |
+| `prop.currenttime` | Property | Read its numeric position in seconds with `.valueOf()` |
+| `data.duration` | number | Total duration (seconds), when supplied by the playback backend |
 
 ### Reading Properties
 
 ```javascript
 scrobbler.onstart = function(data, prop, origin) {
     // Read current playback position
-    var currentTime = prop.currenttime;
+    var currentTime = prop.currenttime.valueOf();
     
     // Read play status
-    var status = prop.playstatus;
+    var status = prop.playstatus.valueOf();
     
     console.log("Status: " + status + " at " + currentTime + "s");
-};
+}
 ```
 
 ### Subscribing to Changes
 
 You can subscribe to property changes within event handlers:
+Keep the timer handles outside callbacks and clear them from the existing shared `onstop` handler; assigning `onstop` inside `onstart` would overwrite any handler installed earlier.
+
 
 ```javascript
 scrobbler.onstart = function(data, prop, origin) {
@@ -384,7 +387,7 @@ scrobbler.onstart = function(data, prop, origin) {
     var interval = setInterval(function() {
         if (scrobbler.paused) return;
         
-        var currentTime = prop.currenttime;
+        var currentTime = prop.currenttime.valueOf();
         var now = Date.now();
         
         // Update analytics every 10 seconds of playback
@@ -395,10 +398,9 @@ scrobbler.onstart = function(data, prop, origin) {
     }, 1000);
     
     // Clean up on stop
-    scrobbler.onstop = function() {
-        clearInterval(interval);
-    };
-};
+    // Do not replace the shared onstop handler here; keep intervals in an outer list.
+    activeIntervals.push(interval);
+}
 ```
 
 ---
@@ -419,13 +421,9 @@ The origin can be used to:
 ```javascript
 scrobbler.onstart = function(data, prop, origin) {
     // Log where the video was opened from
-    console.log("Video opened from: " + origin);
-    
-    // You can also access origin properties
-    if (origin && origin.url) {
-        console.log("Origin URL: " + origin.url);
-    }
-};
+    var originUrl = origin.url.valueOf();
+    if (originUrl) console.log("Origin URL: " + originUrl);
+}
 ```
 
 ---
@@ -435,6 +433,8 @@ scrobbler.onstart = function(data, prop, origin) {
 ### Use Case 1: Basic Watch History
 
 Implement a simple watch history that tracks what was watched and when.
+The named `getWatchHistory()` helper is shown as plugin code, not as an `exports` entry in the main file.
+
 
 ```javascript
 var videoscrobbler = require('movian/videoscrobbler');
@@ -442,6 +442,7 @@ var store = require('movian/store');
 
 // Persistent storage
 var history = store.create("myplugin_history");
+
 
 // Create scrobbler
 var scrobbler = new videoscrobbler.VideoScrobbler();
@@ -453,13 +454,13 @@ scrobbler.onstart = function(data, prop, origin) {
         url: data.canonical_url,
         started_at: Date.now(),
         mimetype: data.mimetype
-    };
+    }
     
     // Save to current watching
     history.current = watchRecord;
     
     console.log("Started: " + data.title);
-};
+}
 
 scrobbler.onstop = function(data, prop, origin) {
     var current = history.current;
@@ -467,8 +468,10 @@ scrobbler.onstop = function(data, prop, origin) {
     
     // Calculate watch percentage
     var duration = data.duration || 0;
-    var stopPos = data.stopposition || 0;
-    var percent = duration > 0 ? (stopPos / duration) * 100 : 0;
+    // Missing stopposition means watched at threshold/end, or no position was reported.
+    var percent = duration > 0
+        ? (typeof data.stopposition === "number" ? data.stopposition / duration * 100 : 100)
+        : 0;
     
     // Create completed record
     var completedRecord = {
@@ -477,11 +480,11 @@ scrobbler.onstop = function(data, prop, origin) {
         started_at: current.started_at,
         completed_at: Date.now(),
         percent_watched: percent,
-        finished: percent > 90
-    };
+        finished: percent >= 90
+    }
     
     // Add to history list
-    var historyList = history.list || [];
+    var historyList = (history.list || []).slice(0);
     historyList.unshift(completedRecord);
     
     // Keep only last 100 items
@@ -493,12 +496,12 @@ scrobbler.onstop = function(data, prop, origin) {
     history.current = null;
     
     console.log("Completed: " + current.title + " (" + percent.toFixed(1) + "%)");
-};
+}
 
 // Export function to get history
-exports.getWatchHistory = function() {
+function getWatchHistory() {
     return history.list || [];
-};
+}
 ```
 
 ### Use Case 2: Trakt.tv Integration
@@ -514,7 +517,7 @@ var config = store.create("trakt_config");
 
 var scrobbler = new videoscrobbler.VideoScrobbler();
 
-function scrobbleToTrakt(action, data) {
+function scrobbleToTrakt(action, data, prop, completedStop) {
     if (!config.access_token) {
         console.log("Trakt not authorized");
         return;
@@ -533,12 +536,12 @@ function scrobbleToTrakt(action, data) {
             number: data.episode,
             title: data.title
         } : undefined,
-        progress: calculateProgress(data),
+        progress: calculateProgress(data, prop, completedStop),
         sharing: {
             twitter: false,
             tumblr: false
         }
-    };
+    }
     
     try {
         http.request('https://api.trakt.tv/scrobble/' + action, {
@@ -549,7 +552,8 @@ function scrobbleToTrakt(action, data) {
                 'trakt-api-version': '2',
                 'trakt-api-key': config.client_id
             },
-            body: JSON.stringify(body)
+            verifySSL: true,
+            postdata: JSON.stringify(body)
         }, function(err, response) {
             if (err) {
                 console.error("Trakt scrobble failed: " + err);
@@ -562,35 +566,30 @@ function scrobbleToTrakt(action, data) {
     }
 }
 
-function calculateProgress(data) {
-    if (!data.duration || data.duration === 0) return 0;
-    var pos = data.stopposition || 0;
-    return Math.round((pos / data.duration) * 100);
+function calculateProgress(data, prop, completedStop) {
+    var duration = data.duration || 0;
+    if (duration <= 0) return 0;
+    var pos = typeof data.stopposition === "number"
+        ? data.stopposition
+        : (completedStop ? duration : (prop ? Number(prop.currenttime.valueOf()) || 0 : 0));
+    return Math.round((pos / duration) * 100);
 }
 
 scrobbler.onstart = function(data, prop, origin) {
-    scrobbleToTrakt('start', data);
-};
+    scrobbleToTrakt('start', data, prop);
+}
 
 scrobbler.onpause = function(data, prop, origin) {
-    scrobbleToTrakt('pause', data);
-};
+    scrobbleToTrakt('pause', data, prop);
+}
 
 scrobbler.onresume = function(data, prop, origin) {
-    scrobbleToTrakt('start', data);
-};
+    scrobbleToTrakt('start', data, prop);
+}
 
 scrobbler.onstop = function(data, prop, origin) {
-    var percent = calculateProgress(data);
-    
-    if (percent > 80) {
-        // Scrobble as watched
-        scrobbleToTrakt('stop', data);
-    } else {
-        // Cancel scrobble
-        scrobbleToTrakt('stop', data);
-    }
-};
+    scrobbleToTrakt('stop', data, prop, true);
+}
 ```
 
 ### Use Case 3: Resume Position Tracking
@@ -607,54 +606,55 @@ var scrobbler = new videoscrobbler.VideoScrobbler();
 
 // Save position on pause and stop
 scrobbler.onpause = function(data, prop, origin) {
-    var position = prop.currenttime;
+    var position = prop.currenttime.valueOf();
     savePosition(data.canonical_url, position, data.duration);
-};
+}
 
 scrobbler.onstop = function(data, prop, origin) {
     var duration = data.duration || 0;
-    var stopPos = data.stopposition || 0;
-    var percent = duration > 0 ? (stopPos / duration) * 100 : 0;
+    // Missing stopposition means watched at threshold/end, or no position was reported.
+    var percent = duration > 0
+        ? (typeof data.stopposition === "number" ? data.stopposition / duration * 100 : 100)
+        : 0;
     
     if (percent > 5 && percent < 90) {
-        // Save position for resume
-        savePosition(data.canonical_url, stopPos, duration);
+        // A stopposition exists whenever this branch is reached.
+        savePosition(data.canonical_url, data.stopposition, duration);
     } else {
         // Clear position (finished or barely started)
         clearPosition(data.canonical_url);
     }
-};
+}
 
 function savePosition(url, position, duration) {
-    var positions = resumeStore.positions || {};
+    var positions = JSON.parse(JSON.stringify(resumeStore.positions || {}));
     positions[url] = {
         position: position,
         duration: duration,
         saved_at: Date.now()
-    };
+    }
     resumeStore.positions = positions;
 }
 
 function clearPosition(url) {
-    var positions = resumeStore.positions || {};
+    var positions = JSON.parse(JSON.stringify(resumeStore.positions || {}));
     delete positions[url];
     resumeStore.positions = positions;
 }
 
 // Export function to get resume position
-exports.getResumePosition = function(url) {
-    var positions = resumeStore.positions || {};
+function getResumePosition(url) {
+    var positions = resumeStore.positions || {}
     var record = positions[url];
     
     if (!record) return null;
     
-    // Check if position is still valid (within 10% of duration)
-    // This handles cases where video file changed
+    // The caller decides whether this saved position is still valid.
     return {
         position: record.position,
         percent: record.duration > 0 ? (record.position / record.duration) * 100 : 0
-    };
-};
+    }
+}
 
 // Usage in your plugin:
 // var resume = getResumePosition(videoUrl);
@@ -680,8 +680,10 @@ scrobbler.onstop = function(data, prop, origin) {
     if (!data.season || !data.episode) return;
     
     var duration = data.duration || 0;
-    var stopPos = data.stopposition || 0;
-    var percent = duration > 0 ? (stopPos / duration) * 100 : 0;
+    // Missing stopposition means watched at threshold/end, or no position was reported.
+    var percent = duration > 0
+        ? (typeof data.stopposition === "number" ? data.stopposition / duration * 100 : 100)
+        : 0;
     
     // Only count if > 90% watched
     if (percent < 90) return;
@@ -690,12 +692,12 @@ scrobbler.onstop = function(data, prop, origin) {
     var episodeId = 'S' + data.season + 'E' + data.episode;
     
     // Get or create series record
-    var series = seriesStore[seriesId] || {
+    var series = JSON.parse(JSON.stringify(seriesStore[seriesId] || {
         title: data.title.split(' S')[0],
         watched_episodes: [],
         last_watched: null,
         total_episodes: 0 // Update when known
-    };
+    }));
     
     // Add to watched if not already there
     if (series.watched_episodes.indexOf(episodeId) === -1) {
@@ -704,7 +706,7 @@ scrobbler.onstop = function(data, prop, origin) {
             season: data.season,
             episode: data.episode,
             watched_at: Date.now()
-        };
+        }
         
         seriesStore[seriesId] = series;
         
@@ -716,12 +718,12 @@ scrobbler.onstop = function(data, prop, origin) {
             console.log("🎉 Series completed: " + series.title);
         }
     }
-};
+}
 
 // Export progress function
-exports.getSeriesProgress = function(seriesId, totalEpisodes) {
+function getSeriesProgress(seriesId, totalEpisodes) {
     var series = seriesStore[seriesId];
-    if (!series) return { watched: 0, total: totalEpisodes, percent: 0 };
+    if (!series) return { watched: 0, total: totalEpisodes, percent: 0 }
     
     var total = totalEpisodes || series.total_episodes || 0;
     var watched = series.watched_episodes.length;
@@ -732,17 +734,17 @@ exports.getSeriesProgress = function(seriesId, totalEpisodes) {
         percent: total > 0 ? Math.round((watched / total) * 100) : 0,
         last_watched: series.last_watched,
         next_episode: calculateNextEpisode(series)
-    };
-};
+    }
+}
 
 function calculateNextEpisode(series) {
-    if (!series.last_watched) return { season: 1, episode: 1 };
+    if (!series.last_watched) return { season: 1, episode: 1 }
     
     // Simple logic: same season, next episode
     return {
         season: series.last_watched.season,
         episode: series.last_watched.episode + 1
-    };
+    }
 }
 ```
 
@@ -756,12 +758,14 @@ function calculateNextEpisode(series) {
 scrobbler.onstop = function(data, prop, origin) {
     // Defensive programming - check fields exist
     var duration = data.duration || 0;
-    var stopPos = data.stopposition || 0;
     var title = data.title || "Unknown";
     
-    // Now safe to use
-    var percent = duration > 0 ? (stopPos / duration) * 100 : 0;
-};
+    // With a known duration, missing stopposition means watched at threshold/end,
+    // or no position was reported.
+    var percent = duration > 0
+        ? (typeof data.stopposition === "number" ? data.stopposition / duration * 100 : 100)
+        : 0;
+}
 ```
 
 ### 2. Handle Multiple Rapid Events
@@ -773,7 +777,7 @@ var lastPauseTime = 0;
 
 scrobbler.onpause = function(data, prop, origin) {
     lastPauseTime = Date.now();
-};
+}
 
 scrobbler.onresume = function(data, prop, origin) {
     var pauseDuration = Date.now() - lastPauseTime;
@@ -782,7 +786,7 @@ scrobbler.onresume = function(data, prop, origin) {
     if (pauseDuration > 1000) {
         console.log("Paused for " + (pauseDuration / 1000) + "s");
     }
-};
+}
 ```
 
 ### 3. Store Data Efficiently
@@ -793,7 +797,7 @@ history.push({
     title: data.title,
     url: data.canonical_url,
     timestamp: Date.now(),
-    finished: percent > 90
+    finished: percent >= 90
 });
 
 // Bad: Storing entire data object wastes space
@@ -811,15 +815,14 @@ scrobbler.onstart = function(data, prop, origin) {
     }, 5000);
     
     intervals.push(interval);
-};
+}
 
 scrobbler.onstop = function(data, prop, origin) {
-    // Clean up intervals
     intervals.forEach(function(interval) {
         clearInterval(interval);
     });
     intervals = [];
-};
+}
 
 // The plugin-context resource is destroyed on plugin unload. This explicit
 // cleanup is for stopping the scrobbler and its timers before unload.
@@ -836,7 +839,8 @@ function cleanupScrobbler() {
 
 ```javascript
 // Check if user opted out of tracking
-if (settings.enableTracking === false) {
+// trackingSetting is returned by pluginSettings.createBool(...).
+if (!trackingSetting.value.valueOf()) {
     // Don't track, but still create scrobbler to avoid errors
     scrobbler.onstart = null;
     scrobbler.onstop = null;
@@ -853,15 +857,17 @@ if (settings.enableTracking === false) {
 
 ```javascript
 // duration and stopposition are optional and vary by playback path.
-var percent = (data.stopposition / data.duration) * 100;
-
-// Guard against optional fields before calculating.
+// With a known duration, absent stopposition means watched at threshold/end,
+// or no position was reported.
 var duration = data.duration || 0;
-var stopPos = data.stopposition || 0;
-var percent = duration > 0 ? (stopPos / duration) * 100 : 0;
+var percent = duration > 0
+    ? (typeof data.stopposition === "number" ? data.stopposition / duration * 100 : 100)
+    : 0;
 ```
 
 ### Pitfall 2: Not Handling Multiple Videos
+
+`exports.*` belongs in a required module, not the plugin's main file.
 
 ```javascript
 // ❌ Wrong: Global variables get overwritten
@@ -869,17 +875,18 @@ var currentVideo = null;
 
 scrobbler.onstart = function(data) {
     currentVideo = data; // Overwrites previous
-};
+}
 
 // ✅ Correct: Use store keyed by URL
 scrobbler.onstart = function(data) {
-    var videos = store.videos || {};
+    var store = require('movian/store').create('videos');
+    var videos = JSON.parse(JSON.stringify(store.videos || {}));
     videos[data.canonical_url] = {
         started_at: Date.now(),
         data: data
-    };
+    }
     store.videos = videos;
-};
+}
 ```
 
 ### Pitfall 3: Memory Leaks with Intervals
@@ -890,7 +897,7 @@ scrobbler.onstart = function(data) {
     setInterval(function() {
         console.log("Still playing...");
     }, 5000);
-};
+}
 
 // ✅ Correct: Clean up on stop
 var intervals = [];
@@ -900,12 +907,12 @@ scrobbler.onstart = function(data) {
         // interval work
     }, 5000);
     intervals.push(interval);
-};
+}
 
 scrobbler.onstop = function(data) {
     intervals.forEach(clearInterval);
     intervals = [];
-};
+}
 ```
 
 ### Pitfall 4: Blocking the Main Thread
@@ -914,14 +921,14 @@ scrobbler.onstop = function(data) {
 // ❌ Wrong: Synchronous network request blocks UI
 scrobbler.onstop = function(data) {
     var response = http.request('https://api.example.com/scrobble'); // SYNC - BAD!
-};
+}
 
 // ✅ Correct: Use async callback
 scrobbler.onstop = function(data) {
-    http.request('https://api.example.com/scrobble', function(err, response) {
+    http.request('https://api.example.com/scrobble', {}, function(err, response) {
         // Async - Good!
     });
-};
+}
 ```
 
 ### Pitfall 5: Not Handling Errors
@@ -968,10 +975,10 @@ scrobbler.destroy()     // Cleanup and unregister
 ### Event Handlers
 
 ```javascript
-scrobbler.onstart = function(data, prop, origin) { };
-scrobbler.onstop = function(data, prop, origin) { };
-scrobbler.onpause = function(data, prop, origin) { };
-scrobbler.onresume = function(data, prop, origin) { };
+scrobbler.onstart = function(data, prop, origin) { }
+scrobbler.onstop = function(data, prop, origin) { }
+scrobbler.onpause = function(data, prop, origin) { }
+scrobbler.onresume = function(data, prop, origin) { }
 ```
 
 ### Data Object
@@ -987,15 +994,15 @@ var dataShape = {
     season: "optional TV field",
     episode: "optional TV field",
     year: "optional field"
-};
+}
 ```
 
 ### Property Object
 
 ```javascript
-prop.playstatus      // 'play' | 'pause' | 'stop'
-prop.currenttime     // Current position in seconds
-prop.duration        // Total duration in seconds
+prop.playstatus.valueOf()  // 'play' | 'pause' | 'stop'
+prop.currenttime.valueOf() // Current position in seconds
+data.duration        // Total duration in seconds, when supplied
 ```
 
 ---
@@ -1010,7 +1017,7 @@ prop.duration        // Total duration in seconds
 **Source Files:**
 - API Implementation: `res/ecmascript/modules/movian/videoscrobbler.js`
 - Example: `docs/plugins/examples/03-advanced/04-video-scrobbler/main.js`
-- Native Hook: `src/ecmascript/es_hook.c`
+- Native events: `src/ecmascript/es_scrobble.c`; hook registration: `src/ecmascript/es_hook.c`
 
 ---
 

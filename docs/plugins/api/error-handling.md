@@ -6,7 +6,7 @@ Best practices and patterns for error handling in Movian plugins.
 
 The examples are API v2 fragments: `page` is a route handler's Page object, `http` is `require('movian/http')`, and names such as `url`, `response` and `userInput` are values supplied by the surrounding plugin.
 
-`http.request(url)` is synchronous when no callback is passed: it returns a response object or throws a JavaScript error for an invalid URL or failed request. In callback mode, the first argument is an error message string on failure and `response` is `null`; on success the error argument is `null`. With `noFail: true`, an HTTP-status error with a response status is delivered as success with a response object; transport failures still use the error argument.
+`http.request(url)` is synchronous when no callback is passed: it returns a response object or throws on an invalid URL or failed request. An invalid URL throws in both modes. In callback mode, the first argument is an error message string on failure and `response` is `null`; on success the error argument is `null`. With `noFail: true`, an HTTP-status error is delivered as success after a status arrives, even if a later body read fails; `response.bytes` can then be `undefined`. Without a callback, `noFail` can still throw when the error response has no body.
 
 Proper error handling ensures:
 - Graceful degradation
@@ -46,10 +46,12 @@ try {
 
 ### Network Errors
 
-In asynchronous mode, the callback receives `(error, response)`: normally, `error` is the native error message string on failure and `response` is `null`; on success, `error` is `null` and `response` is the response object. With `noFail: true`, an HTTP-status error that has a status code also returns `null` and the response object; it does not suppress transport errors. The error is not an Error object with `code` or `message` properties.
+In asynchronous mode, the callback receives `(error, response)`: transport/status failures normally provide the native error message string and `response === undefined`; success provides `error === null` and a response object. With `noFail: true`, a nonzero HTTP status with a body is delivered as success (`error === null`); if a later body read fails, `response.bytes` can be `undefined`. The error is not an Error object with `code` or `message` properties.
+
+In synchronous mode, `http.request(url, options)` returns a response or throws the native error message string. An invalid URL throws before any callback can run. `noFail: true` returns a response for nonzero HTTP statuses when the response body is available.
 
 ```javascript
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     if (err) {
         page.error("Network error: " + err);
         return;
@@ -72,9 +74,9 @@ try {
         throw new Error("Invalid API response");
     }
     
-    processData(data.results);
+    processData(data.results); // plugin-defined function
 } catch (e) {
-    console.error("API error:", e);
+        console.error("API error:", String(e));
     page.error("Failed to process data");
 }
 ```
@@ -100,7 +102,7 @@ function safeOperation() {
 
 ```javascript
 function asyncOperation(callback) {
-    http.request(url, function(err, response) {
+    http.request(url, {}, function(err, response) {
         if (err) {
             callback(err, null);
             return;
@@ -110,7 +112,7 @@ function asyncOperation(callback) {
             var data = JSON.parse(response.toString());
             callback(null, data);
         } catch (e) {
-            callback(e, null);
+            callback(String(e), null);
         }
     });
 }
@@ -179,6 +181,8 @@ try {
 ## User-Facing Errors
 
 ### Page Errors
+`page.error(message)` stops loading, sets `model.type` to `openerror`, and stores `message.toString()` as the error text; it does not add retry behavior.
+
 
 ```javascript
 // Display error to user
@@ -197,7 +201,7 @@ page.error("Temporary error, please try again");
 ```javascript
 page.loading = true;
 
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     page.loading = false;
     
     if (err) {
@@ -213,11 +217,11 @@ http.request(url, function(err, response) {
 
 ```javascript
 function loadContent(page) {
-    http.request(primaryUrl, function(err, response) {
+    http.request(primaryUrl, {}, function(err, response) {
         if (err) {
             console.log("Primary source failed, trying fallback");
             
-            http.request(fallbackUrl, function(err2, response2) {
+            http.request(fallbackUrl, {}, function(err2, response2) {
                 if (err2) {
                     page.error("All sources failed");
                     return;
@@ -238,10 +242,10 @@ function loadContent(page) {
 ### Console Logging
 
 ```javascript
-// Different log levels
-console.log("Info message");
-console.warn("Warning message");
-console.error("Error message");
+// console.log uses debug level; console.warn and console.error both use error level.
+console.log("Debug-level message");
+console.warn("Error-level warning");
+console.error("Error-level message");
 
 // Structured logging
 console.log("Operation:", operation, "Status:", status);
@@ -259,7 +263,7 @@ function processData(data, context) {
         return transform(data);
     } catch (e) {
         console.error("Error in processData:", {
-            error: e.message,
+            error: String(e),
             context: context,
             data: data
         });
@@ -283,6 +287,8 @@ try {
 
 ### Simple Retry
 
+`maxRetries` is the maximum total attempt count, not the number of retries.
+
 ```javascript
 function retryRequest(url, maxRetries, callback) {
     var attempts = 0;
@@ -290,7 +296,7 @@ function retryRequest(url, maxRetries, callback) {
     function attempt() {
         attempts++;
         
-        http.request(url, function(err, response) {
+        http.request(url, {}, function(err, response) {
             if (err && attempts < maxRetries) {
                 console.log("Retry attempt", attempts);
                 setTimeout(attempt, 1000 * attempts);  // Linear backoff
@@ -307,7 +313,7 @@ function retryRequest(url, maxRetries, callback) {
 // Usage
 retryRequest(url, 3, function(err, response) {
     if (err) {
-        page.error("Failed after 3 retries");
+        page.error("Failed after 3 attempts");
         return;
     }
     // Process response
@@ -317,7 +323,7 @@ retryRequest(url, 3, function(err, response) {
 ### Exponential Backoff
 
 ```javascript
-function exponentialBackoff(func, maxRetries) {
+function exponentialBackoff(func, maxRetries, done) {
     var attempts = 0;
     
     function retry() {
@@ -334,6 +340,7 @@ function exponentialBackoff(func, maxRetries) {
             if (err) {
                 console.error("Failed after", attempts, "attempts");
             }
+            done(err, result);
         });
     }
     
@@ -416,7 +423,7 @@ function atomicUpdate(db, operations) {
 function handleError(err, userMessage) {
     // Log technical details
     console.error("Error:", String(err));
-    console.error("Stack:", err.stack);
+    if (err && err.stack) console.error("Stack:", err.stack);
     
     // Show user-friendly message
     page.error(userMessage || "An error occurred");
@@ -430,7 +437,7 @@ var errorLog = [];
 
 function logError(error, context) {
     errorLog.push({
-        error: error.message,
+        error: String(error),
         context: context,
         timestamp: Date.now()
     });

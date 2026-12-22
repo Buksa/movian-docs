@@ -21,16 +21,16 @@ The settings module provides a high-level interface for creating plugin configur
 
 ### Global Settings
 
-Create a settings group that appears in the main Movian settings under "Applications":
+Create a settings group under "Applications and installed plugins":
 
 ```javascript
 var settings = require('movian/settings');
 
 // Create global settings group
-var pluginSettings = settings.globalSettings(pluginId, title, icon, description);
+var pluginSettings = new settings.globalSettings(pluginId, title, icon, description);
 
 // Example
-var mySettings = settings.globalSettings('myplugin', 'My Plugin', Plugin.path + 'logo.png',
+var mySettings = new settings.globalSettings('myplugin', 'My Plugin', Plugin.path + 'logo.png',
                                          'Configuration for My Plugin');
 ```
 
@@ -59,14 +59,14 @@ var serviceSettings = new settings.kvstoreSettings(
 **Parameters:**
 - `nodes` - Property nodes container for the settings
 - `url` (string) - URL to scope the settings to
-- `domain` (string) - Storage domain ('plugin', 'sys', etc.)
+- `domain` - (string) - The only supported domain is `'plugin'`; other values throw
 
 ### Setting Types
 
 #### Boolean Settings
 
 ```javascript
-// Setting methods belong to the group returned by globalSettings() or kvstoreSettings().
+// Setting methods belong to objects created with new settings.globalSettings() or new settings.kvstoreSettings().
 var boolSetting = pluginSettings.createBool(id, title, defaultValue, callback, persistent);
 
 // Example
@@ -77,7 +77,8 @@ var enableFeature = pluginSettings.createBool('enableFeature', 'Enable Advanced 
 }, true);
 
 // Access current value
-console.log('Current value:', enableFeature.value);
+var on = !!enableFeature.value.valueOf();
+console.log('Current value:', String(enableFeature.value));
 
 // Programmatically change value
 enableFeature.value = true;
@@ -90,13 +91,13 @@ enableFeature.enabled = false;
 - `id` (string) - Unique identifier for the setting
 - `title` (string) - Display name in UI
 - `defaultValue` (boolean) - Default value
-- `callback` (function) - Called when value changes
-- `persistent` (boolean) - Whether to persist the value (default: true)
+- `callback` (function) - Called immediately with the stored or default value, then on every change
+- `persistent` (boolean) - `globalSettings` always persists; `kvstoreSettings` persists only when this is `true` (default: false)
 
 #### String Settings
 
 ```javascript
-// pluginSettings is a settings group created with globalSettings() or kvstoreSettings().
+// pluginSettings is a group created with new settings.globalSettings() or new settings.kvstoreSettings().
 var stringSetting = pluginSettings.createString(id, title, defaultValue, callback, persistent);
 
 // Example
@@ -110,7 +111,7 @@ var apiUrl = pluginSettings.createString('apiUrl', 'API Server URL',
 #### Integer Settings
 
 ```javascript
-// pluginSettings is a settings group created with globalSettings() or kvstoreSettings().
+// pluginSettings is a group created with new settings.globalSettings() or new settings.kvstoreSettings().
 var intSetting = pluginSettings.createInt(id, title, defaultValue, min, max, step, unit, callback, persistent);
 
 // Example
@@ -128,12 +129,14 @@ var timeout = pluginSettings.createInt('timeout', 'Request Timeout', 30, 5, 300,
 
 #### Multi-Option Settings
 
+`createMultiOpt()` returns nothing; call it to register the setting and do not assign its result.
+
 ```javascript
-// pluginSettings is a settings group created with globalSettings() or kvstoreSettings().
-var multiSetting = pluginSettings.createMultiOpt(id, title, options, callback, persistent);
+// pluginSettings is a group created with new settings.globalSettings() or new settings.kvstoreSettings().
+pluginSettings.createMultiOpt(id, title, options, callback, persistent);
 
 // Example
-var quality = pluginSettings.createMultiOpt('quality', 'Video Quality', [
+pluginSettings.createMultiOpt('quality', 'Video Quality', [
     ['480', '480p', false],      // [value, display_name, is_default]
     ['720', '720p', true],       // This option is default
     ['1080', '1080p', false]
@@ -150,7 +153,7 @@ var quality = pluginSettings.createMultiOpt('quality', 'Video Quality', [
 #### Action Settings
 
 ```javascript
-// pluginSettings is a settings group created with globalSettings() or kvstoreSettings().
+// pluginSettings is a group created with new settings.globalSettings() or new settings.kvstoreSettings().
 var actionSetting = pluginSettings.createAction(id, title, callback);
 
 // Example
@@ -188,7 +191,7 @@ var settings = require('movian/settings');
 var plugin = JSON.parse(Plugin.manifest);
 
 // Create global settings group
-var pluginSettings = settings.globalSettings(
+var pluginSettings = new settings.globalSettings(
     plugin.id, plugin.title, Plugin.path + plugin.icon, plugin.synopsis
 );
 
@@ -211,7 +214,7 @@ pluginSettings.createDivider('Features');
 var enableCache = pluginSettings.createBool('enableCache', 'Enable Caching', true,
                                             function(v) { config.enableCache = v; });
 
-var quality = pluginSettings.createMultiOpt('defaultQuality', 'Default Video Quality', [
+pluginSettings.createMultiOpt('defaultQuality', 'Default Video Quality', [
     ['480', '480p', false],
     ['720', '720p', true], 
     ['1080', '1080p', false]
@@ -274,17 +277,19 @@ if ('username' in store) {
     console.log('User is logged in');
 }
 
-// Delete values
-delete store.username;
+// To remove a stored top-level key, assign undefined; delete has no store trap.
+store.username = undefined;
 ```
 
 ### Store Features
+Only assigning a top-level key with a new value is saved. Nested mutation and `delete` do not save; `for-in` enumerates the proxy target's internal fields, not stored keys.
+
 
 - **Automatic Saving**: Changes are saved to disk after a 5-second delay
 - **JSON Serialization**: All data is stored as JSON
 - **Proxy-based**: Uses JavaScript Proxy for transparent object access
 - **Finalizer**: Ensures data is saved when store is garbage collected
-- **Error Handling**: Gracefully handles file read/write errors
+- **Error Handling**: Read/parse errors are ignored; delayed write errors are logged
 
 ### Store Implementation Details
 
@@ -323,16 +328,13 @@ var storeProxy = {
 
 ## KVStore API (`native/kvstore`)
 
-The kvstore module provides low-level key-value storage with URL-based scoping and multiple storage domains.
+The JavaScript kvstore binding provides URL-scoped storage and accepts only the `'plugin'` domain; the C implementation defines additional internal domain constants.
 
 ### Storage Domains
 
 KVStore organizes data into different domains:
 
-- `'plugin'` - Plugin-specific data (KVSTORE_DOMAIN_PLUGIN = 3)
-- `'sys'` - System-level data (KVSTORE_DOMAIN_SYS = 1)  
-- `'prop'` - Property-related data (KVSTORE_DOMAIN_PROP = 2)
-- `'setting'` - Settings data (KVSTORE_DOMAIN_SETTING = 4)
+- `'plugin'` - The only domain accepted by the JavaScript `native/kvstore` API; other domains throw.
 
 ### Basic Operations
 
@@ -466,7 +468,7 @@ module.exports = config;
 var settings = require('movian/settings');
 var config = require('./config');
 
-var pluginSettings = settings.globalSettings(
+var pluginSettings = new settings.globalSettings(
     config.PREFIX, plugin.title, config.LOGO, plugin.synopsis
 );
 
@@ -497,17 +499,21 @@ store.lastLogin = new Date().toISOString();
 
 // Helper functions
 function addToFavorites(itemId) {
-    if (store.favorites.indexOf(itemId) === -1) {
-        store.favorites.push(itemId);
+    var favorites = (store.favorites || []).slice(0);
+    if (favorites.indexOf(itemId) === -1) {
+        favorites.push(itemId);
+        store.favorites = favorites;
     }
 }
 
 function markAsWatched(itemId, position) {
-    store.watchHistory[itemId] = {
+    var watchHistory = JSON.parse(JSON.stringify(store.watchHistory || {}));
+    watchHistory[itemId] = {
         position: position,
         timestamp: new Date().toISOString(),
         completed: position > 0.9
     };
+    store.watchHistory = watchHistory;
 }
 ```
 
@@ -550,21 +556,23 @@ var language = movieService.get('language', 'en');
 ### Temporary vs Persistent Settings
 
 ```javascript
-// Settings with persistence control
+// Persistence behavior applies to kvstoreSettings; globalSettings always persists.
 var settings = require('movian/settings');
-var pluginSettings = settings.globalSettings(
-    'myplugin', 'My Plugin', Plugin.path + 'logo.png', 'Plugin settings'
-);
+var prop = require('movian/prop');
+var config = require('movian/store').create('settings-demo');
+var nodes = prop.createRoot('settings');
+prop.unloadDestroy(nodes);
+var pluginSettings = new settings.kvstoreSettings(nodes, 'myplugin:prefs', 'plugin');
 
-// Persistent setting (saved across sessions)
+// Persistent setting (saved in kvstore)
 var persistentSetting = pluginSettings.createBool('saveLogin', 'Remember Login', false,
-                                           function(v) { config.saveLogin = v; }, 
-                                           true);  // persistent = true
+                                                   function(v) { config.saveLogin = v; },
+                                                   true);
 
-// Temporary setting (session only)
+// Temporary setting (not saved in kvstore)
 var tempSetting = pluginSettings.createBool('debugMode', 'Debug This Session', false,
-                                     function(v) { config.debug = v; },
-                                     false);  // persistent = false
+                                            function(v) { config.debug = v; },
+                                            false);
 ```
 
 ### Migration and Versioning
@@ -580,7 +588,7 @@ if (configVersion < 2) {
     // Migrate from version 1 to 2
     if (store.oldApiUrl) {
         store.apiUrl = store.oldApiUrl;
-        delete store.oldApiUrl;
+        store.oldApiUrl = undefined;  // delete has no effect on the store proxy
     }
     store.version = 2;
 }
@@ -601,20 +609,20 @@ if (configVersion < 3) {
 ```javascript
 // Input validation in settings callbacks
 var settings = require('movian/settings');
-var pluginSettings = settings.globalSettings(
+var pluginSettings = new settings.globalSettings(
     'myplugin', 'My Plugin', Plugin.path + 'logo.png', 'Plugin settings'
 );
 
+var config = {};
+
 var apiUrl = pluginSettings.createString('apiUrl', 'API URL', 'https://api.example.com',
                                   function(value) {
-    // Validate URL format
-    try {
-        new URL(value);  // This will throw if invalid
+    // Validate URL format without a global URL constructor.
+    if (/^https?:\/\/[^\s\/]+/.test(value)) {
         config.apiUrl = value;
         console.log('API URL updated:', value);
-    } catch (e) {
+    } else {
         console.error('Invalid URL format:', value);
-        // Could show popup or reset to default
     }
 });
 
@@ -724,11 +732,13 @@ function safeKVSet(url, domain, key, value) {
   - `KVSTORE_DOMAIN_SETTING = 4` - Settings storage
 
 ## Version Compatibility
+Checked against movian6 source only; first supported releases for these APIs are not established.
 
-- **Settings API**: Available in all Movian versions with ECMAScript support
-- **Store API**: Available in Movian 4.8+
-- **KVStore API**: Available in all versions, domain system added in 4.6+
-- **Proxy Support**: Requires Movian 4.8+ (Duktape 2.0+)
+
+- **Settings API**: First supported release not established
+- **Store API**: First supported release not established
+- **KVStore API**: First supported release not established
+- **Proxy Support**: Duktape 1.8.0 in this source; first supported release not established
 
 ## See Also
 
