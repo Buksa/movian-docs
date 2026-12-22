@@ -489,9 +489,13 @@ Use filenames present in your own skin. `#import` processes a file only once per
 
 **Syntax**:
 ```c
-#define macroname(arg1, arg2, ...) {
-  body
+#define make_label(TEXT) {
+    widget(label, {
+        caption: TEXT;
+    });
 }
+
+make_label("Label");
 ```
 
 **Components**:
@@ -591,7 +595,9 @@ widget(list_y, {
 
 **Syntax**:
 ```c
-onEvent(eventType, action)
+widget(container_x, {
+    onEvent(activate, navOpen("page:home"));
+});
 ```
 
 `onEvent` is a function statement inside a widget body, not an attribute. Its first argument is an unquoted event identifier; its second is the action expression.
