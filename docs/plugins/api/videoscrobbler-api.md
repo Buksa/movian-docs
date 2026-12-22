@@ -170,7 +170,7 @@ scrobbler.onstart = function(data, prop, origin) {
     // Save to watch history
     history.lastStarted = {
         title: data.title,
-        url: data.url,
+        url: data.canonical_url,
         timestamp: Date.now()
     };
 };
@@ -179,7 +179,7 @@ scrobbler.onstart = function(data, prop, origin) {
 **When Called:**
 - User starts playing a video
 - Video auto-plays after loading
-- User resumes from pause (only if onresume not defined)
+- Resume transitions are reported through `onresume`, not `onstart`.
 
 ### scrobbler.onstop
 
@@ -197,23 +197,18 @@ scrobbler.onstop = function(data, prop, origin) {
 - `prop` (Property): Video property object
 - `origin` (Property): Origin property object
 
-**Key Data Fields:**
-- `data.stopposition` - Position when stopped (seconds)
-- `data.startposition` - Position when started (seconds)
-- `data.duration` - Total duration (seconds)
+**Optional playback fields:** `duration` and, on some stop paths, `stopposition`. The core does not add `startposition`; these values are not guaranteed for every backend.
 
 **Example:**
 ```javascript
 scrobbler.onstop = function(data, prop, origin) {
     var duration = data.duration || 0;
     var stopPos = data.stopposition || 0;
-    var startPos = data.startposition || 0;
     
-    // Calculate percentage watched
+    // stopposition is absolute; no startposition field is supplied.
     var percentWatched = 0;
     if (duration > 0) {
-        var watched = stopPos - startPos;
-        percentWatched = (watched / duration) * 100;
+        percentWatched = (stopPos / duration) * 100;
     }
     
     console.log("Stopped: " + data.title);
@@ -226,7 +221,7 @@ scrobbler.onstop = function(data, prop, origin) {
     
     // Save resume position if not finished
     if (percentWatched < 90 && percentWatched > 5) {
-        saveResumePosition(data.url, stopPos);
+        saveResumePosition(data.canonical_url, stopPos);
     }
 };
 ```
@@ -260,7 +255,7 @@ scrobbler.onpause = function(data, prop, origin) {
     
     // Save current position for resume
     var currentPos = prop.currenttime;
-    saveResumePosition(data.url, currentPos);
+    saveResumePosition(data.canonical_url, currentPos);
 };
 ```
 
@@ -303,38 +298,29 @@ scrobbler.onresume = function(data, prop, origin) {
 
 ## Data Object Structure
 
-The `data` parameter passed to all event handlers contains video metadata and playback information.
+The `data` parameter is the playback-info map created by the core, not a full item or player-state snapshot. It contains `canonical_url` and may contain `title`, `mimetype`, `imdbid`, `season`, `episode`, `year`, and playback-backend fields such as `duration` or `stopposition`. These optional fields are not guaranteed across playback paths; `startposition` is not added by the core. Current playback properties are passed separately as `prop`.
 
 ### Core Fields
 
 | Field | Type | Description | Availability |
 |-------|------|-------------|--------------|
-| `title` | string | Video title | Always |
-| `url` | string | Video URL | Always |
-| `duration` | number | Total duration in seconds | Always |
-| `item` | Object | Full item metadata | Always |
+| `title` | string | Video title | When available |
+| `canonical_url` | string | Canonical playback URL | Core playback info |
+| `mimetype` | string | Media MIME type | When available |
+| `imdbid` | string | IMDb identifier | When available |
 
-### Position Fields (onstop only)
+### Position Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `startposition` | number | Playback start position (seconds) |
-| `stopposition` | number | Position when stopped (seconds) |
+The core does not add a `startposition` field. Some playback paths add `stopposition`; where position data is needed, use the separate `prop` argument and verify which properties that playback path exposes.
 
-### Episode Fields (TV Shows)
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `season` | number | Season number |
-| `episode` | number | Episode number |
-
-### Metadata Fields
+### Episode and Metadata Fields
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `year` | number | Release year |
-| `imdb_id` | string | IMDB identifier (tt0000000) |
-| `tmdb_id` | string | TMDB identifier |
+| `imdbid` | string | IMDb identifier |
+| `duration` | number | Total duration in seconds, when the playback backend supplies it |
+| `stopposition` | number | Stop position in seconds, when the playback backend supplies it |
 
 ### Complete Data Example
 
@@ -342,30 +328,17 @@ The `data` parameter passed to all event handlers contains video metadata and pl
 {
     // Core
     title: "Breaking Bad S01E01",
-    url: "plugin://myplugin:video:123",
-    duration: 3480,
+    canonical_url: "plugin://myplugin:video:123",
+    mimetype: "video/mp4",
     
-    // Item metadata
-    item: {
-        type: "video",
-        metadata: {
-            title: "Breaking Bad S01E01",
-            description: "Pilot episode",
-            year: 2008
-        }
-    },
-    
-    // Episode info (TV shows only)
+    // Optional catalog fields
     season: 1,
     episode: 1,
-    
-    // External IDs
     year: 2008,
-    imdb_id: "tt0903747",
-    tmdb_id: "1396",
+    imdbid: "tt0903747",
     
-    // Position info (onstop only)
-    startposition: 0,
+    // Optional playback-backend fields
+    duration: 3480,
     stopposition: 3480
 }
 ```
@@ -477,9 +450,9 @@ scrobbler.onstart = function(data, prop, origin) {
     // Record that user started watching
     var watchRecord = {
         title: data.title,
-        url: data.url,
+        url: data.canonical_url,
         started_at: Date.now(),
-        duration: data.duration
+        mimetype: data.mimetype
     };
     
     // Save to current watching
@@ -493,9 +466,9 @@ scrobbler.onstop = function(data, prop, origin) {
     if (!current) return;
     
     // Calculate watch percentage
-    var duration = data.duration || current.duration || 0;
-    var watched = (data.stopposition || 0) - (data.startposition || 0);
-    var percent = duration > 0 ? (watched / duration) * 100 : 0;
+    var duration = data.duration || 0;
+    var stopPos = data.stopposition || 0;
+    var percent = duration > 0 ? (stopPos / duration) * 100 : 0;
     
     // Create completed record
     var completedRecord = {
@@ -548,11 +521,11 @@ function scrobbleToTrakt(action, data) {
     }
     
     var body = {
-        movie: data.imdb_id ? {
+        movie: data.imdbid ? {
             title: data.title,
             year: data.year,
             ids: {
-                imdb: data.imdb_id
+                imdb: data.imdbid
             }
         } : undefined,
         episode: data.season ? {
@@ -591,7 +564,7 @@ function scrobbleToTrakt(action, data) {
 
 function calculateProgress(data) {
     if (!data.duration || data.duration === 0) return 0;
-    var pos = data.stopposition || data.startposition || 0;
+    var pos = data.stopposition || 0;
     return Math.round((pos / data.duration) * 100);
 }
 
@@ -635,7 +608,7 @@ var scrobbler = new videoscrobbler.VideoScrobbler();
 // Save position on pause and stop
 scrobbler.onpause = function(data, prop, origin) {
     var position = prop.currenttime;
-    savePosition(data.url, position, data.duration);
+    savePosition(data.canonical_url, position, data.duration);
 };
 
 scrobbler.onstop = function(data, prop, origin) {
@@ -645,10 +618,10 @@ scrobbler.onstop = function(data, prop, origin) {
     
     if (percent > 5 && percent < 90) {
         // Save position for resume
-        savePosition(data.url, stopPos, duration);
+        savePosition(data.canonical_url, stopPos, duration);
     } else {
         // Clear position (finished or barely started)
-        clearPosition(data.url);
+        clearPosition(data.canonical_url);
     }
 };
 
@@ -707,13 +680,13 @@ scrobbler.onstop = function(data, prop, origin) {
     if (!data.season || !data.episode) return;
     
     var duration = data.duration || 0;
-    var watched = (data.stopposition || 0) - (data.startposition || 0);
-    var percent = duration > 0 ? (watched / duration) * 100 : 0;
+    var stopPos = data.stopposition || 0;
+    var percent = duration > 0 ? (stopPos / duration) * 100 : 0;
     
     // Only count if > 90% watched
     if (percent < 90) return;
     
-    var seriesId = data.imdb_id || data.title.split(' S')[0];
+    var seriesId = data.imdbid || data.title.split(' S')[0];
     var episodeId = 'S' + data.season + 'E' + data.episode;
     
     // Get or create series record
@@ -818,7 +791,7 @@ scrobbler.onresume = function(data, prop, origin) {
 // Good: Store only necessary data
 history.push({
     title: data.title,
-    url: data.url,
+    url: data.canonical_url,
     timestamp: Date.now(),
     finished: percent > 90
 });
@@ -875,10 +848,10 @@ if (settings.enableTracking === false) {
 ### Pitfall 1: Assuming All Fields Exist
 
 ```javascript
-// ❌ Wrong: Will crash if duration is undefined
+// duration and stopposition are optional and vary by playback path.
 var percent = (data.stopposition / data.duration) * 100;
 
-// ✅ Correct: Check fields first
+// Guard against optional fields before calculating.
 var duration = data.duration || 0;
 var stopPos = data.stopposition || 0;
 var percent = duration > 0 ? (stopPos / duration) * 100 : 0;
@@ -897,7 +870,7 @@ scrobbler.onstart = function(data) {
 // ✅ Correct: Use store keyed by URL
 scrobbler.onstart = function(data) {
     var videos = store.videos || {};
-    videos[data.url] = {
+    videos[data.canonical_url] = {
         started_at: Date.now(),
         data: data
     };
@@ -919,7 +892,9 @@ scrobbler.onstart = function(data) {
 var intervals = [];
 
 scrobbler.onstart = function(data) {
-    var interval = setInterval(...);
+    var interval = setInterval(function() {
+        // interval work
+    }, 5000);
     intervals.push(interval);
 };
 
@@ -998,18 +973,17 @@ scrobbler.onresume = function(data, prop, origin) { };
 ### Data Object
 
 ```javascript
-{
-    title: string,
-    url: string,
-    duration: number,
-    startposition: number,    // onstop only
-    stopposition: number,     // onstop only
-    season: number,           // TV only
-    episode: number,          // TV only
-    year: number,
-    imdb_id: string,
-    item: Object
-}
+var dataShape = {
+    title: "when available",
+    canonical_url: "playback URL",
+    mimetype: "when available",
+    imdbid: "when available",
+    duration: "optional backend field",
+    stopposition: "optional stop-event field",
+    season: "optional TV field",
+    episode: "optional TV field",
+    year: "optional field"
+};
 ```
 
 ### Property Object
