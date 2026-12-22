@@ -422,7 +422,7 @@ new page.Route("myplugin:content", function(page) {
 
 ```javascript
 if (items.length === 0) {
-  page.appendPassiveItem("label", {
+  page.appendPassiveItem("label", null, {
     title: "No items found"
   });
 }
@@ -465,7 +465,7 @@ new page.Route("myplugin:categories", function(page) {
   categories.forEach(function(cat) {
     page.appendItem("myplugin:category:" + cat, "directory", {
       title: cat,
-      icon: plugin.path + "icons/" + cat.toLowerCase() + ".png"
+      icon: Plugin.path + "icons/" + cat.toLowerCase() + ".png"
     });
   });
   

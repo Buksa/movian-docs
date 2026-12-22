@@ -46,7 +46,7 @@ try {
 
 ### Network Errors
 
-In asynchronous mode, the callback receives `(error, response)`: transport/status failures normally provide the native error message string and `response === undefined`; success provides `error === null` and a response object. With `noFail: true`, a nonzero HTTP status with a body is delivered as success (`error === null`); if a later body read fails, `response.bytes` can be `undefined`. The error is not an Error object with `code` or `message` properties.
+In asynchronous mode, the callback receives `(error, response)`: transport/status failures normally provide the native error message string and `response === null`; success provides `error === null` and a response object. With `noFail: true`, a nonzero HTTP status with a body is delivered as success (`error === null`); if a later body read fails, `response.bytes` can be `undefined`. The error is not an Error object with `code` or `message` properties.
 
 In synchronous mode, `http.request(url, options)` returns a response or throws the native error message string. An invalid URL throws before any callback can run. `noFail: true` returns a response for nonzero HTTP statuses when the response body is available.
 

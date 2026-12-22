@@ -483,8 +483,7 @@ try {
     
 } catch (e) {
     console.error("Database error: " + e);
-    if (db) console.error("Error code: " + db.lastErrorCode);
-    console.error("Error message: " + db.lastErrorString);
+    if (db) console.error("Error " + db.lastErrorCode + ": " + db.lastErrorString);
     // Handle error appropriately
 }
 ```

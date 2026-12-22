@@ -126,12 +126,12 @@ var languages = subtitles.getLanguages();
 **Example:**
 ```javascript
 var langs = subtitles.getLanguages();
-console.log("Supported languages: " + langs.join(", "));
+console.log("Preferred languages: " + langs.join(", "));
 // Output example: eng, rus
 ```
 
 **Use Cases:**
-- Display available languages in settings
+- Display preferred languages in settings
 - Validate language codes
 - Build language selection UI
 
@@ -414,13 +414,13 @@ req.addSubtitle(url, title, lang, format, source, 75);  // Good match
 
 ## Language Support
 
-### Getting Available Languages
+### Getting Preferred Languages
 
 ```javascript
 var subtitles = require('movian/subtitles');
 var languages = subtitles.getLanguages();
 
-console.log("Total languages: " + languages.length);
+console.log("Preferred languages: " + languages.length);
 // Example output: ["eng", "rus"] (zero to three preferred languages)
 ```
 
@@ -448,7 +448,8 @@ console.log("Total languages: " + languages.length);
 
 ### Language Selection
 
-The provider request has no requested-language field. A provider may use its own setting to rank returned subtitles or pass each result's language to `addSubtitle()`.
+The provider request has no requested-language field. A provider may use its own preferred-language setting to rank returned subtitles or pass each result's language to `addSubtitle()`.
+
 
 ```javascript
 var subtitles = require('movian/subtitles');
@@ -589,7 +590,7 @@ function getStandardLangCode(osLang) {
 Movian already scans the video's own folder; this example searches an additional plugin-configured directory.
 
 
-Search a plugin-configured local directory by the request title. The provider request carries no video URL or filesystem path.
+Search a plugin-configured local directory by the request title. The provider request carries no video URL or filesystem path. `native/fs` reads are limited to the plugin's own directory and storage unless the manifest grants `bypassFileACLRead`; failed reads are logged and stop this provider example.
 
 ```javascript
 var subtitles = require('movian/subtitles');
@@ -952,7 +953,7 @@ subtitles.addProvider(function(request) {
     // Search logic
 });
 
-// Get supported languages
+// Get preferred languages
 var languages = subtitles.getLanguages();
 // Example: zero to three preferred languages, e.g. ["eng", "rus"]
 ```

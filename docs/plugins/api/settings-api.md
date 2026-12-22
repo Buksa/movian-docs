@@ -564,7 +564,7 @@ var language = movieService.get('language', 'en');
 // Persistence behavior applies to kvstoreSettings; globalSettings always persists.
 var settings = require('movian/settings');
 var prop = require('movian/prop');
-var config = require('movian/store').create('settings-demo');
+var config = {};
 var nodes = prop.createRoot('settings');
 prop.unloadDestroy(nodes);
 var pluginSettings = new settings.kvstoreSettings(nodes, 'myplugin:prefs', 'plugin');
@@ -722,6 +722,7 @@ function safeKVSet(url, domain, key, value) {
   - `KVSTORE_DOMAIN_PROP = 2` - Property storage  
   - `KVSTORE_DOMAIN_PLUGIN = 3` - Plugin storage
   - `KVSTORE_DOMAIN_SETTING = 4` - Settings storage
+  - Only `KVSTORE_DOMAIN_PLUGIN` (`'plugin'`) can be used from JavaScript.
 
 ## Version Compatibility
 Checked against movian6 source only; first supported releases for these APIs are not established.

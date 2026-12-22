@@ -521,7 +521,7 @@ function parseXMLWithRegex(xml) {
         }
       }
       
-      var pattern = '<' + tagName + attrPattern + '[^>]*>([\\\\s\\\\S]*?)</' + tagName + '>';
+      var pattern = '<' + tagName + attrPattern + '[^>]*>([\\s\\S]*?)</' + tagName + '>';
       var regex = new RegExp(pattern, 'i');
       var match = xml.match(regex);
       return match ? match[1].trim() : null;
@@ -536,7 +536,7 @@ function parseXMLWithRegex(xml) {
         }
       }
       
-      var pattern = '<' + tagName + attrPattern + '[^>]*>([\\\\s\\\\S]*?)</' + tagName + '>';
+      var pattern = '<' + tagName + attrPattern + '[^>]*>([\\s\\S]*?)</' + tagName + '>';
       var regex = new RegExp(pattern, 'gi');
       var items = [];
       var match;
@@ -727,7 +727,10 @@ http.request('https://api.example.com/data.xml', {}, function(error, response) {
 The wrapper returns a decoded params list and throws when HTTP, XML parsing, or XML-RPC fault handling fails. Its conversion supports string, boolean, double, int, struct and array values; unsupported XML-RPC types throw. Outbound values support only strings, integers, structs and arrays; strings are not XML-escaped, booleans are written as integers, and double/null are not serialized.
 
 
+Only struct and array params survive; scalar top-level params and scalar array items are silently dropped, while scalar struct members are kept.
+
 The `movian/xmlrpc` module provides XML-RPC client functionality:
+
 
 ```javascript
 var xmlrpc = require('movian/xmlrpc');
@@ -753,7 +756,7 @@ try {
 
 #### XML-RPC Examples
 
-`getBlogPosts` is illustrative; the server's response shape depends on its API.
+`getBlogPosts` is illustrative; the server's response shape depends on its API. Responses containing `dateTime.iso8601` or `base64` are rejected by `movian/xmlrpc`; WordPress posts commonly carry dates. This was not checked against a live server.
 
 !!! warning "XML-RPC does not verify certificates"
     `xmlrpc.call()` has no `verifySSL` option and never verifies the server certificate, even over HTTPS. The examples below send a password, so use them only on a network you trust.

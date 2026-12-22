@@ -410,8 +410,8 @@ Sends an event to a property's event sink.
 
 **Example:**
 ```javascript
-// Send a redirect event
-prop.sendEvent(prop.global.navigators.current.eventSink, 'redirect', 'plugin:myplugin:settings');
+// Redirect events are handled by the current page's event sink.
+prop.sendEvent(page.root.eventSink, 'redirect', 'plugin:myplugin:settings');
 ```
 
 #### `prop.setParent(child, parent)`

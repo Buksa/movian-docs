@@ -862,8 +862,11 @@ BackupManager.prototype.createBackup = function() {
     var settingsStore = store.create('settings');
     var cacheStore = store.create('cache');
     
-    backup.data.settings = this.cloneObject(settingsStore.data || {});
-    backup.data.cache = this.cloneObject(cacheStore.data || {});
+    backup.data.settings = {};
+    SETTING_KEYS.forEach(function(k) {
+      if (settingsStore[k] !== undefined) backup.data.settings[k] = settingsStore[k];
+    });
+    backup.data.cache = this.cloneObject(cacheStore.entries || {});
     
     // Backup database
     backup.data.database = this.exportDatabase();
@@ -891,12 +894,16 @@ BackupManager.prototype.restoreBackup = function(backupFile) {
     // Restore store data
     if (backupData.data.settings) {
       var settingsStore = store.create('settings');
-      this.restoreObject(settingsStore, backupData.data.settings);
+      for (var k in backupData.data.settings) {
+        if (Object.prototype.hasOwnProperty.call(backupData.data.settings, k)) {
+          settingsStore[k] = backupData.data.settings[k];
+        }
+      }
     }
     
     if (backupData.data.cache) {
       var cacheStore = store.create('cache');
-      this.restoreObject(cacheStore, backupData.data.cache);
+      cacheStore.entries = backupData.data.cache;
     }
     
     // Restore database
@@ -915,10 +922,6 @@ BackupManager.prototype.restoreBackup = function(backupFile) {
 
 BackupManager.prototype.cloneObject = function(obj) {
   return JSON.parse(JSON.stringify(obj));
-};
-
-BackupManager.prototype.restoreObject = function(target, source) {
-  target.data = source;
 };
 
 BackupManager.prototype.exportDatabase = function() {

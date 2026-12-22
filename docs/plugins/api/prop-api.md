@@ -701,14 +701,13 @@ Subscribes to all events on a property.
 - `callback` (function): Event handler function
 - `options` (object, optional): Subscription options
 
-**Returns:** Native subscription resource; there is no public `destroy()` method. Use `autoDestroy: true` or let the plugin context unload.
+**Returns:** Native subscription resource; release it early with `Core.resourceDestroy(sub)`, or use `autoDestroy: true`.
 
 **Callback Signature:**
 ```javascript
-var eventHandler = function(type, a, b, c) {
-    // Values after type depend on the event; nav is appended after its event arguments.
-    // For one-argument events such as action/unicode/propref, nav is b.
-    // For two-argument events such as uri/movechild, nav is c.
+var eventHandler = function(type, a, b) {
+    // action, unicode and propref carry a value in a; nav, when present, is b.
+    // movechild, addchildbefore and reqmove carry child in a and before in b; no nav.
 };
 ```
 
@@ -733,7 +732,7 @@ var sub = prop.subscribe(root, function(type, value, value2) {
 });
 
 // Later: unsubscribe
-sub.destroy();
+Core.resourceDestroy(sub);
 ```
 
 #### prop.subscribeValue(prop, callback, options)
@@ -745,7 +744,7 @@ Wraps `subscribe()` and converts `set` events to the new value. A `uri` event pa
 - `callback` (function): Value change handler
 - `options` (object, optional): Subscription options
 
-**Returns:** Native subscription resource; there is no public `destroy()` method.
+**Returns:** Native subscription resource; release it early with `Core.resourceDestroy(sub)`.
 
 **Callback Signature:** For `set`, the callback receives the new value. For `uri`, it receives `(title, url)`; for other non-destroy events it receives `null`.
 ```javascript
@@ -815,7 +814,7 @@ var generalOptions = {
 
 ### Event Types
 
-When using `prop.subscribe()`, the callback receives these event types. A navigation argument is appended after the event-specific values: third for one-value events and fourth for two-value events.
+When using `prop.subscribe()`, the callback receives these event types. A navigation argument, when present, is always the third argument; only `action`, `unicode` and `propref` events carry it.
 
 | Type | Arguments | Description | Common Usage |
 |------|-----------|-------------|--------------|
@@ -857,7 +856,7 @@ Sends a supported `redirect` or `openurl` event to a property. Other event type 
 
 **Example:**
 ```javascript
-// Send a redirect event
+// Redirect events are handled by the current page's event sink.
 prop.sendEvent(page.root.eventSink, "redirect", "plugin:myplugin:page2");
 
 // Open a URL: openurl is handled by a navigator's eventSink.
@@ -876,7 +875,7 @@ The object returned by `subscribe()` and `subscribeValue()`:
 var sub = prop.subscribe(root, callback, options);
 
 // Destroy the subscription
-sub.destroy();
+Core.resourceDestroy(sub);
 ```
 
 **Important:** Always store subscription references if you need to manually destroy them:
@@ -890,7 +889,7 @@ subscriptions.push(prop.subscribe(prop2, callback2));
 // Cleanup function
 function cleanup() {
     subscriptions.forEach(function(sub) {
-        sub.destroy();
+        Core.resourceDestroy(sub);
     });
     subscriptions = [];
 }
@@ -1528,7 +1527,7 @@ subs.push(prop.subscribe(prop2, callback2));
 
 // Cleanup when done
 function cleanup() {
-    subs.forEach(function(sub) { sub.destroy(); });
+    subs.forEach(function(sub) { Core.resourceDestroy(sub); });
 }
 
 // Good: Use autoDestroy for automatic cleanup
@@ -1615,7 +1614,7 @@ var settingValue = setting.value;
 prop.subscribeValue(settingValue, function(value) {
     if (value < 0 || value > 100) {
         console.error("Invalid value, resetting");
-        settingValue.value = 50;
+        setting.value = 50;
     }
 }, { autoDestroy: true });
 ```
@@ -1641,7 +1640,7 @@ function setup() {
 
 // GOOD: Manual cleanup
 var sub = prop.subscribe(root, callback);
-sub.destroy();
+Core.resourceDestroy(sub);
 ```
 
 ### 2. Accessing Zombie Properties

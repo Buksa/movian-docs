@@ -179,8 +179,9 @@ var http = require('movian/http');
 var store = require('movian/store').create('credentials');
 
 var authToken = null;
+var authUrl = 'https://api.example.com/auth';
 
-function authenticate(username, password, authUrl) {
+function authenticate(username, password) {
     var response = http.request(authUrl, {
         method: 'POST',
         verifySSL: true,

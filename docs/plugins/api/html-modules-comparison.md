@@ -276,7 +276,7 @@ var elements = root.getElementsByTagName('div');
 ### For Movian Core Development
 
 1. **Fix Built-in Module**
-   - Rename methods to match standards
+   - Make searches from `result.document` work
    - Add missing DOM properties
    - Maintain backward compatibility
 

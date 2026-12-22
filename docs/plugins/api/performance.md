@@ -115,6 +115,7 @@ var http = require('movian/http');
 var baseUrl = 'https://api.example.com/items';  // Replace with your API URL.
 
 new pageApi.Route('myplugin:list', function(page) {
+    page.type = 'directory';
     var offset = 0;
     var limit = 20;  // Example page size, not a Movian limit.
 

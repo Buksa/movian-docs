@@ -376,11 +376,19 @@ scrobbler.onstart = function(data, prop, origin) {
 
 ### Subscribing to Changes
 
-You can subscribe to property changes within event handlers:
-Keep the timer handles outside callbacks and clear them from the existing shared `onstop` handler; assigning `onstop` inside `onstart` would overwrite any handler installed earlier.
+You can subscribe to property changes within event handlers.
 
+Keep timer handles outside callbacks and clear them from the existing shared `onstop` handler; assigning `onstop` inside `onstart` would overwrite any handler installed earlier.
 
 ```javascript
+var activeIntervals = [];
+var previousOnstop = scrobbler.onstop;
+scrobbler.onstop = function() {
+    if (previousOnstop) previousOnstop.apply(scrobbler, arguments);
+    activeIntervals.forEach(function(t) { clearInterval(t); });
+    activeIntervals = [];
+};
+
 scrobbler.onstart = function(data, prop, origin) {
     var startTime = Date.now();
     var lastUpdate = startTime;
@@ -516,12 +524,20 @@ The Trakt request shape below is a third-party example, not verified against Tra
 var videoscrobbler = require('movian/videoscrobbler');
 var http = require('movian/http');
 var popup = require('native/popup');
+var settings = require('movian/settings');
+var pluginSettings = new settings.globalSettings('trakt', 'Trakt', null, 'Trakt authentication');
 
 var credentials = popup.getAuthCredentials('trakt', 'Authenticate', false, 'credentials', false);
-if (!credentials || credentials.rejected) {
-    credentials = popup.getAuthCredentials('trakt', 'Authenticate', true, 'credentials', false);
-}
 var accessToken = credentials && !credentials.rejected ? credentials.password : null;
+
+function requestTraktCredentials() {
+    var prompted = popup.getAuthCredentials('trakt', 'Authenticate', true, 'credentials', false);
+    if (prompted && !prompted.rejected) {
+        credentials = prompted;
+        accessToken = prompted.password;
+    }
+}
+pluginSettings.createAction('authenticate', 'Authenticate with Trakt', requestTraktCredentials);
 var clientId = 'YOUR_CLIENT_ID';  // Set to your application's public client identifier.
 
 var scrobbler = new videoscrobbler.VideoScrobbler();
