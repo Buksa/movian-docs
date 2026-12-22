@@ -706,9 +706,9 @@ Examples include `container_x`, `container_y`, `container_z`, `list_x`, `list_y`
 | `cube` | 3D widget |
 | `cursor` | Cursor display |
 | `detachable` | Specialized container |
-| `dummy` | Internal |
+| `dummy` | Invisible placeholder; stores a render matrix when focusable or clickable |
 | `expander_x`, `expander_y` | Expanders |
-| `fader` | Source definition is compiled out under `#if 0` in this build |
+| `fader` | Conditional on `NUM_FADERS`; disabled in Movian 6 (`NUM_FADERS` is 0) |
 | `flicker` | Specialized effect |
 | `freefloat` | Free-position layout |
 | `frontdrop` | Image rendered in front of its child |
@@ -724,13 +724,13 @@ Examples include `container_x`, `container_y`, `container_z`, `list_x`, `list_y`
 | `rotator` | Rotating child |
 | `segway` | Specialized transition |
 | `slideshow` | Slide-show widget |
-| `stencil` | Stencil clipping |
+| `stencil` | Conditional on `NUM_STENCILERS`; disabled in Movian 6 (`NUM_STENCILERS` is 0) |
 | `table` | Table layout |
 | `throbber`, `throbber3d`, `throbbertri` | Loading indicators |
 | `underscan` | Underscan widget |
-| `view` | View widget |
 | `hbox`, `vbox`, `zbox` | Aliases for `container_x`, `container_y`, `container_z` |
 
+The source also defines internal `style` and `view` classes; neither is a widget name available to `widget()`.
 ## Best Practices
 
 ### Widget Selection
