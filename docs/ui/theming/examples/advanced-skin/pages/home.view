@@ -1,52 +1,24 @@
-// Advanced Skin - Home Page
-// Grid-based home page with featured content
-
+// A compact list of the services Movian publishes on the home page.
 #import "skin://theme.view"
 
 widget(container_y, {
-  style: "PageContainer";
-  
-  // Page header
   PageHeader(_("Home"));
-  
-  // Main content area
-  widget(container_x, {
-    
-    // Content grid
-    widget(container_y, {
-      filterConstraintY: true;
-      
-      widget(list_y, {
-        id: "homelist";
-        
-        cloner($self.model.nodes, loader, {
-          source: "skin://items/list/" + $self.type + ".view";
-        });
-      });
-      
-      // Empty state
-      widget(container_y, {
-        hidden: $self.model.nodes.count > 0;
-        align: center;
-        spacing: $ui.spacingLarge;
-        
+  widget(list_y, {
+    padding: [3em, 1em];
+    spacing: 0.5em;
+    cloner($core.services.stable, container_z, {
+      height: 3em;
+      focusable: true;
+      onEvent(activate, navOpen($self.url, void, $self));
+      ListItemHighlight();
+      widget(container_x, {
+        spacing: 1em;
         widget(icon, {
-          source: "skin://icons/ic_home_48px.svg";
-          size: 4em;
-          color: $ui.colorTextSecondary;
-          alpha: 0.5;
+          width: 2em;
+          source: $self.icon ?? "skin://icons/ic_folder_48px.svg";
         });
-        
-        widget(label, {
-          caption: _("No content available");
-          size: $ui.fontSizeLarge;
-          color: $ui.colorTextSecondary;
-          align: center;
-        });
+        widget(label, { caption: $self.title; });
       });
     });
-    
-    // Scrollbar
-    ScrollBar("homelist");
   });
 });
