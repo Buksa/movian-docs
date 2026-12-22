@@ -1,0 +1,18 @@
+// Keep an unfamiliar page visible and give it a clear way back.
+onEvent(back, { navOpen("page:home"); });
+
+widget(container_y, {
+  align: center;
+  spacing: 1em;
+  widget(label, {
+    caption: "Unknown page: " + $self.model.type;
+    align: center;
+  });
+  widget(container_z, {
+    height: 2.5em;
+    focusable: true;
+    onEvent(activate, navOpen("page:home"));
+    widget(quad, { color: $ui.color1; alpha: 0.5; });
+    widget(label, { caption: _("Home"); align: center; });
+  });
+});

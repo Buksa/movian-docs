@@ -1,0 +1,42 @@
+// A message can supply custom buttons, Ok, Cancel, or both.
+onEvent(cancel, deliverEvent($self.eventSink));
+onEvent(back, deliverEvent($self.eventSink, "cancel"));
+
+widget(popup, {
+  clickable: true;
+  onEvent(click, deliverEvent($self.eventSink, "cancel"), true, true, true);
+  widget(container_y, {
+    padding: 1em;
+    spacing: 1em;
+    widget(label, {
+      width: select($ui.aspect > 1, $ui.width / 2, $ui.width - 4em);
+      align: center;
+      maxlines: 10;
+      caption: $self.message;
+    });
+    widget(container_x, {
+      align: center;
+      spacing: 1em;
+      cloner($self.buttons, container_z, {
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, deliverEvent($parent.eventSink, $self.action));
+        widget(label, { padding: [0.75em, 0.5em]; caption: $self.title; });
+      });
+      widget(container_z, {
+        hidden: !$self.ok;
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, deliverEvent($self.eventSink, "OK"));
+        widget(label, { padding: [0.75em, 0.5em]; caption: _("OK"); });
+      });
+      widget(container_z, {
+        hidden: !$self.cancel;
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, deliverEvent($self.eventSink, "Cancel"));
+        widget(label, { padding: [0.75em, 0.5em]; caption: _("Cancel"); });
+      });
+    });
+  });
+});

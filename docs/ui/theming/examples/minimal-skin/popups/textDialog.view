@@ -1,0 +1,42 @@
+// Text dialogs bind the input and return it when Ok is activated.
+onEvent(cancel, deliverEvent($self.eventSink));
+onEvent(back, deliverEvent($self.eventSink, "cancel"));
+
+widget(popup, {
+  clickable: true;
+  onEvent(click, deliverEvent($self.eventSink, "Cancel"), true, true, true);
+  widget(container_y, {
+    padding: 1em;
+    spacing: 0.75em;
+    widget(label, { align: center; caption: $self.message; });
+    widget(container_z, {
+      height: 2.5em;
+      widget(quad, { color: 0; alpha: 0.35; });
+      widget(text, {
+        id: "dialog-input";
+        description: _("Text");
+        focusable: true;
+        bind($self.input);
+        onEvent(enter, deliverEvent($self.eventSink, "Ok"), $self.input);
+      });
+    });
+    widget(container_x, {
+      align: center;
+      spacing: 1em;
+      widget(container_z, {
+        hidden: !$self.ok;
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, deliverEvent($self.eventSink, "OK"), $self.input);
+        widget(label, { padding: [0.75em, 0.5em]; caption: _("OK"); });
+      });
+      widget(container_z, {
+        hidden: !$self.cancel;
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, deliverEvent($self.eventSink, "Cancel"));
+        widget(label, { padding: [0.75em, 0.5em]; caption: _("Cancel"); });
+      });
+    });
+  });
+});

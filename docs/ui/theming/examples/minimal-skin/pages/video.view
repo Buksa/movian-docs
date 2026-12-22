@@ -1,0 +1,54 @@
+// The video widget owns playback; the button and remote share PlayPause.
+onEvent(back, { $self.close = true; });
+
+widget(container_z, {
+  widget(video, {
+    primary: true;
+    source: $self.source;
+    how: $self.how;
+    parentUrl: $self.parentUrl;
+    itemModel: $self.previous.itemModel;
+    parentModel: $self.previous.parentModel;
+    injectEventsFrom($self.control);
+  });
+
+  widget(container_y, {
+    align: bottom;
+    padding: 1em;
+    spacing: 0.5em;
+    widget(quad, { color: 0; alpha: 0.8; });
+    widget(label, {
+      caption: $self.media.metadata.title ?? _("Video");
+      size: 1.5em;
+    });
+    widget(container_x, {
+      hidden: !$self.media.canSeek;
+      spacing: 0.5em;
+      widget(label, {
+        width: 4em;
+        align: right;
+        caption: value2duration($self.media.currenttime);
+      });
+      widget(bar, {
+        color1: $ui.color1;
+        color2: $ui.color2;
+        fill: select($self.media.metadata.duration > 0,
+                     $self.media.currenttime / $self.media.metadata.duration, 0);
+      });
+      widget(label, {
+        width: 4em;
+        caption: value2duration($self.media.metadata.duration);
+      });
+    });
+    widget(container_z, {
+      height: 2.5em;
+      focusable: true;
+      onEvent(activate, deliverEvent($self.control, "PlayPause"));
+      widget(quad, { color: $ui.color1; alpha: 0.5; });
+      widget(label, {
+        align: center;
+        caption: select($self.media.playstatus == "pause", _("Play"), _("Pause"));
+      });
+    });
+  });
+});

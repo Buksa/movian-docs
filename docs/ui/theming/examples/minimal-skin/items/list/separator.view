@@ -1,0 +1,5 @@
+// Separators label a group and do not take focus.
+widget(label, {
+  height: select(isVoid($self.metadata.title), 1em, 2.5em);
+  caption: $self.metadata.title;
+});

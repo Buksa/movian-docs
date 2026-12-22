@@ -1,0 +1,31 @@
+// Ok resumes at the saved position; the other choice starts over.
+onEvent(cancel, deliverEvent($self.eventSink));
+onEvent(back, deliverEvent($self.eventSink, "cancel"));
+
+widget(popup, {
+  widget(container_y, {
+    padding: 1em;
+    spacing: 0.75em;
+    widget(label, { align: center; size: 1.25em; caption: $self.title; });
+    widget(label, {
+      align: center;
+      caption: fmt(_("Resume from %s"), value2duration($self.position));
+    });
+    widget(container_x, {
+      align: center;
+      spacing: 1em;
+      widget(container_z, {
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, deliverEvent($self.eventSink, "OK"));
+        widget(label, { padding: [0.75em, 0.5em]; caption: _("Resume"); });
+      });
+      widget(container_z, {
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, deliverEvent($self.eventSink, "cancel"));
+        widget(label, { padding: [0.75em, 0.5em]; caption: _("Start over"); });
+      });
+    });
+  });
+});

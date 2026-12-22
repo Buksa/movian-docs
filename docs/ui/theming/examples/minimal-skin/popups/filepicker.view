@@ -1,0 +1,34 @@
+// The selected file or folder is returned as an open-URL event.
+onEvent(cancel, deliverEvent($self.eventSink));
+onEvent(back, deliverEvent($self.eventSink));
+onEvent(navOpen, deliverEvent($self.eventSink));
+
+widget(popup, {
+  widget(container_y, {
+    padding: 1em;
+    spacing: 0.5em;
+    widget(quad, { color: 0; alpha: 0.9; });
+    widget(label, { align: center; caption: $self.title; });
+    widget(deck, {
+      cloner($self.pages, container_y, {
+        widget(label, { caption: $self.model.title; });
+        widget(list_y, {
+          navWrap: true;
+          cloner($self.model.nodes, container_z, {
+            height: 2.5em;
+            focusable: true;
+            onEvent(activate, navOpen($self.url));
+            widget(quad, {
+              color: $ui.color1;
+              alpha: select(isNavFocused(), 0.65, 0.1);
+            });
+            widget(label, {
+              padding: [0.75em, 0.5em];
+              caption: $self.name ?? $self.url ?? _("Item");
+            });
+          });
+        });
+      });
+    });
+  });
+});

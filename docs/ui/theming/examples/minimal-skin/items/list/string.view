@@ -1,0 +1,17 @@
+// A bound text widget edits the string directly; no keyboard view is loaded.
+widget(container_y, {
+  spacing: 0.2em;
+  widget(label, {
+    caption: $self.metadata.title ?? _("Text");
+  });
+  widget(container_z, {
+    height: 2em;
+    widget(quad, { color: 0; alpha: 0.35; });
+    widget(text, {
+      id: "setting-text";
+      description: $self.metadata.title ?? _("Text");
+      focusable: true;
+      bind($self.value);
+    });
+  });
+});
