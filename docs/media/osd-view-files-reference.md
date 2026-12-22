@@ -659,7 +659,7 @@ onEvent(activate, deliverEvent($parent.control,
 
 ### Page Loading System
 
-The OSD pages are loaded dynamically in the video playback page (`video.view`):
+The OSD pages are loaded dynamically in the video playback page (`pages/video.view`):
 
 ```view
 // Main menu (page 1)
@@ -799,10 +799,9 @@ widget(container_x, { hidden: !$self.enabled; });
 widget(container_x, { alpha: iir($self.enabled, 4); });
 ```
 
-Benefits:
+Benefits of the `alpha:` form:
 - Maintains layout stability
 - Smooth fade in/out
-- Better performance than adding/removing widgets
 
 ### 5. Scrollbar Integration
 
@@ -919,8 +918,10 @@ The macro handles:
 
 3. **Test Navigation**: Verify page transitions
    ```view
-   onEvent(activate, $clone.osdpage = 2);
-trace("Navigating to page", 2);
+   onEvent(activate, {
+     trace("Navigating to page", 2);
+     $clone.osdpage = 2;
+   });
    ```
 
 ## Summary

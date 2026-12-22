@@ -339,10 +339,17 @@ if(t->type == TOKEN_ASSIGNMENT) {
 - Default arguments must come after non-default arguments
 - Default values can contain parentheses (depth tracking)
 - Default values end at comma or closing parenthesis
+- Do not name a parameter like an attribute or widget used in the body (`width`, `label`): matching identifiers are replaced throughout the body.
 
 **Example**:
-```c
-#define Box(name, w=100, h=50) { widget(container_x, { id: name; width: w; height: h; }); }
+```view
+#define Box(name, w=100, h=50) {
+  widget(container_x, {
+    id: name;
+    width: w;
+    height: h;
+  });
+}
 ```
 
 #### Body Parsing
@@ -676,42 +683,42 @@ return glw_view_seterr(ei, t, "Error message");
 
 3. **Expected '(' after macro name**:
    ```c
-   #define widget { }  // Error: missing argument list
+   #define Box { }  // Error: missing argument list
    ```
 
 4. **Expected macro argument**:
    ```c
-   #define widget(123) { }  // Error: not an identifier
+   #define Box(123) { }  // Error: not an identifier
    ```
 
 5. **Non default arg after default arg**:
    ```c
-   #define widget(a=1, b) { }  // Error: b has no default
+   #define Box(a=1, b) { }  // Error: b has no default
    ```
 
 6. **Expected '{' after macro header**:
    ```c
-   #define widget() body  // Error: missing braces
+   #define Box() body  // Error: missing braces
    ```
 
 7. **Unexpected end of input**:
    ```c
-   #define widget() {  // Error: no closing brace
+   #define Box() {  // Error: no closing brace
    ```
 
 8. **Too many arguments to macro**:
    ```c
-   widget(1, 2, 3)  // Error: widget only takes 2 args
+   Box(1, 2, 3)  // Error: Box only takes 2 args
    ```
 
 9. **Too few arguments to macro**:
    ```c
-   widget(1)  // Error: widget requires 2 args (no defaults)
+   Box(1)  // Error: Box requires 2 args (no defaults)
    ```
 
 10. **Mixing named and unnamed arguments**:
     ```c
-    widget(1, name=2)  // Error: can't mix styles
+    Box(1, name=2)  // Error: can't mix styles
     ```
 
 11. **Invalid preprocessor directive**:
@@ -738,7 +745,7 @@ widget(container_y, {
 
 ### Macro with Default Arguments
 
-```
+```view
 #define Box(name, w=100, h=50) {
   widget(container_x, {
     id: name;
@@ -748,10 +755,10 @@ widget(container_y, {
 }
 
 widget(container_y, {
-  Box("myBox");
-  Box("myBox", 200);
-  Box("myBox", 200, 100);
-  Box(name="myBox", h=100);
+  Box("myBox");                  // Uses w=100, h=50
+  Box("myBox", 200);             // Overrides w; uses h=50
+  Box("myBox", 200, 100);        // Overrides both defaults
+  Box(name="myBox", h=100);      // Uses default w=100
 });
 ```
 
@@ -782,14 +789,24 @@ widget(container_y, {
 ### File Organization
 
 **macros.view**:
-```c
-#define button(label) { ... }
-#define listItem(title, subtitle) { ... }
-#define header(text) { ... }
+```view
+#define Button(text) {
+  widget(container_x, {
+    focusable: true;
+    widget(label, { caption: text; });
+  });
+}
+#define ListItem(name, subtitle, image_url) {
+  widget(container_x, {
+    widget(image, { source: image_url; });
+    widget(label, { caption: name; });
+    widget(label, { caption: subtitle; });
+  });
+}
 ```
 
 **main.view**:
-```
+```view
 #import "macros.view"
 
 widget(container_y, {
@@ -847,7 +864,6 @@ Token Stream → Preprocessor → Expanded Token Stream → Parser → Expressio
 
 - **glw_view_lexer.c**: Tokenization and `glw_view_load1()` for includes/imports
 - **glw_view.c**: View creation (`glw_view_create()`)
-- **glw_view_lexer.c**: Tokenization
 - **glw_view_parser.c**: Parsing expanded tokens
 - **glw_view_support.c**: Token manipulation utilities
 

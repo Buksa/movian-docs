@@ -51,8 +51,6 @@ glw_view_token_alloc(glw_root_t *gr)
 
 **Usage**: Called by lexer and other components when creating new tokens
 
-**Note**: Returned token must be initialized before use
-
 ### Token Deallocation
 
 #### glw_view_token_free()
@@ -400,8 +398,8 @@ token2name(token_t *t)
 
 3. **Values**:
    ```c
-   TOKEN_FLOAT         → "3.14f"
-   TOKEN_EM            → "2.5em"
+   TOKEN_FLOAT         → "3.140000f"
+   TOKEN_EM           → "2.500000em"
    TOKEN_INT           → "42"
    TOKEN_VOID          → "(void)"
    TOKEN_RSTRING       → "string content"
@@ -578,7 +576,7 @@ glw_propname_to_array(const char *pname[16], const token_t *a)
 **Token Structure**:
 ```
 TOKEN_PROPERTY_NAME
-  t_pnvec[0] = "page"
+  t_pnvec[0] = "self"
   t_pnvec[1] = "model"
   child →
     TOKEN_PROPERTY_NAME
@@ -770,8 +768,10 @@ t->t_rstring = rstr_alloc(identifier_text);
 ### Preprocessor Integration
 
 ```c
-// Preprocessor clones macro bodies
-token_t *expanded = glw_view_clone_chain(gr, macro->body, NULL);
+// Body tokens are copied one by one; clone_chain is for default values
+b = glw_view_token_copy(gr, a);
+
+b = glw_view_clone_chain(gr, ma->ma_def, &last);
 ```
 
 ### Parser Integration

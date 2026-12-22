@@ -176,6 +176,7 @@ static struct strtab transitiontab[] = {
 {"size",            set_number, GLW_ATTRIB_SIZE},
 {"maxWidth",        set_number, GLW_ATTRIB_MAX_WIDTH},
 {"childAspect",     set_number, GLW_ATTRIB_CHILD_ASPECT},
+{"aspect",          set_number, GLW_ATTRIB_ASPECT},
 {"childScale",      set_number, GLW_ATTRIB_CHILD_SCALE},
 {"childTilesX",     set_number, GLW_ATTRIB_CHILD_TILES_X},
 {"childTilesY",     set_number, GLW_ATTRIB_CHILD_TILES_Y},
@@ -215,6 +216,40 @@ static struct strtab transitiontab[] = {
  GLW_ATTRIB_FLAG_NO_SUBSCRIPTION},
 {"tentative",       set_propref, GLW_ATTRIB_TENTATIVE_VALUE, NULL,
  GLW_ATTRIB_FLAG_NO_SUBSCRIPTION},
+```
+
+### Additional `attribtab` Entries
+
+```c
+{"focusable",       set_float,  0, glw_set_focus_weight},
+{"divider",         set_int,    0, glw_set_divider},
+{"plane",           set_float4, GLW_ATTRIB_PLANE},
+{"style",           set_style},
+{"filterConstraintWeight",mod_flag, GLW2_CONSTRAINT_IGNORE_W, mod_flags2},
+{"noInitialTransform",mod_flag, GLW2_NO_INITIAL_TRANS, mod_flags2},
+{"alwaysGrabKnob",  mod_flag, GLW2_ALWAYS_GRAB_KNOB, mod_flags2},
+{"autohide",        mod_flag, GLW2_AUTOHIDE, mod_flags2},
+{"shadow",          mod_flag, GLW2_SHADOW, mod_flags2},
+{"autofade",        mod_flag, GLW2_AUTOFADE, mod_flags2},
+{"expediteSubscriptions",mod_flag, GLW2_EXPEDITE_SUBSCRIPTIONS, mod_flags2},
+{"navWrap",         mod_flag, GLW2_NAV_WRAP, mod_flags2},
+{"autoFocusLimit",  mod_flag, GLW2_AUTO_FOCUS_LIMIT, mod_flags2},
+{"cursor",          mod_flag, GLW2_CURSOR, mod_flags2},
+{"navPositional",   mod_flag, GLW2_POSITIONAL_NAVIGATION, mod_flags2},
+{"clickable",       mod_flag, GLW2_CLICKABLE, mod_flags2},
+{"fhpSpill",        mod_flag, GLW2_FHP_SPILL, mod_flags2},
+{"selectOnFocus",   mod_flag, GLW2_SELECT_ON_FOCUS, mod_flags2},
+{"selectOnHover",   mod_flag, GLW2_SELECT_ON_HOVER, mod_flags2},
+{"leftBorder",      mod_flag, GLW_IMAGE_BORDER_LEFT, mod_img_flags},
+{"rightBorder",     mod_flag, GLW_IMAGE_BORDER_RIGHT, mod_img_flags},
+{"cornerTopLeft",     mod_flag, GLW_IMAGE_CORNER_TOPLEFT, mod_img_flags},
+{"cornerTopRight",    mod_flag, GLW_IMAGE_CORNER_TOPRIGHT, mod_img_flags},
+{"cornerBottomLeft",  mod_flag, GLW_IMAGE_CORNER_BOTTOMLEFT, mod_img_flags},
+{"cornerBottomRight", mod_flag, GLW_IMAGE_CORNER_BOTTOMRIGHT, mod_img_flags},
+{"permanentCursor", mod_flag, GTB_PERMANENT_CURSOR, mod_text_flags},
+{"oskPassword",     mod_flag, GTB_OSK_PASSWORD, mod_text_flags},
+{"fileRequest",     mod_flag, GTB_FILE_REQUEST, mod_text_flags},
+{"dirRequest",      mod_flag, GTB_DIR_REQUEST, mod_text_flags},
 ```
 
 ## Type Conversion System
@@ -322,10 +357,6 @@ if(r == -1) {
 
 ### Widget Class Interface
 Each widget class provides handlers for supported attributes:
-`gc_set_em` takes `glw_attribute_t a`, as do the attribute setter callbacks:
-```c
-int (*gc_set_em)(struct glw *w, glw_attribute_t a, float value);
-```
 
 ```c
 typedef struct glw_class {
@@ -336,6 +367,7 @@ typedef struct glw_class {
   int (*gc_set_float4)(struct glw *w, glw_attribute_t a, const float *value);
   int (*gc_set_int16_4)(struct glw *w, glw_attribute_t a, const int16_t *value, glw_style_t *gs);
   int (*gc_set_rstr)(struct glw *w, glw_attribute_t a, rstr_t *value, glw_style_t *gs);
+  // ... more handlers
 } glw_class_t;
 ```
 
@@ -421,51 +453,41 @@ int glw_view_unresolved_attribute_set(glw_view_eval_context_t *ec,
                                       const char *attrib, struct token *t)
 {
   switch(t->type) {
-  case TOKEN_INT:   unresolved_set_int(w, attrib, t, t->t_int); break;
-  case TOKEN_FLOAT: unresolved_set_float(w, attrib, t, t->t_float); break;
-  case TOKEN_EM:    unresolved_set_float(w, attrib, t, t->t_float * gr->gr_current_size); break;
-  case TOKEN_CSTRING: unresolved_set_str(w, attrib, t, rstr_alloc(t->t_cstring)); break;
-  default: /* vectors are rejected with an error */ break;
+  case TOKEN_VOID:
+    break;
+  case TOKEN_CSTRING:
+    rstr = rstr_alloc(t->t_cstring);
+    unresolved_set_str(w, attrib, t, rstr);
+    rstr_release(rstr);
+    break;
+  case TOKEN_RSTRING:
+  case TOKEN_URI:
+    unresolved_set_str(w, attrib, t, t->t_rstring);
+    break;
+  case TOKEN_INT:
+    unresolved_set_int(w, attrib, t, t->t_int);
+    break;
+  case TOKEN_FLOAT:
+    unresolved_set_float(w, attrib, t, t->t_float);
+    break;
+  case TOKEN_EM:
+    ec->dynamic_eval |= GLW_VIEW_EVAL_EM;
+    unresolved_set_float(w, attrib, t,
+                         t->t_float * w->glw_root->gr_current_size);
+    break;
+  default:
+    return glw_view_seterr(ec->ei, t,
+                           "Attribute '%s' is handled by the widget, "
+                           "which takes a string or scalar, got %s",
+                           attrib, token2name(t));
   }
+  return 0;
 }
 // Numbers try the int/float unresolved handler and then the other.
 ```
 
 ## Error Handling
 
-### Additional `attribtab` Entries
-
-```c
-{"focusable",       set_float,  0, glw_set_focus_weight},
-{"divider",         set_int,    0, glw_set_divider},
-{"plane",           set_float4, GLW_ATTRIB_PLANE},
-{"style",           set_style},
-{"filterConstraintWeight",mod_flag, GLW2_CONSTRAINT_IGNORE_W, mod_flags2},
-{"noInitialTransform",mod_flag, GLW2_NO_INITIAL_TRANS, mod_flags2},
-{"alwaysGrabKnob",  mod_flag, GLW2_ALWAYS_GRAB_KNOB, mod_flags2},
-{"autohide",        mod_flag, GLW2_AUTOHIDE, mod_flags2},
-{"shadow",          mod_flag, GLW2_SHADOW, mod_flags2},
-{"autofade",        mod_flag, GLW2_AUTOFADE, mod_flags2},
-{"expediteSubscriptions",mod_flag, GLW2_EXPEDITE_SUBSCRIPTIONS, mod_flags2},
-{"navWrap",         mod_flag, GLW2_NAV_WRAP, mod_flags2},
-{"autoFocusLimit",  mod_flag, GLW2_AUTO_FOCUS_LIMIT, mod_flags2},
-{"cursor",          mod_flag, GLW2_CURSOR, mod_flags2},
-{"navPositional",   mod_flag, GLW2_POSITIONAL_NAVIGATION, mod_flags2},
-{"clickable",       mod_flag, GLW2_CLICKABLE, mod_flags2},
-{"fhpSpill",        mod_flag, GLW2_FHP_SPILL, mod_flags2},
-{"selectOnFocus",   mod_flag, GLW2_SELECT_ON_FOCUS, mod_flags2},
-{"selectOnHover",   mod_flag, GLW2_SELECT_ON_HOVER, mod_flags2},
-{"leftBorder",      mod_flag, GLW_IMAGE_BORDER_LEFT, mod_img_flags},
-{"rightBorder",     mod_flag, GLW_IMAGE_BORDER_RIGHT, mod_img_flags},
-{"cornerTopLeft",     mod_flag, GLW_IMAGE_CORNER_TOPLEFT, mod_img_flags},
-{"cornerTopRight",    mod_flag, GLW_IMAGE_CORNER_TOPRIGHT, mod_img_flags},
-{"cornerBottomLeft",  mod_flag, GLW_IMAGE_CORNER_BOTTOMLEFT, mod_img_flags},
-{"cornerBottomRight", mod_flag, GLW_IMAGE_CORNER_BOTTOMRIGHT, mod_img_flags},
-{"permanentCursor", mod_flag, GTB_PERMANENT_CURSOR, mod_text_flags},
-{"oskPassword",     mod_flag, GTB_OSK_PASSWORD, mod_text_flags},
-{"fileRequest",     mod_flag, GTB_FILE_REQUEST, mod_text_flags},
-{"dirRequest",      mod_flag, GTB_DIR_REQUEST, mod_text_flags},
-```
 
 ### Attribute Validation
 ```c

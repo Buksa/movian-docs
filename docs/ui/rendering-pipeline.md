@@ -14,7 +14,7 @@ graph TD
     D --> E[Geometry Processing]
     E --> F[Effects Pipeline]
     F --> G[Job Submission]
-    G --> H[Sorting & Batching]
+    G --> H[Sorting]
     H --> I[OpenGL Rendering]
     I --> J[Frame Present]
     
@@ -47,6 +47,7 @@ graph TD
 
 **Timing Management:**
 ```c
+// excerpt, not the full function
 void glw_prepare_frame(glw_root_t *gr, int flags) {
     // Update frame timing
     gr->gr_frame_start = arch_get_ts();
@@ -255,7 +256,6 @@ static void clipper(glw_root_t *gr, glw_renderer_cache_t *grc,
     const float D2 = glw_vec34_dot(V2, grc->grc_clip[plane]);
     const float D3 = glw_vec34_dot(V3, grc->grc_clip[plane]);
     
-    // Sutherland-Hodgman clipping algorithm
     // Generates new triangles for partially clipped geometry
     // Handles all 8 possible clipping cases
 }
@@ -331,7 +331,7 @@ static void glw_renderer_tesselate(glw_renderer_t *gr, glw_root_t *root,
 **Cache Management:**
 ```c
 static glw_renderer_cache_t *glw_renderer_get_cache(glw_root_t *root, glw_renderer_t *gr) {
-    // Rotate cache slots each frame
+    // Slot 0 on a new frame; next slot when drawn again in the same frame
     if((root->gr_frames & 0xff) != gr->gr_framecmp) {
         gr->gr_cacheptr = 0;
         gr->gr_framecmp = root->gr_frames & 0xff;
@@ -401,10 +401,9 @@ static void add_job(glw_root_t *gr, const Mtx *m,
 }
 ```
 
-### Sorting and Batching
+### Sorting
 
 **Z-Order Sorting:**
-// Primary sort: z-index ascending (lower is drawn first, higher ends up on top).
 
 ```c
 static int render_order_cmp(const void *A, const void *B) {
@@ -453,7 +452,7 @@ void glw_renderer_render(glw_root_t *gr) {
 
 - **Viewport / alpha culling** - Some containers (list, array, deck) skip off-screen or fully transparent children
 - **Z-ordering** - Jobs are drawn in ascending z-index order; a stencil test is used when a stencil buffer is available
-- **Texture Batching** - Group draws by texture to minimize state changes
+- **Texture ordering** - Jobs with the same z-index are sorted by texture
 
 ## Backend Integration
 

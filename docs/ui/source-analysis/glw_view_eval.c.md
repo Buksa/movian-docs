@@ -342,14 +342,6 @@ static int eval_link_assign(glw_view_eval_context_t *ec, struct token *self)
     prop_link_ex(right->t_prop, left->t_prop, NULL, PROP_LINK_NORMAL, 0);
   return 0;
 }
-  token_t *right = eval_pop(ec), *left = eval_pop(ec);
-  
-  // Resolve property references
-  if(right->type == TOKEN_PROPERTY_REF && left->type == TOKEN_PROPERTY_REF)
-    prop_link_ex(right->t_prop, left->t_prop, NULL, PROP_LINK_NORMAL, 0);
-    
-  return 0;
-}
 ```
 
 ### Conditional Assignment

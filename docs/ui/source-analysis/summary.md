@@ -7,7 +7,7 @@
 ## Overview
 This summary is based on movian6 08cbfc5fd; it does not claim that every subsystem has been comprehensively analyzed.
 
-This document consolidates the findings from the complete source code analysis of the GLW (OpenGL Widget) view system. It provides a high-level understanding of how view files are processed from raw text to rendered widgets, covering the entire pipeline from file loading through preprocessing, lexing, parsing, evaluation, and rendering.
+This document summarizes the source analysis of the GLW view system.
 
 ## View File Processing Pipeline
 
@@ -123,7 +123,7 @@ Box("wideBox", 200);
 
 **Key Responsibilities**:
 - Parse view expressions and build RPN trees
-- Resolve widget/function names
+- Resolve function and attribute names (widget classes are resolved by the evaluator)
 - Parse attribute assignments
 - Handle blocks and expressions
 
@@ -303,6 +303,7 @@ widget(container_y, {
 ### Token Structure
 
 ```c
+// excerpt
 typedef struct token {
   token_type_t type;        // Token type
   struct token *next;       // Next token in chain
@@ -411,8 +412,10 @@ widget(container_y, {
 **Expansion**:
 ```
 widget(container_y, {
-  widget(image, { source: "icon.png"; });
-  widget(label, { caption: "My Title"; });
+  widget(container_y, {
+    widget(image, { source: "icon.png"; });
+    widget(label, { caption: "My Title"; });
+  });
 });
 ```
 
@@ -646,7 +649,6 @@ views/
 
 - Use specific property paths
 - Avoid complex expressions in bindings
-- Clipped geometry is cached
 - Use conditional rendering wisely
 
 ### Performance
@@ -752,14 +754,6 @@ The GLW view system is a sophisticated framework for creating dynamic, data-driv
 - Building reusable components
 
 This analysis provides the foundation for working effectively with Movian's view system, whether you're creating plugins, customizing themes, or contributing to the core system.
-
-## Version History
-
-- **2024**: Complete source analysis of view system
-  - Loader system documented
-  - Preprocessing system documented
-  - Support utilities documented
-  - Complete pipeline documented
 
 ## See Also
 

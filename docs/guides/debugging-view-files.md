@@ -172,6 +172,8 @@ widget(container_y, {
 });
 ```
 
+A call with no value for a parameter that has no default fails with `Too few arguments to macro …`.
+
 **Debugging Technique**:
 1. Check that all macros are defined before use
 2. Verify macro arguments match the definition
@@ -222,7 +224,7 @@ widget(label, { caption: $self.metadata.title; });
 1. Use `trace(prefix, value)` to log an expression from the view
 2. Add fallback values with `??` operator
 3. Check property availability in current scope
-4. Verify property path with console logging
+4. Verify the property path with `trace(prefix, value)`
 
 ### 4. Expression Errors
 
@@ -281,7 +283,7 @@ widget(container_x, {
 ```
 
 ```view
-// ✅ Correct - specify size or weight
+// Optional: fix the height
 widget(container_x, {
   height: 50;
   widget(label, {
@@ -647,7 +649,7 @@ widget(container_x, {
 **Debug Approach**:
 ```view
 widget(label, {
-  // Use debug assignment
+  // Log the value
   trace("title", $self.model.metadata.title);
   
   // Add fallback to verify binding
@@ -723,8 +725,11 @@ widget(container_x, {
     caption: "Focusable Item";
   });
   
-  // Log events
-  onEvent(activate, fireEvent(navOpen("test:url")));
+  // Log events when activate fires
+  onEvent(activate, {
+    trace("event", "activate");
+    fireEvent(navOpen("test:url"));
+  });
   trace("focused", isNavFocused());
 });
 ```
@@ -787,12 +792,11 @@ $view.itemList = $view.pageData.nodes;
 ```view
 // ❌ No context
 widget(container_x, {
-  padding: [20, 0]; // 20px on each side
+  padding: [20, 0];
 });
 
 // ✅ Explained
 widget(container_x, {
-  // Account for 20px padding on each side
   padding: [20, 0]; // 20px on each side
 });
 ```
@@ -841,7 +845,7 @@ widget(label, {
 // ✅ Guard against division by zero
 width: $view.count > 0 ? 100 / $view.count : 100;
 
-// ✅ Guard against invalid types
+// ✅ Guard against a missing value
 alpha: $view.value ?? 1.0;
 ```
 

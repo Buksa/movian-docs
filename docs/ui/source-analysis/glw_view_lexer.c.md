@@ -150,12 +150,14 @@ if(src[0] == '?' && src[1] == '?') {
 if(src[0] == 'v' && src[1] == 'o' && src[2] == 'i' && src[3] == 'd') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_VOID);
   src+=4;
+  continue;
 }
 
 if(src[0] == 't' && src[1] == 'r' && src[2] == 'u' && src[3] == 'e') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_INT);
   src+=4;
   prev->t_int = 1;
+  continue;
 }
 
 if(src[0] == 'f' && src[1] == 'a' && src[2] == 'l' && src[3] == 's' &&
@@ -163,6 +165,7 @@ if(src[0] == 'f' && src[1] == 'a' && src[2] == 'l' && src[3] == 's' &&
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_INT);
   src+=5;
   prev->t_int = 0;
+  continue;
 }
 ```
 
@@ -361,7 +364,7 @@ case '.' : ty = TOKEN_DOT;                      break;
 
 ### Special Tokens
 - `$` property references use a valid root, for example `$self.title`
-- `#` starts preprocessor directives such as `#include` and `#define`
+- `#` starts preprocessor directives such as `#include`, `#import`, and `#define`
 ```c
 case '#' : ty = TOKEN_HASH;                     break;
 case '$' : ty = TOKEN_DOLLAR;                   break;
@@ -369,9 +372,8 @@ case '&' : ty = TOKEN_AMPERSAND;                break;
 ```
 
 **Usage**:
-- `$` - Property reference prefix: `$model.title`
+- `$` - Property reference prefix: `$self.title`
 - `&` - Canonical property reference (deprecated): `&property`
-- `#` - Hash symbol (context-dependent usage)
 - `.` - Property chain separator: `foo.bar.baz`
 
 ## Token Structure
@@ -474,7 +476,7 @@ return NULL;
 #define lex_isalnum(v) (lex_isalpha(v) || lex_isdigit(v))
 ```
 
-**Note**: The digit macro includes `-` for negative number handling, but this is only used in specific contexts to avoid conflicts with the subtraction operator.
+**Note**: The digit macro includes `-`, so a `-` directly before a digit is read as part of a number and `-` inside a name is part of the name. Put spaces around binary minus.
 
 ## Integration Points
 

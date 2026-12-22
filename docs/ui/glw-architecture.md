@@ -313,7 +313,6 @@ void glw_unref(glw_t *w);    // Decrement and possibly free
 ### Update Optimization
 
 - **Refresh** - Redraw only when something requested a refresh; the whole tree is then laid out again
-- **Event Coalescing** - Batch property changes
 - **Frame Rate Control** - Frames with nothing to redraw are skipped (X11 loop; capped at 60 Hz without vsync)
 
 ## Integration Points
