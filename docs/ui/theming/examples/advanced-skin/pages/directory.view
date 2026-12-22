@@ -2,18 +2,28 @@
 // Standard list view for browsing content
 
 #import "skin://advanced.view"
+#import "skin://styles/style_list.view"
 
 onEvent(menu, { toggle($clone.showSidebar); });
 onEvent(back, { $clone.showSidebar = false; }, $clone.showSidebar);
 onEvent(cancel, { $clone.showSidebar = false; }, $clone.showSidebar);
 onEvent(left, { $clone.showSidebar = false; }, $clone.showSidebar);
 
-widget(container_z, {
+widget(layer, {
   widget(container_y, {
     style: "PageContainer";
   
   // Page header with title
   AdvancedHeader($self.model.metadata.title ?? _("Directory"));
+  // Keep empty pages redrawable and provide a visible sidebar entry point.
+  widget(container_x, { height: 2.5em; padding: [0.25em, 0.5em];
+    widget(container_z, { width: 2.5em; focusable: 0.1;
+      onEvent(activate, { $clone.showSidebar = true; });
+      AdvancedFocus();
+      widget(icon, { size: 2em; align: center; source: "skin://icons/ic_menu_48px.svg"; });
+    });
+    space(1);
+  });
   
   // Search bar (if search is available)
   widget(container_y, {

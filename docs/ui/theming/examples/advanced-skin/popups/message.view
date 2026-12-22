@@ -1,117 +1,60 @@
 // Advanced Skin - Message/Alert Dialog
 
 #import "skin://advanced.view"
+#import "common.view"
 
-widget(container_z, {
-  
-  // Dimmed background
-  widget(quad, {
-    color: 0;
-    alpha: 0.8;
-  });
-  
-  // Dialog container
-  widget(container_y, {
-    align: center;
-    
-    widget(container_z, {
-      width: 30em;
-      
-      AdvancedCardShadow();
-      
-      widget(quad, {
-        color: "#1c3554";
-      });
-      
-      widget(border, {
+onEvent(cancel, deliverEvent($self.eventSink));
+onEvent(back, deliverEvent($self.eventSink, "cancel"));
+
+widget(popup, {
+  clickable: true;
+  onEvent(click, deliverEvent($self.eventSink, "Cancel"), true, true, true);
+
+  widget(container_z, {
+    clickable: true;
+    PopupBackdrop();
+
+    widget(container_y, {
+      width: select($ui.aspect > 1, $ui.width / 2, $ui.width - 4em);
+      padding: 1em;
+      spacing: 0.75em;
+
+      widget(icon, {
+        size: 2.5em;
+        align: center;
+        source: translate($self.type, "skin://icons/ic_info_48px.svg",
+                          "error", "skin://icons/ic_error_48px.svg",
+                          "warning", "skin://icons/ic_warning_48px.svg");
         color: translate($self.type, $ui.color1,
-                        "error", $ui.colorError,
-                        "warning", $ui.colorWarning,
-                        "info", $ui.color1);
-        border: 2;
-        margin: -2;
+                         "error", "#ef5350",
+                         "warning", "#ffb74d");
       });
-      
-      widget(container_y, {
-        padding: $ui.spacingXLarge;
-        spacing: $ui.spacingLarge;
-        
-        // Icon
-        widget(container_x, {
-          align: center;
-          
-          widget(icon, {
-            size: 3em;
-            source: translate($self.type, "skin://icons/ic_info_48px.svg",
-                             "error", "skin://icons/ic_error_48px.svg",
-                             "warning", "skin://icons/ic_warning_48px.svg");
-            color: translate($self.type, $ui.color1,
-                            "error", $ui.colorError,
-                            "warning", $ui.colorWarning);
-          });
-        });
-        
-        // Title
-        widget(label, {
-          caption: $self.title ?? _("Message");
-          size: $ui.fontSizeXLarge;
-          color: 1;
-          align: center;
-        });
-        
-        // Message
-        widget(label, {
-          caption: $self.message;
-          color: 1;
-          align: center;
-        });
-        
-        // Buttons
-        widget(container_x, {
-          spacing: $ui.spacingNormal;
-          align: center;
-          
-          // Cancel button (if needed)
-          widget(container_z, {
-            width: 8em;
-            height: 2.5em;
-            focusable: true;
-            hidden: !$self.cancel;
-            onEvent(activate, deliverEvent($self.eventSink, "cancel"));
-            
-            widget(quad, {
-              color: "#1c3554";
-            });
-            
-            AdvancedButtonHighlight();
-            
-            widget(label, {
-              caption: _("Cancel");
-              align: center;
-              style: "NavSelectedText";
-            });
-          });
-          
-          // OK button
-          widget(container_z, {
-            width: 8em;
-            height: 2.5em;
-            focusable: true;
-            onEvent(activate, deliverEvent($self.eventSink, "ok"));
-            
-            widget(quad, {
-              color: $ui.color1;
-            });
-            
-            AdvancedButtonHighlight();
-            
-            widget(label, {
-              caption: _("OK");
-              align: center;
-              color: 1;
-            });
-          });
-        });
+
+      widget(label, {
+        align: center;
+        caption: $self.title ?? _("Message");
+        size: 1.5em;
+        color: 1;
+      });
+
+      widget(label, {
+        width: select($ui.aspect > 1, $ui.width / 2 - 2em,
+                      $ui.width - 6em);
+        align: center;
+        maxlines: 10;
+        caption: $self.message;
+        color: 1;
+      });
+
+      widget(container_x, {
+        align: center;
+        spacing: 1em;
+        homogenous: true;
+
+        popupButtonOK(deliverEvent($self.eventSink, "OK"),
+                      0.5, !$self.ok);
+        popupButtonCancel(deliverEvent($self.eventSink, "Cancel"),
+                          1.0, !$self.cancel);
       });
     });
   });

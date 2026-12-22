@@ -1,24 +1,52 @@
 // A compact list of the services Movian publishes on the home page.
 #import "skin://advanced.view"
 
-widget(container_y, {
-  AdvancedHeader(_("Home"));
-  widget(list_y, {
-    padding: [3em, 1em];
-    spacing: 0.5em;
-    cloner($core.services.stable, container_z, {
-      height: 3em;
-      focusable: true;
-      onEvent(activate, navOpen($self.url, void, $self));
-      AdvancedFocus();
-      widget(container_x, {
-        spacing: 1em;
-        widget(icon, {
-          size: 2em;
-          source: $self.icon ?? "skin://icons/ic_folder_48px.svg";
+onEvent(menu, { toggle($clone.showSidebar); });
+onEvent(back, { $clone.showSidebar = false; }, $clone.showSidebar);
+onEvent(cancel, { $clone.showSidebar = false; }, $clone.showSidebar);
+onEvent(left, { $clone.showSidebar = false; }, $clone.showSidebar);
+
+widget(layer, {
+  widget(container_y, {
+    AdvancedHeader(_("Home"));
+
+    // Keep the page focusable even if the service list is empty.
+    widget(container_x, { height: 2.5em; padding: [0.25em, 0.5em];
+      widget(container_z, { width: 2.5em; focusable: 0.1;
+        onEvent(activate, { $clone.showSidebar = true; });
+        AdvancedFocus();
+        widget(icon, { size: 2em; align: center; source: "skin://icons/ic_menu_48px.svg"; });
+      });
+      space(1);
+    });
+
+    widget(list_y, {
+      padding: [1em, 1em];
+      spacing: 0.5em;
+      cloner($core.services.stable, container_z, {
+        height: 3em;
+        focusable: true;
+        onEvent(activate, navOpen($self.url, void, $self));
+        AdvancedFocus();
+        widget(container_x, {
+          spacing: 1em;
+          widget(icon, {
+            size: 2em;
+            source: $self.icon ?? "skin://icons/ic_folder_48px.svg";
+          });
+          widget(label, { caption: $self.title; });
         });
-        widget(label, { caption: $self.title; });
       });
     });
+  });
+
+  widget(quad, {
+    hidden: !$clone.showSidebar;
+    color: 0;
+    alpha: 0.5;
+  });
+  widget(loader, {
+    hidden: !$clone.showSidebar;
+    source: "skin://components/sidebar.view";
   });
 });
