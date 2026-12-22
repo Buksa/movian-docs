@@ -674,26 +674,12 @@ onEvent(activate, {
 
 **Monitor Key Metrics**:
 ```view
-// Log rendering time (development only)
-$ui.renderTime = changed($ui.frame, 1000, 0);
-
-widget(label, {
-  caption: fmt("FPS: %d", 1000 / $ui.renderTime);
-  hidden: !$ui.showDebug;
-});
+widget(label, { caption: fmt("framerate: %d", int($ui.framerate)); });
 ```
 
 ### Validation Scripts
 
-Use the provided validation tools:
-
-```bash
-# Validate skin structure
-./docs/tests/run-skin-structure-validation.sh path/to/skin
-
-# Validate macro usage
-./docs/tests/run-macro-validation.sh path/to/skin
-```
+Run `mdev check views --skin path/to/skin FILES...` to parse the supplied view files against that skin. It catches unresolved widget names but does not verify that a known widget is enabled in the target build (for example, `fader` is disabled yet can pass), whether an attribute is supported by its widget, function argument counts, or missing properties. Open every changed screen in Movian too; a clean check is not proof that it renders or behaves correctly.
 
 ---
 
@@ -867,8 +853,8 @@ For more information, see:
 ## Additional Resources
 
 ### Performance Tools
-- Skin structure validator: `docs/tests/skin-structure-validator.js`
-- Macro validator: `docs/tests/macro-validator.js`
+- View syntax check: `mdev check views --skin path/to/skin FILES...`
+- Live frame-rate property: `$ui.framerate`
 - Skin template generator: `tools/generate-skin-template.js`
 
 ### Example Skins

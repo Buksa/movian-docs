@@ -28,7 +28,7 @@ graph TD
     
     subgraph "Effects Pipeline"
         F1[Clipping Planes]
-        F2[Fade Effects]
+        F2[View Alpha and Clipping]
         F3[Blur Processing]
         F4[Stencil Masking]
     end
@@ -261,41 +261,46 @@ static void clipper(glw_root_t *gr, glw_renderer_cache_t *grc,
 }
 ```
 
-!!! warning "Not in movian6"
-
-    The renderer source contains distance-based fading, but it is compiled out in movian6 (`NUM_FADERS` is 0). View files cannot use it.
 
 ### Fade Effects
 
-Distance-based fading for depth and focus effects:
+The renderer has a C fader path, but `NUM_FADERS` is `0` in `src/ui/glw/glw.h`. Consequently, `widget(fader, ...)` fails with “No such widget: fader”, while `mdev check views` still reports the file as OK.
 
-```c
-static void fader(glw_root_t *gr, glw_renderer_cache_t *grc,
-                 const Vec4 V1, const Vec4 V2, const Vec4 V3,
-                 const Vec4 C1, const Vec4 C2, const Vec4 C3,
-                 const Vec4 T1, const Vec4 T2, const Vec4 T3,
-                 int plane) {
-    for(int i = 0; i < NUM_FADERS; i++) {
-        if(!(grc->grc_active_faders & (1 << i)))
-            continue;
-            
-        // Calculate distance from fade plane
-        const float D1 = glw_vec34_dot(V1, grc->grc_fader[i]);
-        const float D2 = glw_vec34_dot(V2, grc->grc_fader[i]);
-        const float D3 = glw_vec34_dot(V3, grc->grc_fader[i]);
-        
-        // Apply alpha and blur based on distance
-        float ar = grc->grc_fader_alpha[i];
-        float br = grc->grc_fader_blur[i];
-        
-        if(ar > 0) {
-            glw_vec4_mul_c3(c1, 1 + D1 / ar);
-            glw_vec4_mul_c3(c2, 1 + D2 / ar);
-            glw_vec4_mul_c3(c3, 1 + D3 / ar);
-        }
-    }
-}
+#### Fades that work
+
+Alpha can follow a row's distance from the focused row:
+
+```view
+widget(list_y, {
+  $view.focused = focusedIndex();
+  cloner($core.docsdemo.rows, container_z, {
+    height: 44;
+    focusable: true;
+    alpha: iir(clamp(1 - 0.22 * abs(cloneIndex() - $view.focused), 0.05, 1), 4);
+    widget(label, { caption: $self.title; });
+  });
+});
 ```
+
+Nested `clip` widgets with `alphaOutside` create stepped alpha, not a smooth fade:
+
+```view
+widget(clip, { bottom: 0.15; alphaOutside: 0.45;
+  widget(clip, { bottom: 0.30; alphaOutside: 0.55;
+    widget(clip, { bottom: 0.45; alphaOutside: 0.7;
+      widget(quad, { color: [0.9, 0.5, 0.2]; });
+    });
+  });
+});
+```
+
+An image can fade at its edges:
+
+```view
+widget(image, { source: "skin://test.png"; alphaEdges: 15; });
+```
+
+Despite its name, `blurOutside` sets the clip's alpha-outside value; it does not apply blur.
 
 ### Tessellation and Caching
 

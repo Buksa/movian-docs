@@ -200,12 +200,32 @@ color: 0.5 + iir(isHovered(), 4);
 
 Styles are named sets of properties that can be applied to widgets:
 
-```c
-style(StyleName, {
-  property: value;
-  property: expression;
+```view
+style(Heading, {
+  size: 1.5em;
+});
+widget(label, {
+  style: "Heading";
+  caption: "Title";
 });
 ```
+
+!!! warning "Nested dynamic styles can crash Movian ([issue #301](https://github.com/Buksa/movian/issues/301))"
+    A style that inherits another dynamic style with `style:` while adding its own dynamic property can crash Movian during loading. Write the inherited dynamic value directly in the second style instead.
+
+    **Crashes**:
+    ```view
+    style(N, { color: select(isNavFocused(), 1, 0.8); });
+    style(A, { style: "N"; size: $ui.fontSize; });
+    widget(quad, { color: [1, 0, 0]; });
+    ```
+
+    **Works**:
+    ```view
+    style(N, { color: select(isNavFocused(), 1, 0.8); });
+    style(A, { color: select(isNavFocused(), 1, 0.8); size: $ui.fontSize; });
+    widget(quad, { color: [1, 0, 0]; });
+    ```
 
 ### Common Style Patterns
 

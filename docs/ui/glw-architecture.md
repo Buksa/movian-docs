@@ -203,7 +203,7 @@ GLW uses a sophisticated geometry processing system:
 **Clipping and Effects:**
 - Software clipping for complex shapes
 - Multi-plane clipping support
-- Fade effects with distance-based alpha
+- View-controlled alpha and clipping
 - Blur (sharpness) effects set by view attributes
 
 ## Widget Lifecycle

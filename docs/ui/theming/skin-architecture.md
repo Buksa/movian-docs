@@ -3303,30 +3303,73 @@ widget(underscan, {
 
 #### Other Progress Indicator Use Cases
 
-The same pattern can be applied to other long-running operations:
+The core publishes no generic progress properties for downloads, library indexing, or uploads. A plugin can publish its own nodes under `prop.global.<pluginName>`; a skin reads them as `$core.<pluginName>`. The example below uses the live-checked `docsdemo` pair.
 
-**Download Progress**:
-```view
-cloner($core.downloads.active, container_z, {
-  // Similar structure with download-specific variables
-  label({ caption: fmt(_("Downloading: %s"), $self.filename); });
-  bar({ fill: $self.bytesReceived / $self.totalBytes; });
-});
+The plugin's `main.js` creates one node per transfer and updates `completed` as it copies chunks with `native/fs`:
+
+```javascript
+var prop = require('movian/prop');
+var fs = require('native/fs');
+var BASE = 'http://127.0.0.1:18931';
+var CHUNK = 65536;
+var root = prop.global.docsdemo;
+
+fs.mkdirs(Core.storagePath);
+
+function bytes(n) {
+    return Duktape.Buffer ? new Duktape.Buffer(n).valueOf() : new ArrayBuffer(n);
+}
+
+function transfer(title, total) {
+    var node = prop.createRoot();
+    node.title = title;
+    node.total = total;
+    node.completed = 0;
+    prop.setParent(node, root.transfers);
+    return node;
+}
+
+function download(name, done) {
+    var src = fs.open(BASE + '/' + name, 'r');
+    var total = fs.fsize(src);
+    var node = transfer('Downloading ' + name, total);
+    var fd = fs.open(Core.storagePath + '/' + name, 'w');
+    var buf = bytes(CHUNK);
+    var pos = 0;
+
+    function next() {
+        var n = fs.read(src, buf, 0, Math.min(CHUNK, total - pos), pos);
+        fs.write(fd, buf, 0, n, pos);
+        pos += n;
+        node.completed = pos;
+        if (n > 0 && pos < total) { setTimeout(next, 0); return; }
+        Core.resourceDestroy(fd);
+        Core.resourceDestroy(src);
+        done(name, node);
+    }
+    next();
+}
 ```
 
-**Library Scan Progress**:
-```view
-cloner($core.library.scanProgress, container_z, {
-  label({ caption: fmt(_("Scanning: %d items"), $self.itemsScanned); });
-  bar({ fill: $self.itemsScanned / $self.totalItems; });
-});
-```
+Opening an HTTP URL through `native/fs` requires `"entitlements": {"bypassFileACLRead": true}` in `plugin.json`. `native/fs.read` blocks the plugin while it waits; the sample schedules the next chunk with `setTimeout` so other plugin work can run between reads. For uploads, POST file chunks with `movian/http` and advance `completed` only after each successful response. For a scan, a plugin can count only its own items; core library indexing has no progress property.
 
-**Upload Progress**:
+In `universe.view`, a `cloner` renders the transfer nodes under `$core.docsdemo.transfers`:
+
 ```view
-cloner($core.uploads.active, container_z, {
-  label({ caption: fmt(_("Uploading: %s"), $self.filename); });
-  bar({ fill: $self.bytesSent / $self.totalBytes; });
+widget(container_y, {
+  cloner($core.docsdemo.transfers, container_x, {
+    height: 34;
+    spacing: 20;
+    widget(label, {
+      width: 420;
+      caption: fmt("%s: %d of %d", $self.title, int($self.completed), int($self.total));
+    });
+    widget(bar, {
+      fill: $self.completed / $self.total;
+      color1: [0.2, 0.9, 0.4];
+      color2: [0.2, 0.9, 0.4];
+    });
+  });
 });
 ```
 
