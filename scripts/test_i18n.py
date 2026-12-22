@@ -50,14 +50,11 @@ def published(src):
 
 
 translations = {output_path(p) for p in docs.rglob("*.ru.md") if published(p)}
-assert {Path("."), Path("guides/devkit"), Path("guides/plugin-lab"),
-        Path("guides/ai-assisted-development"),
-        Path("installation"), Path("guides/building-first-plugin"),
-        Path("guides/debugging-plugins"), Path("guides/plugin-workflow"),
-        Path("examples-templates/project-templates/basic-plugin"),
-        Path("examples-templates/project-templates/content-provider"),
-        Path("ui/examples"), Path("ui/theming/examples/minimal-skin"),
-        Path("plugins/examples/settings-lab")} <= translations
+handbook = {output_path(p) for p in docs.glob("ai-handbook/**/*.md") if not p.name.endswith(".ru.md")}
+assert handbook and handbook <= translations
+# Guides written in Russian without an English version.
+russian = {output_path(p) for p in docs.rglob("*.md")
+           if p.read_text(encoding="utf-8").startswith("---\nlang: ru\n---")}
 
 en_home = Page(root / "index.html")
 base = en_home.canonical
@@ -68,7 +65,7 @@ for locale, prefix in (("en", Path(".")), ("ru", Path("ru"))):
         path = output_path(src)
         page = Page(root / prefix / path / "index.html")
         assert page.lang == locale, (src, locale, page.lang)
-        assert page.fallback == (locale == "ru" and path not in translations), (src, locale)
+        assert page.fallback == (locale == "ru" and path not in translations | russian), (src, locale)
         for alt, alt_prefix in (("en", Path(".")), ("ru", Path("ru"))):
             route = (alt_prefix / path).as_posix()
             expected = urljoin(base, f"{route}/" if route != "." else "")
@@ -78,18 +75,18 @@ for locale, prefix in (("en", Path(".")), ("ru", Path("ru"))):
 search = json.loads((root / "search/search_index.json").read_text(encoding="utf-8"))
 assert set(search["config"]["lang"]) == {"en", "ru"}
 locations = {entry["location"] for entry in search["docs"]}
-assert {"", "ru/", "guides/devkit/", "ru/guides/devkit/"} <= locations
+assert {"", "ru/", "ai-handbook/devkit/", "ru/ai-handbook/devkit/"} <= locations
 for page_path, artifacts in {
-    "plugins/examples/lab": ("plugin.json", "main.js", "views/fixture.json", "views/title.view"),
-    "plugins/examples/settings-lab": ("plugin.json", "main.js"),
-    "examples-templates/project-templates/basic-plugin": ("plugin.json", "main.js"),
-    "examples-templates/project-templates/content-provider": ("plugin.json", "main.js"),
-    "ui/examples": ("fixture.json", "basic-layout.view", "lists-and-grids.view",
+    "ai-handbook/examples/lab": ("plugin.json", "main.js", "views/fixture.json", "views/title.view"),
+    "ai-handbook/examples/settings-lab": ("plugin.json", "main.js"),
+    "ai-handbook/examples/basic-plugin": ("plugin.json", "main.js"),
+    "ai-handbook/examples/content-provider": ("plugin.json", "main.js"),
+    "ai-handbook/views": ("fixture.json", "basic-layout.view", "lists-and-grids.view",
                     "text-and-images.view", "interactive-elements.view"),
-    "ui/theming/examples/minimal-skin": ("universe.view", "theme.view", "pages/home.view"),
+    "ai-handbook/minimal-skin": ("universe.view", "theme.view", "pages/home.view"),
 }.items():
     for prefix in (Path("."), Path("ru")):
-        article = "guides/plugin-lab" if page_path == "plugins/examples/lab" else page_path
+        article = "ai-handbook/catalog-lab" if page_path == "ai-handbook/examples/lab" else page_path
         page = Page(root / prefix / article / "index.html")
         targets = {urljoin(page.canonical, href) for href in page.links}
         for artifact in artifacts:

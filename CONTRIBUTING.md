@@ -10,5 +10,5 @@ exact revision/platform and expected and actual results. A C parser and a
 Node fake host are not evidence of a live render, install or decoder.
 
 - [Documentation standards](docs/meta/documentation-standards.md)
-- [Reviewed source versions](docs/meta/source-references.md)
+- [Reviewed source versions](docs/ai-handbook/sources.md)
 - [Verification](docs/tests/README.md)

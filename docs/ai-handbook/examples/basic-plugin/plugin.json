@@ -1,0 +1,9 @@
+{
+  "type": "ecmascript",
+  "id": "docsbasic",
+  "apiversion": 2,
+  "file": "main.js",
+  "title": "My shelf",
+  "version": "1.0.0",
+  "category": "video"
+}

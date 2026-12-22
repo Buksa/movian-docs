@@ -1,51 +1,215 @@
-# Your first plugin with AI: My shelf
+# Building Your First Plugin
 
-## 1. Give the agent a small job
+Step-by-step tutorial for creating your first Movian plugin.
 
-Finish [setup](devkit.md). In `movian-work`, paste this into your coding agent:
+## Overview
 
-> Before writing code, read the five files `movian-plugin-sdk/plugins/movian/skills/{shape,authoring,api,run,verify}/SKILL.md` in this workspace.
->
+This tutorial will guide you through creating a simple content provider plugin that displays a list of videos.
 
-> Copy only plugin.json and main.js from movian-docs/docs/examples-templates/project-templates/basic-plugin into a new folder my-shelf. Make an offline shelf named My shelf. Use the ID myshelf. The only row, Forest, opens myshelf:forest with the title Forest and a link to myshelf:start. Keep the service and home title My shelf. Use ES5, API v2, require('movian/page'), new page.Route and movian/service. No network, settings or custom view. Show the two files and stop before launch.
+## Prerequisites
 
-No checkout? Save [plugin.json](../examples-templates/project-templates/basic-plugin/plugin.json) and [main.js](../examples-templates/project-templates/basic-plugin/main.js) in the new folder and ask for the same changes there.
+- Movian installed
+- Text editor
+- Basic JavaScript knowledge
 
-## 2. Read just the labels
+## Step 1: Create Plugin Directory
 
-`plugin.json` is the identity card. Find `"id": "myshelf"`, `"file": "main.js"` and `"apiversion": 2`. In `main.js` look for both screen names. A **route** is the address that opens a screen. The service points at `myshelf:start`; the Forest row leads to the other address. Ask the agent to explain any extra file.
-
-## 3. Inspect the result
-
-Set the working directory to `movian-work/my-shelf` for **every** command below. Stop on errors. After `mdev run`, look for `"ready_verified":true` before continuing. Use fresh picture names on repeat runs.
-
-```sh
-mdev check js main.js
-mdev run --name shelf --display :191 -p .
-mdev open --name shelf myshelf:start
-mdev props --name shelf global/navigators/current/currentpage/model/metadata
-mdev shot --name shelf --out ../shelf.png
-mdev key --name shelf Activate
-mdev props --name shelf global/navigators/current/currentpage/url
-mdev shot --name shelf --out ../forest.png
-mdev log --name shelf --tail 40
+```bash
+mkdir my-first-plugin
+cd my-first-plugin
 ```
 
-Open both pictures yourself. Expect **My shelf** with one **Forest** row, then **Forest** with a return row. `Activate` selects the row. Once the screen changes, the second `props` command must show `myshelf:forest`. Opening that address directly would bypass a broken link. If the URL or picture is wrong, [diagnose it](debugging-plugins.md) and stop your session.
+## Step 2: Create plugin.json
 
-## 4. Make one visible change
-
-While on the detail screen, ask: **Change only the row label Forest to Pine forest. Keep its address and detail title.** Then:
-
-```sh
-mdev reload --name shelf --js
-mdev open --name shelf myshelf:start
-mdev shot --name shelf --out ../changed.png
-mdev stop --name shelf
+```json
+{
+    "id": "my.first.plugin",
+    "version": "1.0.0",
+    "apiversion": 2,
+    "title": "My First Plugin",
+    "synopsis": "A simple video content plugin",
+    "description": "This plugin demonstrates basic Movian plugin functionality",
+    "author": "Your Name",
+    "homepage": "https://github.com/yourusername/my-first-plugin",
+    "icon": "logo.png",
+    "type": "javascript",
+    "file": "plugin.js"
+}
 ```
 
-Compare `shelf.png` with `changed.png`. If reload failed, stop, start again and repeat the checks. Give the diff and observations to [a reviewer from another AI vendor](ai-assisted-development.md).
+**Important**: The `"apiversion": 2` field enables modern API v2 modules.
 
-## Optional: check M7
+## Step 3: Create plugin.js
 
-The lesson ends with a test session. It does not cover installing the plugin in your own player. If you already have a compatible Linux [M7](../reference/glossary.md) build with its resources, repeat the checks with `--binary /full/path` added to `mdev run`, replacing `/full/path` with the executable’s absolute path. Keep the two builds’ results separate.
+```javascript
+/**
+ * My First Plugin
+ * A simple content provider
+ */
+
+// Import required modules (API v2)
+var service = require('movian/service');
+var page = require('movian/page');
+var http = require('movian/http');
+
+// Register service (adds to main menu)
+// Note: Plugin is a global object, no need to require it
+service.create("My Service", "myfirst:start", "video", true, 
+               Plugin.path + "logo.png");
+
+// Handle page requests
+new page.Route("^myfirst:(.*)$", function(page, action) {
+    page.type = "directory";
+    page.metadata.title = "My First Plugin";
+    page.metadata.icon = Plugin.path + "logo.png";
+    
+    // Add some sample items
+    page.appendItem("video", "Sample Video 1", {
+        url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+        icon: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",
+        description: "Big Buck Bunny sample video"
+    });
+    
+    page.appendItem("video", "Sample Video 2", {
+        url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+        icon: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg",
+        description: "Elephants Dream sample video"
+    });
+    
+    page.loading = false;
+});
+```
+
+## Step 4: Add Logo
+
+Create or download a `logo.png` file (256x256 pixels recommended).
+
+## Step 5: Install Plugin
+
+### Method 1: Development Mode
+
+```bash
+# Copy to Movian plugins directory
+cp -r my-first-plugin ~/.movian/plugins/
+```
+
+### Method 2: ZIP Package
+
+```bash
+# Create ZIP file
+zip -r my-first-plugin.zip my-first-plugin/
+
+# Install via Movian UI
+# Settings > Plugins > Install from ZIP
+```
+
+## Step 6: Test Plugin
+
+1. Start Movian
+2. Navigate to "My Service" in the main menu
+3. You should see two sample videos
+4. Click on a video to play it
+
+## Next Steps
+
+### Add Settings
+
+```javascript
+var settings = require('movian/settings');
+
+// Note: Plugin is a global object
+var mySettings = new settings.globalSettings('My Plugin Settings', 
+    Plugin.path + 'logo.png', 'Configuration');
+
+mySettings.createString('apiKey', 'API Key', '', function(v) {
+    // Handle API key change
+});
+```
+
+### Fetch Real Data
+
+```javascript
+var http = require('movian/http');
+
+new page.Route("^myfirst:browse$", function(page) {
+    page.type = "directory";
+    page.metadata.title = "Browse Videos";
+    page.loading = true;
+    
+    try {
+        var response = http.request('https://api.example.com/videos', {
+            method: 'GET'
+        });
+        
+        var data = JSON.parse(response.toString());
+        
+        data.videos.forEach(function(video) {
+            page.appendItem("video", video.title, {
+                url: video.url,
+                icon: video.thumbnail,
+                description: video.description
+            });
+        });
+    } catch (err) {
+        page.error("Failed to load: " + err);
+    } finally {
+        page.loading = false;
+    }
+});
+```
+
+### Add Search
+
+```javascript
+var page = require('movian/page');
+var http = require('movian/http');
+
+new page.Route("^myfirst:search:(.*)$", function(page, query) {
+    page.type = "directory";
+    page.metadata.title = "Search: " + query;
+    page.loading = true;
+    
+    try {
+        var response = http.request('https://api.example.com/search?q=' + encodeURIComponent(query));
+        var results = JSON.parse(response.toString());
+        
+        results.forEach(function(video) {
+            page.appendItem("video", video.title, {
+                url: video.url,
+                icon: video.thumbnail
+            });
+        });
+    } catch (err) {
+        page.error("Search failed: " + err);
+    } finally {
+        page.loading = false;
+    }
+});
+```
+
+## Troubleshooting
+
+### Plugin Not Appearing
+
+- Check plugin.json syntax
+- Verify file paths
+- Check Movian logs
+
+### Videos Not Playing
+
+- Verify video URLs
+- Check network connectivity
+- Test URLs in browser
+
+### JavaScript Errors
+
+- Enable debug mode: `movian --debug-ecmascript`
+- Check console output
+- Verify syntax
+
+## See Also
+
+- [Plugin Architecture](../plugins/architecture.md)
+- [API Reference](../plugins/api/README.md)
+- [Best Practices](../plugins/best-practices.md)
+- [Example Plugins](../plugins/examples/README.md)

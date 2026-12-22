@@ -1,5 +1,20 @@
-# Before an integration
+# Advanced Plugin Examples
 
-Agree on observable success and a negative case. A callback firing is not the same as a visible result. Use disposable data.
+Complex features for sophisticated plugins.
 
-[Continue: ai assisted development](../../../guides/ai-assisted-development.md)
+## 01-websocket-client
+Real-time communication with WebSocket.
+
+## 02-oauth-authentication
+OAuth 2.0 flow with token storage.
+
+## 03-subtitle-provider
+Providing subtitles for videos.
+
+## 04-video-scrobbler
+Tracking video playback events.
+
+## Principles
+- YAGNI: You Aren't Gonna Need It (but here if you do)
+- Security: Token storage, API keys
+- Event-driven architecture

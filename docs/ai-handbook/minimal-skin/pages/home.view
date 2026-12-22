@@ -1,0 +1,14 @@
+widget(container_y, {
+  align: center;
+  spacing: 16;
+  focusable: true;
+  onEvent(activate, { toggle($view.showDetails); });
+  widget(label, {
+    align: center;
+    caption: "My shelf";
+  });
+  widget(label, {
+    align: center;
+    caption: select($view.showDetails, "Forest", "Press OK for details");
+  });
+});

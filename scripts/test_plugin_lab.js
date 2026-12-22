@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { load } = require('./plugin_host');
 
-const { open, start } = load('plugins/examples/lab');
+const { open, start } = load('ai-handbook/examples/lab');
 assert.equal(new URL(start).protocol, 'docslab:');
 const first = open(start);
 const titles = page => page.rows.map(row => row[2]);

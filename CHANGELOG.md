@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Two offline labs, two API v2 project templates, four GLW views and a minimal skin.
 
 ### Changed
-- Reorganized the handbook around a beginner path, with source-linked references and troubleshooting.
+- Put the beginner path in its own AI Handbook section beside the full reference documentation.
+- Repaired broken links and Cyrillic page anchors across the older pages.
 - Required a strict build, language checks and offline plugin tests before Pages deployment.
 
 ### Fixed

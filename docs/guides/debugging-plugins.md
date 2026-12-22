@@ -1,15 +1,393 @@
-# What went wrong?
+# Debugging Plugins
 
-Use the name of **your** [DevKit session](devkit.md) instead of `shelf`.
+This guide covers techniques and tools for debugging Movian plugins.
 
-| Symptom | Next check |
-| --- | --- |
-| `mdev` not found | Run `command -v mdev` in the agent's shell. Use the SDK installer’s bin directory. |
-| No window | Expected on Xvfb. Check `mdev log --name shelf --tail 40` and `mdev shot --name shelf --out problem.png`. If startup is not ready, check the private display and player path first. |
-| Invalid URI | Start with a letter; use letters and digits in the scheme before `:`. No underscores. Compare the service URL with the route. |
-| Already open | Open the detail address first, then return. The same URL is not a new transition. |
-| JS passed but nothing loaded | Compare `file` with the filename and case. Check the first import or syntax error in the log. |
-| Spinner or blank page | Check `mdev props --name shelf global/navigators/current/currentpage/model`. Compare type, title and loading with the intended screen. Finish successful handlers with `p.loading = false`; use `p.error(message)` on failure. |
-| Old text | `mdev reload --name shelf --js` for JavaScript. Plain reload is for views. Compare a fresh screenshot. |
+## Debug Logging
 
-Stop with `mdev stop --name shelf`. Send the agent just the build, route, expected and actual result and first sanitized error. [View problems](debugging-view-files.md).
+### Enable Plugin Debug Mode
+
+Run Movian with plugin debugging:
+
+```bash
+movian --debug plugin
+```
+
+### Console Logging
+
+Use `console.log()` in your plugin:
+
+```javascript
+console.log("Debug message:", variable);
+console.log("Object:", JSON.stringify(obj, null, 2));
+```
+
+### Log Levels
+
+```javascript
+console.log("Info message");
+console.warn("Warning message");
+console.error("Error message");
+```
+
+## Common Issues
+
+### Plugin Not Loading
+
+**Check:**
+
+1. `plugin.json` is valid JSON
+2. Plugin ID is unique
+3. File paths are correct
+4. Movian logs for errors
+
+**Debug:**
+
+```bash
+movian --debug plugin --trace
+```
+
+### JavaScript Errors
+
+**Symptoms:**
+
+- Plugin crashes
+- Functions not working
+- Unexpected behavior
+
+**Debug:**
+
+```javascript
+try {
+  // Your code
+} catch(e) {
+  console.error("Error:", e.message);
+  console.error("Stack:", e.stack);
+}
+```
+
+### HTTP Request Failures
+
+**Debug HTTP requests (API v2):**
+
+```javascript
+var http = require('movian/http');
+
+try {
+  var response = http.request(url, {
+    method: 'GET',
+    debug: true  // Enable HTTP debugging
+  });
+  console.log("Response:", response.toString());
+} catch(e) {
+  console.error("HTTP Error:", e.message);
+}
+```
+
+### Page Not Rendering
+
+**Check:**
+
+1. Route pattern matches URL
+2. `page.loading = false` is set
+3. Items are added correctly
+4. No JavaScript errors
+
+**Debug:**
+
+```javascript
+new page.Route("plugin:page", function(page) {
+  console.log("Route handler called");
+  
+  page.type = "directory";
+  console.log("Page type set");
+  
+  page.appendItem("url", "video", {title: "Test"});
+  console.log("Item added");
+  
+  page.loading = false;
+  console.log("Loading complete");
+});
+```
+
+## Debugging Techniques
+
+### Breakpoint Simulation
+
+```javascript
+function debugBreakpoint(message) {
+  console.log("=== BREAKPOINT ===");
+  console.log(message);
+  console.log("=================");
+}
+
+debugBreakpoint("Before API call");
+var result = apiCall();
+debugBreakpoint("After API call: " + JSON.stringify(result));
+```
+
+### Variable Inspection
+
+```javascript
+function inspect(obj, name) {
+  console.log("=== " + name + " ===");
+  for (var key in obj) {
+    console.log(key + ":", obj[key]);
+  }
+  console.log("================");
+}
+
+inspect(page, "Page Object");
+inspect(page.metadata, "Page Metadata");
+```
+
+### Timing Analysis
+
+```javascript
+var startTime = Date.now();
+
+// Your code here
+
+var endTime = Date.now();
+console.log("Execution time:", (endTime - startTime) + "ms");
+```
+
+### Network Debugging
+
+```javascript
+var http = require('movian/http');
+
+function debugHttpRequest(url, options) {
+  console.log("HTTP Request:", url);
+  console.log("Options:", JSON.stringify(options));
+  
+  var start = Date.now();
+  try {
+    var response = http.request(url, options);
+    var duration = Date.now() - start;
+    
+    console.log("Response received in", duration + "ms");
+    console.log("Status:", response.statuscode);
+    console.log("Headers:", JSON.stringify(response.headers));
+    
+    return response;
+  } catch(e) {
+    console.error("Request failed:", e.message);
+    throw e;
+  }
+}
+```
+
+## Testing Strategies
+
+### Unit Testing
+
+Create test functions:
+
+```javascript
+function testParseData() {
+  var input = '{"test": "data"}';
+  var result = parseData(input);
+  
+  if (result.test === "data") {
+    console.log("✓ testParseData passed");
+  } else {
+    console.error("✗ testParseData failed");
+  }
+}
+
+// Run tests
+testParseData();
+```
+
+### Integration Testing
+
+Test complete workflows:
+
+```javascript
+function testVideoPlayback() {
+  console.log("Testing video playback...");
+  
+  // Create test page
+  new page.Route("test:video", function(page) {
+    page.type = "directory";
+    page.appendItem("test:play:1", "video", {
+      title: "Test Video"
+    });
+    page.loading = false;
+  });
+  
+  console.log("Test route created");
+}
+```
+
+## Log Analysis
+
+### Find Plugin Logs
+
+**Linux/macOS:**
+```bash
+tail -f ~/.hts/movian/log
+```
+
+**Windows:**
+```cmd
+type %APPDATA%\Movian\log
+```
+
+### Filter Logs
+
+```bash
+grep "plugin:myplugin" ~/.hts/movian/log
+```
+
+### Common Error Patterns
+
+**Syntax Error:**
+```
+SyntaxError: Unexpected token
+```
+
+**Reference Error:**
+```
+ReferenceError: variable is not defined
+```
+
+**Type Error:**
+```
+TypeError: Cannot read property 'x' of undefined
+```
+
+## Best Practices
+
+### Defensive Programming
+
+```javascript
+function safeAccess(obj, path) {
+  var parts = path.split('.');
+  var current = obj;
+  
+  for (var i = 0; i < parts.length; i++) {
+    if (!current || typeof current !== 'object') {
+      return undefined;
+    }
+    current = current[parts[i]];
+  }
+  
+  return current;
+}
+
+// Usage
+var title = safeAccess(data, 'metadata.title') || 'Unknown';
+```
+
+### Error Boundaries
+
+```javascript
+function withErrorHandling(fn) {
+  return function() {
+    try {
+      return fn.apply(this, arguments);
+    } catch(e) {
+      console.error("Error in", fn.name, ":", e.message);
+      return null;
+    }
+  };
+}
+
+// Usage
+var safeFunction = withErrorHandling(riskyFunction);
+```
+
+### Validation
+
+```javascript
+function validateConfig(config) {
+  var errors = [];
+  
+  if (!config.apiKey) {
+    errors.push("Missing apiKey");
+  }
+  
+  if (!config.baseUrl) {
+    errors.push("Missing baseUrl");
+  }
+  
+  if (errors.length > 0) {
+    console.error("Configuration errors:", errors.join(", "));
+    return false;
+  }
+  
+  return true;
+}
+```
+
+## Tools
+
+### JSON Validator
+
+```javascript
+function isValidJSON(str) {
+  try {
+    JSON.parse(str);
+    return true;
+  } catch(e) {
+    console.error("Invalid JSON:", e.message);
+    return false;
+  }
+}
+```
+
+### URL Validator
+
+```javascript
+function isValidUrl(url) {
+  var pattern = /^https?:\/\/.+/;
+  if (!pattern.test(url)) {
+    console.error("Invalid URL:", url);
+    return false;
+  }
+  return true;
+}
+```
+
+## Performance Debugging
+
+### Memory Usage
+
+Monitor object creation:
+
+```javascript
+var objectCount = 0;
+
+function createObject() {
+  objectCount++;
+  console.log("Objects created:", objectCount);
+  return {};
+}
+```
+
+### Request Optimization
+
+```javascript
+var http = require('movian/http');
+var requestCache = {};
+
+function cachedRequest(url) {
+  if (requestCache[url]) {
+    console.log("Cache hit:", url);
+    return requestCache[url];
+  }
+  
+  console.log("Cache miss:", url);
+  var response = http.request(url);
+  requestCache[url] = response;
+  return response;
+}
+```
+
+## See Also
+
+- [Plugin Development](../plugins/getting-started.md)
+- [API Reference](../plugins/api/core-api.md)
+- [Development Setup](development-setup.md)
+- [Best Practices](../plugins/best-practices.md)
