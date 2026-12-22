@@ -370,7 +370,7 @@ Subscribes to property changes and events.
 **Example:**
 ```javascript
 var subscription = prop.subscribe(item.root.eventSink, function(type, value) {
-  if (type === 'action' && value === 'Activate') {
+  if (type === 'action' && value.indexOf('Activate') !== -1) {
     console.log('Item was activated');
   }
 }, {
