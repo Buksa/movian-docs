@@ -2,7 +2,6 @@
 
 **Status**: Partly source-checked against movian6 08cbfc5fd; runtime appearance is not verified.
 **Last Updated**: 2024-11-06  
-**Movian Version**: Unknown (the previous `4.8+` label is unverified).
 
 ## Overview
 
@@ -182,7 +181,7 @@ widget(label, {
 **Common Attributes**:
 - `source` - Image URL/path
 - `color` - Tint color
-- `saturation` - Color saturation
+- `saturation` - Washes the image toward white (0 = unchanged, 1 = white)
 - `alpha` - Transparency
 - `aspectConstraint` - Maintain aspect ratio
 - `fixedSize` - Don't scale image
@@ -218,15 +217,6 @@ widget(quad, {
 ```
 
 `color1`, `color2`, and `fill` belong to the `bar` widget.
-
-**Example**:
-```view
-widget(bar, {
-  color1: [1, 0, 0];
-  color2: [0, 0, 1];
-  fill: 0.5;
-});
-```
 
 #### bar
 
@@ -346,8 +336,8 @@ The range is `0` to `1` by default; `min`, `max`, and `step` can set it explicit
 ```view
 widget(slider_x, {
   bind($core.audio.mastervolume);
-  min: 0;
-  max: 100;
+  min: -75;
+  max: 12;
   step: 1;
   widget(quad, { color: [1, 1, 1]; });
 });
@@ -357,7 +347,7 @@ widget(slider_x, {
 
 !!! warning "Not in movian6"
 
-There is no `button` widget. Use a focusable container with an `onEvent()` statement:
+    There is no `button` widget. Use a focusable container with an `onEvent()` statement:
 
 ```view
 widget(container_z, {
@@ -373,7 +363,7 @@ widget(container_z, {
 
 !!! warning "Not in movian6"
 
-There is no `grid` widget. Use `array`, which lays out children in a grid. Its `childTilesX`/`childTilesY`, `Xspacing`, and `Yspacing` attributes control layout; generic `spacing` is not handled by `array`.
+    There is no `grid` widget. Use `array`, which lays out children in a grid. Its `childTilesX`/`childTilesY`, `Xspacing`, and `Yspacing` attributes control layout; generic `spacing` is not handled by `array`.
 
 ```view
 widget(array, {
@@ -449,10 +439,11 @@ widget(mirror, {
 
 !!! warning "Not in movian6"
 
-Text fields use `label` or `text` with `bind()` to a property; `password: true` hides the text.
+    Only `text` is editable; `label` does not handle typing. Make it focusable and `bind()` it to a property; `password: true` hides the text.
 
 ```view
 widget(text, {
+  focusable: true;
   password: true;
   bind($self.value);
 });
@@ -477,7 +468,7 @@ widget(displacement, {
 
 #### rotator
 
-Rotator continuously rotates its child; it defines no widget-specific attributes.
+Rotator scales its child to 80% and spins it in the screen plane; it defines no widget-specific attributes.
 
 ```view
 widget(rotator, {
@@ -550,14 +541,14 @@ These attributes are available on all widget types:
 
 ### Content Widgets
 
-Attribute support is widget-specific: `source` is handled by image/backdrop/video, `caption` by label/text, and `saturation`/`blur` by image widgets.
+Attribute support is widget-specific: `source` is handled by image/backdrop/video, `caption` by label/text, and `saturation` by image widgets. `blur` is generic and works on any widget.
 
 ### Interactive Widgets
 
 Additional attributes for interaction:
 
 - `focusable` - Can receive focus
-- `enabled` - Interaction enabled
+- `enabled` - Generic flag, on by default; nothing in movian6 reads it to disable a widget
 - `focusOnClick` - Focus on click
 
 `onEvent()` is an event-handler statement, not an attribute.
@@ -683,7 +674,7 @@ GLW_REGISTER_CLASS(glw_mywidget);
 
 ### Finding Available Widgets
 
-Widget names are declared in core C source, typically in `src/ui/glw/glw_*.c`, and registered with `GLW_REGISTER_CLASS()`. The table above lists specialized names alongside the common classes and aliases.
+Widget names are declared in core C source, typically in `src/ui/glw/glw_*.c`, and registered with `GLW_REGISTER_CLASS()`. The table below lists specialized names alongside the common classes and aliases.
 
 **Runtime**:
 - Widgets registered at startup
@@ -717,7 +708,7 @@ Examples include `container_x`, `container_y`, `container_z`, `list_x`, `list_y`
 | `layer` | Layer |
 | `linebox` | Debug outline |
 | `mirror` | Reflection |
-| `playfield` | Playback widget |
+| `playfield` | Shows the selected child and animates the switch; the flat skin stacks pages in it |
 | `popup` | Popup container |
 | `repeatedimage` | Repeated image |
 | `resizer` | Resize control |

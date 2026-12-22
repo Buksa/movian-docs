@@ -84,7 +84,7 @@ widget(container_x, {
 });
 
 widget(image, {
-    saturation: 0.5;          // Color saturation (0-1)
+    saturation: 0.5;          // Wash toward white: 0 = unchanged, 1 = white
     additive: true;           // Additive blending
 });
 ```
@@ -337,7 +337,7 @@ widget(container_x, {
 
 ### Variables
 
-```view
+```text
 // Global variables
 $ui.color1                    // Skin-provided color value
 $nav.canGoBack               // Navigation state
@@ -349,7 +349,7 @@ $parent.property             // `$self` scope of the view containing the cloner
 
 ### Functions
 
-```view
+```text
 // Conditional
 select($view.condition, "yes", "no")
 translate(value, default, key1, val1, key2, val2, ...)
@@ -374,7 +374,7 @@ getLayer()
 
 ### Operators
 
-```view
+```text
 // Arithmetic
 alpha: 0.1 * isHovered() + 0.2 * isNavFocused()
 width: $ui.width / 2
@@ -388,7 +388,7 @@ hidden: $view.value > 10
 alpha: $view.count == 0 ? 0 : 1
 ```
 
-Visual appearance of `saturation`, `additive`, `shadow`, and `outline` is not runtime-verified.
+`additive` switches image drawing to additive blending; `shadow` applies to images and text, and `outline` to text only. Their pixel appearance is not runtime-verified.
 
 ## See Also
 

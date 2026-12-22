@@ -487,6 +487,8 @@ Attributes are organized by type and function:
 ```view
 widget(slider_x, {
   bind($core.audio.mastervolume);
+  min: -75;
+  max: 12;
 });
 ```
 
@@ -660,7 +662,7 @@ These attributes control general widget behavior. Flags accept numbers (`0`/`1`)
 - **Type**: Flag (0/1, true/false, or void)
 - **Handler**: `mod_flag()`
 - **Flag**: `GLW2_ENABLED`
-- **Description**: Sets the generic `GLW2_ENABLED` flag; it does not disable ordinary widgets
+- **Description**: Generic flag, on by default; nothing in movian6 reads it to disable a widget
 - **Widgets**: any GLW widget
 - **Example**: `enabled: $view.canInteract;`
 

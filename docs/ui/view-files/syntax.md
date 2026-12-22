@@ -52,8 +52,12 @@ widget(label, {
 ```view
 widget(container_x, {
     padding: [1em, 0.5em];              // [left+right, top+bottom]
-    padding: [1em, 0.5em, 0.5em, 1em];  // Four values
-    color: [1, 0, 0];                    // RGB
+});
+widget(container_x, {
+    padding: [1em, 0.5em, 0.5em, 1em];  // [left, top, right, bottom]
+});
+widget(quad, {
+    color: [1, 0, 0];                   // RGB
     alpha: 0.5;
 });
 ```
@@ -69,7 +73,7 @@ widget(container_x, {
     widget(label, { caption: $self.title; });
     cloner($self.items, container_x, {
         widget(label, { caption: $clone.variable; });
-        width: $parent.property;
+        width: $parent.property;  // $parent is $self of the file that holds the cloner
     });
 });
 ```

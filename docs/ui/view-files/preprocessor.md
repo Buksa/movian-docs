@@ -27,6 +27,8 @@ Replace `my_macros.view` with a file in your own skin.
 - Relative paths - Relative to current file
 - Absolute paths and URLs - Used as supplied; `skin://` resolves from the skin root
 
+`#include` inserts the file every time it appears. `#import` inserts it only the first time; later imports of the same name are skipped.
+
 ## Macro Definitions
 
 ### Simple Macros

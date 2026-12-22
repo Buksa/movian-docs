@@ -593,7 +593,7 @@ Pass variable references for two-way binding:
 **Usage**:
 ```view
 // Bind to global variable
-Slider(_("Volume"), 0, 100, 5, $core.audio.mastervolume, "%");
+Slider(_("Volume"), -75, 12, 1, $core.audio.mastervolume, "dB");
 
 // Bind to local variable
 Slider(_("Brightness"), 0, 255, 10, $ui.brightness);

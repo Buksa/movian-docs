@@ -24,7 +24,7 @@ Standard image widget that preserves aspect ratio and scales to fit.
 - **source**: Image URL or file path
 - **aspect**: Force specific aspect ratio
 - **angle**: Rotation angle in degrees
-- **saturation**: Color saturation (0.0 to 1.0)
+- **saturation**: Wash toward white (0 = unchanged, 1 = white)
 - **alpha**: Opacity (0.0 to 1.0)
 - **color**: Color tint [R, G, B]
 
@@ -195,20 +195,20 @@ Applies a color tint to the image.
 
 ### saturation
 
-Controls color saturation level.
+Washes the image toward white: 0 leaves it unchanged and 1 makes it white.
 
 ```xml
 <image source="photo.jpg" saturation="0.5"/>
-<!-- 50% desaturated -->
+<!-- Halfway toward white -->
 ```
 
 **Type:** Float (0.0 to 1.0)  
 **Values:**
-- 0.0 = Grayscale
-- 0.5 = Half saturation
-- 1.0 = Full color (default)
+- 0.0 = Unchanged
+- 0.5 = Halfway toward white
+- 1.0 = White
 
-**Source:** `glw_image.c:1310-1320`
+**Source:** `glw_image.c` (`compute_colors`)
 
 ### alpha / alphaSelf
 

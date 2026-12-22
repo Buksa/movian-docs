@@ -257,7 +257,7 @@ widget(container_x, { width: $args.width ?? 100; });
 | 6 | `&&` | Left | Logical AND |
 | 5 | `\|\|` | Left | Logical OR |
 | 4 | `??` | Left | Null coalescing |
-| 3 | `?` `:` | Right | Ternary conditional |
+| 3 | `?` | Right | Ternary conditional |
 | 2 | `:` | N/A | Ternary else |
 | 1 | `=` `?=` `<-` `:=` `_=_` | Left | Assignment |
 
@@ -557,7 +557,6 @@ Macro arguments are token sequences. Named arguments refer to the declared param
 - Widget bodies
 - Macro definitions
 - Object literals
-- Parentheses group expressions; braces do not.
 
 A block contains statements; it is not an expression-grouping operator. Parentheses group expressions, while braces delimit widget bodies, macro bodies, and object literals.
 
@@ -569,7 +568,7 @@ A block contains statements; it is not an expression-grouping operator. Parenthe
 |---|---|
 | View file | `$self` refers to the current item; `$view` is scratch state for the file. |
 | Cloner template | `$self` refers to the current item; `$clone` is private to that clone. |
-| Loaded view | `$args` comes from the loader's `args`; `$self` comes from its `self` attribute. |
+| Loaded view | `$args` comes from the loader's `args` and `$self` from its `self` attribute; a root whose attribute is not set is inherited from the loader. |
 
 ## Special Constructs
 
@@ -647,11 +646,7 @@ widget(loader, {
 });
 ```
 
-The loaded view receives `args` as `$args` and the loader's `self` value as `$self`; `$parent` is the view containing the loader, not the loader itself.
-
-The `source` attribute chooses the view file. `args` and `self` are separate loader attributes; each sets a root in the loaded view's scope.
-
-A loaded view can use the passed arguments through `$args`; its `$self` root is the value supplied by the loader. These roots are separate from the containing view's `$self`.
+The loaded view receives `args` as `$args` and the loader's `self` value as `$self`; `$parent` is inherited unchanged (it is set only inside a cloner template), and `$parentview` is the `$view` node of the view that contains the loader.
 
 ## Path Resolution
 

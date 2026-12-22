@@ -1,6 +1,6 @@
 # GLW Widget Reference
 
-The view-file widget names below are the primary names declared by GLW classes. `hbox`, `vbox`, and `zbox` are aliases of `container_x`, `container_y`, and `container_z`; they are not separate class entries. The availability of `fader` and `stencil` depends on build options.
+The view-file widget names below are the primary names declared by GLW classes. `hbox`, `vbox`, and `zbox` are aliases of `container_x`, `container_y`, and `container_z`; they are not separate class entries. `fader` and `stencil` are compiled out in Movian 6 (`NUM_FADERS` and `NUM_STENCILERS` are 0 in `glw.h`).
 
 ## View-file widgets
 
@@ -38,9 +38,9 @@ The view-file widget names below are the primary names declared by GLW classes. 
 | `list_y` | Provides a vertical scrolling list. | [List widgets](../widgets/list.md) |
 | `list_x` | Provides a horizontal scrolling list. | [List widgets](../widgets/list.md) |
 | `mirror` | Reflects its child downward. | [Elements reference](elements-reference.md) |
-| `playfield` | Arranges selectable children in an animated 3D playfield. | [Elements reference](elements-reference.md#additional-widget-class-names) |
+| `playfield` | Shows the selected child and animates the transition between children. | [Elements reference](elements-reference.md#additional-widget-class-names) |
 | `popup` | Positions child content as a popup. | [Elements reference](elements-reference.md#additional-widget-class-names) |
-| `quad` | Draws a colored rectangular surface. | [Elements reference](elements-reference.md#additional-widget-class-names) |
+| `quad` | Draws a colored rectangular surface. | [Elements reference](elements-reference.md#quad) |
 | `border` | Draws a border-shaped surface. | [Elements reference](elements-reference.md#additional-widget-class-names) |
 | `linebox` | Draws a wireframe around its bounds. | [Elements reference](elements-reference.md#additional-widget-class-names) |
 | `resizer` | Gives its child its requested size, even when larger than the available area. | [Elements reference](elements-reference.md#additional-widget-class-names) |
