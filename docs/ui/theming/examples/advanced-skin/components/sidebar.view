@@ -39,7 +39,13 @@ widget(container_x, {
     AdvancedSidebarAction(_("Home"),
                   "skin://icons/ic_home_48px.svg",
                   navOpen("page:home"));
-    
+
+    // Enter the global audio deck when a track is active.
+    AdvancedSidebarAction(_("Playback controls"),
+                  "skin://icons/ic_play_arrow_48px.svg",
+                  { focus("audio-playpause"); },
+                  $core.media.current.type != "tracks");
+
     // Settings
     AdvancedSidebarAction(_("Settings"),
                   "skin://icons/ic_settings_48px.svg",

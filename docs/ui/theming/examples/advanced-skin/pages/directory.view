@@ -17,7 +17,7 @@ widget(layer, {
   AdvancedHeader($self.model.metadata.title ?? _("Directory"));
   // Keep empty pages redrawable and provide a visible sidebar entry point.
   widget(container_x, { height: 2.5em; padding: [0.25em, 0.5em];
-    widget(container_z, { width: 2.5em; focusable: 0.1;
+    widget(container_z, { id: "directory-menu"; width: 2.5em; focusable: 0.1;
       onEvent(activate, { $clone.showSidebar = true; });
       AdvancedFocus();
       widget(icon, { size: 2em; align: center; source: "skin://icons/ic_menu_48px.svg"; });
@@ -37,6 +37,9 @@ widget(layer, {
     
     widget(list_y, {
       id: "dirlist";
+      focusable: true;
+      scrollThresholdBottom: $ui.universeBottomHeight + 2em;
+      clipOffsetBottom: $ui.universeBottomHeight;
       
       cloner($self.model.nodes, loader, {
         alt: "skin://items/list/default.view";
@@ -44,7 +47,7 @@ widget(layer, {
       });
     });
     
-    ScrollBar("dirlist");
+    ScrollBar("dirlist", 0, $ui.universeBottomHeight);
   });
   });
   widget(quad, {
