@@ -719,7 +719,7 @@ widget(container_x, {
   
   // Activation (Enter/Click)
   onEvent(activate, {
-    navOpen("mypage:url");
+    fireEvent(navOpen("mypage:url"));
   });
   
   // Navigation events
@@ -770,7 +770,7 @@ widget(container_x, {
 });
 ```
 
-See [Widget Reference](../ui/view-files/widget-reference.md) for all event types.
+See [Event Handlers](../ui/view-files/syntax-reference.md#event-handlers) for common event types.
 
 
 ### How do I create animations?
