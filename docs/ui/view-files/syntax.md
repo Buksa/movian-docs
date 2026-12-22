@@ -51,10 +51,10 @@ widget(label, {
 
 ```view
 widget(container_x, {
-    padding: [1em, 0.5em];              // Two values
+    padding: [1em, 0.5em];              // [left+right, top+bottom]
     padding: [1em, 0.5em, 0.5em, 1em];  // Four values
     color: [1, 0, 0];                    // RGB
-    color: [1, 0, 0, 0.5];               // RGBA
+    alpha: 0.5;
 });
 ```
 
@@ -67,17 +67,17 @@ $ui.color1                    // Global UI variable
 $nav.canGoBack               // Navigation state
 $self.title                  // Current item
 $clone.variable              // Clone-local
-$parent.property             // Parent property
+$parent.property             // $self of the view holding the cloner
 ```
 
 ### Functions
 
 ```view
-select($condition, trueVal, falseVal)
-iir($value, 4)
+select($view.condition, "yes", "no")
+iir($view.value, 4.0)
 isHovered()
 isNavFocused()
-fmt("Count: %d", $count)
+fmt("Count: %d", $view.count)
 ```
 
 ### Operators
@@ -88,20 +88,18 @@ width: $ui.width / 2
 alpha: 0.1 * isHovered()
 
 // Logical
-hidden: !$condition
-focusable: $a || $b
+hidden: !$view.condition
+focusable: $view.a || $view.b
 
 // Comparison
-hidden: $value > 10
+hidden: $view.value > 10
 ```
 
 ## Event Handling
 
 ```view
 widget(container_x, {
-    onEvent(activate, {
-        navOpen($self.url);
-    });
+    onEvent(activate, navOpen($self.url));
     
     onEvent(back, {
         $clone.page = 0;
@@ -120,10 +118,10 @@ widget(container_x, {
 ### Macros
 
 ```view
-#define MY_MACRO(PARAM) { \
-    widget(label, { \
-        caption: PARAM; \
-    }); \
+#define MY_MACRO(PARAM) {
+    widget(label, {
+        caption: PARAM;
+    });
 }
 
 MY_MACRO("Hello");
