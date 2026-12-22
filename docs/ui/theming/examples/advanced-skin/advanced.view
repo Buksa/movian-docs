@@ -1,6 +1,9 @@
 // Example-only page, focus, popup and sidebar treatments.
 #import "skin://theme.view"
 
+// The flat skin defines the focus colors; stage-one spacing and type sizes
+// are literal so these views do not depend on its deleted universe.view.
+
 #define AdvancedHeader(TITLE) {
   widget(container_z, {
     height: 3em;
@@ -52,7 +55,7 @@
     hidden: HIDDEN;
     height: 2.5em;
     focusable: true;
-    onEvent(activate, { EVENT; });
+    onEvent(activate, EVENT);
     AdvancedFocus();
     widget(container_x, {
       spacing: 0.75em;
