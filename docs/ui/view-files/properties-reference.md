@@ -351,7 +351,7 @@ $parent.property             // `$self` scope of the view containing the cloner
 
 ```view
 // Conditional
-select(condition, trueValue, falseValue)
+select($view.condition, "yes", "no")
 translate(value, default, key1, val1, key2, val2, ...)
 
 // Animation
