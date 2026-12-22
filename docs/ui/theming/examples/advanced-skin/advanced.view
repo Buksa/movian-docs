@@ -1,0 +1,64 @@
+// Example-only page, focus, popup and sidebar treatments.
+#import "skin://theme.view"
+
+#define AdvancedHeader(TITLE) {
+  widget(container_z, {
+    height: 3em;
+    widget(quad, { color: "#203b5f"; alpha: 0.96; });
+    widget(container_y, {
+      space(1);
+      widget(quad, { height: 2; color: $ui.color1; });
+    });
+    widget(label, {
+      padding: [3em, 0];
+      align: center;
+      caption: TITLE;
+      size: 1.5em;
+      color: 1;
+    });
+    widget(container_x, {
+      hidden: !$nav.canGoBack;
+      BackButton();
+      space(1);
+    });
+  });
+}
+
+#define AdvancedFocus() {
+  widget(quad, {
+    fhpSpill: true;
+    color: $ui.color1;
+    alpha: 0.12 * isHovered() + 0.32 * isNavFocused();
+  });
+}
+
+#define AdvancedButtonHighlight() {
+  widget(quad, {
+    color: $ui.color3;
+    alpha: 0.12 * isHovered() + 0.3 * isNavFocused();
+  });
+}
+
+#define AdvancedCardShadow() {
+  widget(quad, {
+    color: 0;
+    alpha: 0.3;
+    margin: [2, 2, -2, -2];
+  });
+}
+
+#define AdvancedSidebarAction(CAPTION, ICON, EVENT, HIDDEN=false) {
+  widget(container_z, {
+    hidden: HIDDEN;
+    height: 2.5em;
+    focusable: true;
+    onEvent(activate, { EVENT; });
+    AdvancedFocus();
+    widget(container_x, {
+      spacing: 0.75em;
+      padding: [0.25em, 0.5em];
+      widget(icon, { size: 1.5em; source: ICON; });
+      widget(label, { caption: CAPTION; color: 1; });
+    });
+  });
+}

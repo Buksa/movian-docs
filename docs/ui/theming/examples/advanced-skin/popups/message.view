@@ -1,6 +1,6 @@
 // Advanced Skin - Message/Alert Dialog
 
-#import "skin://theme.view"
+#import "skin://advanced.view"
 
 widget(container_z, {
   
@@ -17,10 +17,10 @@ widget(container_z, {
     widget(container_z, {
       width: 30em;
       
-      CardShadow();
+      AdvancedCardShadow();
       
       widget(quad, {
-        color: $ui.colorSurface;
+        color: "#1c3554";
       });
       
       widget(border, {
@@ -55,16 +55,15 @@ widget(container_z, {
         widget(label, {
           caption: $self.title ?? _("Message");
           size: $ui.fontSizeXLarge;
-          color: $ui.colorText;
+          color: 1;
           align: center;
         });
         
         // Message
         widget(label, {
           caption: $self.message;
-          color: $ui.colorText;
+          color: 1;
           align: center;
-          wrap: true;
         });
         
         // Buttons
@@ -81,10 +80,10 @@ widget(container_z, {
             onEvent(activate, deliverEvent($self.eventSink, "cancel"));
             
             widget(quad, {
-              color: $ui.colorSurface;
+              color: "#1c3554";
             });
             
-            ButtonHighlight();
+            AdvancedButtonHighlight();
             
             widget(label, {
               caption: _("Cancel");
@@ -104,12 +103,12 @@ widget(container_z, {
               color: $ui.color1;
             });
             
-            ButtonHighlight();
+            AdvancedButtonHighlight();
             
             widget(label, {
               caption: _("OK");
               align: center;
-              color: $ui.colorText;
+              color: 1;
             });
           });
         });

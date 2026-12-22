@@ -1,10 +1,14 @@
 // Advanced Skin - Navigation Sidebar
 
-#import "skin://theme.view"
+#import "skin://advanced.view"
 
-widget(container_y, {
-  width: 22em;
-  padding: $ui.spacingLarge;
+widget(container_x, {
+  widget(container_z, {
+    width: 22em;
+    filterConstraintY: true;
+  widget(quad, { color: "#172c46"; alpha: 0.97; });
+  widget(container_y, {
+    padding: $ui.spacingLarge;
   
   // Sidebar header
   widget(container_y, {
@@ -30,17 +34,17 @@ widget(container_y, {
     navWrap: true;
     
     // Home
-    SidebarAction(_("Home"),
+    AdvancedSidebarAction(_("Home"),
                   "skin://icons/ic_home_48px.svg",
                   navOpen("home://"));
     
     // Settings
-    SidebarAction(_("Settings"),
+    AdvancedSidebarAction(_("Settings"),
                   "skin://icons/ic_settings_48px.svg",
                   navOpen("settings://"));
     
     // Plugins
-    SidebarAction(_("Plugins"),
+    AdvancedSidebarAction(_("Plugins"),
                   "skin://icons/ic_extension_48px.svg",
                   navOpen("plugins://"));
     
@@ -53,17 +57,17 @@ widget(container_y, {
     });
     
     // System info toggle
-    SidebarAction(_("System Info"),
+    AdvancedSidebarAction(_("System Info"),
                   "skin://icons/ic_info_48px.svg",
                   toggle($ui.sysinfo));
     
     // Media info toggle
-    SidebarAction(_("Media Info"),
+    AdvancedSidebarAction(_("Media Info"),
                   "skin://icons/ic_videocam_48px.svg",
                   toggle($ui.mediainfo));
     
     // Log window toggle
-    SidebarAction(_("Log Window"),
+    AdvancedSidebarAction(_("Log Window"),
                   "skin://icons/ic_bug_report_48px.svg",
                   toggle($ui.logwindow));
   });
@@ -82,8 +86,14 @@ widget(container_y, {
     widget(label, {
       caption: fmt(_("Movian %s"), $core.app.version);
       size: $ui.fontSizeSmall;
-      color: $ui.colorTextSecondary;
+      color: $ui.color3;
       align: center;
     });
+  });
+  });
+  });
+  widget(dummy, {
+    clickable: true;
+    onEvent(activate, { $clone.showSidebar = false; });
   });
 });

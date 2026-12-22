@@ -1,8 +1,8 @@
 // A compact list of the services Movian publishes on the home page.
-#import "skin://theme.view"
+#import "skin://advanced.view"
 
 widget(container_y, {
-  PageHeader(_("Home"));
+  AdvancedHeader(_("Home"));
   widget(list_y, {
     padding: [3em, 1em];
     spacing: 0.5em;
@@ -10,11 +10,11 @@ widget(container_y, {
       height: 3em;
       focusable: true;
       onEvent(activate, navOpen($self.url, void, $self));
-      ListItemHighlight();
+      AdvancedFocus();
       widget(container_x, {
         spacing: 1em;
         widget(icon, {
-          width: 2em;
+          size: 2em;
           source: $self.icon ?? "skin://icons/ic_folder_48px.svg";
         });
         widget(label, { caption: $self.title; });
