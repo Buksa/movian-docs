@@ -37,7 +37,7 @@ The Property System is the backbone of Movian's reactive architecture. It provid
 
 - **Page Management**: Creating and managing page content and metadata
 - **UI State**: Tracking loading states, errors, and user interactions
-- **Settings**: Managing plugin configuration with persistence
+- **Settings**: the property-tree side of movian/settings; persistence is handled by that module
 - **Data Synchronization**: Keeping UI in sync with backend data
 - **Event Handling**: Responding to user actions and system events
 
@@ -61,23 +61,23 @@ The JavaScript wrapper uses ES6 Proxy objects to provide a clean, intuitive inte
 
 ### Property Nodes
 
-Properties are organized as nodes in a tree structure. Each node can:
-- Hold a value (string, number, boolean, object)
+Properties are organized as nodes in a tree structure. A node is either a scalar value (string, number, boolean, or void) or a directory with child nodes:
+- Hold a value (string, number, boolean, or void)
 - Have child nodes
 - Emit events when changed
 - Be subscribed to for updates
 
-```javascript
+```text
 // Property tree structure example
 page (root)
-├── metadata
-│   ├── title = "My Page"
-│   ├── icon = "http://example.com/icon.png"
-│   └── description = "Page description"
-├── type = "directory"
-├── loading = false
-├── entries = 10
-└── nodes (children container)
+├── model
+│   ├── metadata
+│   │   ├── title = "My Page"
+│   │   └── icon = "http://example.com/icon.png"
+│   ├── type = "directory"
+│   ├── loading = false
+│   └── nodes (children container)
+└── entries = 10
     ├── item1
     ├── item2
     └── ...
@@ -94,12 +94,12 @@ var root = prop.createRoot("myProp");
 // These operations go through the Proxy handler
 root.metadata = {};           // Creates child 'metadata'
 root.metadata.title = "Test"; // Sets value on nested child
-var title = root.metadata.title; // Gets value
+var title = String(root.metadata.title); // Property access returns a Proxy; String() reads its value.
 ```
 
 **How it works:**
-- Property access (`.`) triggers `propHandler.get` in `prop.js:20-31`
-- Property assignment triggers `propHandler.set` in `prop.js:33-59`
+- Property access (`.`) triggers the `get` trap in `propHandler`
+- Property assignment triggers the `set` trap in `propHandler`
 - The Proxy delegates to native functions via `native/prop`
 
 ### Standard Property Paths
@@ -110,7 +110,7 @@ Movian uses consistent property paths across the system:
 |------|---------|---------|
 | `metadata` | Display metadata (title, icon) | `page.metadata.title` |
 | `type` | Node type (directory, video, action) | `page.type = "directory"` |
-| `enabled` | Whether item is enabled | `item.enabled = true` |
+| `enabled` | Whether item is enabled | `item.root.enabled = true` or `item.enable()` |
 | `options` | Item options/actions | `item.addOptAction(...)` |
 | `eventSink` | Event handling endpoint | `prop.subscribe(root.eventSink, ...)` |
 | `nodes` | Container for child items | `page.model.nodes` |
@@ -128,7 +128,7 @@ var globalSettings = prop.global.settings.apps;
 var itemHooks = prop.global.itemhooks;
 ```
 
-**Source:** `prop.js:94` exports `global` from `native/prop.global()`
+**Source:** `exports.global` in `res/ecmascript/modules/movian/prop.js`, backed by native `global()` in `src/ecmascript/es_prop.c`.
 
 ---
 
@@ -138,9 +138,9 @@ var itemHooks = prop.global.itemhooks;
 var prop = require('movian/prop');
 ```
 
-**Source:** `res/ecmascript/modules/movian/prop.js:12`
+**Source:** `res/ecmascript/modules/movian/prop.js` requires the native `prop` module.
 
-The module exports an object with all property functions. Some functions are directly delegated to the native layer via `exports.__proto__ = np` (line 89).
+The module exports an object with all native property functions through `exports.__proto__ = np`, plus the JavaScript wrapper exports `global`, `makeProp`, `createRoot` and `subscribeValue`.
 
 ---
 
@@ -157,12 +157,12 @@ Creates a new root property node.
 
 **Returns:** Property object (wrapped in Proxy)
 
-**Source:** `prop.js:97-99` → `native/prop.create()`
+**Source:** `createRoot()` in `res/ecmascript/modules/movian/prop.js` wraps native `create()`.
 
 **Usage Examples:**
-- `page.js:12` - Creates Item root
-- `page.js:56` - Creates option nodes
-- `settings.js:165` - Creates separator/info nodes
+- `Item` constructor in `page.js` - Creates Item root
+- `Item.prototype.addOptAction` in `page.js` - Creates option nodes
+- `createDivider` in `settings.js` - Creates separator/info nodes
 
 **Example:**
 ```javascript
@@ -190,12 +190,12 @@ Wraps a raw native property object in a JavaScript Proxy.
 
 **Returns:** Proxy-wrapped property
 
-**Source:** `prop.js:70-72`
+**Source:** `makeProp()` in `res/ecmascript/modules/movian/prop.js`.
 
 **Usage Examples:**
-- `page.js:391` - Wraps page property from route handler
-- `page.js:420` - Wraps search model
-- `itemhook.js:18` - Wraps navigation property
+- `Route` in `page.js` - Wraps page property from route handler
+- `Searcher` in `page.js` - Wraps search model
+- `itemhook.create` in `itemhook.js` - Wraps navigation property
 
 **Example:**
 ```javascript
@@ -227,7 +227,7 @@ root.metadata.description = "Description";
 var title = root.metadata.title;
 ```
 
-**Implementation:** Via Proxy handler `get` in `prop.js:20-31`
+**Implementation:** Via Proxy handler `get` in `propHandler.get`
 
 #### Dynamic Access
 
@@ -255,7 +255,7 @@ for (var name in root) {
 // Output: child1: value1, child2: value2
 ```
 
-**Implementation:** Via `enumerate` handler in `prop.js:61`
+**Implementation:** Proxy enumeration delegates to native `enumerate()`.
 
 #### Existence Check
 
@@ -267,7 +267,7 @@ if ("metadata" in root) {
 }
 ```
 
-**Implementation:** Via `has` handler in `prop.js:62`
+**Implementation:** The Proxy `has` trap delegates to native `has()`.
 
 ### Working with Values
 
@@ -291,7 +291,7 @@ root.enabled = true;
 root.optional = null;
 ```
 
-**Implementation:** Via Proxy handler `set` in `prop.js:33-59`
+**Implementation:** Via Proxy handler `set` in `propHandler.set`
 
 #### Rich Text Values
 
@@ -302,14 +302,14 @@ For formatted text, use RichText objects:
 var root = prop.createRoot("test");
 var richText = {
     toRichString: function() {
-        return "Formatted: **bold** text";
+        return "Formatted: <b>bold</b> text";
     }
 };
 
 root.description = richText;
 ```
 
-**Implementation:** `prop.js:37-40` checks for `toRichString` method
+**Implementation:** The Proxy `set` trap checks for `toRichString()` and then calls native `setRichStr()`.
 
 #### Object Values
 
@@ -329,7 +329,7 @@ root.config = {
 // root.config.subtitles = true
 ```
 
-**Implementation:** `prop.js:47-54` iterates over object properties
+**Implementation:** The Proxy `set` trap iterates over object properties and recursively assigns them.
 
 ---
 
@@ -348,9 +348,9 @@ Sets the parent of a child property, adding it to the parent's children.
 **Source:** native `setParent()`
 
 **Usage Examples:**
-- `page.js:69` - Adds option to item options
-- `page.js:295` - Adds item to page nodes
-- `settings.js:168` - Adds node to settings group
+- `Item.prototype.addOptAction` in `page.js` - Adds option to item options
+- `Page.prototype.appendItem` in `page.js` - Adds item to page nodes
+- `createDivider`/`createInfo` in `settings.js` - Adds node to settings group
 
 **Example:**
 ```javascript
@@ -358,7 +358,7 @@ var parent = prop.createRoot("parent");
 var child = prop.createRoot("child");
 
 // Make child a child of parent
-prop.setParent(child.root, parent.nodes);
+prop.setParent(child, parent);
 
 // Now child appears in parent's children
 ```
@@ -371,11 +371,11 @@ Gets a child property by name.
 - `prop` (Property): Parent property
 - `name` (string|number): Child name or index
 
-**Returns:** Child property or undefined
+**Returns:** For a string name, a child property (created if it does not exist); for a numeric index, the child at that index or `undefined` when out of range.
 
 **Source:** native `getChild()`
 
-**Implementation:** Via Proxy in `prop.js:30`
+**Implementation:** The Proxy `get` trap delegates to native `getChild()`.
 
 **Example:**
 ```javascript
@@ -396,11 +396,11 @@ Gets the name of a property.
 **Parameters:**
 - `prop` (Property): The property
 
-**Returns:** String name
+**Returns:** The property's name as a string, or `null` when it has no name (the native binding pushes a null value for a null name pointer).
 
 **Source:** native `getName()`
 
-**Usage:** `settings.js:247` - Gets option ID from property
+**Usage:** `createMultiOpt` in `settings.js` - Gets option ID from property
 
 **Example:**
 ```javascript
@@ -420,9 +420,9 @@ Destroys a property and all its children, removing it from the tree.
 **Source:** native `destroy()`
 
 **Usage Examples:**
-- `page.js:52` - Destroys option items
-- `page.js:100` - Destroys item when removed
-- `itemhook.js:37` - Destroys item hook
+- `Item.prototype.destroyOption` in `page.js` - Destroys option items
+- `Item.prototype.destroy` in `page.js` - Destroys item when removed
+- `itemhook.create` destroy closure in `itemhook.js` - Destroys item hook
 
 **Example:**
 ```javascript
@@ -445,7 +445,7 @@ Deletes all children of a property.
 
 **Source:** native `deleteChilds()`
 
-**Usage:** `page.js:338` - Clears all items from page (flush)
+**Usage:** `Page.prototype.flush` in `page.js` - Clears all items from page (flush)
 
 **Example:**
 ```javascript
@@ -461,7 +461,7 @@ prop.deleteChilds(root);
 
 #### prop.deleteChild(prop, name)
 
-Deletes a specific child property.
+Deletes a specific child property by name and returns `true` (also when no child with that name exists).
 
 **Parameters:**
 - `prop` (Property): Parent property
@@ -469,7 +469,7 @@ Deletes a specific child property.
 
 **Source:** native `deleteChild()`
 
-**Implementation:** Via Proxy `deleteProperty` in `prop.js:63`
+**Implementation:** The Proxy `deleteProperty` trap delegates to native `deleteChild()`.
 
 **Example:**
 ```javascript
@@ -492,8 +492,8 @@ Marks a property for destruction when the plugin unloads.
 **Source:** native `unloadDestroy()`
 
 **Usage Examples:**
-- `settings.js:278` - Destroys settings when plugin unloads
-- `itemhook.js:11` - Destroys item hook on unload
+- `globalSettings` in `settings.js` - Destroys settings when plugin unloads
+- `itemhook.create` in `itemhook.js` - Destroys item hook on unload
 
 **Example:**
 ```javascript
@@ -517,9 +517,9 @@ Checks if a property has been destroyed (is no longer valid).
 **Source:** native `isZombie()`
 
 **Usage Examples:**
-- `page.js:218` - Checks if page closed during pagination
-- `page.js:399` - Error handling in route callback
-- `page.js:440` - Search error handling
+- `Page` paginator in `page.js` - Checks if page closed during pagination
+- `Route` in `page.js` - Error handling in route callback
+- `Searcher` in `page.js` - Search error handling
 
 **Example:**
 ```javascript
@@ -544,8 +544,8 @@ Moves a property before another property in the parent's children list.
 **Source:** native `moveBefore()`
 
 **Usage Examples:**
-- `page.js:105` - Reorders items
-- `page.js:231` - Handles item reordering from UI
+- `Item.prototype.moveBefore` in `page.js` - Reorders items
+- `Page` child event handler in `page.js` - Handles item reordering from UI
 
 **Example:**
 ```javascript
@@ -557,7 +557,7 @@ prop.setParent(item1, parent);
 prop.setParent(item2, parent);
 
 // Move item2 before item1
-prop.moveBefore(item2.root, item1.root);
+prop.moveBefore(item2, item1);
 
 // Order is now: item2, item1
 ```
@@ -571,7 +571,7 @@ Selects an option property (used in multi-option settings).
 
 **Source:** native `select()`
 
-**Usage:** `settings.js:239` - Selects option in multi-option control
+**Usage:** `createMultiOpt` in `settings.js` - Selects option in multi-option control
 
 **Example:**
 ```javascript
@@ -587,9 +587,9 @@ prop.setParent(opt2, settings.options);
 prop.select(opt1);
 ```
 
-#### prop.link(source, target)
+#### `prop.link(source, target)`
 
-Links two properties together (typically an option to current value).
+Links the source property into the target property; changes flow from source to target. Existing links on the target are replaced.
 
 **Parameters:**
 - `source` (Property): Source property
@@ -597,17 +597,17 @@ Links two properties together (typically an option to current value).
 
 **Source:** native `link()`
 
-**Usage:** `settings.js:240`, `settings.js:249` - Links option to current value
+**Usage:** `createMultiOpt` in `settings.js` - Links option to current value
 
 **Example:**
 ```javascript
 var current = prop.createRoot("current");
 var option = prop.createRoot("option");
 
-// Link option to current
+// Link option (source) to current (destination).
 prop.link(option, current);
 
-// Now changes to current affect option
+// Changes to the source option flow into current.
 ```
 
 #### prop.unlink(prop)
@@ -621,24 +621,26 @@ Removes the link from a property.
 
 **Example:**
 ```javascript
-// Assuming prop is linked
-prop.unlink(prop);
+var source = prop.createRoot("source");
+var target = prop.createRoot("target");
+prop.link(source, target);
+prop.unlink(target);
 ```
 
 ### Navigation and Enumeration
 
 #### prop.enumerate(prop)
 
-Returns an array of child property names.
+Returns an array of child names. Unnamed children are represented by their numeric indices.
 
 **Parameters:**
 - `prop` (Property): Parent property
 
-**Returns:** Array of strings
+**Returns:** Array of strings and numbers: named children use strings; unnamed children use their numeric indices.
 
-**Source:** native `enumerate()`
+**Source:** native `enumerate()`.
 
-**Implementation:** Via Proxy in `prop.js:61`
+**Implementation:** Via the Proxy `enumerate` trap in `propHandler`.
 
 **Example:**
 ```javascript
@@ -665,7 +667,7 @@ Checks if a property has a child with the given name.
 
 **Source:** native `has()`
 
-**Implementation:** Via Proxy in `prop.js:62`
+**Implementation:** Via the Proxy `has` trap in `propHandler`.
 
 **Example:**
 ```javascript
@@ -699,24 +701,23 @@ Subscribes to all events on a property.
 - `callback` (function): Event handler function
 - `options` (object, optional): Subscription options
 
-**Returns:** Subscription object with `destroy()` method
+**Returns:** Native subscription resource; release it early with `Core.resourceDestroy(sub)`, or use `autoDestroy: true`.
 
 **Callback Signature:**
 ```javascript
-function(type, value, value2) {
-    // type: Event type (string)
-    // value: Primary value (varies by event type)
-    // value2: Secondary value (optional)
-}
+var eventHandler = function(type, a, b) {
+    // action, unicode and propref carry a value in a; nav, when present, is b.
+    // movechild, addchildbefore and reqmove carry child in a and before in b; no nav.
+};
 ```
 
 **Source:** native `subscribe()` (delegated via `__proto__`)
 
 **Usage Examples:**
-- `page.js:62` - Subscribes to action events
-- `page.js:130` - Subscribes to item events
-- `page.js:203` - Subscribes to page nodes for pagination
-- `settings.js:245` - Subscribes to multi-option changes
+- `Item.prototype.addOptAction` in `page.js` - Subscribes to action events
+- `Item.prototype.onEvent` in `page.js` - Subscribes to item events
+- `Page` subscription in `page.js` - Subscribes to page nodes for pagination
+- `createMultiOpt` in `settings.js` - Subscribes to multi-option changes
 
 **Example:**
 ```javascript
@@ -731,48 +732,49 @@ var sub = prop.subscribe(root, function(type, value, value2) {
 });
 
 // Later: unsubscribe
-sub.destroy();
+Core.resourceDestroy(sub);
 ```
 
 #### prop.subscribeValue(prop, callback, options)
 
-Subscribes only to value changes (filters events to 'set' type only).
+Wraps `subscribe()` and converts `set` events to the new value. A `uri` event passes its two values; other non-destroy events pass `null`. It skips `destroyed` events, but does not filter the subscription to `set` events only.
 
 **Parameters:**
 - `prop` (Property): Property to subscribe to
 - `callback` (function): Value change handler
 - `options` (object, optional): Subscription options
 
-**Returns:** Subscription object
+**Returns:** Native subscription resource; release it early with `Core.resourceDestroy(sub)`.
 
-**Callback Signature:**
+**Callback Signature:** For `set`, the callback receives the new value. For `uri`, it receives `(title, url)`; for other non-destroy events it receives `null`.
 ```javascript
-function(value) {
-    // value: New property value
-}
+var valueHandler = function(value) {
+    // Value for set; null for other non-destroy events
+};
 ```
 
-**Source:** `prop.js:101-109`
+**Source:** `subscribeValue` in `prop.js`
 
 **Usage Examples:**
-- `settings.js:78` - Watches setting value changes
-- `settings.js:105` - Watches string setting changes
-- `settings.js:141` - Watches integer setting changes
-- `videoscrobbler.js:18` - Watches playstatus changes
+- `createBool` in `settings.js` - Watches setting value changes
+- `createString` in `settings.js` - Watches string setting changes
+- `createInt` in `settings.js` - Watches integer setting changes
+- `VideoScrobbler` in `videoscrobbler.js` - Watches playstatus changes
 
 **Example:**
 ```javascript
 var root = prop.createRoot("test");
+var valueProp = root.value;
 
-// Subscribe only to value changes
-var sub = prop.subscribeValue(root, function(value) {
+// Subscribe to the scalar child property
+var sub = prop.subscribeValue(valueProp, function(value) {
     console.log("Value changed to: " + value);
 }, {
     autoDestroy: true,
     noInitialUpdate: true
 });
 
-root.value = "new value"; // Triggers callback
+root.value = "new value"; // Sets valueProp and triggers callback
 ```
 
 ### Subscription Options
@@ -792,43 +794,45 @@ root.value = "new value"; // Triggers callback
 
 ```javascript
 // For settings (avoid duplicate initial callback)
-{
+var settingsOptions = {
     noInitialUpdate: true,
     ignoreVoid: true,
     autoDestroy: true
-}
+};
 
 // For action events (get actions as array)
-{
+var actionOptions = {
     actionAsArray: true,
     autoDestroy: true
-}
+};
 
 // For general use (auto-cleanup)
-{
+var generalOptions = {
     autoDestroy: true
-}
+};
 ```
 
 ### Event Types
 
-When using `prop.subscribe()`, the callback receives these event types:
+When using `prop.subscribe()`, the callback receives these event types. A navigation argument, when present, is always the third argument; only `action`, `unicode` and `propref` events carry it.
 
 | Type | Arguments | Description | Common Usage |
 |------|-----------|-------------|--------------|
-| `"set"` | value | Value was set on property | Value change tracking |
-| `"dir"` | - | Property is a directory | Type checking |
+| `"set"` | value | Property value was set (including `null` for void) | Value tracking |
+| `"dir"` | - | Property became a directory | Type checking |
+| `"uri"` | title, url | URI-valued property changed | URI values |
 | `"action"` | action(s) | Action event received | Button clicks |
 | `"selectchild"` | child | Child was selected | Multi-option selection |
 | `"wantmorechilds"` | - | Request for more children | Pagination |
 | `"addchild"` | child | Child added | Tree monitoring |
+| `"addchildbefore"` | child, before | Child added before another | Ordering |
 | `"delchild"` | child | Child deleted | Tree monitoring |
 | `"movechild"` | child, before | Child moved | Reordering |
 | `"addchilds"` | array | Multiple children added | Bulk operations |
 | `"addchildsbefore"` | array, before | Multiple added before | Bulk operations |
 | `"destroyed"` | - | Property destroyed | Cleanup |
-| `"reqmove"` | child, before | Request to move child | Drag & drop |
-| `"propref"` | prop, nav | Property reference | Item hooks |
+| `"reqmove"` | child, before | Request for a move | Drag & drop |
+| `"propref"` | prop, [nav] | Property reference | Item hooks |
 | `"unicode"` | code | Unicode input event | Text input |
 
 **Source:** `es_prop.c` event dispatching
@@ -837,26 +841,28 @@ When using `prop.subscribe()`, the callback receives these event types:
 
 #### prop.sendEvent(prop, type, data)
 
-Sends an event to a property.
+Sends a supported `redirect` or `openurl` event to a property. Other event type strings are rejected by the native handler.
 
 **Parameters:**
 - `prop` (Property): Target property (usually eventSink)
 - `type` (string): Event type
 - `data` (any): Event data
 
-**Source:** native `sendEvent()`
+**Source:** native `sendEvent()` accepts only `redirect` and `openurl`.
 
 **Usage Examples:**
-- `page.js:348` - Sends redirect event
-- `itemhook.js:23` - Sends openurl event
+- `Page.prototype.redirect` in `page.js` - Sends redirect event
+- `itemhook.create` openURL callback in `itemhook.js` - Sends openurl event
 
 **Example:**
 ```javascript
-// Send redirect event
+// Redirect events are handled by the current page's event sink.
 prop.sendEvent(page.root.eventSink, "redirect", "plugin:myplugin:page2");
 
-// Send custom event
-prop.sendEvent(item.root.eventSink, "action", "customAction");
+// Open a URL: openurl is handled by a navigator's eventSink.
+prop.sendEvent(prop.global.navigators.current.eventSink, "openurl", {
+    url: "plugin:myplugin:related"
+});
 ```
 
 ### Subscription Management
@@ -869,7 +875,7 @@ The object returned by `subscribe()` and `subscribeValue()`:
 var sub = prop.subscribe(root, callback, options);
 
 // Destroy the subscription
-sub.destroy();
+Core.resourceDestroy(sub);
 ```
 
 **Important:** Always store subscription references if you need to manually destroy them:
@@ -883,7 +889,7 @@ subscriptions.push(prop.subscribe(prop2, callback2));
 // Cleanup function
 function cleanup() {
     subscriptions.forEach(function(sub) {
-        sub.destroy();
+        Core.resourceDestroy(sub);
     });
     subscriptions = [];
 }
@@ -906,11 +912,14 @@ Signals whether more children are available for pagination.
 **Source:** native `haveMore()`
 
 **Usage Examples:**
-- `page.js:225` - Signals pagination availability
-- `page.js:240` - Updates pagination state
+- `Page` paginator setter in `page.js` - Signals pagination availability
+- `Page` pagination event handler in `page.js` - Updates pagination state
 
 **Example:**
 ```javascript
+var page = require('movian/page');
+var prop = require('movian/prop');
+
 new page.Route("example:list", function(page) {
     var currentPage = 1;
     var hasMoreData = true;
@@ -940,20 +949,22 @@ new page.Route("example:list", function(page) {
 });
 ```
 
-### prop.asyncPaginator
+### page.asyncPaginator
 
 Alternative pagination mode for asynchronous loading.
 
-**Usage:** `page.js:208`
+**Usage:** `Page` async pagination in `page.js`
 
 When set as a function, called for async pagination:
+After asynchronous loading, call `page.haveMore(more)`; unlike `paginator`, setting `asyncPaginator` does not initiate pagination by itself, so call `page.haveMore(true)` initially.
+
 
 ```javascript
 page.asyncPaginator = function() {
     // Async loading logic
     loadDataAsync(function(data) {
         // Add items
-        // Call prop.haveMore()
+        page.haveMore(data.hasMore);
     });
 };
 ```
@@ -974,21 +985,22 @@ Atomically adds a value to an integer property.
 
 **Source:** native `atomicAdd()`
 
-**Usage:** `page.js:432`, `page.js:436` - Loading counter in Searcher
+**Usage:** `Searcher` in `page.js` - Loading counter in Searcher
 
 **Example:**
 ```javascript
 // Loading counter
 var loading = prop.createRoot("loading");
 loading.value = 0;
+var loadingValue = loading.value;
 
-// Increment (thread-safe)
-prop.atomicAdd(loading, 1);
+// Increment the integer child property (thread-safe)
+prop.atomicAdd(loadingValue, 1);
 
 // ... do async work ...
 
 // Decrement (thread-safe)
-prop.atomicAdd(loading, -1);
+prop.atomicAdd(loadingValue, -1);
 ```
 
 ### prop.setClipRange(prop, min, max)
@@ -1002,17 +1014,19 @@ Sets clipping range for integer values.
 
 **Source:** native `setClipRange()`
 
-**Usage:** `settings.js:134` - Clips integer setting values
+**Usage:** `createInt` in `settings.js` - Clips integer setting values
 
 **Example:**
 ```javascript
 var volume = prop.createRoot("volume");
+volume.value = 50;
+var volumeValue = volume.value;
 
-// Clip to 0-100 range
-prop.setClipRange(volume, 0, 100);
+// Clip the integer child property to 0-100
+prop.setClipRange(volumeValue, 0, 100);
 
-volume.value = 150; // Will be clipped to 100
-volume.value = -10; // Will be clipped to 0
+volume.value = 150; // The child value is clipped to 100
+volume.value = -10; // The child value is clipped to 0
 ```
 
 ---
@@ -1021,7 +1035,7 @@ volume.value = -10; // Will be clipped to 0
 
 ### prop.makeUrl(prop)
 
-Generates a persistent URL from a property tree.
+Generates a core-defined URL for a property tree. The exact URL format and lifetime are not part of this API contract.
 
 **Parameters:**
 - `prop` (Property): Root property
@@ -1031,16 +1045,16 @@ Generates a persistent URL from a property tree.
 **Source:** native `makeUrl()`
 
 **Usage Examples:**
-- `page.js:431` - Generates URL for search page
-- `settings.js:283` - Generates URL for settings page
+- `Searcher` in `page.js` - Generates URL for search page
+- `globalSettings` in `settings.js` - Generates URL for settings page
 
 **Example:**
 ```javascript
 var root = prop.createRoot("myPage");
 
-// Generate URL
+// Generate URL for the property tree
 var url = prop.makeUrl(root);
-// Result: plugin:pluginid:prop:hash
+// Returns a core-generated property URL; its exact format is not part of this API contract.
 
 // Can be used for navigation
 page.redirect(url);
@@ -1058,7 +1072,7 @@ Checks if two properties are the same object.
 
 **Source:** native `isSame()`
 
-**Usage:** `page.js:245` - Finds item by property in array
+**Usage:** `Page.prototype.findItemByProp` in `page.js` - Finds item by property in array
 
 **Example:**
 ```javascript
@@ -1082,17 +1096,17 @@ Checks if a property holds a value (as opposed to being a directory).
 
 **Source:** native `isValue()`
 
-**Usage:** `prop.js:42` - Used when assigning objects
+**Usage:** `propHandler.set` in `prop.js` - Used when assigning objects
 
 **Example:**
 ```javascript
 var root = prop.createRoot("test");
 root.value = "string";
 
-console.log(prop.isValue(root)); // true
+console.log(prop.isValue(root)); // false (root is a directory)
 
-root.child = {};
-console.log(prop.isValue(root.child)); // false (it's a directory)
+root.child = { nested: 1 };
+console.log(prop.isValue(root.child)); // false (it has a child)
 ```
 
 ### prop.print(prop)
@@ -1105,9 +1119,9 @@ Prints the property tree to console for debugging.
 **Source:** native `print()`
 
 **Usage Examples:**
-- `page.js:40` - Debug item dump
-- `page.js:334` - Debug page dump
-- `settings.js:63` - Debug settings dump
+- `Item.prototype.dump` in `page.js` - Debug item dump
+- `Page.prototype.dump` in `page.js` - Debug page dump
+- `dump` in `settings.js` - Debug settings dump
 
 **Example:**
 ```javascript
@@ -1123,16 +1137,9 @@ prop.print(root);
 // [prop tree dump showing all children and values]
 ```
 
-### prop.release(prop)
+### prop.release(pointer)
 
-Releases a reference to a property.
-
-**Parameters:**
-- `prop` (Property): Property to release
-
-**Source:** native `release()`
-
-**Note:** Generally not needed in JavaScript due to garbage collection, but can be used for explicit memory management.
+Releases a raw pointer and returns no value. The native binding uses `duk_require_pointer()`; it does not accept a `PropHandle` returned by `createRoot()` or `makeProp()`. It is not a general property-release API for plugin code.
 
 ---
 
@@ -1142,56 +1149,45 @@ Releases a reference to a property.
 
 Advanced filtering for property trees (rarely needed in plugins).
 
-#### prop.nodeFilterCreate(prop, callback)
+#### prop.nodeFilterCreate(destination, source)
 
-Creates a node filter.
+Creates a node filter from two property handles; the destination receives filtered children from the source.
 
 **Parameters:**
-- `prop` (Property): Root property
-- `callback` (function): Filter callback
+- `destination` (Property): Output property
+- `source` (Property): Source property whose children are filtered
 
-**Returns:** Filter object
+**Returns:** Native filter handle
 
 **Source:** native `nodeFilterCreate()`
 
-#### prop.nodeFilterAddPred(filter, ...)
+#### prop.nodeFilterAddPred(filter, path, comparison, value, enable, mode)
 
-Adds a predicate to a filter.
+Adds a string or integer predicate. `comparison` is `eq` or `neq`; `enable` is an optional property handle; `mode` is `include` or `exclude`.
 
-**Source:** native `nodeFilterAddPred()`
+**Returns:** Numeric predicate ID, accepted by `nodeFilterDelPred()`.
 
 #### prop.nodeFilterDelPred(filter, id)
 
-Removes a predicate from a filter.
-
-**Source:** native `nodeFilterDelPred()`
+Removes a predicate from a filter. Returns no value.
 
 ### Tags
 
-Tagging system for subscriptions.
+Associates one opaque JavaScript value with a property for a subscription. There is no string key parameter.
 
-#### prop.tagSet(subscription, key, value)
+#### prop.tagSet(subscription, prop, value)
 
-Sets a tag on a subscription.
+Sets the tag value for a property in a subscription. Returns no value.
 
-**Parameters:**
-- `subscription` (object): Subscription object
-- `key` (string): Tag key
-- `value` (any): Tag value
+**Parameters:** `subscription` is a subscription handle, `prop` is a property handle, and `value` is any JavaScript value.
 
-**Source:** native `tagSet()`
+#### prop.tagClear(subscription, prop)
 
-#### prop.tagClear(subscription, key)
+Clears the tag for a property and returns the previously associated value.
 
-Clears a tag from a subscription.
+#### prop.tagGet(subscription, prop)
 
-**Source:** native `tagClear()`
-
-#### prop.tagGet(subscription, key)
-
-Gets a tag value from a subscription.
-
-**Source:** native `tagGet()`
+Gets the tag value for a property in a subscription.
 
 ---
 
@@ -1212,7 +1208,6 @@ new page.Route("myplugin:list", function(page) {
     page.metadata.title = "Video List";
     page.loading = true;
     
-    var subscriptions = [];
     var currentPage = 1;
     var hasMore = true;
     
@@ -1232,14 +1227,12 @@ new page.Route("myplugin:list", function(page) {
                     description: video.description
                 });
                 
-                // Subscribe to item events
-                var sub = prop.subscribe(item.root, function(type, val) {
+                // The subscription is tied to this item's eventSink lifetime.
+                prop.subscribe(item.root.eventSink, function(type, val) {
                     if (type === "action") {
                         console.log("Action on item: " + val);
                     }
                 }, { autoDestroy: true });
-                
-                subscriptions.push(sub);
             });
             
             currentPage++;
@@ -1247,7 +1240,7 @@ new page.Route("myplugin:list", function(page) {
             prop.haveMore(page.model.nodes, hasMore);
             
         } catch (e) {
-            page.error("Failed to load: " + e.message);
+            page.error("Failed to load: " + String(e));
             console.error("Load error: " + e);
         }
         
@@ -1274,11 +1267,7 @@ new page.Route("myplugin:list", function(page) {
     // Load first page
     loadItems();
     
-    // Cleanup is automatic with autoDestroy: true
-    // But we could manually cleanup if needed:
-    // page.onEvent("destroy", function() {
-    //     subscriptions.forEach(function(sub) { sub.destroy(); });
-    // });
+    // autoDestroy ties each subscription to its property lifetime.
 });
 ```
 
@@ -1320,14 +1309,14 @@ pluginSettings.createMultiOpt(
     },
     true  // persistent
 );
+```
 
-// Behind the scenes (inside settings.js):
-// 1. Creates property structure
-// 2. Sets up options as children
-// 3. Subscribes to selection changes
-// 4. Links selected option to current value
+!!! warning "Not in movian6"
+    The `createMultiOpt()` call above is the public API. The following internal reconstruction is not plugin code; keep it only as a labelled illustration.
 
-// How it works:
+```javascript
+// Behind the scenes (internal illustration only; do not paste as plugin code):
+// The public API is createMultiOpt() above; this block is not the implementation.
 var model = prop.createRoot("quality_model");
 model.type = "multiopt";
 model.options = {};
@@ -1369,9 +1358,7 @@ pluginSettings.createInt(
     true    // persistent
 );
 
-// Behind the scenes:
-// Uses prop.setClipRange(item.model.value, min, max)
-// to enforce the range
+// Internal implementation note only; plugin code should use createInt() above.
 ```
 
 ### Use Case 3: Item Hook Registration
@@ -1394,16 +1381,16 @@ var hook = itemhook.create({
         
         console.log("Hook called for: " + item.metadata.title);
         
-        // Add custom option
-        item.addOptAction("Custom Action", function() {
-            console.log("Custom action triggered");
-            
-            // Open related URL
-            nav.openURL("plugin:myplugin:related:" + item.url);
-        });
+        // The hook's nav object provides openURL().
+        nav.openURL("myplugin:related:" + String(item.url));
     }
 });
+```
 
+!!! warning "Not in movian6"
+    The `itemhook.create()` call above is the public API. The following internal sketch is not an extra registration mechanism and must not be pasted into a plugin.
+
+```javascript
 // Behind the scenes (itemhook.js):
 // 1. Creates root property
 // 2. Registers in prop.global.itemhooks
@@ -1439,20 +1426,17 @@ Complete example of tracking video playback:
 
 ```javascript
 var videoscrobbler = require('movian/videoscrobbler');
-var prop = require('movian/prop');
+var propApi = require('movian/prop');
 
 var scrobbler = new videoscrobbler.VideoScrobbler();
 
-scrobbler.onstart = function(data, prop, origin) {
-    // Wrap properties
-    var videoProp = prop.makeProp(prop);
-    var originProp = prop.makeProp(origin);
-    
+scrobbler.onstart = function(data, videoProp, originProp) {
+    // VideoScrobbler already wraps these two property arguments.
     console.log("Started: " + data.title);
-    console.log("Current time: " + prop.currenttime);
+    console.log("Current time: " + videoProp.currenttime.valueOf());
     
     // Subscribe to play status
-    var sub = prop.subscribeValue(prop.playstatus, function(status) {
+    var sub = propApi.subscribeValue(videoProp.playstatus, function(status) {
         if (status === "play") {
             console.log("Playing");
         } else if (status === "pause") {
@@ -1462,9 +1446,13 @@ scrobbler.onstart = function(data, prop, origin) {
 };
 
 scrobbler.onstop = function(data, prop, origin) {
-    var percent = (data.stopposition / data.duration) * 100;
+    var duration = data.duration || 0;
+    // No stopposition with a known duration means watched, or no position reported.
+    var percent = duration > 0
+        ? (typeof data.stopposition === "number" ? data.stopposition / duration * 100 : 100)
+        : 0;
     console.log("Stopped at " + percent.toFixed(1) + "%");
-    
+
     if (percent > 90) {
         console.log("Video completed!");
     }
@@ -1487,6 +1475,7 @@ new page.Route("myplugin:dynamic", function(page) {
     var state = prop.createRoot("state");
     state.count = 0;
     state.loading = false;
+    var countProp = state.count;
     
     // Add counter display
     var counterItem = page.appendPassiveItem("label", {}, {
@@ -1494,12 +1483,9 @@ new page.Route("myplugin:dynamic", function(page) {
     });
     
     // Subscribe to count changes
-    prop.subscribeValue(state, function(value) {
-        // Check if this is the count property
-        if (this && this.count !== undefined) {
-            counterItem.root.metadata.title = "Count: " + state.count;
-        }
-    }.bind(state), { autoDestroy: true });
+    prop.subscribeValue(countProp, function(value) {
+        counterItem.root.metadata.title = "Count: " + value;
+    }, { autoDestroy: true });
     
     // Add increment action
     page.appendAction("Increment", function() {
@@ -1541,7 +1527,7 @@ subs.push(prop.subscribe(prop2, callback2));
 
 // Cleanup when done
 function cleanup() {
-    subs.forEach(function(sub) { sub.destroy(); });
+    subs.forEach(function(sub) { Core.resourceDestroy(sub); });
 }
 
 // Good: Use autoDestroy for automatic cleanup
@@ -1569,7 +1555,7 @@ prop.deleteChilds(page.model.nodes);
 
 ```javascript
 function asyncOperation() {
-    http.request(url, function(err, response) {
+    http.request(url, {}, function(err, response) {
         // Check if property still valid
         if (prop.isZombie(page.root)) {
             console.log("Page closed, ignoring response");
@@ -1585,7 +1571,7 @@ function asyncOperation() {
 ### Performance
 
 1. **Avoid deep property trees** - Keep hierarchies shallow
-2. **Batch updates** - Make multiple changes before triggering events
+2. **Avoid redundant writes** - Each changed value notifies subscribers; there is no batch-update API
 3. **Use specific subscriptions** - Subscribe to specific properties, not root
 4. **Cache property references** - Don't look up properties repeatedly
 5. **Clean up subscriptions** - Prevent memory leaks
@@ -1595,7 +1581,7 @@ function asyncOperation() {
 **Pattern 1: Loading State**
 ```javascript
 page.loading = true;
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     if (!prop.isZombie(page.root)) {
         // Process response
         page.loading = false;
@@ -1609,19 +1595,23 @@ var firstName = prop.createRoot("first");
 var lastName = prop.createRoot("last");
 var fullName = prop.createRoot("full");
 
+var first = firstName.value;
+var last = lastName.value;
+
 function update() {
-    fullName.value = firstName.value + " " + lastName.value;
+    fullName.value = String(first) + " " + String(last);
 }
 
-prop.subscribeValue(firstName, update, { autoDestroy: true });
-prop.subscribeValue(lastName, update, { autoDestroy: true });
+prop.subscribeValue(first, update, { autoDestroy: true });
+prop.subscribeValue(last, update, { autoDestroy: true });
 ```
 
 **Pattern 3: Settings with Validation**
 ```javascript
 var setting = prop.createRoot("setting");
 
-prop.subscribeValue(setting, function(value) {
+var settingValue = setting.value;
+prop.subscribeValue(settingValue, function(value) {
     if (value < 0 || value > 100) {
         console.error("Invalid value, resetting");
         setting.value = 50;
@@ -1650,7 +1640,7 @@ function setup() {
 
 // GOOD: Manual cleanup
 var sub = prop.subscribe(root, callback);
-sub.destroy();
+Core.resourceDestroy(sub);
 ```
 
 ### 2. Accessing Zombie Properties
@@ -1660,7 +1650,8 @@ sub.destroy();
 ```javascript
 // BAD: No check
 prop.destroy(root);
-root.value = "test"; // Error!
+root.value = "test"; // silently ignored on a destroyed property
+var value = root.value; // reading the destroyed property throws
 
 // GOOD: Check first
 prop.destroy(root);
@@ -1669,7 +1660,7 @@ if (!prop.isZombie(root)) {
 }
 
 // GOOD: Defensive async
-http.request(url, function() {
+http.request(url, {}, function() {
     if (!prop.isZombie(root)) {
         root.value = "done";
     }
@@ -1678,20 +1669,20 @@ http.request(url, function() {
 
 ### 3. Circular Dependencies
 
-**Problem:** Subscriptions that update each other create infinite loops.
+**Problem:** A feedback cycle occurs only if each callback changes the other value. Setting an unchanged value does not notify.
 
 ```javascript
-// BAD: Circular update
-prop.subscribe(prop1, function() {
-    prop2.value = prop1.value;
+// BAD: Each callback changes the other value, so values can keep changing.
+prop.subscribeValue(prop1.value, function(value) {
+    prop2.value = Number(value) + 1;
 });
-prop.subscribe(prop2, function() {
-    prop1.value = prop2.value; // Infinite loop!
+prop.subscribeValue(prop2.value, function(value) {
+    prop1.value = Number(value) + 1;
 });
 
 // GOOD: One-way binding
-prop.subscribe(prop1, function() {
-    prop2.value = prop1.value;
+prop.subscribeValue(prop1.value, function(value) {
+    prop2.value = value;
 });
 ```
 
@@ -1775,7 +1766,7 @@ prop.setRichStr(prop, k, v)     // Set rich text
 **Subscriptions:**
 ```javascript
 prop.subscribe(prop, cb, opts)      // Subscribe to events
-prop.subscribeValue(prop, cb, opts) // Subscribe to values
+prop.subscribeValue(prop, cb, opts) // Value wrapper; non-set events may call cb(null)
 prop.sendEvent(prop, type, data)    // Send event
 ```
 
@@ -1786,8 +1777,8 @@ prop.haveMore(nodes, hasMore)   // Signal pagination
 
 **Atomic Operations:**
 ```javascript
-prop.atomicAdd(prop, value)     // Atomic addition
-prop.setClipRange(prop, min, max) // Clip range
+prop.atomicAdd(prop, value)     // Atomic addition; no return value
+prop.setClipRange(prop, min, max) // Clip range; no return value
 ```
 
 **Utilities:**
@@ -1797,21 +1788,23 @@ prop.isSame(p1, p2)             // Compare properties
 prop.isZombie(prop)             // Check validity
 prop.isValue(prop)              // Check if value
 prop.print(prop)                // Debug print
-prop.release(prop)              // Release reference
+prop.release(pointer)           // Requires a Duktape.Pointer, not a property object
 ```
 
 **Filters (Advanced):**
 ```javascript
-prop.nodeFilterCreate(prop, cb)
-prop.nodeFilterAddPred(filter, ...)
-prop.nodeFilterDelPred(filter, id)
+var destination = prop.createRoot('filtered');
+var source = prop.createRoot('source');
+var filter = prop.nodeFilterCreate(destination, source);
+var id = prop.nodeFilterAddPred(filter, 'metadata.title', 'eq', 'Example', null, 'include');
+prop.nodeFilterDelPred(filter, id);
 ```
 
 **Tags (Advanced):**
 ```javascript
-prop.tagSet(sub, key, value)
-prop.tagClear(sub, key)
-prop.tagGet(sub, key)
+prop.tagSet(sub, property, value);
+prop.tagClear(sub, property);
+prop.tagGet(sub, property);
 ```
 
 ### Subscription Options

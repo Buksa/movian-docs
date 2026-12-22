@@ -1,6 +1,8 @@
 # Page API Reference
 
 The Page API is the core interface for creating and managing pages in Movian plugins. Pages represent navigable screens that display content to users.
+Metadata display depends on the skin: values such as `rating`, `genre`, `tagline`, `track` and `year` are shown only when the active skin reads them.
+
 
 ## Overview
 
@@ -21,7 +23,7 @@ new page.Route(pattern, handler);
 ```
 
 **Parameters:**
-- `pattern` (string): URL pattern to match (supports wildcards)
+- `pattern` (string): regular expression anchored at the start; add `$` for a full-URL match. Registering the same pattern twice throws.
 - `handler` (function): Function called when route is accessed
 
 **Example:**
@@ -73,25 +75,23 @@ Sets the page type, which determines how content is displayed.
 ```javascript
 page.type = "directory";  // List of items
 page.type = "video";      // Video player
-page.type = "audio";      // Audio player
 page.type = "image";      // Image viewer
+// The type must have a matching skin view; "audio" is not in the bundled flat skin.
 ```
 
 **Valid Types:**
 - `"directory"` - Item list/grid
 - `"video"` - Video playback
-- `"audio"` - Audio playback
+- `"audio"` - No page view is bundled in the flat skin
 - `"image"` - Image display
-- `"item"` - Single item view
+- `"raw"` - Custom GLW view
 
 #### page.contents
 
 Specifies how items are organized on the page.
 
 ```javascript
-page.contents = "items";  // Standard list
-page.contents = "grid";   // Grid layout
-page.contents = "list";   // Detailed list
+page.model.contents = "grid";  // Also: images, album, artist, tvseason, searchresults
 ```
 
 #### page.loading
@@ -113,7 +113,7 @@ Object containing page metadata.
 page.metadata.title = "Page Title";
 page.metadata.icon = "http://example.com/icon.png";
 page.metadata.background = "http://example.com/bg.jpg";
-page.metadata.logo = plugin.path + "logo.png";
+page.metadata.logo = Plugin.path + "logo.png";
 ```
 
 **Metadata Properties:**
@@ -125,10 +125,10 @@ page.metadata.logo = plugin.path + "logo.png";
 
 #### page.entries
 
-Number of items on the page (read-only).
+A writable counter on the page root; appendItem() does not update it.
 
 ```javascript
-console.log("Total items:", page.entries);
+page.entries = 25;  // Your counter; appendItem() does not update it.
 ```
 
 ### Methods
@@ -169,13 +169,13 @@ page.appendItem("myplugin:video:123", "video", {
 Adds a non-interactive item (for display only).
 
 ```javascript
-page.appendPassiveItem(type, metadata);
+page.appendPassiveItem(type, data, metadata);
 ```
 
 **Example:**
 
 ```javascript
-page.appendPassiveItem("label", {
+page.appendPassiveItem("label", null, {
   title: "Information text"
 });
 ```
@@ -185,21 +185,20 @@ page.appendPassiveItem("label", {
 Adds an action button to the page.
 
 ```javascript
-page.appendAction(type, url, enabled, metadata);
+page.appendAction(title, func, subtype);
 ```
 
 **Parameters:**
-- `type` (string): Action type
-- `url` (string): Action URL
-- `enabled` (boolean): Whether action is enabled
-- `metadata` (object): Action metadata
+- `title` (string): Button text
+- `func` (function): Called on activation
+- `subtype` (string, optional): Action discriminator
 
 **Example:**
 
 ```javascript
-page.appendAction("pageevent", "refresh", true, {
-  title: "Refresh",
-  icon: plugin.path + "refresh.png"
+page.appendAction("Refresh", function() {
+  page.flush();
+  loadContent(page);  // your function that repopulates the page
 });
 ```
 
@@ -225,7 +224,7 @@ page.error(message);
 try {
   // Load content
 } catch(e) {
-  page.error("Failed to load content: " + e.message);
+  page.error("Failed to load content: " + String(e));
 }
 ```
 
@@ -251,22 +250,19 @@ Handle page-specific events.
 
 ```javascript
 page.onEvent("refresh", function() {
-  // Reload page content
+  // "refresh" must be sent by your own view with deliverEvent().
   loadContent(page);
 });
 ```
 
-**Common Events:**
-- `"refresh"` - User requested refresh
-- `"back"` - User pressed back button
-- `"search"` - Search initiated
+The core does not emit `"refresh"`, `"back"` or `"search"`; use your own event names or core action names delivered to the page event sink.
 
 ## Item Metadata
 
 ### Video Items
 
 ```javascript
-{
+var videoMetadata = {
   title: "Video Title",
   icon: "http://example.com/thumb.jpg",
   description: "Video description",
@@ -274,61 +270,53 @@ page.onEvent("refresh", function() {
   year: 2023,
   genre: "Action",
   rating: 8.5,
-  tagline: "Movie tagline",
-  sources: [
-    {
-      url: "http://example.com/video.mp4",
-      mimetype: "video/mp4"
-    }
-  ]
-}
+  tagline: "Movie tagline"
+};
 ```
 
 ### Audio Items
 
 ```javascript
-{
+var audioMetadata = {
   title: "Song Title",
   artist: "Artist Name",
   album: "Album Name",
   icon: "http://example.com/cover.jpg",
   duration: 240,
   year: 2023,
-  track: 5,
-  sources: [
-    {
-      url: "http://example.com/audio.mp3",
-      mimetype: "audio/mpeg"
-    }
-  ]
-}
+  track: 5
+};
 ```
 
 ### Directory Items
 
 ```javascript
-{
+var directoryMetadata = {
   title: "Folder Name",
   icon: "http://example.com/folder.png",
   description: "Folder description"
-}
+};
 ```
 
 ## Advanced Features
 
 ### Pagination
 
+For in-place loading, set `page.paginator = function() { /* append next items */ return hasMore; };` For asynchronous pagination, set `page.asyncPaginator` and call `page.haveMore(more)` when the request completes; also call `page.haveMore(true)` to start pagination.
+
 ```javascript
 new page.Route("myplugin:list:(.*)", function(page, offset) {
   offset = parseInt(offset) || 0;
   var limit = 20;
   
+  // hasMoreItems comes from your data source.
+  var hasMoreItems = true;
   // Load items
   for (var i = 0; i < limit; i++) {
     page.appendItem(/* ... */);
   }
   
-  // Add "Load More" button
+  // Route to another page; this is a link, not in-place pagination.
   if (hasMoreItems) {
     page.appendItem("myplugin:list:" + (offset + limit), "directory", {
       title: "Load More..."
@@ -361,12 +349,12 @@ new page.Route("myplugin:search:(.*)", function(page, query) {
 ```javascript
 new page.Route("myplugin:custom", function(page) {
   page.type = "directory";
-  page.metadata.glwview = plugin.path + "views/custom.view";
+  page.metadata.glwview = Plugin.path + "views/custom.view";
   
   // Page data accessible in view file
   page.metadata.customData = {
-    items: [...],
-    config: {...}
+    items: [],
+    config: {}
   };
   
   page.loading = false;
@@ -411,7 +399,7 @@ new page.Route("myplugin:content", function(page) {
     });
     
   } catch(e) {
-    page.error("Failed to load content: " + e.message);
+    page.error("Failed to load content: " + String(e));
   } finally {
     page.loading = false;
   }
@@ -434,7 +422,7 @@ new page.Route("myplugin:content", function(page) {
 
 ```javascript
 if (items.length === 0) {
-  page.appendPassiveItem("label", {
+  page.appendPassiveItem("label", null, {
     title: "No items found"
   });
 }
@@ -477,7 +465,7 @@ new page.Route("myplugin:categories", function(page) {
   categories.forEach(function(cat) {
     page.appendItem("myplugin:category:" + cat, "directory", {
       title: cat,
-      icon: plugin.path + "icons/" + cat.toLowerCase() + ".png"
+      icon: Plugin.path + "icons/" + cat.toLowerCase() + ".png"
     });
   });
   

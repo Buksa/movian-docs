@@ -65,10 +65,10 @@ var options = {
   },
   
   // POST data (multiple formats supported)
-  postdata: {
+  postdata: JSON.stringify({
     key1: 'value1',
     key2: 'value2'
-  },
+  }),  // A plain object is sent form-encoded.
   // OR as string
   // postdata: 'raw string data',
   // OR as buffer
@@ -80,17 +80,17 @@ var options = {
     param2: 'value2'
   },
   
-  // Caching options
+  // cacheTime keeps a cached response for at least this many seconds.
   caching: true,
-  cacheTime: 3600, // seconds
+  cacheTime: 3600,
   
   // Request flags
   debug: true,
-  noFollow: false,        // Don't follow redirects
-  compression: true,      // Enable gzip/deflate
+  noFollow: false,        // Default follows redirects; true disables them
+  compression: true,      // Accept gzip
   noAuth: false,         // Disable authentication
-  noFail: false,         // Return content even on HTTP errors
-  verifySSL: true,       // Verify SSL certificates
+  noFail: false,         // true returns an HTTP error response body as a successful callback result
+  verifySSL: true,       // Off by default; has no effect on PolarSSL builds
   
   // Special request types
   headRequest: false     // Make HEAD request instead of GET
@@ -101,7 +101,19 @@ http.request(url, options, callback);
 
 #### Response Object
 
-The response object provides comprehensive information about the HTTP response:
+The response object provides information about the HTTP response.
+
+- `statuscode` is the protocol status. A fresh cache hit returns `0`, because no HTTP request was made.
+- Revalidation returning `304 Not Modified` keeps the cached body and reports `304`; a new response reports its own status, such as `200`.
+- The cache path runs only for GET requests with no `postdata` and with `headRequest` false.
+- An explicit request header other than User-Agent disables cache use unless `cacheTime` is set.
+- `cacheTime` keeps a cached response for at least the requested number of seconds before expiry.
+- Asynchronous callbacks receive `(error, response)`. Transport errors normally provide an error string and no response.
+- With `noFail: true`, a response with a nonzero HTTP status is delivered as success when its body is available.
+- In synchronous mode, the method returns the response object or throws the native error message string.
+- A callback-mode response can have `response.bytes === undefined` if a later body read fails after the HTTP status arrived.
+- Invalid URLs throw before either synchronous return or callback execution.
+
 
 ```javascript
 http.request(url, {}, function(error, response) {
@@ -134,32 +146,33 @@ http.request(url, {}, function(error, response) {
 ```
 
 ### 2. Standard http Module (Node.js Compatible)
+This module's `request()` callback argument is ignored; attach `response` and `error` event listeners, then call `end()`.
+
 
 For compatibility with Node.js code, Movian provides a basic `http` module:
 
 ```javascript
 var http = require('http');
 
-// Node.js style request
-var req = http.request('https://api.example.com/data', function(response) {
+// The callback argument to request() is ignored; use response events.
+var req = http.request('https://api.example.com/data');
+req.on('response', function(response) {
   response.on('data', function(chunk) {
     console.log('Received data:', chunk);
   });
-  
   response.on('end', function() {
     console.log('Request completed');
   });
 });
-
 req.on('error', function(error) {
   console.error('Request error:', error);
 });
-
 req.end();
 
-// Simplified GET request
-http.get('https://api.example.com/data', function(response) {
-  // Handle response
+// get() has the same event-based API.
+var getRequest = http.get('https://api.example.com/data');
+getRequest.on('response', function(response) {
+  response.on('data', function(chunk) { console.log('Received data:', chunk); });
 });
 ```
 
@@ -204,16 +217,15 @@ var response = http.request(url, {
   caching: true
 });
 
-// Custom cache time (in seconds)
+// cacheTime keeps a response for at least this many seconds.
 var response = http.request(url, {
   caching: true,
-  cacheTime: 3600  // Cache for 1 hour
+  cacheTime: 3600
 });
 
-// Cache is automatically invalidated by:
-// - Custom headers (except User-Agent)
-// - POST requests
-// - Authentication headers
+// With caching or cacheTime set, only GET requests without postdata and
+// headRequest use the cache. Request headers other than User-Agent also
+// disable caching unless cacheTime is set.
 ```
 
 ### Error Handling and Retry Logic
@@ -224,13 +236,13 @@ function makeRequestWithRetry(url, maxRetries) {
   
   function attempt() {
     http.request(url, {
-      noFail: true  // Get content even on HTTP errors
+      noFail: true  // Async: status errors arrive with no error even if response.bytes is undefined; transport errors remain errors
     }, function(error, response) {
       if (error) {
         if (retries < maxRetries) {
           retries++;
           console.log('Retry attempt', retries);
-          setTimeout(attempt, 1000 * retries); // Exponential backoff
+          setTimeout(attempt, 1000 * retries); // Linear backoff
         } else {
           console.error('Max retries exceeded:', error);
         }
@@ -259,7 +271,7 @@ function makeRequestWithRetry(url, maxRetries) {
 
 ### JSON Parsing
 
-Movian provides robust JSON parsing with error handling and validation:
+Use the built-in JSON.parse() and validate the result yourself:
 
 ```javascript
 http.request('https://api.example.com/data.json', {}, function(error, response) {
@@ -289,7 +301,8 @@ http.request('https://api.example.com/data.json', {}, function(error, response) 
 #### Advanced JSON Processing
 
 ```javascript
-// JSON parsing with validation and transformation
+var http = require('movian/http');
+var apiUrl = 'https://api.example.com';  // Example endpoint.
 function parseAPIResponse(response, expectedStructure) {
   try {
     var data = JSON.parse(response.toString());
@@ -321,7 +334,7 @@ function parseAPIResponse(response, expectedStructure) {
     return {
       success: false,
       data: null,
-      error: error.message
+      error: String(error)
     };
   }
 }
@@ -343,32 +356,10 @@ http.request(apiUrl, {}, function(error, response) {
   }
 });
 
-// JSON streaming for large responses
+// The full response body is already in memory; there is no streaming parser.
 function processLargeJSONResponse(response) {
-  var content = response.toString();
-  
-  // Handle potential memory issues with large JSON
-  if (content.length > 1024 * 1024) { // 1MB threshold
-    console.warn('Large JSON response detected:', content.length, 'bytes');
-    
-    // Process in chunks or extract specific parts
-    var headerMatch = content.match(/^{[^{]*"results"\s*:\s*\[/);
-    if (headerMatch) {
-      // Extract just the results array for processing
-      var resultsStart = content.indexOf('"results":[') + 11;
-      var resultsEnd = content.lastIndexOf(']');
-      var resultsJSON = '[' + content.substring(resultsStart, resultsEnd) + ']';
-      
-      try {
-        return JSON.parse(resultsJSON);
-      } catch (e) {
-        console.error('Failed to parse results array:', e);
-        return [];
-      }
-    }
-  }
-  
-  return JSON.parse(content);
+  var data = JSON.parse(response.toString());
+  return data.results || [];
 }
 ```
 
@@ -378,56 +369,64 @@ Movian provides a powerful HTML parsing module based on the native Gumbo parser 
 
 ```javascript
 var html = require('movian/html');
+var http = require('movian/http');
 
 http.request('https://example.com/page.html', {}, function(error, response) {
   if (error) return;
   
   var htmlString = response.toString();
   
-  // Parse HTML into DOM document
-  var document = html.parse(htmlString);
+  // movian/html.parse() returns {document, root}; searches run from root.
+  var parsed = html.parse(htmlString);
+  var root = parsed.root;
   
-  // Extract title using DOM methods
-  var title = document.title;
+  // Extract the title using supported tag lookup
+  var titleNodes = root.getElementsByTagName('title');
+  var title = titleNodes.length ? titleNodes[0].textContent : '';
   console.log('Title:', title);
   
-  // Find elements by tag name
-  var links = document.getElementsByTagName('a');
+  // Find elements by tag name and read attributes from the returned array.
+  var links = root.getElementsByTagName('a');
   console.log('Links found:', links.length);
   
-  // Extract link data
   var linkData = [];
   for (var i = 0; i < links.length; i++) {
     var link = links[i];
+    var linkUrl = '';
+    for (var j = 0; j < link.attributes.length; j++) {
+      if (link.attributes[j].name === 'href') {
+        linkUrl = link.attributes[j].value;
+        break;
+      }
+    }
     linkData.push({
-      url: link.getAttribute('href'),
-      text: link.textContent.trim()
+      url: linkUrl,
+      text: link.textContent || ''
     });
   }
   
-  // Use CSS selectors for complex queries
-  var menuItems = document.querySelectorAll('.menu-item a');
-  var contentBlocks = document.querySelectorAll('div.content > p');
-  
-  // Find elements by ID and class
-  var header = document.getElementById('header');
-  var articles = document.getElementsByClassName('article');
-  
-  console.log('Menu items:', menuItems.length);
-  console.log('Content blocks:', contentBlocks.length);
+  // Find elements by ID and class from the root node.
+  var header = root.getElementById('header');
+  var articles = root.getElementsByClassName('article');
+  console.log('Header found:', header !== null);
+  console.log('Articles:', articles.length);
 });
 ```
 
 #### Advanced HTML Parsing Features
 
+`movian/html` has no CSS selectors, serialization, or attribute helpers beyond its attributes array. Those APIs belong to third-party libraries you bundle with your plugin; this example is a plugin-local wrapper, not Movian core.
 ```javascript
-var html = require('movian/html');
+// CSS selector helpers in this example belong to a plugin-local html2-style wrapper.
+var html = require('./utils/html2');
 
-// Parse HTML with enhanced features
+// This third-party/plugin-local wrapper is not provided by movian/html.
+var htmlString = '<div class="movie-item" data-id="1"><span class="title">A Movie</span></div>';
 var document = html.parse(htmlString);
 
 // CSS Selector Support
 var elements = document.querySelectorAll('div.movie-item[data-id]');
+var element = elements.length ? elements[0] : null;
 elements.forEach(function(element) {
   var movieData = {
     id: element.getAttribute('data-id'),
@@ -442,7 +441,7 @@ elements.forEach(function(element) {
 var dataElements = html.DOMUtils.findByAttribute(document, 'data-type', 'movie');
 
 // Complex selector matching
-var isMatch = element.matches('div.content > .item:nth-child(odd)');
+var isMatch = element ? element.matches('div.content > .item:nth-child(odd)') : false;
 
 // Extract structured data using built-in helper
 var movieData = html.DOMUtils.extractMovieData(element);
@@ -456,21 +455,15 @@ var serializedHTML = html.DOMUtils.serializeToHTML(element, {
 
 #### HTML Parser API Reference
 
-**Core Classes:**
-- `html.Document` - DOM document representation
-- `html.Element` - DOM element with full API
-- `html.DOMParser` - HTML string parser
-- `html.HTMLSerializer` - HTML serialization utility
+**Core Parse Result:**
+- `html.parse(source)` returns an object with `document` and `root` Node wrappers.
+- Search from `root`; the native search routines do not traverse from the document node.
+- `getElementById(id)` returns a Node or `null`.
+- `getElementByTagName(tag)` and `getElementsByTagName(tag)` are aliases returning arrays.
+- `getElementByClassName(className)` and `getElementsByClassName(className)` are aliases returning arrays.
+- Each Node's `attributes` property is an array of `{name, value}` objects. The core wrapper does not provide `getAttribute()`, `hasAttribute()`, `matches()` or CSS selector methods.
 
-**Element Methods:**
-- `getElementById(id)` - Find element by ID
-- `getElementByTagName(tagName)` - Find elements by tag ⚠️ **Note: Non-standard naming**
-- `getElementByClassName(className)` - Find elements by class ⚠️ **Note: Non-standard naming**
-- `querySelector(selector)` - Find first matching element
-- `querySelectorAll(selector)` - Find all matching elements
-- `getAttribute(name)` - Get attribute value
-- `hasAttribute(name)` - Check attribute existence
-- `matches(selector)` - Test if element matches selector
+The following selector names and examples describe a plugin-local html2-style library, not `movian/html`.
 
 **CSS Selector Support:**
 - Tag selectors: `div`, `span`, `a`
@@ -492,43 +485,26 @@ var serializedHTML = html.DOMUtils.serializeToHTML(element, {
 
 ### XML Parsing
 
-Movian supports XML parsing through both regex-based approaches and the HTML parser for XML-like content:
+CSS-selector examples elsewhere in this page use a plugin-local html2-style library, not `movian/html`. This XML example uses the core parser's tag lookup methods.
+
+Movian parses XML with `movian/xml`; regex parsing is a fallback. The HTML parser is not suitable for XML with unknown tag names.
 
 ```javascript
-// Method 1: Using HTML parser for well-formed XML
-var html = require('movian/html');
+// Method 1: Parse an RSS 2.0 feed with movian/xml.
+var xmlModule = require('movian/xml');
+var http = require('movian/http');
 
 http.request('https://api.example.com/data.xml', {}, function(error, response) {
   if (error) return;
-  
-  var xmlString = response.toString();
-  
   try {
-    // Parse XML as HTML (works for well-formed XML)
-    var document = html.parse(xmlString);
-    
-    // Extract data using DOM methods
-    var title = document.querySelector('title');
-    var items = document.querySelectorAll('item');
-    
-    console.log('XML Title:', title ? title.textContent : 'No title');
-    console.log('Items found:', items.length);
-    
-    // Process each item
+    var doc = xmlModule.parse(response.toString());
+    var items = doc.rss.channel.filterNodes('item');
     for (var i = 0; i < items.length; i++) {
-      var item = items[i];
-      var itemData = {
-        title: item.querySelector('title') ? item.querySelector('title').textContent : '',
-        description: item.querySelector('description') ? item.querySelector('description').textContent : '',
-        link: item.querySelector('link') ? item.querySelector('link').textContent : ''
-      };
-      console.log('Item ' + i + ':', itemData);
+      console.log(String(items[i].title || ''), String(items[i].link || ''),
+                  String(items[i].description || ''));
     }
-    
   } catch (parseError) {
     console.error('XML parse error:', parseError);
-    // Fall back to regex parsing
-    parseXMLWithRegex(xmlString);
   }
 });
 
@@ -545,8 +521,8 @@ function parseXMLWithRegex(xml) {
         }
       }
       
-      var pattern = '<' + tagName + attrPattern + '[^>]*>(.*?)</' + tagName + '>';
-      var regex = new RegExp(pattern, 'is');
+      var pattern = '<' + tagName + attrPattern + '[^>]*>([\\s\\S]*?)</' + tagName + '>';
+      var regex = new RegExp(pattern, 'i');
       var match = xml.match(regex);
       return match ? match[1].trim() : null;
     },
@@ -560,8 +536,8 @@ function parseXMLWithRegex(xml) {
         }
       }
       
-      var pattern = '<' + tagName + attrPattern + '[^>]*>(.*?)</' + tagName + '>';
-      var regex = new RegExp(pattern, 'gis');
+      var pattern = '<' + tagName + attrPattern + '[^>]*>([\\s\\S]*?)</' + tagName + '>';
+      var regex = new RegExp(pattern, 'gi');
       var items = [];
       var match;
       
@@ -651,12 +627,12 @@ function parseXMLWithRegex(xml) {
 
 // Method 3: SOAP/Complex XML parsing
 function parseSOAPResponse(xml) {
-  var html = require('movian/html');
+  var html = require('./utils/html2'); // plugin-local wrapper, not part of Movian
   
   try {
     var document = html.parse(xml);
     
-    // Navigate SOAP envelope structure
+    // Navigate SOAP envelope structure with the plugin-local selector helpers.
     var envelope = document.querySelector('soap\\:Envelope, Envelope');
     var body = envelope ? envelope.querySelector('soap\\:Body, Body') : null;
     
@@ -667,7 +643,7 @@ function parseSOAPResponse(xml) {
       
       for (var i = 0; i < responseElements.length; i++) {
         var element = responseElements[i];
-        var tagName = element.tagName.toLowerCase();
+        var tagName = element.nodeName.toLowerCase();
         var textContent = element.textContent.trim();
         
         if (textContent && !element.children.length) {
@@ -696,6 +672,7 @@ The `movian/xml` module provides XML parsing using the native htsmsg system:
 
 ```javascript
 var xml = require('movian/xml');
+var http = require('movian/http');
 
 http.request('https://api.example.com/data.xml', {}, function(error, response) {
   if (error) return;
@@ -705,25 +682,23 @@ http.request('https://api.example.com/data.xml', {}, function(error, response) {
   // Parse XML using htsmsg-based parser
   var xmlDoc = xml.parse(xmlString);
   
-  // Access XML elements as properties
-  console.log('Root element:', xmlDoc.toString());
-  
-  // Navigate XML structure
-  var title = xmlDoc.title;
-  var items = xmlDoc.items;
+  // Navigate from the document's root element.
+  var channel = xmlDoc.rss.channel;
+  var title = String(channel.title || '');
   
   // Filter nodes by name
-  var allItems = xmlDoc.filterNodes('item');
+  var allItems = channel.filterNodes('item');
   console.log('Found items:', allItems.length);
   
   // Process each item
-  allItems.forEach(function(item, index) {
-    console.log('Item ' + index + ':', {
-      title: item.title ? item.title.toString() : '',
-      description: item.description ? item.description.toString() : '',
-      link: item.link ? item.link.toString() : ''
+  for (var i = 0; i < allItems.length; i++) {
+    var item = allItems[i];
+    console.log('Item ' + i + ':', {
+      title: String(item.title || ''),
+      description: String(item.description || ''),
+      link: String(item.link || '')
     });
-  });
+  }
   
   // Debug XML structure
   xmlDoc.dump(); // Print XML structure to console
@@ -741,7 +716,7 @@ http.request('https://api.example.com/data.xml', {}, function(error, response) {
 - `valueOf()` - Get primitive value
 - `dump()` - Print XML structure for debugging
 - `filterNodes(nodeName)` - Get all child nodes with specific name
-- `length` - Number of child elements
+- `length` - Number of child fields (attributes and elements)
 
 **Property Access:**
 - Direct property access: `xmlDoc.elementName`
@@ -749,38 +724,42 @@ http.request('https://api.example.com/data.xml', {}, function(error, response) {
 - Dynamic property access: `xmlDoc['element-name']`
 
 ### movian/xmlrpc Module
+The wrapper returns a decoded params list and throws when HTTP, XML parsing, or XML-RPC fault handling fails. Its conversion supports string, boolean, double, int, struct and array values; unsupported XML-RPC types throw. Outbound values support only strings, integers, structs and arrays; strings are not XML-escaped, booleans are written as integers, and double/null are not serialized.
+
+
+Only struct and array params survive; scalar top-level params and scalar array items are silently dropped, while scalar struct members are kept.
 
 The `movian/xmlrpc` module provides XML-RPC client functionality:
+
 
 ```javascript
 var xmlrpc = require('movian/xmlrpc');
 
-// Make XML-RPC call
-var result = xmlrpc.call(
-  'http://api.example.com/xmlrpc',  // Server URL
-  'methodName',                     // Method name
-  param1,                          // Parameters...
-  param2,
-  param3
-);
-
-// Process XML-RPC response
-console.log('Result:', result.toString());
-
-// Access response data
-if (result.fault) {
-  console.error('XML-RPC Fault:', {
-    code: result.fault.value.faultCode,
-    message: result.fault.value.faultString
-  });
-} else {
-  // Process successful response
-  var data = result.params.param.value;
-  console.log('Response data:', data);
+// Example arguments supported by the wrapper: string, integer, and array.
+var param1 = 'example';
+var param2 = 1;
+var param3 = ['item'];
+// XML-RPC errors are thrown; successful calls return the decoded params list.
+try {
+  var result = xmlrpc.call(
+    'http://api.example.com/xmlrpc',
+    'methodName',
+    param1,
+    param2,
+    param3
+  );
+  console.log('First response parameter:', result[0]);
+} catch (error) {
+  console.error('XML-RPC failed:', error);
 }
 ```
 
 #### XML-RPC Examples
+
+`getBlogPosts` is illustrative; the server's response shape depends on its API. Responses containing `dateTime.iso8601` or `base64` are rejected by `movian/xmlrpc`; WordPress posts commonly carry dates. This was not checked against a live server.
+
+!!! warning "XML-RPC does not verify certificates"
+    `xmlrpc.call()` has no `verifySSL` option and never verifies the server certificate, even over HTTPS. The examples below send a password, so use them only on a network you trust.
 
 ```javascript
 // Example: WordPress XML-RPC API
@@ -801,20 +780,16 @@ function getBlogPosts(blogUrl, username, password) {
       }
     );
     
-    if (result.fault) {
-      console.error('WordPress API Error:', result.fault.value.faultString);
-      return [];
+    var posts = result[0] || [];
+    var out = [];
+    for (var i = 0; i < posts.length; i++) {
+      var post = posts[i];
+      out.push({
+        title: String(post.post_title || ''),
+        content: String(post.post_content || '')
+      });
     }
-    
-    var posts = result.params.param.value.array.data.value;
-    return posts.map(function(post) {
-      var postData = post.struct.member;
-      return {
-        title: postData.post_title.value,
-        content: postData.post_content.value,
-        date: postData.post_date.value
-      };
-    });
+    return out;
     
   } catch (error) {
     console.error('XML-RPC call failed:', error);
@@ -824,10 +799,11 @@ function getBlogPosts(blogUrl, username, password) {
 
 // Example: MetaWeblog API
 function publishPost(apiUrl, username, password, postData) {
-  var result = xmlrpc.call(
+  // Faults throw. The wrapper cannot return the scalar post ID.
+  xmlrpc.call(
     apiUrl,
     'metaWeblog.newPost',
-    '1',  // Blog ID
+    '1',
     username,
     password,
     {
@@ -835,14 +811,8 @@ function publishPost(apiUrl, username, password, postData) {
       description: postData.content,
       categories: postData.categories || []
     },
-    true  // Publish immediately
+    true  // Serialized as an integer by this wrapper.
   );
-  
-  if (result.fault) {
-    throw new Error('Failed to publish: ' + result.fault.value.faultString);
-  }
-  
-  return result.params.param.value; // Post ID
 }
 ```
 
@@ -850,34 +820,30 @@ function publishPost(apiUrl, username, password, postData) {
 
 | Feature | movian/xml | movian/html | html2.js (Enhanced) |
 |---------|------------|-------------|---------------------|
-| **Parser Engine** | htsmsg-based | Gumbo (basic) | Gumbo (enhanced) |
+| **Parser Engine** | htsmsg-based | Gumbo | Not checked |
 | **DOM API** | ❌ Proxy-based | ⚠️ Limited | ✅ Full W3C-like |
 | **CSS Selectors** | ❌ No | ❌ No | ✅ Complete |
-| **Method Naming** | N/A | ⚠️ Non-standard | ✅ Standard |
-| **XML Support** | ✅ Native | ⚠️ As HTML | ✅ As HTML |
-| **Performance** | ✅ Fast | ✅ Fast | ⚠️ Feature-rich |
-| **Memory Usage** | ✅ Low | ✅ Low | ⚠️ Higher |
-| **Error Handling** | ⚠️ Basic | ⚠️ Basic | ✅ Comprehensive |
+| **Method Naming** | N/A | Both singular/plural aliases | Not checked |
+| **XML Support** | Native XML | HTML parser | Not checked |
+| **Performance** | Not measured | Not checked | Not measured |
+| **Memory Usage** | Not measured | Not checked | Not measured |
+| **Error Handling** | Errors thrown by wrapper | Parse errors not exposed | Not checked |
 
-#### Built-in HTML Module Issues
+#### Built-in HTML Lookup Aliases
 
-⚠️ **Important**: The built-in `movian/html` module has non-standard method names:
+The built-in `movian/html` module provides both singular and plural aliases for tag and class lookup:
 
 ```javascript
-// ❌ Built-in module (incorrect naming)
-var elements = document.getElementByTagName('div');    // Should be getElementsByTagName
-var items = document.getElementByClassName('item');    // Should be getElementsByClassName
-
-// ✅ Standard DOM API (html2.js)
-var elements = document.getElementsByTagName('div');
-var items = document.getElementsByClassName('item');
+// Both spellings are built-in aliases in movian/html.
+var html = require('movian/html');
+var root = html.parse('<div></div>').root;
+var elements = root.getElementByTagName('div');
+var elementsPlural = root.getElementsByTagName('div');
+var items = root.getElementByClassName('item');
+var itemsPlural = root.getElementsByClassName('item');
 ```
 
-**Recommendation**: Use the enhanced `html2.js` module for:
-- Standard DOM API compliance
-- CSS selector support
-- Better error handling
-- More comprehensive parsing features
+CSS selectors and other unsupported helpers require a parser bundled with your plugin; `html2.js` is not part of Movian.
 
 📖 **See Also**: [Detailed HTML Modules Comparison](html-modules-comparison.md) for complete feature analysis and migration guide.
 
@@ -910,12 +876,8 @@ ws.onclose = function() {
   console.log('WebSocket disconnected');
 };
 
-// Send data
-ws.send('Hello World!');
-ws.send(JSON.stringify({type: 'message', data: 'Hello'}));
-
-// Close connection
-ws.close();
+// Send data only after onopen, as shown above.
+// Close the connection from an action or after receiving the desired message.
 ```
 
 ## Real-World Plugin Example
@@ -924,20 +886,12 @@ Here's a complete example based on the Anilibria plugin:
 
 ```javascript
 var http = require('movian/http');
-var io = require('native/io');
-
 // Plugin configuration
 var config = {
   apiUrl: 'https://api.anilibria.tv',
   userAgent: 'Movian-Plugin/1.0',
-  cacheTime: 300 // 5 minutes
+  cacheTime: 300 // Example plugin cache policy, not a Movian default.
 };
-
-// Set up HTTP inspector for all API requests
-io.httpInspectorCreate('.*anilibria.*', function(ctrl) {
-  ctrl.setHeader('Accept-Encoding', 'gzip');
-  ctrl.setHeader('User-Agent', config.userAgent);
-});
 
 // API client object
 var apiClient = {
@@ -950,18 +904,24 @@ var apiClient = {
   request: function(url, options, callback) {
     var requestOptions = {
       method: 'GET',
-      headers: this.defaultHeaders,
+      headers: {},
+      compression: true,
       caching: true,
       cacheTime: config.cacheTime
     };
+    var header;
 
-    // Merge options
+    for (header in this.defaultHeaders) {
+      requestOptions.headers[header] = this.defaultHeaders[header];
+    }
+
+    // Copy non-header options, then merge headers with the defaults.
     if (options) {
       for (var key in options) {
-        requestOptions[key] = options[key];
+        if (key !== 'headers') requestOptions[key] = options[key];
       }
       if (options.headers) {
-        for (var header in options.headers) {
+        for (header in options.headers) {
           requestOptions.headers[header] = options.headers[header];
         }
       }
@@ -974,7 +934,7 @@ var apiClient = {
         return;
       }
 
-      if (response.statuscode !== 200) {
+      if (response.statuscode >= 400) {
         var err = new Error('HTTP ' + response.statuscode);
         callback(err, null);
         return;
@@ -1065,7 +1025,7 @@ http.request(url, options, function(error, response) {
   }
   
   // Check content type if expecting JSON
-  if (response.contenttype && !response.contenttype.includes('application/json')) {
+  if (response.contenttype && response.contenttype.indexOf('application/json') === -1) {
     console.warn('Unexpected content type:', response.contenttype);
   }
   
@@ -1101,14 +1061,16 @@ http.request(apiUrl, {
 ```
 
 ### 3. Set Appropriate Headers
+`Accept-Encoding` is controlled by `compression: true` (gzip); do not send a manual `Accept-Encoding: gzip, deflate` request header.
+
 
 ```javascript
 var options = {
+  compression: true,  // Requests gzip; no manual Accept-Encoding header needed.
   headers: {
     'User-Agent': 'YourPlugin/1.0 (Movian)',
     'Accept': 'application/json',
-    'Accept-Language': 'en-US,en;q=0.9',
-    'Accept-Encoding': 'gzip, deflate'
+    'Accept-Language': 'en-US,en;q=0.9'
   }
 };
 ```
@@ -1156,17 +1118,16 @@ function processQueue() {
 
 The HTTP implementation in Movian is primarily located in:
 
-- **Native Implementation**: `movian/src/ecmascript/es_io.c` (lines 41-600+)
-  - `es_http_request_t` structure definition (lines 41-65)
-  - `es_http_req()` function (lines 400-600+)
-  - HTTP inspector system (lines 700+)
+- **Native Implementation**: `src/ecmascript/es_io.c`
+  - `es_http_req()` reads the HTTP request options and dispatches synchronous or asynchronous requests.
+  - The same file implements HTTP inspectors.
 
 - **JavaScript Modules**:
-  - `movian/res/ecmascript/modules/movian/http.js` - Main HTTP module
-  - `movian/res/ecmascript/modules/http.js` - Node.js compatible module
-  - `movian/res/ecmascript/modules/websocket.js` - WebSocket support
+  - `res/ecmascript/modules/movian/http.js` - Main HTTP module
+  - `res/ecmascript/modules/http.js` - Node.js compatible module
+  - `res/ecmascript/modules/websocket.js` - WebSocket support
 
-- **HTTP Client Library**: `movian/src/fileaccess/http_client.c`
+- **HTTP Client**: `src/fileaccess/fa_http.c` and `src/fileaccess/http_client.h`
   - Core HTTP functionality
   - SSL/TLS support
   - Authentication handling
@@ -1174,9 +1135,4 @@ The HTTP implementation in Movian is primarily located in:
 
 ## Version Compatibility
 
-- **HTTP Module**: Available in all Movian versions
-- **WebSocket Support**: Movian 4.8+
-- **HTTP Inspectors**: Movian 4.6+
-- **Advanced Caching**: Movian 4.4+
-
-All examples in this documentation are tested with Movian 4.8+ and should work with earlier versions unless specifically noted.
+The current source provides `movian/http`, the top-level `http` compatibility module, and HTTP inspectors. This source check does not establish their first supported release or runtime compatibility across Movian versions; those claims require historical or runtime evidence.

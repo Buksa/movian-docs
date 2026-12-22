@@ -20,8 +20,8 @@ The KVStore provides persistent key-value storage tied to URLs and domains, comm
 ### Module: `native/kvstore`
 
 **Source References:**
-- Native implementation: `movian/src/ecmascript/es_kvstore.c`
-- Used by settings system: `movian/res/ecmascript/modules/movian/settings.js`
+- Native implementation: `src/ecmascript/es_kvstore.c`
+- Used by settings system: `res/ecmascript/modules/movian/settings.js`
 
 ### Functions
 
@@ -31,11 +31,11 @@ Retrieves a string value from the key-value store.
 
 **Parameters:**
 - `url` (string): URL identifier for the data scope
-- `domain` (string): Domain identifier ('plugin', 'app', etc.)
+- `domain` (string): Must be `'plugin'`; other values throw.
 - `key` (string): Key name
 
 **Returns:**
-- `string|null`: Stored value or null if not found
+- `string|undefined`: Stored value or undefined if not found
 
 **Example:**
 ```javascript
@@ -49,7 +49,7 @@ if (username) {
 }
 ```
 
-**Source Reference:** `es_kvstore_get_string()` in `movian/src/ecmascript/es_kvstore.c:35-45`
+**Source Reference:** `es_kvstore_get_string()` in `src/ecmascript/es_kvstore.c`
 
 #### `kvstore.getInteger(url, domain, key, defaultValue)`
 
@@ -57,7 +57,7 @@ Retrieves an integer value from the key-value store.
 
 **Parameters:**
 - `url` (string): URL identifier for the data scope
-- `domain` (string): Domain identifier
+- `domain` (string): Must be `'plugin'`; other values throw.
 - `key` (string): Key name
 - `defaultValue` (number): Default value if key not found
 
@@ -72,7 +72,7 @@ var maxResults = kvstore.getInteger('plugin:myplugin', 'plugin', 'maxResults', 2
 console.log('Max results setting:', maxResults);
 ```
 
-**Source Reference:** `es_kvstore_get_int()` in `movian/src/ecmascript/es_kvstore.c:50-60`
+**Source Reference:** `es_kvstore_get_int()` in `src/ecmascript/es_kvstore.c`
 
 #### `kvstore.getBoolean(url, domain, key, defaultValue)`
 
@@ -80,7 +80,7 @@ Retrieves a boolean value from the key-value store.
 
 **Parameters:**
 - `url` (string): URL identifier for the data scope
-- `domain` (string): Domain identifier
+- `domain` (string): Must be `'plugin'`; other values throw.
 - `key` (string): Key name
 - `defaultValue` (boolean): Default value if key not found
 
@@ -95,7 +95,7 @@ var enableNotifications = kvstore.getBoolean('plugin:myplugin', 'plugin', 'notif
 console.log('Notifications enabled:', enableNotifications);
 ```
 
-**Source Reference:** `es_kvstore_get_bool()` in `movian/src/ecmascript/es_kvstore.c:65-75`
+**Source Reference:** `es_kvstore_get_bool()` in `src/ecmascript/es_kvstore.c`
 
 #### `kvstore.set(url, domain, key, value)`
 
@@ -103,7 +103,7 @@ Stores a value in the key-value store.
 
 **Parameters:**
 - `url` (string): URL identifier for the data scope
-- `domain` (string): Domain identifier
+- `domain` (string): Must be `'plugin'`; other values throw.
 - `key` (string): Key name
 - `value` (string|number|boolean): Value to store
 
@@ -117,20 +117,18 @@ kvstore.set('plugin:myplugin', 'plugin', 'maxResults', 50);
 kvstore.set('plugin:myplugin', 'plugin', 'notifications', false);
 ```
 
-**Source Reference:** `es_kvstore_set()` in `movian/src/ecmascript/es_kvstore.c:80-95`
+**Source Reference:** `es_kvstore_set()` in `src/ecmascript/es_kvstore.c`
 
 ### Domain Types
 
-- `'plugin'`: Plugin-specific data (most common)
-- `'app'`: Application-wide data
-- `'user'`: User-specific data
+- `'plugin'`: The only domain accepted by the JavaScript `native/kvstore` API; other values throw.
 
 ### URL Scoping
 
 The URL parameter provides data scoping:
 - `'plugin:myplugin'`: Plugin-wide settings
 - `'plugin:myplugin:user:123'`: User-specific data
-- `'http://example.com/video.mp4'`: Media-specific data (playback position, etc.)
+- `'http://example.com/video.mp4'`: Your plugin's per-media data; player resume position is not available through this JavaScript API
 
 ---
 
@@ -140,7 +138,7 @@ The Store module provides a higher-level file-based storage system with automati
 
 ### Module: `movian/store`
 
-**Source Reference:** `movian/res/ecmascript/modules/movian/store.js`
+**Source Reference:** `res/ecmascript/modules/movian/store.js`
 
 ### Functions
 
@@ -182,7 +180,8 @@ Creates a store from a specific file path.
 ```javascript
 var store = require('movian/store');
 
-var customStore = store.createFromPath('/path/to/custom/store.json');
+require('native/fs').mkdirs(Core.storagePath + '/custom');
+var customStore = store.createFromPath(Core.storagePath + '/custom/store.json');
 customStore.data = 'custom data';
 ```
 
@@ -203,8 +202,10 @@ myStore.setting2 = 'value2';  // Resets save timer
 ```
 
 #### Property Access
+Only assigning a top-level key with a new value is saved. Do not rely on nested mutation, `delete`, or `for-in` to update stored data.
 
-Store objects behave like regular JavaScript objects:
+
+Nested values are ordinary JavaScript objects; only a top-level assignment to the store proxy schedules persistence:
 
 ```javascript
 var store = require('movian/store');
@@ -229,19 +230,22 @@ if ('user' in myStore) {
   console.log('User data exists');
 }
 
-// Delete properties
-delete myStore.user.age;
+// Nested edits do not trigger the store's top-level set trap.
+// Copy the object, edit it, then reassign it to persist the change.
+var updatedUser = JSON.parse(JSON.stringify(myStore.user));
+delete updatedUser.age;
+myStore.user = updatedUser;
 ```
 
-#### Finalization
+#### Delayed Persistence
 
-Store objects automatically save on garbage collection:
+The pending timer saves after the last top-level assignment; setting the local reference to `null` does not trigger a save:
 
 ```javascript
-// Store is automatically saved when object is finalized
+var store = require('movian/store');
 var myStore = store.create('temp');
 myStore.data = 'important data';
-myStore = null; // Triggers finalization and save
+myStore = null; // Does not trigger finalization or accelerate the pending save.
 ```
 
 ---
@@ -253,8 +257,8 @@ SQLite database support for complex data storage and queries.
 ### Module: `movian/sqlite`
 
 **Source References:**
-- JavaScript wrapper: `movian/res/ecmascript/modules/movian/sqlite.js`
-- Native implementation: `movian/src/ecmascript/es_sqlite.c`
+- JavaScript wrapper: `res/ecmascript/modules/movian/sqlite.js`
+- Native implementation: `src/ecmascript/es_sqlite.c`
 
 ### Database Class
 
@@ -277,7 +281,7 @@ var sqlite = require('movian/sqlite');
 var db = new sqlite.DB('mydata');
 ```
 
-**Source Reference:** `es_sqlite_create()` in `movian/src/ecmascript/es_sqlite.c:70-95`
+**Source Reference:** `es_sqlite_create()` in `src/ecmascript/es_sqlite.c`
 
 ### Database Methods
 
@@ -333,7 +337,7 @@ Upgrades database schema using SQL files.
 - `path` (string): Path to directory containing numbered SQL files
 
 **Returns:**
-- `boolean`: True if upgrade successful
+- No value on success; throws on failure.
 
 **Example:**
 ```javascript
@@ -341,11 +345,11 @@ var sqlite = require('movian/sqlite');
 var db = new sqlite.DB('movies');
 
 // Upgrade using files: 001.sql, 002.sql, etc.
-var success = db.upgradeSchema(Plugin.path + 'sql/');
-if (success) {
+try {
+  db.upgradeSchema(Plugin.path + 'sql/');
   console.log('Database schema updated');
-} else {
-  console.log('Schema upgrade failed:', db.lastErrorString);
+} catch (e) {
+  console.log('Schema upgrade failed:', e);
 }
 ```
 
@@ -360,7 +364,7 @@ var db = new sqlite.DB('temp');
 
 // Use database...
 
-db.close(); // Clean up
+db.close(); // Optional; do not use db after this call.
 ```
 
 ### Database Properties
@@ -409,8 +413,9 @@ Gets the last SQLite error code.
 var sqlite = require('movian/sqlite');
 var db = new sqlite.DB('movies');
 
-db.query('SELECT * FROM nonexistent_table');
-if (db.lastErrorCode !== 0) {
+try {
+  db.query('SELECT * FROM nonexistent_table');
+} catch (e) {
   console.log('Error code:', db.lastErrorCode);
   console.log('Error message:', db.lastErrorString);
 }
@@ -425,8 +430,8 @@ Basic file system operations for reading and writing files.
 ### Module: `fs`
 
 **Source References:**
-- JavaScript implementation: `movian/res/ecmascript/modules/fs.js`
-- Native implementation: `movian/src/ecmascript/es_fs.c`
+- JavaScript implementation: `res/ecmascript/modules/fs.js`
+- Native implementation: `src/ecmascript/es_fs.c`
 
 ### Functions
 
@@ -438,18 +443,18 @@ Synchronously reads a file.
 - `path` (string): File path to read
 
 **Returns:**
-- `string`: File contents
+- `Duktape.Buffer`; call `.toString()` for text
 
 **Example:**
 ```javascript
 var fs = require('fs');
 
 try {
-  var content = fs.readFileSync(Plugin.path + 'config.json');
-  var config = JSON.parse(content);
+  var content = fs.readFileSync(Core.storagePath + '/config.json');
+  var config = JSON.parse(content.toString());
   console.log('Config loaded:', config);
 } catch (e) {
-  console.log('Failed to read config:', e.message);
+  console.log('Failed to read config:', String(e));
 }
 ```
 
@@ -473,10 +478,11 @@ var config = {
 };
 
 try {
-  fs.writeFileSync(Plugin.path + 'config.json', JSON.stringify(config, null, 2));
+  require('native/fs').mkdirs(Core.storagePath);
+  fs.writeFileSync(Core.storagePath + '/config.json', JSON.stringify(config, null, 2));
   console.log('Config saved');
 } catch (e) {
-  console.log('Failed to save config:', e.message);
+  console.log('Failed to save config:', String(e));
 }
 ```
 
@@ -531,7 +537,7 @@ var kvstore = require('native/kvstore');
 try {
   var value = kvstore.getString('plugin:myplugin', 'invalid_domain', 'key');
 } catch (e) {
-  console.log('KVStore error:', e.message);
+  console.log('KVStore error:', String(e));
   // Handle invalid domain or other errors
 }
 ```
@@ -540,13 +546,9 @@ try {
 ```javascript
 var store = require('movian/store');
 
-try {
-  var myStore = store.createFromPath('/invalid/path/store.json');
-  myStore.data = 'test';
-} catch (e) {
-  console.log('Store error:', e.message);
-  // Handle file permission or path errors
-}
+var myStore = store.createFromPath(Core.storagePath + '/store.json');
+myStore.data = 'test';
+// A delayed write error is logged after 5 seconds; this assignment try/catch cannot catch it.
 ```
 
 #### SQLite Errors
@@ -556,8 +558,7 @@ var sqlite = require('movian/sqlite');
 var db = new sqlite.DB('mydata');
 
 try {
-  db.query('CREATE TABLE test (id INTEGER PRIMARY KEY)');
-  db.query('INSERT INTO test (id) VALUES (?)', 'invalid_integer');
+  db.query('SELECT * FROM nonexistent_table');
 } catch (e) {
   console.log('SQL Error:', db.lastErrorString);
   console.log('Error Code:', db.lastErrorCode);
@@ -569,14 +570,14 @@ try {
 var fs = require('fs');
 
 try {
-  var content = fs.readFileSync('/nonexistent/file.txt');
+  var content = fs.readFileSync(Core.storagePath + '/missing.txt');
 } catch (e) {
-  if (e.message.includes('No such file')) {
+  if (String(e).indexOf('No such file') !== -1) {
     console.log('File not found');
-  } else if (e.message.includes('Permission denied')) {
+  } else if (String(e).indexOf('Permission denied') !== -1) {
     console.log('Access denied');
   } else {
-    console.log('File error:', e.message);
+    console.log('File error:', String(e));
   }
 }
 ```
@@ -588,15 +589,8 @@ try {
 var store = require('movian/store');
 
 function getSettings() {
-  try {
-    return store.create('settings');
-  } catch (e) {
-    console.log('Failed to load settings, using defaults:', e.message);
-    return {
-      theme: 'light',
-      notifications: true
-    };
-  }
+  // Read/parse failures are ignored by movian/store; delayed write errors are logged.
+  return store.create('settings');
 }
 ```
 
@@ -609,20 +603,16 @@ function initDatabase() {
   
   try {
     // Try to upgrade schema
-    if (!db.upgradeSchema(Plugin.path + 'sql/')) {
-      throw new Error('Schema upgrade failed: ' + db.lastErrorString);
-    }
+    db.upgradeSchema(Plugin.path + 'sql/'); // throws on failure
   } catch (e) {
-    console.log('Database initialization failed:', e.message);
+    console.log('Database initialization failed:', String(e));
     
     // Try to recreate database
     db.close();
     // Note: In real implementation, you might want to backup/remove old DB
     db = new sqlite.DB('mydata_new');
     
-    if (!db.upgradeSchema(Plugin.path + 'sql/')) {
-      throw new Error('Failed to create new database');
-    }
+    db.upgradeSchema(Plugin.path + 'sql/'); // throws on failure
   }
   
   return db;
@@ -656,26 +646,19 @@ DataManager.prototype.initDatabase = function() {
   var db = new sqlite.DB('data');
   
   // Create tables
-  db.query(`
-    CREATE TABLE IF NOT EXISTS items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      url TEXT UNIQUE,
-      title TEXT,
-      metadata TEXT,
-      created_at INTEGER,
-      updated_at INTEGER
-    )
-  `);
+  db.query(
+    'CREATE TABLE IF NOT EXISTS items (' +
+      'id INTEGER PRIMARY KEY AUTOINCREMENT, ' +
+      'url TEXT UNIQUE, title TEXT, metadata TEXT, created_at INTEGER, updated_at INTEGER' +
+    ')'
+  );
   
-  db.query(`
-    CREATE TABLE IF NOT EXISTS user_data (
-      item_id INTEGER,
-      key TEXT,
-      value TEXT,
-      PRIMARY KEY (item_id, key),
-      FOREIGN KEY (item_id) REFERENCES items(id)
-    )
-  `);
+  db.query(
+    'CREATE TABLE IF NOT EXISTS user_data (' +
+      'item_id INTEGER, key TEXT, value TEXT, ' +
+      'PRIMARY KEY (item_id, key), FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE' +
+    ')'
+  );
   
   return db;
 };
@@ -703,7 +686,8 @@ DataManager.prototype.setBooleanSetting = function(key, value) {
 
 // Cache management
 DataManager.prototype.getCached = function(key) {
-  var cached = this.cache[key];
+  var entries = this.cache.entries || {};
+  var cached = entries[key];
   if (cached && cached.expires > Date.now()) {
     return cached.data;
   }
@@ -711,33 +695,42 @@ DataManager.prototype.getCached = function(key) {
 };
 
 DataManager.prototype.setCached = function(key, data, ttlSeconds) {
-  this.cache[key] = {
+  var entries = JSON.parse(JSON.stringify(this.cache.entries || {}));
+  entries[key] = {
     data: data,
     expires: Date.now() + (ttlSeconds * 1000)
   };
+  this.cache.entries = entries;
 };
 
 DataManager.prototype.clearExpiredCache = function() {
   var now = Date.now();
-  for (var key in this.cache) {
-    if (this.cache[key].expires <= now) {
-      delete this.cache[key];
-    }
+  var oldEntries = this.cache.entries || {};
+  var entries = {};
+  for (var key in oldEntries) {
+    if (oldEntries[key].expires > now) entries[key] = oldEntries[key];
   }
+  this.cache.entries = entries;
 };
 
 // Database operations
 DataManager.prototype.saveItem = function(url, title, metadata) {
   var now = Date.now();
-  
-  this.db.query(`
-    INSERT OR REPLACE INTO items (url, title, metadata, created_at, updated_at)
-    VALUES (?, ?, ?, 
-      COALESCE((SELECT created_at FROM items WHERE url = ?), ?),
-      ?)
-  `, url, title, JSON.stringify(metadata), url, now, now);
-  
-  return this.db.lastRowId;
+  var serialized = JSON.stringify(metadata);
+
+  // Update existing rows without replacing their primary key or cascading user_data.
+  this.db.query(
+    'UPDATE items SET title = ?, metadata = ?, updated_at = ? WHERE url = ?',
+    title, serialized, now, url
+  );
+  this.db.query(
+    'INSERT OR IGNORE INTO items (url, title, metadata, created_at, updated_at) ' +
+    'VALUES (?, ?, ?, ?, ?)',
+    url, title, serialized, now, now
+  );
+  this.db.query('SELECT id FROM items WHERE url = ?', url);
+  var row = this.db.step();
+  return row ? row.id : null;
 };
 
 DataManager.prototype.getItem = function(url) {
@@ -766,10 +759,10 @@ DataManager.prototype.getAllItems = function() {
 };
 
 DataManager.prototype.setUserData = function(itemId, key, value) {
-  this.db.query(`
-    INSERT OR REPLACE INTO user_data (item_id, key, value)
-    VALUES (?, ?, ?)
-  `, itemId, key, JSON.stringify(value));
+  this.db.query(
+    'INSERT OR REPLACE INTO user_data (item_id, key, value) VALUES (?, ?, ?)',
+    itemId, key, JSON.stringify(value)
+  );
 };
 
 DataManager.prototype.getUserData = function(itemId, key) {
@@ -790,8 +783,6 @@ DataManager.prototype.cleanup = function() {
   // Clean up old items (older than 30 days)
   var thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
   this.db.query('DELETE FROM items WHERE updated_at < ?', thirtyDaysAgo);
-  
-  this.db.close();
 };
 
 // Usage example
@@ -809,7 +800,7 @@ var cachedData = dataManager.getCached('api-response');
 if (!cachedData) {
   // Fetch from API
   cachedData = fetchFromAPI();
-  dataManager.setCached('api-response', cachedData, 300); // 5 minutes
+  dataManager.setCached('api-response', cachedData, 300); // Example plugin cache TTL: 5 minutes.
 }
 
 // Database
@@ -830,9 +821,11 @@ var isFavorite = dataManager.getUserData(item.id, 'favorite');
 
 console.log('Item:', item.title, 'Favorite:', isFavorite);
 
-// Cleanup on plugin unload
-Plugin.addURI("plugin:myplugin:cleanup", function() {
+// Register a route that invokes the cleanup operation.
+var page = require('movian/page');
+new page.Route("plugin:myplugin:cleanup", function(page) {
   dataManager.cleanup();
+  page.type = 'directory';
 });
 ```
 
@@ -845,9 +838,12 @@ var fs = require('fs');
 var store = require('movian/store');
 var sqlite = require('movian/sqlite');
 
+// Store keys written by DataManager.setSetting(). Values kept in kvstore are not backed up.
+var SETTING_KEYS = ['apiKey', 'notifications'];
+
 function BackupManager(pluginId) {
   this.pluginId = pluginId;
-  this.backupPath = Core.storagePath + '/backups/' + pluginId;
+  this.backupPath = Core.storagePath + '/backups';
   
   // Ensure backup directory exists
   require('native/fs').mkdirs(this.backupPath);
@@ -869,8 +865,11 @@ BackupManager.prototype.createBackup = function() {
     var settingsStore = store.create('settings');
     var cacheStore = store.create('cache');
     
-    backup.data.settings = this.cloneObject(settingsStore);
-    backup.data.cache = this.cloneObject(cacheStore);
+    backup.data.settings = {};
+    SETTING_KEYS.forEach(function(k) {
+      if (settingsStore[k] !== undefined) backup.data.settings[k] = settingsStore[k];
+    });
+    backup.data.cache = this.cloneObject(cacheStore.entries || {});
     
     // Backup database
     backup.data.database = this.exportDatabase();
@@ -882,14 +881,14 @@ BackupManager.prototype.createBackup = function() {
     return backupFile;
     
   } catch (e) {
-    console.log('Backup failed:', e.message);
+    console.log('Backup failed:', String(e));
     return null;
   }
 };
 
 BackupManager.prototype.restoreBackup = function(backupFile) {
   try {
-    var backupData = JSON.parse(fs.readFileSync(backupFile));
+    var backupData = JSON.parse(fs.readFileSync(backupFile).toString());
     
     if (backupData.pluginId !== this.pluginId) {
       throw new Error('Backup is for different plugin: ' + backupData.pluginId);
@@ -898,12 +897,16 @@ BackupManager.prototype.restoreBackup = function(backupFile) {
     // Restore store data
     if (backupData.data.settings) {
       var settingsStore = store.create('settings');
-      this.restoreObject(settingsStore, backupData.data.settings);
+      for (var k in backupData.data.settings) {
+        if (Object.prototype.hasOwnProperty.call(backupData.data.settings, k)) {
+          settingsStore[k] = backupData.data.settings[k];
+        }
+      }
     }
     
     if (backupData.data.cache) {
       var cacheStore = store.create('cache');
-      this.restoreObject(cacheStore, backupData.data.cache);
+      cacheStore.entries = backupData.data.cache;
     }
     
     // Restore database
@@ -915,33 +918,13 @@ BackupManager.prototype.restoreBackup = function(backupFile) {
     return true;
     
   } catch (e) {
-    console.log('Restore failed:', e.message);
+    console.log('Restore failed:', String(e));
     return false;
   }
 };
 
 BackupManager.prototype.cloneObject = function(obj) {
-  var clone = {};
-  for (var key in obj) {
-    if (obj.hasOwnProperty && obj.hasOwnProperty(key)) {
-      clone[key] = obj[key];
-    }
-  }
-  return clone;
-};
-
-BackupManager.prototype.restoreObject = function(target, source) {
-  // Clear existing data
-  for (var key in target) {
-    if (target.hasOwnProperty && target.hasOwnProperty(key)) {
-      delete target[key];
-    }
-  }
-  
-  // Restore data
-  for (var key in source) {
-    target[key] = source[key];
-  }
+  return JSON.parse(JSON.stringify(obj));
 };
 
 BackupManager.prototype.exportDatabase = function() {
@@ -951,20 +934,21 @@ BackupManager.prototype.exportDatabase = function() {
   };
   
   try {
-    // Get all table names
+    // Finish the sqlite_master query before starting another query on db.
     db.query("SELECT name FROM sqlite_master WHERE type='table'");
     
     var row;
+    var tableNames = [];
     while ((row = db.step()) !== null) {
-      var tableName = row.name;
-      
-      // Skip system tables
-      if (tableName.startsWith('sqlite_')) {
-        continue;
+      if (row.name.indexOf('sqlite_') !== 0) {
+        tableNames.push(row.name);
       }
-      
-      // Export table data
-      db.query('SELECT * FROM ' + tableName);
+    }
+
+    for (var i = 0; i < tableNames.length; i++) {
+      var tableName = tableNames[i];
+      var quotedName = tableName.replace(/"/g, '""');
+      db.query('SELECT * FROM "' + quotedName + '"');
       
       var tableData = [];
       var dataRow;
@@ -979,7 +963,7 @@ BackupManager.prototype.exportDatabase = function() {
     return export_data;
     
   } catch (e) {
-    console.log('Database export failed:', e.message);
+    console.log('Database export failed:', String(e));
     db.close();
     return null;
   }
@@ -989,31 +973,34 @@ BackupManager.prototype.importDatabase = function(importData) {
   var db = new sqlite.DB('data');
   
   try {
-    // Clear existing data
-    for (var tableName in importData.tables) {
-      db.query('DELETE FROM ' + tableName);
-    }
+    // In this example user_data references items; clear dependents first.
+    db.query('BEGIN');
+    db.query('DELETE FROM user_data');
+    db.query('DELETE FROM items');
     
-    // Import data
-    for (var tableName in importData.tables) {
-      var tableData = importData.tables[tableName];
-      
+    // Import data with items before dependent user_data.
+    var tableNames = ['items', 'user_data'];
+    for (var tableIndex = 0; tableIndex < tableNames.length; tableIndex++) {
+      var tableName = tableNames[tableIndex];
+      var tableData = importData.tables[tableName] || [];
       for (var i = 0; i < tableData.length; i++) {
         var row = tableData[i];
         var columns = Object.keys(row);
         var placeholders = columns.map(function() { return '?'; }).join(', ');
         var values = columns.map(function(col) { return row[col]; });
-        
-        var sql = 'INSERT INTO ' + tableName + ' (' + columns.join(', ') + ') VALUES (' + placeholders + ')';
+        var sql = 'INSERT INTO "' + tableName + '" (' + columns.join(', ') +
+                  ') VALUES (' + placeholders + ')';
         db.query.apply(db, [sql].concat(values));
       }
     }
+    db.query('COMMIT');
     
     db.close();
     console.log('Database import completed');
     
   } catch (e) {
-    console.log('Database import failed:', e.message);
+    try { db.query('ROLLBACK'); } catch (rollbackError) {}
+    console.log('Database import failed:', String(e));
     db.close();
     throw e;
   }
@@ -1023,10 +1010,10 @@ BackupManager.prototype.listBackups = function() {
   try {
     var files = fs.readdirSync(this.backupPath);
     return files.filter(function(file) {
-      return file.startsWith('backup-') && file.endsWith('.json');
+      return file.indexOf('backup-') === 0 && file.lastIndexOf('.json') === file.length - 5;
     }).sort().reverse(); // Most recent first
   } catch (e) {
-    console.log('Failed to list backups:', e.message);
+    console.log('Failed to list backups:', String(e));
     return [];
   }
 };
@@ -1042,7 +1029,7 @@ BackupManager.prototype.deleteOldBackups = function(keepCount) {
         fs.unlinkSync(this.backupPath + '/' + backup);
         console.log('Deleted old backup:', backup);
       } catch (e) {
-        console.log('Failed to delete backup:', backup, e.message);
+        console.log('Failed to delete backup:', backup, String(e));
       }
     }.bind(this));
   }
@@ -1074,9 +1061,8 @@ backupManager.deleteOldBackups(5);
 
 ## Version Compatibility
 
-- **Movian 4.8+**: All documented APIs available
-- **Movian 4.6-4.7**: Core storage functionality available, some advanced features may be missing
-- **Earlier versions**: Basic KVStore and file system support
+- First supported releases for these APIs are not established by movian6 source; behavior was checked against this source only.
+- Historical API differences were not established from movian6 source.
 
 ## See Also
 

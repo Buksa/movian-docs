@@ -8,7 +8,7 @@ The SQLite API provides full database functionality for plugins that need struct
 
 - Database creation and management
 - SQL query execution
-- Prepared statements for performance
+- Parameterized queries
 - Transaction support
 - Type-safe parameter binding
 
@@ -73,7 +73,7 @@ db.close();
  * @param {string} sql - SQL statement
  * @param {...*} params - Optional parameters for ? placeholders
  */
-db.query(sql, param1, param2, ...);
+db.query(sql, param1, param2);
 ```
 
 **Example**:
@@ -82,7 +82,11 @@ db.query(sql, param1, param2, ...);
 db.query("CREATE TABLE users (" +
          "  id INTEGER PRIMARY KEY," +
          "  name TEXT NOT NULL," +
-         "  email TEXT UNIQUE" +
+         "  email TEXT UNIQUE," +
+         "  age INTEGER," +
+         "  active INTEGER DEFAULT 1," +
+         "  status TEXT," +
+         "  created_date INTEGER" +
          ")");
 
 // Insert data with parameters
@@ -104,7 +108,7 @@ db.query("DELETE FROM users WHERE id = ?", 1);
  */
 db.query("SELECT * FROM users");
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     console.log(row.name + " <" + row.email + ">");
 }
 ```
@@ -114,19 +118,19 @@ while ((row = db.step()) !== undefined) {
 // Query with parameters
 db.query("SELECT * FROM users WHERE active = ?", 1);
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     console.log(row.name);
 }
 
 // Query with ORDER BY
 db.query("SELECT * FROM users ORDER BY name ASC");
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     // Process row...
 }
 
 // Query with LIMIT
 db.query("SELECT * FROM history ORDER BY timestamp DESC LIMIT ?", 10);
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     // Process row...
 }
 ```
@@ -140,12 +144,12 @@ while ((row = db.step()) !== undefined) {
  * Use ? placeholders for parameters to prevent SQL injection
  * Parameters are passed as additional arguments to db.query()
  */
-db.query(sql, param1, param2, ...);
+db.query(sql, param1, param2);
 ```
 
 **Parameter Types**:
 - `null` - NULL value
-- `number` - INTEGER or REAL
+- `number` - bound as a double; an INTEGER-affinity column can store whole values as integers
 - `string` - TEXT
 - `boolean` - INTEGER (0 or 1)
 
@@ -162,7 +166,7 @@ db.query("INSERT INTO users (name, email, age) VALUES (?, ?, ?)",
 // SELECT with parameters
 db.query("SELECT * FROM users WHERE age > ?", 25);
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     console.log(row.name + " is " + row.age + " years old");
 }
 
@@ -276,7 +280,7 @@ var CacheDB = {
         this.db.query("SELECT value FROM cache WHERE key = ?", key);
         var row = this.db.step();
         
-        if (row !== undefined) {
+        if (row !== null) {
             return JSON.parse(row.value);
         }
         return null;
@@ -307,7 +311,7 @@ CacheDB.init();
 CacheDB.set("user:123", {name: "John", email: "john@example.com"});
 var user = CacheDB.get("user:123");
 
-// Cleanup old entries (older than 7 days)
+// Example plugin policy: clean up old entries (older than 7 days).
 CacheDB.cleanup(7 * 24 * 60 * 60 * 1000);
 ```
 
@@ -352,7 +356,7 @@ var HistoryDB = {
         this.db.query("SELECT * FROM history ORDER BY timestamp DESC LIMIT ?", limit || 20);
         var results = [];
         var row;
-        while ((row = this.db.step()) !== undefined) {
+        while ((row = this.db.step()) !== null) {
             results.push(row);
         }
         return results;
@@ -364,7 +368,7 @@ var HistoryDB = {
             url
         );
         var row = this.db.step();
-        return row !== undefined ? row : null;
+        return row !== null ? row : null;
     },
     
     clear: function() {
@@ -382,8 +386,8 @@ var SearchIndex = {
     init: function() {
         this.db = new sqlite.DB('search.db');
         this.db.query(
-            "CREATE VIRTUAL TABLE IF NOT EXISTS search_index " +
-            "USING fts4(title, description, tags)"
+            "CREATE TABLE IF NOT EXISTS search_index " +
+            "(docid INTEGER PRIMARY KEY, title TEXT, description TEXT, tags TEXT)"
         );
     },
     
@@ -398,12 +402,12 @@ var SearchIndex = {
     search: function(query) {
         this.db.query(
             "SELECT docid, title, description FROM search_index " +
-            "WHERE search_index MATCH ?",
-            query
+            "WHERE title LIKE ? OR description LIKE ? OR tags LIKE ?",
+            '%' + query + '%', '%' + query + '%', '%' + query + '%'
         );
         var results = [];
         var row;
-        while ((row = this.db.step()) !== undefined) {
+        while ((row = this.db.step()) !== null) {
             results.push(row);
         }
         return results;
@@ -426,7 +430,7 @@ db.query("SELECT * FROM users WHERE name = '" + userName + "'");
 // GOOD: Parameterized query
 db.query("SELECT * FROM users WHERE name = ?", userName);
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     // Process row...
 }
 ```
@@ -434,17 +438,21 @@ while ((row = db.step()) !== undefined) {
 ### Use Transactions for Bulk Operations
 
 ```javascript
-// BAD: Individual inserts
-for (var i = 0; i < 1000; i++) {
-    db.query("INSERT INTO data VALUES (?)", i);
-}
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('data');
+db.query("CREATE TABLE IF NOT EXISTS data (value INTEGER)");
+var rows = [1, 2, 3];  // Example data supplied by your plugin.
 
-// GOOD: Transaction for bulk operations
-db.query("BEGIN TRANSACTION");
-for (var i = 0; i < 1000; i++) {
-    db.query("INSERT INTO data VALUES (?)", i);
+db.query("BEGIN");
+try {
+    for (var i = 0; i < rows.length; i++) {
+        db.query("INSERT INTO data VALUES (?)", rows[i]);
+    }
+    db.query("COMMIT");
+} catch (e) {
+    db.query("ROLLBACK");
+    throw e;
 }
-db.query("COMMIT");
 ```
 
 ### Create Indexes for Performance
@@ -461,8 +469,7 @@ db.query("CREATE INDEX IF NOT EXISTS idx_user_status_date ON users(status, creat
 ### Clean Up Resources
 
 ```javascript
-// Close database when plugin unloads
-db.close();
+// The database is released on plugin unload. If you call close(), never use db afterward.
 ```
 
 ## Error Handling
@@ -476,8 +483,7 @@ try {
     
 } catch (e) {
     console.error("Database error: " + e);
-    console.error("Error code: " + db.lastErrorCode);
-    console.error("Error message: " + db.lastErrorString);
+    if (db) console.error("Error " + db.lastErrorCode + ": " + db.lastErrorString);
     // Handle error appropriately
 }
 ```
@@ -528,11 +534,11 @@ try {
 
 ## Performance Tips
 
-1. **Use transactions** for multiple operations
+1. **Use SQL transaction commands** for atomic groups of operations
 2. **Create indexes** on frequently queried columns
-3. **Use prepared statements** for repeated queries
+3. **Remember each query is prepared anew**; the wrapper does not reuse statements
 4. **Limit result sets** with LIMIT clause
-5. **Vacuum database** periodically to reclaim space
+5. **Run VACUUM only when needed**; the source documents no periodic schedule
 6. **Use appropriate data types** for efficiency
 7. **Avoid SELECT *** - specify needed columns
 

@@ -72,14 +72,13 @@ function validateApiResponse(data) {
 ### Avoid HTML Injection
 
 ```javascript
-// BAD: Direct HTML injection
-page.appendItem("label", "<b>" + userInput + "</b>");
-
-// GOOD: Use text content
-page.appendItem("label", userInput);
+// Plain strings are displayed as text, not parsed as rich text.
+page.appendPassiveItem('label', null, { title: userInput });
 ```
 
 ### Escape Special Characters
+
+Only use this escaping inside a rich-text value; escaping a plain title makes entities visible as text.
 
 ```javascript
 function escapeHtml(text) {
@@ -92,18 +91,32 @@ function escapeHtml(text) {
 }
 ```
 
-## Secure Storage
+## Credential Handling
 
-### Don't Store Passwords
+### Do Not Store Passwords in a Setting
+`movian/store` writes plain JSON to disk; it is not encrypted storage.
+
 
 ```javascript
-// BAD: Store password in plain text
-store.password = password;
+var store = require('movian/store').create('credentials');
+var password = 'example password';
 
-// GOOD: Use authentication tokens
-function login(username, password) {
+// BAD: this stores the password as plain JSON.
+store.password = password;
+```
+
+The request example uses credentials in memory and does not persist the password.
+
+```javascript
+// GOOD: Obtain credentials through the keyring dialog; store is plain JSON, not encrypted.
+var http = require('movian/http');
+var store = require('movian/store').create('credentials');
+
+function login(username, password, loginUrl) {
     var response = http.request(loginUrl, {
         method: 'POST',
+        verifySSL: true,
+        headers: { 'Content-Type': 'application/json' },
         postdata: JSON.stringify({
             username: username,
             password: password
@@ -111,20 +124,30 @@ function login(username, password) {
     });
     
     var data = JSON.parse(response.toString());
-    store.authToken = data.token;  // Store token, not password
+    store.authToken = data.token;
 }
 ```
 
-### Encrypt Sensitive Data
+### Use the Keyring Credential Dialog
+
+There is no masked password setting in `movian/settings`. `popup.textDialog()` is a regular text dialog, not a password-mask control; the credential dialog is separate.
 
 ```javascript
-// Use Movian's secure storage for sensitive data
-var settings = require('movian/settings');
+// The native popup module provides a keyring-backed credential dialog.
+var popup = require('native/popup');
+var credentials = popup.getAuthCredentials(
+    'example-service', 'Authenticate', false, 'credentials', false
+);
+if (!credentials) {
+    credentials = popup.getAuthCredentials(
+        'example-service', 'Authenticate', true, 'credentials', false
+    );
+}
 
-settings.createPassword('apiKey', 'API Key', '', function(value) {
-    // Value is stored securely
-    store.apiKey = value;
-});
+if (credentials && !credentials.rejected) {
+    // authenticate is your plugin's request function; keep these values in memory.
+    authenticate(credentials.username, credentials.password);
+}
 ```
 
 ## HTTPS Requirements
@@ -132,32 +155,36 @@ settings.createPassword('apiKey', 'API Key', '', function(value) {
 ### Enforce HTTPS
 
 ```javascript
+var http = require('movian/http');
+
 function makeSecureRequest(url) {
-    if (!url.startsWith('https://')) {
+    if (url.indexOf('https://') !== 0) {
         throw new Error("Only HTTPS URLs are allowed");
     }
     
-    return http.request(url);
+    return http.request(url, { verifySSL: true });
 }
 ```
 
 ### Certificate Validation
 
-```javascript
-// Movian validates SSL certificates by default
-// Don't disable certificate validation unless absolutely necessary
-```
+Certificate validation is off by default. Set `verifySSL: true` on requests carrying credentials; the option has no effect on PolarSSL builds.
 
 ## Authentication
 
 ### Token-Based Auth
 
 ```javascript
+var http = require('movian/http');
+var store = require('movian/store').create('credentials');
+
 var authToken = null;
+var authUrl = 'https://api.example.com/auth';
 
 function authenticate(username, password) {
     var response = http.request(authUrl, {
         method: 'POST',
+        verifySSL: true,
         headers: {
             'Content-Type': 'application/json'
         },
@@ -178,6 +205,7 @@ function makeAuthenticatedRequest(url) {
     }
     
     return http.request(url, {
+        verifySSL: true,
         headers: {
             'Authorization': 'Bearer ' + authToken
         }
@@ -205,8 +233,18 @@ function isSessionValid() {
 
 function refreshSession() {
     if (!isSessionValid()) {
-        // Re-authenticate
-        authenticate(store.username, store.password);
+        var popup = require('native/popup');
+        var credentials = popup.getAuthCredentials(
+            'example-service', 'Session expired', false, 'credentials', false
+        );
+        if (!credentials || credentials.rejected) {
+            credentials = popup.getAuthCredentials(
+                'example-service', 'Sign in', true, 'credentials', false
+            );
+        }
+        if (credentials && !credentials.rejected) {
+            authenticate(credentials.username, credentials.password);
+        }
     }
 }
 ```
@@ -221,8 +259,13 @@ var API_KEY = "sk_live_1234567890abcdef";
 
 // GOOD: Use settings
 var settings = require('movian/settings');
+var store = require('movian/store').create('credentials');
+var http = require('movian/http');
+var pluginSettings = new settings.globalSettings(
+    'myplugin', 'My Plugin', Plugin.path + 'logo.png', 'Plugin settings'
+);
 
-settings.createString('apiKey', 'API Key', '', function(value) {
+pluginSettings.createString('apiKey', 'API Key', '', function(value) {
     store.apiKey = value;
 });
 
@@ -232,6 +275,7 @@ function makeApiRequest(url) {
     }
     
     return http.request(url, {
+        verifySSL: true,
         headers: {
             'X-API-Key': store.apiKey
         }
@@ -242,7 +286,10 @@ function makeApiRequest(url) {
 ### Rotate Keys
 
 ```javascript
+var store = require('movian/store').create('keys');
+
 function checkKeyExpiry() {
+    if (!store.keyTimestamp) store.keyTimestamp = Date.now();
     var keyAge = Date.now() - store.keyTimestamp;
     var maxAge = 30 * 24 * 60 * 60 * 1000;  // 30 days
     
@@ -263,7 +310,8 @@ var RATE_WINDOW = 60000;  // 1 minute
 
 function checkRateLimit(endpoint) {
     var now = Date.now();
-    var key = endpoint + ':' + Math.floor(now / RATE_WINDOW);
+    var windowNumber = Math.floor(now / RATE_WINDOW);
+    var key = endpoint + ':' + windowNumber;
     
     requestCounts[key] = (requestCounts[key] || 0) + 1;
     
@@ -273,7 +321,7 @@ function checkRateLimit(endpoint) {
     
     // Clean up old entries
     for (var k in requestCounts) {
-        if (k < key - 1) {
+        if (Number(k.split(':').pop()) < windowNumber - 1) {
             delete requestCounts[k];
         }
     }
@@ -286,12 +334,12 @@ function checkRateLimit(endpoint) {
 
 ```javascript
 // BAD: Exposes internal details
-catch (e) {
+try { throw new Error("example"); } catch (e) {
     page.error("Database error: " + e.stack);
 }
 
 // GOOD: Generic user message, detailed logging
-catch (e) {
+try { throw new Error("example"); } catch (e) {
     console.error("Database error:", e);
     page.error("An error occurred. Please try again.");
 }
@@ -305,7 +353,7 @@ catch (e) {
 - Use HTTPS for all network requests
 - Store tokens, not passwords
 - Implement rate limiting
-- Use secure storage for sensitive data
+- `movian/store` is plain JSON, not encrypted storage; use the keyring credential dialog for passwords
 - Validate API responses
 - Log security events
 - Keep dependencies updated
@@ -315,7 +363,7 @@ catch (e) {
 - Don't trust user input
 - Don't store passwords in plain text
 - Don't hardcode API keys
-- Don't disable SSL verification
+- `verifySSL` is off by default; set it to `true` for requests carrying credentials
 - Don't expose internal errors
 - Don't use HTTP for sensitive data
 - Don't ignore authentication failures

@@ -288,7 +288,7 @@ function apiRequest(url, callback) {
         return;
     }
     
-    http.request(url, function(error, response) {
+    http.request(url, {}, function(error, response) {
         if (!error) {
             cache.set(cacheKey, response);
         }
@@ -309,7 +309,7 @@ function apiRequest(url, callback) {
         return;
     }
     
-    http.request(url, function(error, response) {
+    http.request(url, {}, function(error, response) {
         if (!error) {
             cache.set(cacheKey, response);
         }

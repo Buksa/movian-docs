@@ -4,7 +4,7 @@ Complete reference for parsing and working with XML documents in Movian plugins.
 
 ## Overview
 
-The XML API provides functionality for parsing XML documents and accessing their contents through a JavaScript-friendly interface using ES6 Proxy objects.
+The XML API parses XML into JavaScript Proxy objects for convenient property access.
 
 ## Module Import
 
@@ -37,14 +37,12 @@ var wrapped = xml.htsmsg(nativeResult);
 ### Property Access
 
 ```javascript
-var xmlString = `
-<library>
-    <book>
-        <title>Example Book</title>
-        <author>John Doe</author>
-    </book>
-</library>
-`;
+var xmlString = '<library>' +
+    '<book>' +
+        '<title>Example Book</title>' +
+        '<author>John Doe</author>' +
+    '</book>' +
+'</library>';
 
 var doc = xml.parse(xmlString);
 console.log(doc.library.book.title.valueOf());  // "Example Book"
@@ -52,16 +50,18 @@ console.log(doc.library.book.title.valueOf());  // "Example Book"
 
 ### Methods
 
-- **valueOf()** - Returns text content
+- **valueOf()** - Returns the value of a container's `value` field; a leaf element is returned directly as a plain string
 - **toString()** - String representation
 - **dump()** - Debug output to console
 - **filterNodes(tagName)** - Filter children by tag name
 
 ### Properties
 
-- **length** - Number of child elements
+- **length** - Number of child fields, including attributes and elements
 
 ## Practical Examples
+
+This example expects an RSS 2.0 document; Atom feeds require a separate structure.
 
 ### RSS Feed Parser
 
@@ -70,7 +70,7 @@ var xml = require('movian/xml');
 var http = require('movian/http');
 
 function parseRSSFeed(feedUrl, callback) {
-    http.request(feedUrl, function(err, response) {
+    http.request(feedUrl, {}, function(err, response) {
         if (err) {
             callback(err);
             return;
@@ -78,17 +78,15 @@ function parseRSSFeed(feedUrl, callback) {
         
         try {
             var doc = xml.parse(response.toString());
-            var channel = doc.rss ? doc.rss.channel : doc.feed;
-            var items = channel.item || channel.entry;
-            
-            if (!items) {
-                callback(null, []);
-                return;
-            }
-            
+            var channel = doc.rss.channel;  // This example handles an RSS 2.0 feed.
+            var items = channel.filterNodes('item');
             var articles = [];
-            // Process items...
-            
+            for (var i = 0; i < items.length; i++) {
+                articles.push({
+                    title: String(items[i].title || ''),
+                    link: String(items[i].link || '')
+                });
+            }
             callback(null, articles);
         } catch (e) {
             callback(e);
@@ -106,14 +104,12 @@ var doc = xml.parse(xmlString);
 // Access elements
 var value = doc.root.child.valueOf();
 
-// Get attribute
-var attr = doc.root['@id'];
+// XML attributes are exposed under their source names, without an @ prefix.
+var attr = doc.root.id;
 
-// Filter nodes
+// Filter child nodes and count the resulting array.
 var items = doc.root.filterNodes('item');
-
-// Get count
-var count = doc.root.item.length;
+var count = items.length;
 ```
 
 ## See Also

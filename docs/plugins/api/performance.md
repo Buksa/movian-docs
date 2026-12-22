@@ -16,9 +16,10 @@ Performance optimization focuses on:
 ### Use Async HTTP Requests
 
 ```javascript
-// GOOD: Async request
+// This runs in a Route handler; url and processData are plugin-defined.
+var http = require('movian/http');
 page.loading = true;
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     page.loading = false;
     if (!err) {
         processData(response);
@@ -32,7 +33,8 @@ var response = http.request(url);  // Synchronous
 ### Parallel Requests
 
 ```javascript
-// Load multiple resources in parallel
+// url1, url2, and displayResults are plugin-defined.
+var http = require('movian/http');
 var pending = 2;
 var results = {};
 
@@ -42,13 +44,15 @@ function checkComplete() {
     }
 }
 
-http.request(url1, function(err, response) {
-    results.data1 = response;
+http.request(url1, {}, function(err, response) {
+    if (err) results.error1 = err;
+    else results.data1 = response;
     checkComplete();
 });
 
-http.request(url2, function(err, response) {
-    results.data2 = response;
+http.request(url2, {}, function(err, response) {
+    if (err) results.error2 = err;
+    else results.data2 = response;
     checkComplete();
 });
 ```
@@ -59,7 +63,7 @@ http.request(url2, function(err, response) {
 
 ```javascript
 var cache = {};
-var CACHE_TTL = 3600000;  // 1 hour
+var CACHE_TTL = 3600000;  // Example plugin policy, not a Movian default.
 
 function getCached(key) {
     var entry = cache[key];
@@ -80,7 +84,7 @@ function setCache(key, data) {
 ### Persistent Cache
 
 ```javascript
-var store = require('movian/store');
+var store = require('movian/store').create('cache');
 
 function getCachedData(key) {
     var cached = store[key];
@@ -106,67 +110,76 @@ function setCachedData(key, value) {
 ### Lazy Loading
 
 ```javascript
-// Load data incrementally
-function loadPage(page, offset, limit) {
-    var url = baseUrl + "?offset=" + offset + "&limit=" + limit;
-    
-    http.request(url, function(err, response) {
-        if (!err) {
-            var data = JSON.parse(response.toString());
-            displayItems(page, data.items);
-            
-            // Load more if available
-            if (data.hasMore) {
-                loadPage(page, offset + limit, limit);
-            }
-        }
-    });
-}
+var pageApi = require('movian/page');
+var http = require('movian/http');
+var baseUrl = 'https://api.example.com/items';  // Replace with your API URL.
 
-loadPage(page, 0, 20);  // Start with 20 items
+new pageApi.Route('myplugin:list', function(page) {
+    page.type = 'directory';
+    var offset = 0;
+    var limit = 20;  // Example page size, not a Movian limit.
+
+    page.asyncPaginator = function() {
+        var url = baseUrl + "?offset=" + offset + "&limit=" + limit;
+        http.request(url, {}, function(err, response) {
+            if (err) {
+                page.haveMore(false);
+                return;
+            }
+            var data = JSON.parse(response.toString());
+            displayItems(page, data.items);  // Plugin-defined rendering function.
+            offset += limit;
+            page.haveMore(!!data.hasMore);
+        });
+    };
+    page.haveMore(true);
+});
 ```
 
 ### Batch Operations
 
-```javascript
-// BAD: Individual database inserts
-for (var i = 0; i < 1000; i++) {
-    db.exec("INSERT INTO items VALUES (" + i + ")");
-}
+!!! warning "No transaction wrapper methods"
+    The wrapper has no `begin()`, `commit()` or `rollback()` methods. It does pass SQL statements to SQLite, so use `db.query('BEGIN')`, `db.query('COMMIT')` and `db.query('ROLLBACK')` for transactions. This is source-checked, not runtime-tested.
 
-// GOOD: Batch with transaction
-db.begin();
-var stmt = db.prepare("INSERT INTO items VALUES (?)");
-for (var i = 0; i < 1000; i++) {
-    stmt.bind(i).execute();
+```javascript
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('items');
+db.query('INSERT INTO items (value) VALUES (?)', 42);
+```
+
+```javascript
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('items');
+db.query("CREATE TABLE IF NOT EXISTS items (value INTEGER)");
+var values = [42, 43];  // Example rows supplied by your plugin.
+
+// Group inserts in a SQLite transaction using SQL statements.
+// Source-checked against es_sqlite_query() and es_sqlite_stmt_step(); not runtime-tested.
+db.query("BEGIN");
+try {
+    for (var i = 0; i < values.length; i++) {
+        db.query("INSERT INTO items VALUES (?)", values[i]);
+    }
+    db.query("COMMIT");
+} catch (e) {
+    db.query("ROLLBACK");
+    throw e;
 }
-stmt.finalize();
-db.commit();
 ```
 
 ## Memory Management
 
 ### Avoid Memory Leaks
 
+!!! warning "Not in movian6"
+    `page.onDestroy()` is not part of the API. Attach subscriptions to the page property and pass `autoDestroy: true`.
 ```javascript
-// BAD: Leaks subscriptions
-function createPage() {
-    prop.subscribe(someProp, function() {
-        // Callback never cleaned up
-    });
-}
+var prop = require('movian/prop');
 
-// GOOD: Clean up subscriptions
-function createPage() {
-    var subscriptions = [];
-    
-    subscriptions.push(prop.subscribe(someProp, callback));
-    
-    page.onDestroy(function() {
-        subscriptions.forEach(function(sub) {
-            sub.destroy();
-        });
-    });
+function createPage(page) {
+    prop.subscribe(page.root, function() {
+        // Update page-derived state.
+    }, { autoDestroy: true });
 }
 ```
 
@@ -174,17 +187,18 @@ function createPage() {
 
 ```javascript
 var cache = {};
-var MAX_CACHE_SIZE = 100;
+var MAX_CACHE_SIZE = 100;  // Example plugin policy; not a Movian limit.
 var cacheKeys = [];
 
 function setCache(key, value) {
-    if (cacheKeys.length >= MAX_CACHE_SIZE) {
-        var oldKey = cacheKeys.shift();
-        delete cache[oldKey];
+    if (cacheKeys.indexOf(key) === -1) {
+        if (cacheKeys.length >= MAX_CACHE_SIZE) {
+            var oldKey = cacheKeys.shift();
+            delete cache[oldKey];
+        }
+        cacheKeys.push(key);
     }
-    
     cache[key] = value;
-    cacheKeys.push(key);
 }
 ```
 
@@ -193,9 +207,10 @@ function setCache(key, value) {
 ### Request Throttling
 
 ```javascript
+var http = require('movian/http');
 var requestQueue = [];
 var activeRequests = 0;
-var MAX_CONCURRENT = 4;
+var MAX_CONCURRENT = 4;  // Example plugin policy; not a Movian limit.
 
 function queueRequest(url, callback) {
     requestQueue.push({url: url, callback: callback});
@@ -206,12 +221,13 @@ function processQueue() {
     while (activeRequests < MAX_CONCURRENT && requestQueue.length > 0) {
         var req = requestQueue.shift();
         activeRequests++;
-        
-        http.request(req.url, function(err, response) {
-            activeRequests--;
-            req.callback(err, response);
-            processQueue();
-        });
+        (function(request) {
+            http.request(request.url, {}, function(err, response) {
+                activeRequests--;
+                request.callback(err, response);
+                processQueue();
+            });
+        })(req);
     }
 }
 ```
@@ -219,6 +235,7 @@ function processQueue() {
 ### Request Deduplication
 
 ```javascript
+var http = require('movian/http');
 var pendingRequests = {};
 
 function deduplicatedRequest(url, callback) {
@@ -229,7 +246,7 @@ function deduplicatedRequest(url, callback) {
     
     pendingRequests[url] = [callback];
     
-    http.request(url, function(err, response) {
+    http.request(url, {}, function(err, response) {
         var callbacks = pendingRequests[url];
         delete pendingRequests[url];
         
@@ -245,37 +262,20 @@ function deduplicatedRequest(url, callback) {
 ### Minimize Property Updates
 
 ```javascript
-// BAD: Multiple updates trigger multiple redraws
-page.metadata.title = "Title";
-page.metadata.icon = "icon.png";
-page.metadata.background = "bg.jpg";
-
-// GOOD: Batch updates
+// Both forms perform three property updates; the local variable only avoids repeated proxy lookups.
 var metadata = page.metadata;
 metadata.title = "Title";
 metadata.icon = "icon.png";
 metadata.background = "bg.jpg";
+// There is no batch-update API.
 ```
 
 ### Efficient Item Creation
 
 ```javascript
-// BAD: Create items one by one
+// appendItem() adds one item per call; preparing the data first does not reduce that work.
 items.forEach(function(item) {
-    page.appendItem("video", item.title, {url: item.url});
-});
-
-// GOOD: Prepare data first, then create items
-var itemData = items.map(function(item) {
-    return {
-        type: "video",
-        title: item.title,
-        url: item.url
-    };
-});
-
-itemData.forEach(function(data) {
-    page.appendItem(data.type, data.title, {url: data.url});
+    page.appendItem(item.url, "video", {title: item.title});
 });
 ```
 
@@ -284,25 +284,27 @@ itemData.forEach(function(data) {
 ### Use Indexes
 
 ```javascript
-// Create indexes for frequently queried columns
-db.exec("CREATE INDEX IF NOT EXISTS idx_timestamp ON cache(timestamp)");
-db.exec("CREATE INDEX IF NOT EXISTS idx_user_id ON history(user_id)");
+// Create indexes with the SQLite wrapper's query method.
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('cache');
+db.query("CREATE TABLE IF NOT EXISTS cache (key TEXT, timestamp INTEGER)");
+db.query("CREATE TABLE IF NOT EXISTS history (user_id INTEGER)");
+db.query("CREATE INDEX IF NOT EXISTS idx_timestamp ON cache(timestamp)");
+db.query("CREATE INDEX IF NOT EXISTS idx_user_id ON history(user_id)");
 ```
 
-### Prepared Statements
+### Parameterized Queries
 
 ```javascript
-// BAD: Repeated parsing
+// Parameterized queries are the supported SQLite wrapper surface.
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('users');
 for (var i = 0; i < 1000; i++) {
-    db.query("SELECT * FROM users WHERE id = " + i);
+    db.query("SELECT * FROM users WHERE id = ?", i);
+    var row = db.step();
+    // Process row when one is returned.
 }
-
-// GOOD: Prepared statement
-var stmt = db.prepare("SELECT * FROM users WHERE id = ?");
-for (var i = 0; i < 1000; i++) {
-    var results = stmt.bind(i).execute();
-}
-stmt.finalize();
+db.close();
 ```
 
 ## Profiling and Measurement
@@ -336,18 +338,18 @@ function getCacheSize() {
     return size;
 }
 
-console.log("Cache size:", getCacheSize(), "bytes");
+console.log("Cache size:", getCacheSize(), "characters in JSON strings");
 ```
 
 ## Best Practices
 
 ### Do's ✅
 
-- Use async operations for I/O
+- Use async HTTP requests; SQLite and store calls are synchronous
 - Cache frequently accessed data
-- Use prepared statements for databases
+- Use parameterized `db.query()` calls for SQLite
 - Create indexes on queried columns
-- Batch operations when possible
+- Use SQL `BEGIN`, `COMMIT` and `ROLLBACK` through `db.query()` for transactions; the wrapper has no transaction methods
 - Limit cache size
 - Throttle network requests
 - Clean up resources
@@ -362,7 +364,7 @@ console.log("Cache size:", getCacheSize(), "bytes");
 - Don't ignore cache invalidation
 - Don't leak subscriptions
 - Don't use SELECT * in queries
-- Don't ignore database transactions
+- Don't call nonexistent `db.begin()`/`commit()` methods; issue transaction SQL with `db.query()`
 
 ## See Also
 

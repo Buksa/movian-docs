@@ -577,12 +577,12 @@ var shared_state = {};
 
 exports.start = function(page) {
     // Callback 1
-    http.request('url1', function(response) {
+    http.request('url1', {}, function(error, response) {
         shared_state.data1 = response;  // Race condition!
     });
     
     // Callback 2
-    http.request('url2', function(response) {
+    http.request('url2', {}, function(error, response) {
         shared_state.data2 = response;  // Race condition!
     });
 };
@@ -596,7 +596,7 @@ exports.start = function(page) {
 ```javascript
 // Properties are thread-safe
 page.metadata.loading = true;
-http.request(url, function(response) {
+http.request(url, {}, function(error, response) {
     page.metadata.loading = false;
     page.metadata.data = response;
 });
@@ -605,7 +605,7 @@ http.request(url, function(response) {
 ✅ **Use callbacks for async operations**
 ```javascript
 // Callbacks are serialized on plugin thread
-http.request(url, function(response) {
+http.request(url, {}, function(error, response) {
     // Safe to access plugin state here
     processResponse(response);
 });

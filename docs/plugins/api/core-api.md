@@ -19,8 +19,8 @@ The Service API allows plugins to register services that appear in Movian's main
 ### Module: `movian/service`
 
 **Source References:**
-- Native implementation: `movian/src/ecmascript/es_service.c`
-- JavaScript wrapper: `movian/res/ecmascript/modules/movian/service.js`
+- Native implementation: `src/ecmascript/es_service.c`
+- JavaScript wrapper: `res/ecmascript/modules/movian/service.js`
 
 ### Functions
 
@@ -51,7 +51,7 @@ var myService = service.create(
 );
 ```
 
-**Source Reference:** `es_service_create()` in `movian/src/ecmascript/es_service.c:89-130`
+**Source Reference:** `es_service_create()` in `src/ecmascript/es_service.c`
 
 ### Service Object Methods
 
@@ -66,9 +66,9 @@ myService.destroy();
 
 #### `service.enabled` (property)
 
-Gets or sets the service enabled state.
+The setter enables or disables the service. The current JavaScript wrapper getter calls the native getter but does not return its result, so reading `service.enabled` yields `undefined`.
 
-**Type:** `boolean`
+**Type:** setting accepts a boolean; getter currently returns no value.
 
 **Example:**
 ```javascript
@@ -79,7 +79,9 @@ var isEnabled = myService.enabled;
 myService.enabled = false;
 ```
 
-**Source Reference:** `es_service_enable()` in `movian/src/ecmascript/es_service.c:132-148`
+**Native setter:** `es_service_enable()` in `src/ecmascript/es_service.c`
+
+**JavaScript `enabled` getter:** `enabled.get` in `res/ecmascript/modules/movian/service.js`
 
 ---
 
@@ -90,8 +92,8 @@ The Page API provides functionality for creating and managing content pages with
 ### Module: `movian/page`
 
 **Source References:**
-- JavaScript implementation: `movian/res/ecmascript/modules/movian/page.js`
-- Native route handling: `movian/src/ecmascript/es_route.c`
+- JavaScript implementation: `res/ecmascript/modules/movian/page.js`
+- Native route handling: `src/ecmascript/es_route.c`
 
 ### Classes
 
@@ -102,12 +104,11 @@ Represents a content page that can display items, handle navigation, and manage 
 **Constructor:** Created automatically by Route handlers
 
 **Properties:**
-- `type` (string): Page type ('directory', 'video', 'music', etc.)
-- `metadata` (object): Page metadata (title, description, icon, etc.)
-- `loading` (boolean): Loading state indicator
-- `source` (string): Content source identifier
-- `entries` (number): Number of entries on the page
-- `paginator` (function): Function for handling pagination
+- `type` (string): Page type
+- `metadata` (object): Page metadata under `page.model`
+- `loading` (boolean): Loading state indicator under `page.model`
+- `entries` (number): Counter set by the plugin; appendItem() does not update it
+- `paginator` (function): Synchronous pagination callback
 
 ### Page Methods
 
@@ -140,9 +141,9 @@ var item = page.appendItem(
 ```
 
 **Special Behavior for Video Items:**
-For items with `type: 'video'`, the system automatically binds playback metadata (playcount, lastplayed, restartpos) from kvstore using the URL as key. This enables resume functionality and viewing history tracking.
+For items with `type: 'video'`, appendItem() binds playback information separately from `bindVideoMetadata()`. The exact fields come from the playback-info binding, not the video metadata lookup.
 
-**Source Reference:** `Page.prototype.appendItem` in `movian/res/ecmascript/modules/movian/page.js:200-235`
+**Source Reference:** `Page.prototype.appendItem` in `res/ecmascript/modules/movian/page.js`
 
 #### `page.appendAction(title, func, subtype)`
 
@@ -178,7 +179,7 @@ Adds a passive item that displays data without navigation.
 
 #### `page.getItems()`
 
-Returns a copy of all items on the page.
+Returns a copy of items added with appendItem() and appendPassiveItem(). Action items are not listed, and flush() does not clear this array.
 
 **Returns:**
 - `Array<Item>`: Copy of items array
@@ -195,10 +196,12 @@ Removes all items from the page.
 
 **Example:**
 ```javascript
-page.flush(); // Clear all content
+page.flush(); // Removes item nodes; getItems() still contains the previously added items.
 ```
 
 #### `page.error(message)`
+Calling page.error(message) sets model.loading to false, model.type to "openerror", and model.error to message.toString().
+
 
 Sets the page to error state with the specified message.
 
@@ -289,8 +292,8 @@ The Property API provides access to Movian's property tree system for data bindi
 ### Module: `movian/prop`
 
 **Source References:**
-- JavaScript implementation: `movian/res/ecmascript/modules/movian/prop.js`
-- Native implementation: `movian/src/ecmascript/es_prop.c`
+- JavaScript implementation: `res/ecmascript/modules/movian/prop.js`
+- Native implementation: `src/ecmascript/es_prop.c`
 
 ### Global Properties
 
@@ -305,10 +308,10 @@ Access to the global property tree containing system-wide properties.
 var prop = require('movian/prop');
 
 // Access current time
-var currentTime = prop.global.clock.unixtime;
+var currentTime = prop.global.clock.unixtime.valueOf();
 
 // Access current page URL
-var currentUrl = prop.global.navigators.current.currentpage.url;
+var currentUrl = String(prop.global.navigators.current.currentpage.url);
 ```
 
 ### Functions
@@ -321,7 +324,7 @@ Creates a new root property node.
 - `name` (string, optional): Property name
 
 **Returns:**
-- `Object`: New proxied property object
+- `Object`: New proxied property object; read plain values with `valueOf()` or `String()`
 
 **Example:**
 ```javascript
@@ -367,7 +370,7 @@ Subscribes to property changes and events.
 **Example:**
 ```javascript
 var subscription = prop.subscribe(item.root.eventSink, function(type, value) {
-  if (type === 'action' && value === 'Activate') {
+  if (type === 'action' && value.indexOf('Activate') !== -1) {
     console.log('Item was activated');
   }
 }, {
@@ -387,7 +390,8 @@ Subscribes specifically to property value changes.
 
 **Example:**
 ```javascript
-prop.subscribeValue(settings.enabled, function(newValue) {
+// mySetting is returned by pluginSettings.createBool(...).
+prop.subscribeValue(mySetting.model.value, function(newValue) {
   console.log('Setting changed to:', newValue);
 }, {
   ignoreVoid: true,
@@ -401,15 +405,12 @@ Sends an event to a property's event sink.
 
 **Parameters:**
 - `target` (Object): Target property object (usually eventSink)
-- `event` (string): Event name ('focus', 'action', 'redirect', etc.)
+- `event` (string): `'redirect'` or `'openurl'`; any other value throws
 - `data` (any): Event data
 
 **Example:**
 ```javascript
-// Send focus event to an item
-prop.sendEvent(item.root.eventSink, 'focus');
-
-// Send redirect event
+// Redirect events are handled by the current page's event sink.
 prop.sendEvent(page.root.eventSink, 'redirect', 'plugin:myplugin:settings');
 ```
 
@@ -475,13 +476,13 @@ Items represent individual content entries within pages.
 
 #### `item.bindVideoMetadata(metadata)`
 
-Binds video metadata to the item, including playback history from kvstore.
+Binds looked-up video metadata to the item; it does not bind playback history.
 
 **Parameters:**
 - `metadata` (Object): Metadata object with title and other video properties
 
 **Description:**
-Automatically binds kvstore data (playcount, lastplayed, restartpos) to the item's root property. This data is used for resume functionality and tracking viewing history. The binding is asynchronous.
+Binds looked-up video metadata to the item's root property. Playback history is bound separately by page.appendItem() for items of type `video`.
 
 **Example:**
 ```javascript
@@ -517,7 +518,7 @@ Enables or disables the item in the interface.
 **Example:**
 ```javascript
 item.enable();  // Make item selectable
-item.disable(); // Gray out item
+item.disable(); // Sets root.enabled=false; visual appearance depends on the skin.
 ```
 
 #### `item.addOptAction(title, func, subtype)`
@@ -550,7 +551,7 @@ Adds a URL navigation option to the item's context menu.
 
 **Example:**
 ```javascript
-item.addOptURL('View Details', 'plugin:myplugin:details:' + item.id);
+item.addOptURL('View Details', 'plugin:myplugin:details:' + videoId); // videoId is your own value
 ```
 
 #### `item.onEvent(type, callback)`
@@ -558,7 +559,7 @@ item.addOptURL('View Details', 'plugin:myplugin:details:' + item.id);
 Registers an event handler for the item.
 
 **Parameters:**
-- `type` (string): Event type to listen for
+- `type` (string): Action name to match, such as `Activate`
 - `callback` (function): Event handler function
 
 **Example:**
@@ -581,7 +582,7 @@ try {
     'My Service', 'plugin:myplugin:browse', 'video', true
   );
 } catch (e) {
-  console.log('Failed to create service:', e.message);
+  console.log('Failed to create service:', String(e));
 }
 ```
 
@@ -589,13 +590,13 @@ try {
 ```javascript
 function loadContent(page) {
   try {
-    // Load content logic
+    // fetchData is your plugin's function.
     var data = fetchData();
     data.forEach(function(item) {
       page.appendItem(item.url, item.type, item.metadata);
     });
   } catch (e) {
-    page.error('Failed to load content: ' + e.message);
+    page.error('Failed to load content: ' + String(e));
   }
 }
 ```
@@ -603,9 +604,13 @@ function loadContent(page) {
 #### Property Access Errors
 ```javascript
 try {
-  var value = prop.global.some.deep.property;
+  // Reading a missing property creates it rather than throwing.
+  var prop = require('movian/prop');
+  if (prop.has(prop.global, 'some')) {
+    var value = prop.global.some;
+  }
 } catch (e) {
-  console.log('Property access failed:', e.message);
+  console.log('Property access failed:', String(e));
   // Handle missing property gracefully
 }
 ```
@@ -613,7 +618,7 @@ try {
 ### Error Types
 
 - **Resource Errors**: Service/route registration failures
-- **Property Errors**: Invalid property access or modification
+- **Property Errors**: Access to a destroyed property or assignment through a value node
 - **Navigation Errors**: Invalid URLs or routing failures
 - **Binding Errors**: Failed property subscriptions or bindings
 
@@ -659,11 +664,17 @@ var browseRoute = new page.Route('^plugin:myvideo:browse$', function(page) {
     }
   );
   
+function loadContent(page) {
+  page.appendItem('plugin:myvideo:video:sample1', 'video', {
+    title: 'Sample Video 1'
+  });
+}
+
   // Add action for refreshing
   page.appendAction('Refresh', function() {
-    page.flush();
-    loadContent(page);
-  });
+  page.flush();
+  loadContent(page);
+});
 });
 
 // Register search provider
@@ -674,7 +685,7 @@ var searcher = new page.Searcher(
     page.type = 'directory';
     
     // Simulate search
-    if (query.toLowerCase().includes('sample')) {
+    if (query.toLowerCase().indexOf('sample') !== -1) {
       page.appendItem(
         'plugin:myvideo:video:sample1',
         'video',
@@ -687,10 +698,12 @@ var searcher = new page.Searcher(
   }
 );
 
-// Cleanup on plugin unload
-Plugin.addURI("plugin:myvideo:*", function(uri) {
-  // Handle additional routes
+// Register an API v2 route; Route handlers receive the page and regex captures.
+new page.Route("plugin:myvideo:extra:(.*)", function(page, value) {
+  page.type = 'directory';
+  page.metadata.title = 'Additional route: ' + value;
 });
+
 ```
 
 ### Advanced Property Binding Example
@@ -712,7 +725,7 @@ function createInteractiveItem(page, data) {
   item.addOptAction('Mark as Watched', function() {
     // Update watch status
     item.root.playcount = (item.root.playcount || 0) + 1;
-    item.root.lastplayed = Date.now() / 1000;
+    // lastplayed is written by the player; assigning it here is not saved.
   });
   
   item.addOptAction('Add to Favorites', function() {
@@ -743,9 +756,8 @@ function createInteractiveItem(page, data) {
 
 ## Version Compatibility
 
-- **Movian 4.8+**: All documented APIs available
-- **Movian 4.6-4.7**: Core APIs available, some advanced features may be missing
-- **Earlier versions**: Limited API support, check individual function availability
+- First supported releases for these APIs are not established by movian6 source; behavior was checked against this source only.
+- Historical API differences were not established from movian6 source.
 
 ## See Also
 

@@ -26,7 +26,7 @@ The Subtitles API allows plugins to register as subtitle providers, enabling Mov
 ### How It Works
 
 1. Plugin registers a subtitle provider using `subtitles.addProvider()`
-2. When user plays a video, Movian queries all registered providers
+2. When subtitle search is eligible, Movian calls enabled providers one after another
 3. Each provider receives a request object with video metadata
 4. Provider searches its subtitle database/API
 5. Provider calls `req.addSubtitle()` for each found subtitle
@@ -41,7 +41,7 @@ The Subtitles API allows plugins to register as subtitle providers, enabling Mov
 - Multiple language support
 
 **📁 Local Subtitles:**
-- Auto-discover subtitles in video folder
+- Movian scans the video's folder itself; plugins can search configured locations
 - Support for .srt, .ass, .vtt files
 - Named matching (movie.srt → movie.mp4)
 
@@ -89,7 +89,7 @@ subtitles.addProvider(function(request) {
 **Example:**
 ```javascript
 subtitles.addProvider(function(req) {
-    console.log("Searching subtitles for: " + req.file);
+    console.log("Searching subtitles for: " + (req.title || ""));
     
     // Search logic here
     // ...
@@ -108,13 +108,13 @@ subtitles.addProvider(function(req) {
 
 **Important Notes:**
 - Provider is registered for the entire plugin lifetime
-- Callback is called for every video playback
-- Multiple providers can be registered (called in parallel)
+- Callback is called only when the video has a title, IMDb ID, or file hash, and the provider is enabled
+- Multiple providers can be registered; enabled providers are called sequentially
 - Provider should be registered once during plugin initialization
 
 ### subtitles.getLanguages()
 
-Returns an array of supported language codes.
+Returns the user's preferred subtitle language codes, with zero to three entries.
 
 **Function Signature:**
 ```javascript
@@ -126,12 +126,12 @@ var languages = subtitles.getLanguages();
 **Example:**
 ```javascript
 var langs = subtitles.getLanguages();
-console.log("Supported languages: " + langs.join(", "));
-// Output: Supported languages: eng, rus, spa, fra, deu, jpn, chi
+console.log("Preferred languages: " + langs.join(", "));
+// Output example: eng, rus
 ```
 
 **Use Cases:**
-- Display available languages in settings
+- Display preferred languages in settings
 - Validate language codes
 - Build language selection UI
 
@@ -145,15 +145,17 @@ The request object is passed to your provider callback and contains information 
 
 #### Properties
 
-| Property | Type | Description | Example |
-|----------|------|-------------|---------|
-| `file` | string | Filename of the video | "movie.mp4" |
-| `url` | string | URL of video (if available) | "http://..." |
-| `imdb` | string | IMDB ID (if known) | "tt1234567" |
-| `season` | number | Season number (TV shows) | 1 |
-| `episode` | number | Episode number (TV shows) | 5 |
-| `lang` | string | Requested language code | "eng" |
-| `year` | number | Release year | 2023 |
+| Property | Type | Description |
+|----------|------|-------------|
+| `title` | string | Video title, when available |
+| `imdb` | string | IMDb ID, when available |
+| `season` | number | Season number, when available |
+| `episode` | number | Episode number, when available |
+| `year` | number | Release year, when available |
+| `duration` | number | Duration in seconds, when available |
+| `filesize` | number | File size in bytes, when available |
+| `opensubhash` | string | OpenSubtitles hash, when available |
+| `subdbhash` | string | SubDB hash, when available |
 
 #### Methods
 
@@ -167,7 +169,7 @@ Adds a subtitle to the search results.
 - `language` (string): Language code (3-letter ISO 639-2)
 - `format` (string): File format ("srt", "ass", "ssa", "vtt", "sub")
 - `source` (string): Provider name (shown to user)
-- `score` (number): Relevance score (0-100, higher is better)
+- `score` (number): Added to the provider's base score; keep it in 0-100 so it cannot outrank provider priority
 
 **Returns:** None
 
@@ -198,16 +200,14 @@ var subtitles = require('movian/subtitles');
 var http = require('movian/http');
 
 subtitles.addProvider(function(req) {
-    // Log search request
-    console.log("Subtitle search: " + req.file);
-    console.log("Language: " + req.lang);
+    // The request has title and media metadata, but no file, URL, or requested-language field.
+    console.log("Subtitle search: " + (req.title || ""));
     console.log("IMDB: " + (req.imdb || "unknown"));
     
-    // Build search query
-    var query = req.imdb || req.file;
+    // Build search query from the title and optional episode metadata.
+    var query = req.imdb || req.title || "";
     var searchUrl = "https://api.example.com/subtitles/search" +
         "?q=" + encodeURIComponent(query) +
-        "&lang=" + req.lang +
         "&season=" + (req.season || "") +
         "&episode=" + (req.episode || "");
     
@@ -215,7 +215,7 @@ subtitles.addProvider(function(req) {
     try {
         http.request(searchUrl, {
             method: 'GET',
-            timeout: 15
+            // `movian/http` does not read a per-request `timeout` option.
         }, function(err, response) {
             if (err) {
                 console.error("Subtitle search failed: " + err);
@@ -245,21 +245,21 @@ subtitles.addProvider(function(req) {
                 console.log("Found " + results.length + " subtitles");
                 
             } catch (e) {
-                console.error("Failed to parse response: " + e.message);
+                console.error("Failed to parse response: " + String(e));
             }
         });
         
     } catch (e) {
-        console.error("Request failed: " + e.message);
+        console.error("Request failed: " + String(e));
     }
 });
 
 function calculateScore(subtitle, request) {
     var score = 50; // Base score
     
-    // Boost for exact filename match
-    if (request.file && subtitle.filename &&
-        subtitle.filename.indexOf(request.file.replace(/\.[^/.]+$/, "")) !== -1) {
+    // Boost for a title match against the subtitle filename
+    if (request.title && subtitle.filename &&
+        subtitle.filename.indexOf(request.title.replace(/\.[^/.]+$/, "")) !== -1) {
         score += 30;
     }
     
@@ -394,7 +394,7 @@ req.addSubtitle(url, "English", "eng", "srt", source, score);
 
 **Type:** number
 
-**Description:** Relevance score from 0 to 100.
+**Description:** Added to the provider's base score; use 0-100 to rank results within your provider without overriding provider priority.
 
 **Scoring Guidelines:**
 - **100:** Exact match (same release group, same file)
@@ -414,14 +414,14 @@ req.addSubtitle(url, title, lang, format, source, 75);  // Good match
 
 ## Language Support
 
-### Getting Available Languages
+### Getting Preferred Languages
 
 ```javascript
 var subtitles = require('movian/subtitles');
 var languages = subtitles.getLanguages();
 
-console.log("Total languages: " + languages.length);
-// languages is an array like: ["eng", "rus", "spa", "fra", ...]
+console.log("Preferred languages: " + languages.length);
+// Example output: ["eng", "rus"] (zero to three preferred languages)
 ```
 
 ### Language Code Reference
@@ -446,19 +446,18 @@ console.log("Total languages: " + languages.length);
 | dut | Dutch | Nederlands |
 | swe | Swedish | Svenska |
 
-### Language Filtering
+### Language Selection
+
+The provider request has no requested-language field. A provider may use its own preferred-language setting to rank returned subtitles or pass each result's language to `addSubtitle()`.
+
 
 ```javascript
+var subtitles = require('movian/subtitles');
+var config = require('movian/store').create('subtitle_provider_settings');
+var preferredLanguage = config.preferredLanguage || "eng";
 subtitles.addProvider(function(req) {
-    // Check if we support this language
-    var supportedLangs = ["eng", "rus", "spa"];
-    
-    if (supportedLangs.indexOf(req.lang) === -1) {
-        console.log("Language not supported: " + req.lang);
-        return; // Don't search
-    }
-    
-    // Search for subtitles...
+    // searchSubtitles is a plugin-defined provider helper.
+    searchSubtitles(req, preferredLanguage);
 });
 ```
 
@@ -467,42 +466,43 @@ subtitles.addProvider(function(req) {
 ## Practical Use Cases
 
 ### Use Case 1: OpenSubtitles Provider
+The OpenSubtitles URLs and response fields below are illustrative third-party API examples, not verified against the service.
+
 
 Integrate with OpenSubtitles API.
 
 ```javascript
 var subtitles = require('movian/subtitles');
 var http = require('movian/http');
-var crypto = require('native/crypto');
+var config = require('movian/store').create('subtitle_provider_settings');
 
 // OpenSubtitles API configuration
 var OS_API_URL = "https://rest.opensubtitles.org/search";
 var OS_USER_AGENT = "MovianPlugin v1.0";
 
 subtitles.addProvider(function(req) {
-    if (!req.file) {
-        console.log("No filename available");
+    if (!req.title && !req.imdb && !req.opensubhash) {
         return;
     }
     
-    // Calculate file hash (OpenSubtitles specific)
-    // In real implementation, calculate from actual file
-    var fileHash = calculateFileHash(req.file);
-    
-    // Build search URL
+    // The core supplies hashes only when it has them; no file path is supplied.
     var searchUrl = OS_API_URL;
     var params = [];
     
-    if (fileHash) {
-        params.push("hash=" + fileHash);
+    if (req.opensubhash) {
+        params.push("hash=" + req.opensubhash);
     }
     
     if (req.imdb) {
         params.push("imdbid=" + req.imdb.replace("tt", ""));
     }
     
-    params.push("query=" + encodeURIComponent(req.file));
-    params.push("sublanguageid=" + getOSLanguageCode(req.lang));
+    if (req.title) {
+        params.push("query=" + encodeURIComponent(req.title));
+    }
+    if (config.preferredLanguage) {
+        params.push("sublanguageid=" + getOSLanguageCode(config.preferredLanguage));
+    }
     
     searchUrl += "?" + params.join("&");
     
@@ -514,7 +514,7 @@ subtitles.addProvider(function(req) {
             "User-Agent": OS_USER_AGENT,
             "X-User-Agent": OS_USER_AGENT
         },
-        timeout: 20
+        // `movian/http` does not read a per-request `timeout` option.
     }, function(err, response) {
         if (err) {
             console.error("OpenSubtitles error: " + err);
@@ -542,7 +542,7 @@ subtitles.addProvider(function(req) {
             });
             
         } catch (e) {
-            console.error("Parse error: " + e.message);
+            console.error("Parse error: " + String(e));
         }
     });
 });
@@ -586,99 +586,52 @@ function getStandardLangCode(osLang) {
 }
 ```
 
-### Use Case 2: Local File Provider
+### Use Case 2: Configured Local Subtitle Directory
+Movian already scans the video's own folder; this example searches an additional plugin-configured directory.
 
-Discover subtitles in the same folder as the video.
+
+Search a plugin-configured local directory by the request title. The provider request carries no video URL or filesystem path. `native/fs` reads are limited to the plugin's own directory and storage unless the manifest grants `bypassFileACLRead`; failed reads are logged and stop this provider example.
 
 ```javascript
 var subtitles = require('movian/subtitles');
-var io = require('native/io');
+var fs = require('native/fs');
+var config = require('movian/store').create('subtitle_provider_settings');
 
 subtitles.addProvider(function(req) {
-    if (!req.url) {
-        console.log("No URL available for local subtitle search");
+    // config.subtitleDirectory is a plugin setting containing a local directory URL.
+    var directory = config.subtitleDirectory;
+    if (!directory || !req.title) {
         return;
     }
-    
-    // Extract directory from video URL
-    var videoUrl = req.url;
-    var lastSlash = videoUrl.lastIndexOf('/');
-    
-    if (lastSlash === -1) {
-        return;
-    }
-    
-    var directory = videoUrl.substring(0, lastSlash + 1);
-    var videoName = req.file.replace(/\.[^/.]+$/, ""); // Remove extension
-    
-    console.log("Searching local subtitles in: " + directory);
-    console.log("Video name: " + videoName);
-    
-    // Common subtitle extensions
-    var extensions = ["srt", "ass", "ssa", "vtt", "sub"];
-    var languages = ["eng", "rus", "spa", "fra"]; // Priority languages
-    
-    // Search for subtitles
-    extensions.forEach(function(ext) {
-        // Check for language-specific subtitles
-        languages.forEach(function(lang) {
-            var subtitleUrl = directory + videoName + "." + lang + "." + ext;
-            
-            checkFileExists(subtitleUrl, function(exists) {
-                if (exists) {
-                    var langName = getLanguageName(lang);
-                    req.addSubtitle(
-                        subtitleUrl,
-                        langName + " (Local)",
-                        lang,
-                        ext,
-                        "LocalFiles",
-                        100 // Perfect score for local files
-                    );
-                }
-            });
-        });
-        
-        // Check for generic subtitle (no language code)
-        var genericUrl = directory + videoName + "." + ext;
-        checkFileExists(genericUrl, function(exists) {
-            if (exists) {
-                req.addSubtitle(
-                    genericUrl,
-                    "Subtitle (Local)",
-                    "eng", // Assume English if no code
-                    ext,
-                    "LocalFiles",
-                    95
-                );
-            }
-        });
-    });
-});
 
-function checkFileExists(url, callback) {
-    // Use io.stat or http.head to check if file exists
+    var videoName = req.title.replace(/\.[^/.]+$/, "");
+    var directoryUrl = directory.replace(/\/?$/, "/");
+    var files;
     try {
-        http.request(url, {
-            method: 'HEAD',
-            timeout: 5
-        }, function(err, response) {
-            callback(!err && response.statusCode === 200);
-        });
+        files = fs.readdir(directory);
     } catch (e) {
-        callback(false);
+        console.error("Cannot read " + directory + ": " + e);
+        return;
     }
-}
 
-function getLanguageName(code) {
-    var names = {
-        "eng": "English",
-        "rus": "Russian",
-        "spa": "Spanish",
-        "fra": "French"
-    };
-    return names[code] || code;
-}
+    for (var i = 0; i < files.length; i++) {
+        var filename = files[i];
+        if (filename.indexOf(videoName + ".") !== 0) {
+            continue;
+        }
+
+        var formatMatch = /\.(srt|ass|ssa|vtt|sub)$/i.exec(filename);
+        if (!formatMatch) {
+            continue;
+        }
+        var languageMatch = /\.([a-z]{3})\.(srt|ass|ssa|vtt|sub)$/i.exec(filename);
+        var language = languageMatch
+            ? languageMatch[1].toLowerCase()
+            : (config.preferredLanguage || "eng");
+        req.addSubtitle(directoryUrl + filename, filename, language,
+                        formatMatch[1].toLowerCase(), "Local", 80);
+    }
+});
 ```
 
 ### Use Case 3: Multi-Provider with Caching
@@ -694,14 +647,17 @@ var http = require('movian/http');
 var cache = store.create("subtitle_cache");
 
 // Cache duration: 24 hours
-var CACHE_DURATION = 24 * 60 * 60 * 1000;
+var CACHE_DURATION = 24 * 60 * 60 * 1000;  // Example plugin policy, not a Movian cache default.
 
 function getCachedSubtitles(key) {
-    var cached = cache[key];
+    var entries = cache.entries || {};
+    var cached = entries[key];
     if (!cached) return null;
     
     if (Date.now() - cached.timestamp > CACHE_DURATION) {
-        delete cache[key];
+        var next = JSON.parse(JSON.stringify(entries));
+        next[key] = undefined;
+        cache.entries = next;
         return null;
     }
     
@@ -709,15 +665,20 @@ function getCachedSubtitles(key) {
 }
 
 function setCachedSubtitles(key, results) {
-    cache[key] = {
+    if (!results.length) return;
+    var entries = JSON.parse(JSON.stringify(cache.entries || {}));
+    entries[key] = {
         timestamp: Date.now(),
         results: results
     };
+    cache.entries = entries;
 }
 
 // Provider 1: OpenSubtitles
 function openSubtitlesProvider(req) {
-    var cacheKey = "os_" + req.file + "_" + req.lang;
+    var cacheKey = JSON.stringify([
+        req.imdb || "", req.title || "", req.season || 0, req.episode || 0
+    ]);
     var cached = getCachedSubtitles(cacheKey);
     
     if (cached) {
@@ -733,7 +694,7 @@ function openSubtitlesProvider(req) {
     // Search OpenSubtitles...
     // (implementation similar to Use Case 1)
     
-    // Cache results
+    // Cache only nonempty results; empty results would suppress future searches.
     setCachedSubtitles(cacheKey, results);
 }
 
@@ -757,9 +718,13 @@ var store = require('movian/store');
 var http = require('movian/http');
 
 var config = store.create("premium_provider_config");
+var settings = require('movian/settings');
+var pluginSettings = new settings.globalSettings(
+    'premium_provider', 'Premium Subtitles', Plugin.path + 'logo.png', 'Provider settings'
+);
 
 // Settings for API key
-settings.createString("subtitle_api_key", "Subtitle API Key", "", function(value) {
+pluginSettings.createString("subtitle_api_key", "Subtitle API Key", "", function(value) {
     config.api_key = value;
 });
 
@@ -771,18 +736,18 @@ subtitles.addProvider(function(req) {
     
     var apiUrl = "https://api.premium-subtitles.com/v1/search" +
         "?token=" + encodeURIComponent(config.api_key) +
-        "&file=" + encodeURIComponent(req.file) +
-        "&lang=" + req.lang;
+        "&q=" + encodeURIComponent(req.title || "");
     
     if (req.imdb) {
         apiUrl += "&imdb=" + req.imdb;
     }
     
     http.request(apiUrl, {
+        verifySSL: true,  // The request carries a key; verification is off by default.
         headers: {
             "Authorization": "Bearer " + config.api_key
         },
-        timeout: 15
+        // `movian/http` does not read a per-request `timeout` option.
     }, function(err, response) {
         if (err) {
             console.error("Premium API error: " + err);
@@ -820,19 +785,21 @@ subtitles.addProvider(function(req) {
 ```javascript
 subtitles.addProvider(function(req) {
     try {
-        // Search logic
+        // Synchronous provider setup and search logic.
     } catch (e) {
-        console.error("Provider error: " + e.message);
-        // Don't let errors crash the plugin
+        console.error("Provider error: " + String(e));
     }
 });
+
+// A try/catch around registration does not catch errors raised later inside
+// asynchronous HTTP callbacks; wrap each callback body separately.
 ```
 
-### 2. Use Timeouts
+### 2. No Per-Request Timeout
 
 ```javascript
 http.request(url, {
-    timeout: 15  // 15 seconds max
+    // `movian/http` does not read a per-request `timeout` option.
 }, function(err, response) {
     // Handle response
 });
@@ -851,7 +818,7 @@ try {
     
     // Process results
 } catch (e) {
-    console.error("Parse error: " + e.message);
+    console.error("Parse error: " + String(e));
 }
 ```
 
@@ -870,15 +837,16 @@ req.addSubtitle(url, title, lang, format, source, 100); // All "perfect"
 ### 5. Support Multiple Languages
 
 ```javascript
+var subtitles = require('movian/subtitles');
+var config = require('movian/store').create('subtitle_provider_settings');
 subtitles.addProvider(function(req) {
-    // Primary language
-    searchSubtitles(req.lang);
-    
-    // Fallback languages from settings
-    var fallbacks = settings.fallback_langs || ["eng"];
+    // The request does not carry a requested language; use plugin configuration.
+    var primaryLanguage = config.primaryLanguage || "eng";
+    var fallbacks = config.fallbackLanguages || [];
+    searchSubtitles(req, primaryLanguage); // searchSubtitles is a plugin-defined helper
     fallbacks.forEach(function(lang) {
-        if (lang !== req.lang) {
-            searchSubtitles(lang);
+        if (lang !== primaryLanguage) {
+            searchSubtitles(req, lang); // searchSubtitles is a plugin-defined helper
         }
     });
 });
@@ -891,7 +859,7 @@ var cache = {};
 var CACHE_TIME = 60 * 60 * 1000; // 1 hour
 
 subtitles.addProvider(function(req) {
-    var key = req.file + "_" + req.lang;
+    var key = JSON.stringify([req.imdb || "", req.title || "", req.season || 0, req.episode || 0]);
     var cached = cache[key];
     
     if (cached && (Date.now() - cached.time < CACHE_TIME)) {
@@ -931,7 +899,7 @@ if (imdb) {
 var response = http.request(url);  // SYNC
 
 // ✅ Correct: Use async
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     // Handle response
 });
 ```
@@ -940,10 +908,10 @@ http.request(url, function(err, response) {
 
 ```javascript
 // ❌ Wrong: Special characters break URL
-var url = "https://api.example.com/search?q=" + req.file;
+var url = "https://api.example.com/search?q=" + req.title;
 
 // ✅ Correct: Encode components
-var url = "https://api.example.com/search?q=" + encodeURIComponent(req.file);
+var url = "https://api.example.com/search?q=" + encodeURIComponent(req.title);
 ```
 
 ### Pitfall 4: Ignoring Language Code
@@ -952,8 +920,8 @@ var url = "https://api.example.com/search?q=" + encodeURIComponent(req.file);
 // ❌ Wrong: Always returns same language
 req.addSubtitle(url, "Subtitle", "eng", "srt", source, score);
 
-// ✅ Correct: Respect requested language
-req.addSubtitle(url, title, req.lang, "srt", source, score);
+// ✅ Correct: pass the language of this file, as reported by the provider.
+req.addSubtitle(url, title, result.language, "srt", source, score);
 ```
 
 ### Pitfall 5: Memory Leaks
@@ -986,22 +954,26 @@ subtitles.addProvider(function(request) {
     // Search logic
 });
 
-// Get supported languages
+// Get preferred languages
 var languages = subtitles.getLanguages();
-// Returns: ["eng", "rus", "spa", ...]
+// Example: zero to three preferred languages, e.g. ["eng", "rus"]
 ```
 
 ### Request Object
 
 ```javascript
-// Properties
-request.file      // Filename (string)
-request.url       // Video URL (string)
-request.imdb      // IMDB ID (string)
-request.season    // Season number (number)
-request.episode   // Episode number (number)
-request.lang      // Requested language code (string)
-request.year      // Release year (number)
+// Identity (any of these may be missing)
+request.title      // Video title (string, when available)
+request.imdb       // IMDb ID (string, when available)
+
+// Optional metadata
+request.season     // Season number
+request.episode    // Episode number
+request.year       // Release year
+request.duration   // Duration in seconds
+request.filesize   // File size in bytes
+request.opensubhash // OpenSubtitles hash, when available
+request.subdbhash  // SubDB hash, when available
 
 // Methods
 request.addSubtitle(url, title, language, format, source, score);
@@ -1010,31 +982,32 @@ request.addSubtitle(url, title, language, format, source, score);
 ### Subtitle Fields
 
 ```javascript
-{
+var subtitleData = {
     url: "https://example.com/sub.srt",        // Download URL
     title: "English (BluRay)",                 // Display name
     language: "eng",                           // ISO 639-2 code
     format: "srt",                             // srt, ass, vtt, sub
     source: "OpenSubtitles",                   // Provider name
     score: 95                                  // 0-100 relevance
-}
+};
 ```
 
 ### Language Codes (ISO 639-2)
+The exact output values depend on the user's settings; `getLanguages()` returns at most three preferred languages.
 
 ```javascript
-"eng" - English
-"rus" - Russian
-"spa" - Spanish
-"fra" - French
-"deu" - German
-"jpn" - Japanese
-"chi" - Chinese
-"ita" - Italian
-"por" - Portuguese
-"pol" - Polish
-"ara" - Arabic
-"kor" - Korean
+"eng" // English
+"rus" // Russian
+"spa" // Spanish
+"fra" // French
+"deu" // German
+"jpn" // Japanese
+"chi" // Chinese
+"ita" // Italian
+"por" // Portuguese
+"pol" // Polish
+"ara" // Arabic
+"kor" // Korean
 ```
 
 ---
@@ -1049,8 +1022,8 @@ request.addSubtitle(url, title, language, format, source, score);
 **Source Files:**
 - API Implementation: `res/ecmascript/modules/movian/subtitles.js`
 - Example: `docs/plugins/examples/03-advanced/03-subtitle-provider/main.js`
-- Native Implementation: `src/subtitles/` (various files)
+- Native provider scanner: `src/subtitles/subtitles.c`; JS bridge: `src/ecmascript/es_subtitles.c`
 
 ---
 
-*Last updated: 2024 - Compatible with Movian API v2*
+*Source checked against movian6; runtime compatibility was not tested.*
