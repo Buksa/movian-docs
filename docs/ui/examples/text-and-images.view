@@ -1,7 +1,8 @@
 // Text and Images Example
 // Demonstrates label, image, and quad widgets
 
-widget(container_y, {
+// Root: scrollable vertical list
+widget(list_y, {
     spacing: 2em;
     padding: 2em;
     
@@ -80,7 +81,7 @@ widget(container_y, {
             widget(label, {
                 caption: "Left aligned text";
                 align: left;
-                padding: [0, 0.5em];
+                padding: [0.5em, 0];
             });
         });
         
@@ -107,7 +108,7 @@ widget(container_y, {
             widget(label, {
                 caption: "Right aligned text";
                 align: right;
-                padding: [0, 0.5em];
+                padding: [0.5em, 0];
             });
         });
     });
@@ -122,32 +123,36 @@ widget(container_y, {
             bold: true;
         });
         
-        widget(container_z, {
-            width: 30em;
-            
-            widget(quad, {
-                color: "#333333";
-            });
-            
-            widget(label, {
-                caption: "This is a long text that will wrap to multiple lines when it exceeds the container width. The maxlines attribute controls how many lines are displayed.";
-                maxlines: 3;
-                padding: 0.5em;
+        widget(container_x, {
+            widget(container_z, {
+                width: 30em;
+
+                widget(quad, {
+                    color: "#333333";
+                });
+
+                widget(label, {
+                    caption: "This is a long text that will wrap to multiple lines when it exceeds the container width. The maxlines attribute controls how many lines are displayed.";
+                    maxlines: 3;
+                    padding: 0.5em;
+                });
             });
         });
         
-        widget(container_z, {
-            width: 30em;
-            
-            widget(quad, {
-                color: "#333333";
-            });
-            
-            widget(label, {
-                caption: "This text will be truncated with ellipsis if it's too long to fit in the available space...";
-                maxlines: 1;
-                ellipsize: true;
-                padding: 0.5em;
+        widget(container_x, {
+            widget(container_z, {
+                width: 30em;
+
+                widget(quad, {
+                    color: "#333333";
+                });
+
+                widget(label, {
+                    caption: "This text will be truncated with ellipsis if it's too long to fit in the available space...";
+                    maxlines: 1;
+                    ellipsize: true;
+                    padding: 0.5em;
+                });
             });
         });
     });
@@ -171,7 +176,7 @@ widget(container_y, {
         });
         
         widget(label, {
-            caption: '<font size="20">Large</font> and <font size="12">small</font> text';
+            caption: '<font size="7">Large</font> and <font size="2">small</font> text';
         });
     });
     
@@ -194,7 +199,7 @@ widget(container_y, {
                 spacing: 0.3em;
                 
                 widget(image, {
-                    source: "dataroot://resources/svg/Movie.svg";
+                    source: "dataroot://res/svg/Movie.svg";
                     width: 6em;
                     height: 6em;
                 });
@@ -211,7 +216,7 @@ widget(container_y, {
                 spacing: 0.3em;
                 
                 widget(image, {
-                    source: "dataroot://resources/svg/Movie.svg";
+                    source: "dataroot://res/svg/Movie.svg";
                     width: 6em;
                     height: 6em;
                     aspectConstraint: true;
@@ -229,7 +234,7 @@ widget(container_y, {
                 spacing: 0.3em;
                 
                 widget(image, {
-                    source: "dataroot://resources/svg/Movie.svg";
+                    source: "dataroot://res/svg/Movie.svg";
                     width: 6em;
                     height: 6em;
                     color: "#FF6600";
@@ -247,7 +252,7 @@ widget(container_y, {
                 spacing: 0.3em;
                 
                 widget(image, {
-                    source: "dataroot://resources/svg/Movie.svg";
+                    source: "dataroot://res/svg/Movie.svg";
                     width: 6em;
                     height: 6em;
                     alpha: 0.5;
@@ -438,7 +443,7 @@ widget(container_y, {
                     spacing: 0.5em;
                     
                     widget(image, {
-                        source: "dataroot://resources/svg/Movie.svg";
+                        source: "dataroot://res/svg/Movie.svg";
                         height: 4em;
                         aspectConstraint: true;
                         align: center;
@@ -472,7 +477,7 @@ widget(container_y, {
                     spacing: 0.5em;
                     
                     widget(image, {
-                        source: "dataroot://resources/svg/Settings.svg";
+                        source: "dataroot://res/svg/Settings.svg";
                         height: 4em;
                         aspectConstraint: true;
                         align: center;
