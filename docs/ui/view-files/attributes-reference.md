@@ -166,7 +166,7 @@ Attributes are organized by type and function:
 - **Handler**: `set_number()`
 - **Attribute ID**: `GLW_ATTRIB_ALPHA_FALLOFF`
 - **Description**: Alpha gradient falloff
-- **Widgets**: `fader`
+- **Widgets**: `fader` (not built in movian6: `NUM_FADERS` is 0, so no available widget uses this attribute)
 - **Example**: `alphaFallOff: 0.5;`
 
 #### alphaEdges
@@ -230,7 +230,7 @@ Attributes are organized by type and function:
 - **Handler**: `set_number()`
 - **Attribute ID**: `GLW_ATTRIB_BLUR_FALLOFF`
 - **Description**: Blur gradient falloff
-- **Widgets**: `fader`
+- **Widgets**: `fader` (not built in movian6: `NUM_FADERS` is 0, so no available widget uses this attribute)
 - **Example**: `blurFallOff: 0.5;`
 
 #### saturation
@@ -866,7 +866,7 @@ width: "100";  // Converted to integer 100
 
 #### Number to String
 ```view
-caption: 123;  // Converted to string "123"
+caption: 123;  // Shown as "123.000000" (the literal is a float); use fmt("%d", 123) for "123"
 ```
 
 #### EM to Pixels
@@ -892,7 +892,7 @@ color: "#FF0000";  // Parsed to [1.0, 0.0, 0.0]
 | `set_int()` | CSTRING, RSTRING, URI, FLOAT, EM, INT, VOID | Integer values |
 | `set_float()` | CSTRING, RSTRING, URI, FLOAT, EM, INT, VOID | Float values |
 | `set_number()` | CSTRING, RSTRING, URI, FLOAT, EM, INT, VOID | Numeric values |
-| `set_rstring()` | RSTRING, CSTRING, INT, FLOAT, EM, VOID | String values |
+| `set_rstring()` | RSTRING, URI, CSTRING, INT, FLOAT, EM, VOID | String values |
 | `set_float3()` | VECTOR_FLOAT (3), FLOAT, EM, INT, VOID, RSTRING (hex) | 3-component vectors; scalar values are broadcast |
 | `set_float4()` | VECTOR_FLOAT (4 or 2), FLOAT, EM, INT | 4-component vectors; a 2-vector is repeated |
 | `set_int16_4()` | VECTOR_FLOAT (4 or 2), FLOAT, EM, INT, VOID | 4-component integer vectors; scalars are broadcast |
@@ -968,11 +968,11 @@ RPN: [attribute] [value] [assignment]
 
 ### Flag Merging
 
-Only literal integer flags in the same flag category are merged:
+Only flags written as `true` or `false` are merged, within the same flag category. Numeric `0`/`1` are float tokens and are not merged:
 
 ```view
-enabled: 0;
-debug: 1;
+enabled: false;
+debug: true;
 ```
 
 ## Widget Integration
@@ -1075,7 +1075,7 @@ padding: [10, 10, 10, 10];
 // Visual
 color: "#FF0000";
 alpha: 0.8;
-blur: 2.0;
+blur: 0.5;
 ```
 
 ### Maintainability

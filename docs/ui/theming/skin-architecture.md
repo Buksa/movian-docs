@@ -3303,7 +3303,7 @@ widget(underscan, {
 
 #### Other Progress Indicator Use Cases
 
-The core publishes no generic progress properties for downloads, library indexing, or uploads. A plugin can publish its own nodes under `prop.global.<pluginName>`; a skin reads them as `$core.<pluginName>`. The example below uses the live-checked `docsdemo` pair.
+The core publishes no generic progress properties for downloads, library indexing, or uploads. A plugin can publish its own nodes under `prop.global.<pluginName>`; a skin reads them as `$core.<pluginName>`. The example uses `docsdemo` / `$core.docsdemo`; `BASE` is a placeholder for your own HTTP server that serves `big.bin`.
 
 The plugin's `main.js` creates one node per transfer and updates `completed` as it copies chunks with `native/fs`:
 
@@ -3349,6 +3349,10 @@ function download(name, done) {
     }
     next();
 }
+
+setTimeout(function () {
+    download('big.bin', function () { console.log('download done'); });
+}, 3000);
 ```
 
 Opening an HTTP URL through `native/fs` requires `"entitlements": {"bypassFileACLRead": true}` in `plugin.json`. `native/fs.read` blocks the plugin while it waits; the sample schedules the next chunk with `setTimeout` so other plugin work can run between reads. For uploads, POST file chunks with `movian/http` and advance `completed` only after each successful response. For a scan, a plugin can count only its own items; core library indexing has no progress property.

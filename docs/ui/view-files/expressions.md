@@ -131,7 +131,7 @@ color: [0.5, 0.5, 0.5] + [0.2, 0.2, 0.2];  // [0.7, 0.7, 0.7]
 ```c
 $view.result = 100 - 25;         // 75
 $view.free = $view.total - $view.used;  // Dynamic subtraction
-width: $ui.width / 2;  // Half of the screen width
+width: $ui.width - 20;  // Screen width minus 20
 ```
 
 #### Multiplication (*)
@@ -139,7 +139,7 @@ width: $ui.width / 2;  // Half of the screen width
 ```c
 $view.result = 10 * 5;           // 50
 $view.result = 3.14 * 2;         // 6.28
-width: $ui.width / 2;  // Half of the screen width
+width: $ui.width * 0.5;  // Half of the screen width
 ```
 
 **Vector Multiplication** (scalar):
@@ -358,13 +358,10 @@ caption: $self.model.metadata.title;
 
 #### Integer (TOKEN_INT)
 
-**Range**: 32-bit signed integer. Numeric literals are not integers: even `100` is stored as a float. Integer values can be produced with `int()`.
+**Range**: 32-bit signed integer. Numeric literals are floats, even without a decimal point. Integers come from `true`/`false`, `int()`, functions such as `cloneIndex()`, and integer properties.
 
-**Examples**:
 ```c
-$view.value = int(100); // Integer result from int()
-$view.value = true;     // Boolean true has value 1
-$view.value = false;    // Boolean false has value 0
+$view.value = int(100);
 ```
 
 #### Float (TOKEN_FLOAT)
@@ -446,8 +443,8 @@ color: 0.5;  // Becomes [0.5, 0.5, 0.5]
 
 **Integer ↔ Float**:
 ```c
-$view.result = int(10) + 3.14; // int() result combined with float
-$view.result = int(10) / 3.0;  // int() result combined with float; division returns float
+$view.result = 10 + 3.14;  // Both literals are floats: 13.14
+$view.result = 10 / 3.0;   // 3.333...
 ```
 
 **Number → String**:
@@ -889,7 +886,9 @@ $view.clamped = clamp($view.value, $view.min, $view.max);
 
 **Wrapping**:
 ```view
-$view.wrapped = $view.value % $view.range;
+// The divisor must never be 0; an unset (void) property counts as 0,
+// so do not use a property as the divisor.
+$view.wrapped = $view.value % 360;
 ```
 
 ## Debugging Expressions
@@ -932,7 +931,7 @@ widget(label, {
 - Use static expressions where possible
 - Check for unnecessary re-evaluations
 
-### Selected Built-in Expression Functions
+## Selected Built-in Expression Functions
 
 This section documents selected built-in functions in the GLW expression system; it is not a complete function inventory.
 
@@ -972,7 +971,7 @@ iir(value, speed, springMode)
 - **Source**: `movian/src/ui/glw/glw_view_eval.c:4167` (`glwf_iir`)
 - **Algorithm**: Low-pass filter using `glw_lp()` function
 - **Update Rate**: Depends on frame rate and speed parameter
-- **Precision**: Change detection compares interpolated values after multiplying by 1000 and converting to integers; changes that do not cross a 0.001 boundary are suppressed.
+- **Precision**: After each smoothing step the value is compared at 0.001 resolution (`value * 1000` truncated to an integer). If the step did not change it, the value snaps to the target and layout re-evaluation stops.
 
 **Illustrative Examples**:
 
@@ -986,6 +985,7 @@ alpha: iir($view.visible, 8);
 ```view
 widget(loader, {
   hidden: iir($nav.currentpage.model.loading, 8) < 0.001;
+  alpha: iir($nav.currentpage.model.loading, 8);
   source: "loading.view";
 });
 // Smooth fade-out when loading completes
@@ -1296,8 +1296,8 @@ widget(border, {
 
 **Conditional Rendering**:
 ```view
-hidden: !($ui.pointerVisible && isHovered());
-// Only show when pointer is visible and hovering
+alpha: 0.2 + 0.8 * ($ui.pointerVisible && isHovered());
+// Dim the view when the pointer is not hovering
 ```
 
 **Adaptive UI Elements**:

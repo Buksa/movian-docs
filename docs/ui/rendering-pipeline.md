@@ -268,6 +268,17 @@ The renderer has a C fader path, but `NUM_FADERS` is `0` in `src/ui/glw/glw.h`. 
 
 #### Fades that work
 
+The rows come from a plugin:
+
+```javascript
+var prop = require('movian/prop');
+for (var i = 0; i < 9; i++) {
+    var row = prop.createRoot();
+    row.title = 'Row ' + i;
+    prop.setParent(row, prop.global.docsdemo.rows);
+}
+```
+
 Alpha can follow a row's distance from the focused row:
 
 ```view
@@ -297,10 +308,10 @@ widget(clip, { bottom: 0.15; alphaOutside: 0.45;
 An image can fade at its edges:
 
 ```view
-widget(image, { source: "skin://test.png"; alphaEdges: 15; });
+widget(image, { source: "skin://test.png"; alphaEdges: 15; });  // test.png: any PNG you add to your skin
 ```
 
-Despite its name, `blurOutside` sets the clip's alpha-outside value; it does not apply blur.
+Despite its name, `blurOutside` does not apply blur: it sets the clip's alpha-outside value to `1 - blurOutside` (clamped to 0..1).
 
 ### Tessellation and Caching
 

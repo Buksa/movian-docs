@@ -197,6 +197,7 @@ if(*src == '"' || *src == '\'') {
   if(stop == '\'')
     prev->t_rstrtype = PROP_STR_RICH;
   src++;
+  continue;
 }
 ```
 
@@ -280,14 +281,15 @@ if(lex_isalpha(*src)) {
     src++;
 
   prev = lexer_add_token_string(gr, prev, f, line, start, src, TOKEN_IDENTIFIER);
+  continue;
 }
 ```
 
 **Identifier Rules**:
 - Must start with letter or underscore: `[a-zA-Z_]`
-- Can contain letters, digits, underscores, and hyphens: `[a-zA-Z0-9_-]*`; write subtraction with spaces, as `a - b`
+- Can contain letters, digits, underscores, and hyphens: `[a-zA-Z0-9_-]*`
 - Case sensitive
-- A hyphen is part of names; a `-` directly before a digit starts a number. Always put spaces around binary minus.
+- A hyphen directly before a digit starts a number; write binary subtraction with spaces.
 - Examples: `width`, `myProperty`, `_private`, `item2`
 
 ## Comments

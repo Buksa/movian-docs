@@ -216,14 +216,14 @@ widget(label, {
     **Crashes**:
     ```view
     style(N, { color: select(isNavFocused(), 1, 0.8); });
-    style(A, { style: "N"; size: $ui.fontSize; });
+    style(A, { style: "N"; size: $ui.size; });
     widget(quad, { color: [1, 0, 0]; });
     ```
 
     **Works**:
     ```view
     style(N, { color: select(isNavFocused(), 1, 0.8); });
-    style(A, { color: select(isNavFocused(), 1, 0.8); size: $ui.fontSize; });
+    style(A, { color: select(isNavFocused(), 1, 0.8); size: $ui.size; });
     widget(quad, { color: [1, 0, 0]; });
     ```
 

@@ -708,12 +708,12 @@ return glw_view_seterr(ei, t, "Error message");
 
 8. **Too many arguments to macro**:
    ```c
-   Box(1, 2, 3)  // Error: Box only takes 2 args
+    Pair(1, 2, 3)  // Error: Pair only takes 2 args
    ```
 
 9. **Too few arguments to macro**:
    ```c
-   Box(1)  // Error: Box requires 2 args (no defaults)
+    Pair(1)  // Error: Pair requires 2 args (no defaults)
    ```
 
 10. **Mixing named and unnamed arguments**:
