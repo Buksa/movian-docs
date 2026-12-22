@@ -2,7 +2,7 @@
 
 **File**: `movian/src/ui/glw/glw_view_eval.c`  
 **Purpose**: Runtime evaluation engine for GLW view expressions and property subscriptions  
-**Lines**: 7421 lines  
+**Lines**: 7426 lines
 **Last Analyzed**: 2024-11-06
 
 ## Overview
@@ -14,17 +14,22 @@ The GLW view expression evaluator is the runtime engine that executes parsed exp
 ### Evaluation Context
 ```c
 typedef struct glw_view_eval_context {
-  glw_t *w;                           // Target widget
-  glw_root_t *gr;                     // GLW root
-  glw_scope_t *scope;                 // Variable scope
-  struct glw_prop_sub_slist *sublist; // Property subscriptions
-  errorinfo_t *ei;                    // Error information
-  const glw_rctx_t *rc;              // Render context
-  prop_t *tgtprop;                   // Target property for assignments
-  token_t *stack;                    // Evaluation stack
-  token_t *alloc;                    // Allocated tokens for cleanup
-  int dynamic_eval;                  // Dynamic evaluation flags
-  int mask;                          // Evaluation mask
+  token_t *stack;
+  errorinfo_t *ei;
+  token_t *alloc;
+  struct glw *w;
+  glw_scope_t *scope;
+  struct glw_root *gr;
+  const struct glw_rctx *rc;
+  token_t *rpn;
+  struct glw_prop_sub_slist *sublist;
+  struct glw_prop_sub_slist sublist_rpnlocal;
+  prop_t *tgtprop;
+  uint16_t dynamic_eval;
+  char debug;
+  char passive_subscriptions;
+  char mask;
+  uint8_t style_index_tally;
 } glw_view_eval_context_t;
 ```
 
@@ -165,17 +170,18 @@ static int resolve_property_name(glw_view_eval_context_t *ec, token_t *a,
 {
   const char *pname[16];
   prop_t *p;
-  
+  int j;
+
   glw_propname_to_array(pname, a);
-  
   p = prop_get_by_name(pname, follow_symlinks,
-                       PROP_TAG_ROOT_VECTOR,
-                       ec->scope->gs_roots, ec->scope->gs_num_roots,
-                       PROP_TAG_ROOT, ec->w->glw_root->gr_prop_ui,
-                       PROP_TAG_NAMED_ROOT, ec->w->glw_root->gr_prop_nav, "nav",
-                       NULL);
-  
-  // Transform TOKEN_PROPERTY_NAME -> TOKEN_PROPERTY_REF
+                       PROP_TAG_ROOT_VECTOR, ec->scope->gs_roots,
+                       ec->scope->gs_num_roots, PROP_TAG_ROOT,
+                       ec->w->glw_root->gr_prop_ui, PROP_TAG_NAMED_ROOT,
+                       ec->w->glw_root->gr_prop_nav, "nav", NULL);
+  glw_view_free_chain(ec->gr, a->child);
+  a->child = NULL;
+  for(j = 0; j < a->t_elements; j++)
+    rstr_release(a->t_pnvec[j]);
   a->type = TOKEN_PROPERTY_REF;
   a->t_prop = p;
   return 0;
@@ -250,9 +256,11 @@ static void cloner_pagination_check(sub_cloner_t *sc)
 
 ### Standard Assignment
 ```c
+// excerpt, simplified
 static int eval_assign(glw_view_eval_context_t *ec, struct token *self, int how)
 {
   token_t *right = eval_pop(ec), *left = eval_pop(ec);
+  int r = 0;
   
   // Handle different assignment types
   switch(left->type) {
@@ -293,6 +301,48 @@ static int eval_assign(glw_view_eval_context_t *ec, struct token *self, int how)
 static int eval_link_assign(glw_view_eval_context_t *ec, struct token *self)
 {
   token_t *right = eval_pop(ec), *left = eval_pop(ec);
+
+  switch(right->type) {
+  case TOKEN_PROPERTY_NAME:
+    if(resolve_property_name(ec, right, 0))
+      return -1;
+    /* FALLTHRU */
+  case TOKEN_PROPERTY_REF:
+    break;
+  default:
+    break;
+  }
+
+  switch(left->type) {
+  case TOKEN_RESOLVED_ATTRIBUTE:
+    return left->t_attrib->set(ec, left->t_attrib, right);
+  case TOKEN_UNRESOLVED_ATTRIBUTE:
+    return glw_view_unresolved_attribute_set(ec, rstr_get(left->t_rstring), right);
+  case TOKEN_PROPERTY_NAME:
+    if(resolve_property_name(ec, left, 0))
+      return -1;
+    break;
+  case TOKEN_IDENTIFIER:
+    if(ec->tgtprop == NULL)
+      return glw_view_seterr(ec->ei, self, "Invalid link assignment outside block");
+    prop_t *p = prop_create_r(ec->tgtprop, rstr_get(left->t_rstring));
+    rstr_release(left->t_rstring);
+    left->t_rstring = NULL;
+    left->type = TOKEN_PROPERTY_REF;
+    left->t_prop = p;
+    break;
+  case TOKEN_PROPERTY_REF:
+    break;
+  default:
+    glw_view_seterr(ec->ei, left, "Link target '%s' is not a property", token2name(left));
+    return -1;
+  }
+
+  if(right->type == TOKEN_PROPERTY_REF)
+    prop_link_ex(right->t_prop, left->t_prop, NULL, PROP_LINK_NORMAL, 0);
+  return 0;
+}
+  token_t *right = eval_pop(ec), *left = eval_pop(ec);
   
   // Resolve property references
   if(right->type == TOKEN_PROPERTY_REF && left->type == TOKEN_PROPERTY_REF)
@@ -320,7 +370,11 @@ static int eval_eq(glw_view_eval_context_t *ec, struct token *self, int neq)
   token_t *b = eval_pop(ec), *a = eval_pop(ec), *r;
   int rr;
   const char *aa, *bb;
-  
+
+  if((a = token_resolve(ec, a)) == NULL ||
+     (b = token_resolve(ec, b)) == NULL)
+    return -1;
+
   if((aa = token_as_string(a)) != NULL &&
      (bb = token_as_string(b)) != NULL) {
     rr = !strcmp(aa, bb);
@@ -417,11 +471,13 @@ static void run_dynamics(glw_t *w, glw_view_eval_context_t *ec, int mask)
 
 ### Evaluation Flags
 ```c
-#define GLW_VIEW_EVAL_PROP        0x01  // Property changes
-#define GLW_VIEW_EVAL_EM          0x02  // Font size changes
-#define GLW_VIEW_EVAL_ACTIVE      0x04  // Widget activity changes
-#define GLW_VIEW_EVAL_FHP_CHANGE  0x08  // Focus path changes
-#define GLW_VIEW_EVAL_OTHER       0x10  // Other dynamic changes
+#define GLW_VIEW_EVAL_LAYOUT     0x1
+#define GLW_VIEW_EVAL_ACTIVE     0x2
+#define GLW_VIEW_EVAL_FHP_CHANGE 0x4
+#define GLW_VIEW_EVAL_OTHER      0x8
+#define GLW_VIEW_EVAL_EM         0x10  // Global UI size changes
+#define GLW_VIEW_EVAL_PROP       0x100
+#define GLW_VIEW_EVAL_KEEP       0x200
 ```
 
 ## Vector and Color Handling
@@ -535,13 +591,22 @@ glw_view_free_chain(ec->gr, ec->alloc);
 ## Performance Optimizations
 
 ### Property Subscription Merging
-Properties with the same name within an RPN expression share subscriptions:
+A repeated local property name can create a slave subscription linked to the first matching subscription:
 ```c
-// Property name IDs assigned during parsing enable subscription merging
-if(t->t_prop_name_id == existing_id) {
-  // Reuse existing subscription
-  gps->gps_type = GPS_VALUE_SLAVE;
-  gps->gps_master = existing_subscription;
+if(type == GPS_VALUE && self->type == TOKEN_PROPERTY_NAME) {
+  SLIST_FOREACH(gps, &ec->sublist_rpnlocal, gps_rpn_link) {
+    if(gps->gps_prop_name_id == self->t_prop_name_id) {
+      glw_prop_sub_t *slave = calloc(1, sizeof(glw_prop_sub_t));
+      slave->gps_type = GPS_VALUE_SLAVE;
+      slave->gps_file = rstr_dup(self->file);
+      slave->gps_line = self->line;
+      slave->gps_widget = w;
+      slave->gps_master = gps;
+      SLIST_INSERT_HEAD(&gps->gps_slaves, slave, gps_link);
+      gps = slave;
+      goto done;
+    }
+  }
 }
 ```
 
@@ -561,19 +626,16 @@ if(t->t_dynamic_eval & mask) {
 if((a = token_resolve(ec, a)) == NULL)
   return -1;  // Propagate resolution error
 
+char lbuf[GLW_TOKEN2NAME_BUFSIZE], rbuf[GLW_TOKEN2NAME_BUFSIZE];
 return glw_view_seterr(ec->ei, self, "Invalid assignment %s = %s",
-                       token2name(left), token2name(right));
+                       token2name_r(left, lbuf, sizeof(lbuf)),
+                       token2name_r(right, rbuf, sizeof(rbuf)));
 ```
 
 ### Resource Cleanup
-Error paths ensure proper cleanup:
+The view evaluator releases its allocated token chain:
 ```c
-err:
-  while(stack != NULL)
-    glw_view_token_free(gr, tokenstack_pop(&stack));
-  while(outq.head != NULL)
-    glw_view_token_free(gr, tokenstack_pop(&outq.head));
-  return -1;
+glw_view_free_chain(ec->gr, ec->alloc);
 ```
 
 ## Accuracy Status

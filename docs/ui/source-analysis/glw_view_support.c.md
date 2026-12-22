@@ -32,7 +32,7 @@ token_t *glw_view_token_alloc(glw_root_t *gr)
 
 #### glw_view_token_alloc()
 
-**Source**: Lines 31-34
+**Source**: Lines 33-37
 
 ```c
 token_t *
@@ -47,7 +47,7 @@ glw_view_token_alloc(glw_root_t *gr)
 **Parameters**:
 - **gr**: GLW root context containing the token pool
 
-**Returns**: Pointer to newly allocated token (uninitialized)
+**Returns**: A zero-filled token; set `type`, `file`, and `line`
 
 **Usage**: Called by lexer and other components when creating new tokens
 
@@ -57,7 +57,7 @@ glw_view_token_alloc(glw_root_t *gr)
 
 #### glw_view_token_free()
 
-**Source**: Lines 40-127
+**Source**: Lines 43-147
 
 ```c
 void
@@ -148,7 +148,7 @@ pool_put(gr->gr_token_pool, t);
 
 #### glw_view_token_copy()
 
-**Source**: Lines 134-267
+**Source**: Lines 154-281
 
 ```c
 token_t *
@@ -163,7 +163,7 @@ glw_view_token_copy(glw_root_t *gr, token_t *src)
 
 **Returns**: Pointer to new token (copy of source)
 
-**Behavior**: Creates new token with copied data
+**Behavior**: Creates a token with copied data. `TOKEN_VECTOR_FLOAT`, `TOKEN_VECTOR`, `TOKEN_GEM`, and `TOKEN_EVENT` call `abort()`.
 
 #### Common Fields Copied
 
@@ -262,7 +262,7 @@ dst->t_flags = src->t_flags;
 
 #### glw_view_clone_chain()
 
-**Source**: Lines 289-304
+**Source**: Lines 318-332
 
 ```c
 token_t *
@@ -302,13 +302,13 @@ return r;
 5. Optionally returns pointer to last token
 
 **Use Cases**:
-- Macro expansion (copying macro body)
-- Creating default argument values
+- Macro expansion copies each body token with `glw_view_token_copy()`
+- Default argument values use `glw_view_clone_chain()`
 - Duplicating view fragments
 
 #### glw_view_free_chain()
 
-**Source**: Lines 281-284
+**Source**: Lines 308-311
 
 ```c
 void
@@ -326,7 +326,7 @@ glw_view_free_chain(glw_root_t *gr, token_t *t)
 
 #### glw_view_free_chain2()
 
-**Source**: Lines 272-279
+**Source**: Lines 287-300
 
 ```c
 static void
@@ -359,7 +359,7 @@ glw_view_free_chain2(glw_root_t *gr, token_t *t, int indent)
 
 #### token2name()
 
-**Source**: Lines 311-431
+**Source**: Lines 475-479
 
 ```c
 const char *
@@ -371,7 +371,8 @@ token2name(token_t *t)
 **Parameters**:
 - **t**: Token to convert
 
-**Returns**: String representation (static buffer or token data)
+- **Returns**: String representation (static buffer or token data); use `token2name_r()` when two names are needed at once
+`token2name_r()` takes a caller-provided buffer (source lines 340-464); `token2name()` uses one static buffer.
 
 **Examples**:
 
@@ -415,7 +416,7 @@ token2name(token_t *t)
    TOKEN_RESOLVED_ATTRIBUTE → "attributeName:"
    TOKEN_UNRESOLVED_ATTRIBUTE → "attributeName:"
    TOKEN_URI           → "Link<title, url>"
-   TOKEN_VECTOR_FLOAT  → "[1.0 2.0 3.0]"
+   TOKEN_VECTOR_FLOAT  → "[1.000000 2.000000 3.000000 ]"
    ```
 
 5. **Abstract Types**:
@@ -432,7 +433,7 @@ token2name(token_t *t)
 
 #### glw_view_print_tree()
 
-**Source**: Lines 438-451
+**Source**: Lines 486-500
 
 ```c
 void
@@ -481,7 +482,7 @@ glw_view_print_tree(token_t *f, int indent)
 
 #### glw_view_seterr()
 
-**Source**: Lines 458-474
+**Source**: Lines 506-526
 
 ```c
 int
@@ -502,7 +503,7 @@ glw_view_seterr(errorinfo_t *ei, token_t *b, const char *fmt, ...)
   ei->line = b->line;
   tracelog(TRACE_NO_PROP, TRACE_ERROR, "GLW", "Error %s:%d: %s",
            rstr_get(b->file), b->line, ei->error);
-  
+  ei->traced = 1;
   return -1;
 }
 ```
@@ -533,9 +534,10 @@ if(error_condition)
 **Error Info Structure**:
 ```c
 typedef struct errorinfo {
-  char error[256];  // Error message
-  char file[256];   // Source file
-  int line;         // Line number
+  char file[PATH_MAX];
+  char error[128];
+  int line;
+  int traced;
 } errorinfo_t;
 ```
 
@@ -543,7 +545,7 @@ typedef struct errorinfo {
 
 #### glw_propname_to_array()
 
-**Source**: Lines 481-489
+**Source**: Lines 533-541
 
 ```c
 void
@@ -585,7 +587,7 @@ TOKEN_PROPERTY_NAME
 
 **Output Array**:
 ```c
-pname[0] = "page"
+pname[0] = "self"
 pname[1] = "model"
 pname[2] = "title"
 pname[3] = NULL
@@ -627,9 +629,9 @@ pname[3] = NULL
 
 - **TOKEN_ASSIGNMENT**: `=`
 - **TOKEN_COND_ASSIGNMENT**: `?=`
-- **TOKEN_REF_ASSIGNMENT**: `&=`
-- **TOKEN_DEBUG_ASSIGNMENT**: `!=`
-- **TOKEN_LINK_ASSIGNMENT**: `~=`
+- **TOKEN_REF_ASSIGNMENT**: `:=`
+- **TOKEN_DEBUG_ASSIGNMENT**: `_=_`
+- **TOKEN_LINK_ASSIGNMENT**: `<-`
 - **TOKEN_ADD**: `+`
 - **TOKEN_SUB**: `-`
 - **TOKEN_MULTIPLY**: `*`
@@ -665,7 +667,7 @@ pname[3] = NULL
 
 - **TOKEN_EXPR**: Infix expression
 - **TOKEN_RPN**: Reverse Polish Notation expression
-- **TOKEN_PURE_RPN**: Pure RPN (no side effects)
+- **TOKEN_PURE_RPN**: RPN without property references or function calls
 - **TOKEN_BLOCK**: Code block
 - **TOKEN_NOP**: No operation
 - **TOKEN_VECTOR**: Vector constructor

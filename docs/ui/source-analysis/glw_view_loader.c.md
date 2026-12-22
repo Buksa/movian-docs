@@ -37,11 +37,11 @@ typedef struct glw_view_loader {
 **Key Fields**:
 - **scope**: Maintains the variable scope that will be passed to loaded views, including `$args` and `$self` properties
 - **url**: The primary view file to load (can be changed dynamically)
-- **alt_url**: Fallback URL if primary fails to load
+- **alt_url**: Used when the primary file cannot be opened; syntax errors do not trigger fallback. Put `alt:` before `source:`
 - **time**: Controls transition duration (minimum 0.00001 seconds)
-- **delta**: Calculated per-frame transition increment based on time and frame rate
+- **delta**: Fixed transition increment assuming 60 fps
 - **loaded**: Boolean flag indicating whether content is currently loaded
-- **efx_conf**: Transition effect configuration (fade, slide, etc.)
+- **efx_conf**: Transition effect configuration (`blend`, `flipHorizontal`, `flipVertical`, `slideHorizontal`, `slideVertical`)
 
 #### glw_loader_item_t
 
@@ -188,7 +188,7 @@ set_alt(glw_t *w, rstr_t *url)
 
 **Purpose**: Set the alternative/fallback URL
 
-**Usage**: The alternative URL is used if the primary URL fails to load
+**Usage**: The alternative URL is used only if the primary file cannot be opened; syntax errors do not trigger it
 
 ### Layout and Rendering
 
@@ -201,16 +201,16 @@ static void
 glw_loader_layout(glw_t *w, const glw_rctx_t *rc)
 ```
 
-**Purpose**: Update transition states and layout children
+**Purpose**: Update transition states and lay out children
 
 **Key Operations**:
 
-1. **Delta Calculation**: Computes per-frame transition increment
+1. **Delta Calculation**: Computes a fixed 60-fps transition increment
    ```c
    a->delta = 1 / (a->time * (1000000 / w->glw_root->gr_frameduration));
    ```
    - Formula: `delta = 1 / (time_in_seconds * frames_per_second)`
-   - Ensures transition completes in specified time regardless of frame rate
+   - `gr_frameduration` is fixed at 60 fps; under a lower real frame rate the transition takes longer
 
 2. **Transition Update**: Advances each child's transition state
    ```c
@@ -263,14 +263,14 @@ glw_view_loader_render(glw_t *w, const glw_rctx_t *rc)
    glw_transition_render(a->efx_conf, itemdata(c)->vl_cur, alpha, &rc0);
    glw_render0(c, &rc0);
    ```
-   - `efx_conf`: Transition type (fade, slide, etc.)
+   - `efx_conf`: Transition effect (`blend`, `flipHorizontal`, `flipVertical`, `slideHorizontal`, `slideVertical`)
    - `vl_cur`: Current transition progress (0.0 to 1.0)
 
 ### Signal Handling
 
 #### glw_loader_callback()
 
-**Source**: Lines 100-145
+**Source**: Lines 103-150
 
 ```c
 static int
@@ -328,7 +328,7 @@ glw_loader_callback(glw_t *w, void *opaque, glw_signal_t signal, void *extra)
 
 #### unload_because_inactive()
 
-**Source**: Lines 88-96
+**Source**: Lines 89-98
 
 ```c
 static void
@@ -350,7 +350,7 @@ unload_because_inactive(glw_t *w)
 
 #### glw_view_loader_set_int()
 
-**Source**: Lines 304-318
+**Source**: Lines 305-321
 
 ```c
 static int
@@ -360,15 +360,15 @@ glw_view_loader_set_int(glw_t *w, glw_attribute_t attrib, int value,
 
 **Supported Attributes**:
 - **GLW_ATTRIB_TRANSITION_EFFECT**: Sets the transition effect type
-  - Values: Defined in `glw_transitions.h` (fade, slide, flip, etc.)
+  - Values: `blend`, `flipHorizontal`, `flipVertical`, `slideHorizontal`, `slideVertical`
 
 #### glw_view_loader_set_float()
 
-**Source**: Lines 325-339
+**Source**: Lines 328-345
 
 ```c
 static int
-glw_view_loader_set_float(glw_t *w, glw_attribute_t *attrib, float value,
+glw_view_loader_set_float(glw_t *w, glw_attribute_t attrib, float value,
                           glw_style_t *origin)
 ```
 
@@ -379,7 +379,7 @@ glw_view_loader_set_float(glw_t *w, glw_attribute_t *attrib, float value,
 
 #### glw_view_loader_set_prop()
 
-**Source**: Lines 346-368
+**Source**: Lines 352-376
 
 ```c
 static int
@@ -450,7 +450,7 @@ glw_view_loader_retire_child(glw_t *w, glw_t *c)
 
 #### get_identity()
 
-**Source**: Lines 375-380
+**Source**: Lines 383-387
 
 ```c
 static const char *
@@ -467,7 +467,7 @@ get_identity(glw_t *w, char *tmp, size_t tmpsize)
 
 #### mod_flags2()
 
-**Source**: Lines 387-396
+**Source**: Lines 395-404
 
 ```c
 static void
@@ -491,7 +491,7 @@ mod_flags2(glw_t *w, int set, int clr)
 
 ## Widget Class Registration
 
-**Source**: Lines 403-421
+**Source**: Lines 410-429
 
 ```c
 static glw_class_t glw_view_loader = {
@@ -532,45 +532,44 @@ GLW_REGISTER_CLASS(glw_view_loader);
 
 ### Basic Loader Usage
 
-```xml
-<loader id="contentLoader" 
-        source="views/content.view"
-        time="0.3"
-        effect="blend"/>
+```
+widget(loader, {
+  id: "contentLoader";
+  time: 0.3;
+  effect: blend;
+  source: "content.view";
+});
 ```
 
 ### Dynamic Content Loading
 
-```xml
-<loader source="$page.model.viewUrl"
-        args="$page.model.data"
-        time="0.5"/>
+```
+widget(loader, {
+  args: $self.model.data;
+  time: 0.5;
+  source: $self.model.viewUrl;
+});
 ```
 
-**Behavior**: When `$page.model.viewUrl` changes, the loader will:
-1. Suspend subscriptions on current view
-2. Start transition out (vl_cur: 0 → 1)
-3. Load new view file
-4. Start transition in (vl_cur: -1 → 0)
-5. Destroy old view when fully transitioned out
+**Behavior**: When `$self.model.viewUrl` changes, existing subscriptions are suspended and the new view is created immediately; the old view fades out while the new view fades in, then the old view is destroyed.
 
 ### Autohide Pattern
 
-```xml
-<loader source="$page.model.optionalView"
-        autohide="true"/>
+```
+widget(loader, { autohide: true; source: $self.model.optionalView; });
 ```
 
 **Behavior**: Widget is automatically hidden when `source` is empty or NULL
 
 ### Fallback URL
 
-```xml
-<loader source="$page.model.primaryView"
-        alt="views/fallback.view"/>
+```
+widget(loader, { alt: "fallback.view"; source: $self.model.primaryView; });
 ```
 
-**Behavior**: If `primaryView` fails to load, `fallback.view` is loaded instead
+`alt` is used when the primary file cannot be opened (not on syntax errors). Put `alt:` before `source:`.
+
+**Behavior**: `fallback.view` is used only when the primary file cannot be opened; syntax errors do not trigger it.
 
 ## Transition Mechanics
 
@@ -620,7 +619,7 @@ delta ≈ 0.0556 per frame
 
 1. **set_source()** called with new URL
 2. **glw_view_create()** called (defined in `glw_view.c`)
-3. View file is loaded and parsed
+3. `gcv_load()` loads, lexes, preprocesses, and parses the view (cached by URL and alternative URL)
 4. New widget tree is created as child of loader
 5. **GLW_SIGNAL_CHILD_CREATED** signal fired
 6. Transition begins
@@ -629,17 +628,12 @@ delta ≈ 0.0556 per frame
 
 The loader's scope is passed to loaded views, providing access to:
 - **$args**: Parameters passed via `args` attribute
-- **$self**: Context property passed via `propSelf` attribute
+- **$self**: Context property passed via the `self` attribute
 - **Parent scope variables**: Inherited from loader's parent
 
 ### Path Resolution
 
-View file URLs are resolved relative to:
-1. Current skin directory
-2. Application resource directory
-3. Absolute paths (if supported)
-
-The actual path resolution is handled by `glw_view_create()` and `glw_view_load1()` functions.
+View file URLs are resolved relative to the `.view` file containing the `source:` statement. `skin://` paths resolve against the skin directory; full URLs such as `dataroot://` and `file://` are used as written.
 
 ## Performance Considerations
 
@@ -652,19 +646,18 @@ The actual path resolution is handled by `glw_view_create()` and `glw_view_load1
 ### Memory Management
 
 - **Gradual Cleanup**: Old views are destroyed after transition completes
-- **Immediate Cleanup**: When inactive, views are destroyed immediately
+- **Immediate Cleanup**: When the loader becomes inactive, only outgoing views are destroyed immediately
 - **Scope Retention**: Scope is retained for the lifetime of the loader
 
-### Frame Rate Independence
+### Frame Rate Assumption
 
-The transition system is frame-rate independent:
-- Delta is calculated based on actual frame duration
-- Transitions complete in specified time regardless of FPS
+The transition is counted in frames assuming 60 fps (`time` × 60 frames); at a lower real frame rate it takes longer.
 - Refresh is requested only when transitions are active
 
 ## Related Files
 
-- **glw_view.c**: View file loading and creation (`glw_view_create()`, `glw_view_load1()`)
+- **glw_view.c**: `glw_view_create()` and `gcv_load()` (load, lex, preprocess, parse; cached)
+- **glw_view_lexer.c**: Tokenization and `glw_view_load1()` for `#include` / `#import`
 - **glw_transitions.h**: Transition effect definitions
 - **glw.h**: Base widget structures and functions
 - **glw_view.h**: View system structures and declarations

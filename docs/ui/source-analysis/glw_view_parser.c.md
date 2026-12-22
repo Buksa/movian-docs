@@ -2,7 +2,7 @@
 
 **File**: `movian/src/ui/glw/glw_view_parser.c`  
 **Purpose**: Core parser for GLW view files, handles expression parsing and RPN conversion  
-**Lines**: ~800 lines  
+**Lines**: 730 lines
 **Last Analyzed**: 2024-11-06
 
 ## Overview
@@ -58,7 +58,7 @@ static const int tokenprecedence[TOKEN_num] = {
 
 #### `parse_shunting_yard(token_t *expr, errorinfo_t *ei, glw_root_t *gr)`
 **Purpose**: Converts infix expressions to RPN using Shunting Yard algorithm  
-**Location**: Lines 95-280  
+**Location**: Lines 132-323
 **Algorithm**: Modified Shunting Yard with function argument tracking
 
 **Key Features**:
@@ -66,6 +66,7 @@ static const int tokenprecedence[TOKEN_num] = {
 - Handles parentheses, brackets, and function calls
 - Supports ternary operator (`?:`) with special handling
 - Validates expression syntax during conversion
+- Token queue and stack operations continue after consuming the current token
 
 **Token Processing**:
 ```c
@@ -76,7 +77,7 @@ switch(t->type) {
   case TOKEN_INT:
     // Direct to output queue
     t = tokenqueue_enqueue(&outq, t, curfunc);
-    break;
+    continue;
     
   case TOKEN_ADD:
   case TOKEN_SUB:
@@ -85,20 +86,21 @@ switch(t->type) {
     while(stack && tokenprecedence[t->type] <= tokenprecedence[stack->type])
       tokenqueue_enqueue(&outq, tokenstack_pop(&stack), NULL);
     t = tokenstack_push(&stack, t);
-    break;
+    continue;
 }
 ```
 
 #### `parse_prep_expression(token_t *expr, errorinfo_t *ei, glw_root_t *gr)`
 **Purpose**: Preprocesses expressions before RPN conversion  
-**Location**: Lines 350-450  
+**Location**: Lines 447-596
 
 **Transformations**:
-1. **Property References**: `$foo.bar` → `TOKEN_PROPERTY_NAME`
+1. **Property References**: `$self.title` → `TOKEN_PROPERTY_NAME`
 2. **EM Units**: `10 em` → `TOKEN_EM`
-3. **Attribute References**: `.name` → `TOKEN_RESOLVED_ATTRIBUTE`
-4. **Function Calls**: `func()` → `TOKEN_FUNCTION`
-5. **Internationalization**: `_("text")` → translated string
+3. **Attribute Assignment**: `name: value` → attribute assignment
+4. **Attribute References**: `.name` → `TOKEN_RESOLVED_ATTRIBUTE` (known) or `TOKEN_UNRESOLVED_ATTRIBUTE`
+5. **Function Calls**: `func()` → `TOKEN_FUNCTION`
+6. **Internationalization**: `_("text")` → translated string
 
 **Property Chain Building**:
 ```c
@@ -115,7 +117,7 @@ if((t->type == TOKEN_DOLLAR || t->type == TOKEN_AMPERSAND)
 
 #### `parse_block(token_t *first, errorinfo_t *ei, token_type_t term, glw_root_t *gr)`
 **Purpose**: Parses blocks delimited by `{}` or file boundaries  
-**Location**: Lines 550-600  
+**Location**: Lines 670-707
 
 **Process**:
 1. Identifies block boundaries (`TOKEN_BLOCK_OPEN` to `TOKEN_BLOCK_CLOSE`)
@@ -125,7 +127,7 @@ if((t->type == TOKEN_DOLLAR || t->type == TOKEN_AMPERSAND)
 
 #### `parse_one_expression(token_t *prev, token_t *first, errorinfo_t *ei, glw_root_t *gr)`
 **Purpose**: Parses a single expression ending with `;`  
-**Location**: Lines 480-550  
+**Location**: Lines 605-662
 
 **Features**:
 - Handles nested blocks
@@ -137,7 +139,7 @@ if((t->type == TOKEN_DOLLAR || t->type == TOKEN_AMPERSAND)
 
 #### `optimize_attribute_assignment(token_t *t, token_t *prev, glw_root_t *gr)`
 **Purpose**: Optimizes simple attribute assignments  
-**Location**: Lines 300-340  
+**Location**: Lines 346-378
 
 **Optimization Pattern**:
 ```
@@ -154,12 +156,12 @@ RPN -> [attribute] -> [value] -> [assignment operator]
 
 **Conditions for Optimization**:
 - Must be `TOKEN_PURE_RPN`
-- Simple value types: `FLOAT`, `INT`, `CSTRING`, `RSTRING`, `IDENTIFIER`
+- Simple value types: `FLOAT`, `INT`, `VECTOR_FLOAT`, `VOID`, `CSTRING`, `RSTRING`, `IDENTIFIER`; known attribute; plain assignment
 - Static assignment (no dynamic evaluation needed)
 
 #### `scan_prop_names(token_t *rpn, token_t *prev, glw_root_t *gr)`
 **Purpose**: Assigns local IDs to property names within RPN expressions  
-**Location**: Lines 400-450  
+**Location**: Lines 407-441
 
 **Algorithm**:
 1. Scans all `TOKEN_PROPERTY_NAME` tokens in RPN
@@ -179,17 +181,14 @@ RPN -> [attribute] -> [value] -> [assignment operator]
 - **Definition**: Expressions requiring dynamic evaluation
 - **Characteristics**: Contains property references, functions, or dynamic values
 - **Evaluation**: Must be re-evaluated when dependencies change
-- **Example**: `width: $model.width * 2;`
+- **Example**: `width: $ui.width / 2;`
 
 ## Property Name Handling
 
 ### Property Chain Structure
 ```c
-typedef struct {
-  int t_elements;                    // Number of elements in chain
-  rstr_t *t_pnvec[TOKEN_PROPERTY_NAME_VEC_SIZE];  // Property name vector
-  struct token *child;               // Overflow chain for long paths
-} property_name_token;
+// Fields of token_t's union, not a separate type.
+// TOKEN_PROPERTY_NAME_VEC_SIZE is 16 / sizeof(void*) (2 on 64-bit, 4 on 32-bit).
 ```
 
 ### Chain Building Process
@@ -263,7 +262,7 @@ glw_view_seterr(ei, t, "Unbalanced parentheses");
 
 🟢 **Verified**: All information directly from source code analysis  
 **Version**: Based on Movian source as of 2024-11-06  
-**Completeness**: Full analysis of all major functions and data structures
+**Coverage**: Selected functions and data structures
 
 ## See Also
 

@@ -51,7 +51,7 @@ typedef struct macro_arg {
 
 #### import_t
 
-Tracks imported files to prevent duplicate imports:
+Tracks path strings exactly as written, to prevent duplicate imports:
 
 ```c
 typedef struct import {
@@ -60,7 +60,7 @@ typedef struct import {
 } import_t;
 ```
 
-**Purpose**: Maintains a list of already-imported files to ensure each file is imported only once per preprocessing session.
+**Purpose**: Maintains the exact path strings already imported; equivalent paths written differently are not normalized.
 
 ### List Structures
 
@@ -76,7 +76,7 @@ LIST_HEAD(import_list, import);         // List of imported files
 
 #### glw_view_preproc()
 
-**Source**: Lines 467-487
+**Source**: Lines 478-502
 
 ```c
 int
@@ -122,7 +122,7 @@ glw_view_preproc(glw_root_t *gr, token_t *p, errorinfo_t *ei, int may_unlock)
 
 #### glw_view_preproc0()
 
-**Source**: Lines 72-465
+**Source**: Lines 95-473
 
 ```c
 static int
@@ -164,7 +164,7 @@ while(1) {
 
 ### #include Directive
 
-**Source**: Lines 283-295
+**Source**: Lines 297-313
 
 ```c
 if(!strcmp(rstr_get(t->t_rstring), "include")) {
@@ -194,7 +194,7 @@ if(!strcmp(rstr_get(t->t_rstring), "include")) {
 **Use Case**: Include common view fragments multiple times
 
 **Example**:
-```xml
+```
 #include "common/header.view"
 #include "common/footer.view"
 ```
@@ -203,7 +203,7 @@ if(!strcmp(rstr_get(t->t_rstring), "include")) {
 
 ### #import Directive
 
-**Source**: Lines 302-327
+**Source**: Lines 319-346
 
 ```c
 if(!strcmp(rstr_get(t->t_rstring), "import")) {
@@ -243,21 +243,21 @@ if(!strcmp(rstr_get(t->t_rstring), "import")) {
    - Adds to import list
    - Loads and inserts the file
 3. If already imported:
-   - Skips loading (no-op)
+   - Does not load the file again, but leaves its filename string in the token stream (core bug; avoid repeating `#import` in one file chain)
 
 **Use Case**: Import macro definitions or common code once
 
 **Example**:
-```xml
+```
 #import "macros/ui-components.view"
-#import "macros/ui-components.view"  <!-- Second import is ignored -->
+// Do not repeat the same #import in this file chain: a core bug leaves its filename token behind.
 ```
 
 **Key Difference from #include**: Files are imported only once per preprocessing session
 
 ### #define Directive
 
-**Source**: Lines 334-456
+**Source**: Lines 352-465
 
 ```c
 if(!strcmp(rstr_get(t->t_rstring), "define")) {
@@ -288,7 +288,7 @@ if(!strcmp(rstr_get(t->t_rstring), "define")) {
 
 #### Argument Parsing
 
-**Source**: Lines 348-407
+**Source**: Lines 369-424
 
 **Simple Arguments**:
 ```c
@@ -342,12 +342,12 @@ if(t->type == TOKEN_ASSIGNMENT) {
 
 **Example**:
 ```c
-#define widget(name, width=100, height=50) { ... }
+#define Box(name, w=100, h=50) { widget(container_x, { id: name; width: w; height: h; }); }
 ```
 
 #### Body Parsing
 
-**Source**: Lines 413-456
+**Source**: Lines 426-464
 
 ```c
 if(t->type != TOKEN_BLOCK_OPEN)
@@ -394,7 +394,7 @@ while(1) {
 
 ### Detection
 
-**Source**: Lines 82-86
+**Source**: Lines 110-117
 
 ```c
 if(t->type == TOKEN_IDENTIFIER) {
@@ -411,7 +411,7 @@ if(t->type == TOKEN_IDENTIFIER) {
 
 #### Named Arguments
 
-**Source**: Lines 94-143
+**Source**: Lines 125-173
 
 ```c
 if(p->next->type == TOKEN_IDENTIFIER &&
@@ -451,12 +451,12 @@ if(p->next->type == TOKEN_IDENTIFIER &&
 
 **Example**:
 ```c
-widget(height=200, name="myWidget", width=150)
+Box(h=200, name="myBox", w=150)
 ```
 
 #### Positional Arguments
 
-**Source**: Lines 147-195
+**Source**: Lines 175-227
 
 ```c
 TAILQ_FOREACH(ma, &m->args, link) {
@@ -498,21 +498,21 @@ TAILQ_FOREACH(ma, &m->args, link) {
 }
 ```
 
-**Syntax**: `macroname(value1, value2, value3)`
+**Syntax**: `macroname(value1, value2, value3)`. Missing arguments use defaults; a parameter used in the body with neither a supplied value nor a default is an error.
 
 **Behavior**:
 - Arguments matched in order
 - Extra arguments cause error
-- Missing arguments use default values or remain NULL
+- Missing arguments use defaults; a parameter used in the body with neither a supplied value nor a default is an error
 
 **Example**:
 ```c
-widget("myWidget", 150, 200)
+Box("myBox", 150, 200)
 ```
 
 ### Expansion
 
-**Source**: Lines 203-241
+**Source**: Lines 231-277
 
 ```c
 p = x;
@@ -576,13 +576,13 @@ glw_view_free_chain(gr, c);
 4. Free original invocation tokens
 5. Continue preprocessing (expanded tokens are processed)
 
-**Special Case**: Argument references followed by `TOKEN_ASSIGNMENT` are not expanded (allows `arg=value` syntax in macro body)
+**Special Case**: Argument references followed by `TOKEN_ASSIGNMENT` are not expanded, protecting `=` only; an argument name before `:` is replaced.
 
 ## Macro Management
 
 ### macro_add_arg()
 
-**Source**: Lines 62-68
+**Source**: Lines 78-85
 
 ```c
 static macro_arg_t *
@@ -601,7 +601,7 @@ macro_add_arg(macro_t *m, rstr_t *name)
 
 ### macro_destroy()
 
-**Source**: Lines 44-58
+**Source**: Lines 57-73
 
 ```c
 static void
@@ -636,7 +636,7 @@ macro_destroy(glw_root_t *gr, macro_t *m)
 
 ### consumetoken() Macro
 
-**Source**: Line 70
+**Source**: Line 89
 
 ```c
 #define consumetoken() assert(p != t); p->next = t->next; glw_view_token_free(gr, t); t = p->next
@@ -723,76 +723,60 @@ return glw_view_seterr(ei, t, "Error message");
 
 ### Simple Macro
 
-**Definition**:
-```c
-#define button(label) {
-  container_x {
-    label {
-      caption = $label;
-    }
-  }
-}
 ```
-
-**Invocation**:
-```c
-button("Click Me")
-```
-
-**Expansion**:
-```xml
-container_x {
-  label {
-    caption = "Click Me";
-  }
+#define Button(text) {
+  widget(container_x, {
+    focusable: true;
+    widget(label, { caption: text; });
+  });
 }
+
+widget(container_y, {
+  Button("Click Me");
+});
 ```
 
 ### Macro with Default Arguments
 
-**Definition**:
-```c
-#define widget(name, width=100, height=50) {
-  container_x {
-    id = $name;
-    width = $width;
-    height = $height;
-  }
-}
 ```
+#define Box(name, w=100, h=50) {
+  widget(container_x, {
+    id: name;
+    width: w;
+    height: h;
+  });
+}
 
-**Invocations**:
-```c
-widget("myWidget")                    // Uses defaults: 100, 50
-widget("myWidget", 200)               // Uses: 200, 50
-widget("myWidget", 200, 100)          // Uses: 200, 100
-widget(name="myWidget", height=100)   // Uses: 100, 100 (named args)
+widget(container_y, {
+  Box("myBox");
+  Box("myBox", 200);
+  Box("myBox", 200, 100);
+  Box(name="myBox", h=100);
+});
 ```
 
 ### Complex Macro with Nested Blocks
 
-**Definition**:
-```c
-#define listItem(title, subtitle, icon) {
-  container_x {
-    image {
-      source = $icon;
-    }
-    container_y {
-      label {
-        caption = $title;
-      }
-      label {
-        caption = $subtitle;
-      }
-    }
-  }
-}
 ```
+#define ListItem(title, subtitle, icon) {
+  widget(container_x, {
+    widget(image, {
+      source: icon;
+    });
+    widget(container_y, {
+      widget(label, {
+        caption: title;
+      });
+      widget(label, {
+        caption: subtitle;
+      });
+    });
+  });
+}
 
-**Invocation**:
-```c
-listItem("Title", "Subtitle", "icon.png")
+widget(container_y, {
+  ListItem("Title", "Subtitle", "icon.png");
+});
 ```
 
 ### File Organization
@@ -805,14 +789,13 @@ listItem("Title", "Subtitle", "icon.png")
 ```
 
 **main.view**:
-```c
+```
 #import "macros.view"
 
-widget {
-  button("Click Me")
-  listItem("Item 1", "Description")
-  header("My App")
-}
+widget(container_y, {
+  Button("Click Me");
+  ListItem("Item 1", "Description", "icon.png");
+});
 ```
 
 ## Performance Considerations
@@ -821,7 +804,7 @@ widget {
 
 - Macro expansion creates copies of tokens
 - Large macros or frequent invocations increase memory usage
-- Token chains are reference-counted where possible
+- Token strings are reference-counted; tokens themselves are copied
 
 ### Preprocessing Order
 
@@ -831,7 +814,7 @@ widget {
 
 ### Import vs Include
 
-- **#import**: More efficient for shared definitions (loaded once)
+- **#import**: Prevents loading the same exact path string more than once
 - **#include**: Necessary when multiple instances needed
 - Choose based on use case
 
@@ -840,13 +823,13 @@ widget {
 ### Preprocessing Pipeline
 
 ```
-Token Stream → Preprocessor → Expanded Token Stream → Parser → Widget Tree
+Token Stream → Preprocessor → Expanded Token Stream → Parser → Expression (RPN) Trees → Evaluator → Widget Tree
 ```
 
 1. **Lexer** produces initial token stream
 2. **Preprocessor** expands macros and includes files
 3. **Parser** processes expanded tokens
-4. **Widget tree** is constructed
+4. **Evaluator** executes `widget()` / `cloner()` and constructs widgets
 
 ### File Loading
 
@@ -862,7 +845,8 @@ Token Stream → Preprocessor → Expanded Token Stream → Parser → Widget Tr
 
 ## Related Files
 
-- **glw_view.c**: View file loading (`glw_view_load1()`)
+- **glw_view_lexer.c**: Tokenization and `glw_view_load1()` for includes/imports
+- **glw_view.c**: View creation (`glw_view_create()`)
 - **glw_view_lexer.c**: Tokenization
 - **glw_view_parser.c**: Parsing expanded tokens
 - **glw_view_support.c**: Token manipulation utilities
