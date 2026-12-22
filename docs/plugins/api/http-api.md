@@ -422,7 +422,7 @@ var html = require('./utils/html2');
 
 // This third-party/plugin-local wrapper is not provided by movian/html.
 var htmlString = '<div class="movie-item" data-id="1"><span class="title">A Movie</span></div>';
-var document = html.parse(htmlString).root;
+var document = html.parse(htmlString);
 
 // CSS Selector Support
 var elements = document.querySelectorAll('div.movie-item[data-id]');
@@ -630,7 +630,7 @@ function parseSOAPResponse(xml) {
   var html = require('./utils/html2'); // plugin-local wrapper, not part of Movian
   
   try {
-    var document = html.parse(xml).root;
+    var document = html.parse(xml);
     
     // Navigate SOAP envelope structure with the plugin-local selector helpers.
     var envelope = document.querySelector('soap\\:Envelope, Envelope');

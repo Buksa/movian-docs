@@ -457,7 +457,7 @@ var config = require('movian/store').create('subtitle_provider_settings');
 var preferredLanguage = config.preferredLanguage || "eng";
 subtitles.addProvider(function(req) {
     // searchSubtitles is a plugin-defined provider helper.
-    searchSubtitles(req.title, preferredLanguage);
+    searchSubtitles(req, preferredLanguage);
 });
 ```
 
@@ -610,6 +610,7 @@ subtitles.addProvider(function(req) {
     try {
         files = fs.readdir(directory);
     } catch (e) {
+        console.error("Cannot read " + directory + ": " + e);
         return;
     }
 
@@ -919,8 +920,8 @@ var url = "https://api.example.com/search?q=" + encodeURIComponent(req.title);
 // ❌ Wrong: Always returns same language
 req.addSubtitle(url, "Subtitle", "eng", "srt", source, score);
 
-// ✅ Correct: Use a provider-selected/result language, not a request field.
-req.addSubtitle(url, title, config.preferredLanguage || "eng", "srt", source, score);
+// ✅ Correct: pass the language of this file, as reported by the provider.
+req.addSubtitle(url, title, result.language, "srt", source, score);
 ```
 
 ### Pitfall 5: Memory Leaks
@@ -961,7 +962,7 @@ var languages = subtitles.getLanguages();
 ### Request Object
 
 ```javascript
-// Required search identity
+// Identity (any of these may be missing)
 request.title      // Video title (string, when available)
 request.imdb       // IMDb ID (string, when available)
 

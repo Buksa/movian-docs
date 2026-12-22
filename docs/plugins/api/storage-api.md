@@ -838,6 +838,9 @@ var fs = require('fs');
 var store = require('movian/store');
 var sqlite = require('movian/sqlite');
 
+// Store keys written by DataManager.setSetting(). Values kept in kvstore are not backed up.
+var SETTING_KEYS = ['apiKey', 'notifications'];
+
 function BackupManager(pluginId) {
   this.pluginId = pluginId;
   this.backupPath = Core.storagePath + '/backups';
