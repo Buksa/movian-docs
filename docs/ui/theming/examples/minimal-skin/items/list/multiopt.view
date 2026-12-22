@@ -18,7 +18,7 @@ widget(deck, {
   });
 
   widget(list_y, {
-    hidden: false;
+    id: "options";
     navWrap: true;
     cloner($self.options, container_z, {
       height: 2.5em;
@@ -29,7 +29,8 @@ widget(deck, {
       });
       widget(quad, {
         color: $ui.color1;
-        alpha: select(propName($self) == $parent.value, 0.65, 0.1);
+        alpha: select(isNavFocused(), 0.65,
+                      select(propName($self) == $parent.value, 0.3, 0.1));
       });
       widget(label, { padding: [0.75em, 0.5em]; caption: $self.title; });
     });
