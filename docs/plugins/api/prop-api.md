@@ -160,9 +160,9 @@ Creates a new root property node.
 **Source:** `createRoot()` in `res/ecmascript/modules/movian/prop.js` wraps native `create()`.
 
 **Usage Examples:**
-- ``Item` constructor in `page.js`` - Creates Item root
-- ``Item.prototype.addOptAction` in `page.js`` - Creates option nodes
-- ``createDivider` in `settings.js`` - Creates separator/info nodes
+- `Item` constructor in `page.js` - Creates Item root
+- `Item.prototype.addOptAction` in `page.js` - Creates option nodes
+- `createDivider` in `settings.js` - Creates separator/info nodes
 
 **Example:**
 ```javascript
@@ -193,9 +193,9 @@ Wraps a raw native property object in a JavaScript Proxy.
 **Source:** `makeProp()` in `res/ecmascript/modules/movian/prop.js`.
 
 **Usage Examples:**
-- ``Route` in `page.js`` - Wraps page property from route handler
-- ``Searcher` in `page.js`` - Wraps search model
-- ``itemhook.create` in `itemhook.js`` - Wraps navigation property
+- `Route` in `page.js` - Wraps page property from route handler
+- `Searcher` in `page.js` - Wraps search model
+- `itemhook.create` in `itemhook.js` - Wraps navigation property
 
 **Example:**
 ```javascript
@@ -348,9 +348,9 @@ Sets the parent of a child property, adding it to the parent's children.
 **Source:** native `setParent()`
 
 **Usage Examples:**
-- ``Item.prototype.addOptAction` in `page.js`` - Adds option to item options
-- ``Page.prototype.appendItem` in `page.js`` - Adds item to page nodes
-- ``createDivider`/`createInfo` in `settings.js`` - Adds node to settings group
+- `Item.prototype.addOptAction` in `page.js` - Adds option to item options
+- `Page.prototype.appendItem` in `page.js` - Adds item to page nodes
+- `createDivider`/`createInfo` in `settings.js` - Adds node to settings group
 
 **Example:**
 ```javascript
@@ -400,7 +400,7 @@ Gets the name of a property.
 
 **Source:** native `getName()`
 
-**Usage:** ``createMultiOpt` in `settings.js`` - Gets option ID from property
+**Usage:** `createMultiOpt` in `settings.js` - Gets option ID from property
 
 **Example:**
 ```javascript
@@ -420,9 +420,9 @@ Destroys a property and all its children, removing it from the tree.
 **Source:** native `destroy()`
 
 **Usage Examples:**
-- ``Item.prototype.destroyOption` in `page.js`` - Destroys option items
-- ``Item.prototype.destroy` in `page.js`` - Destroys item when removed
-- ``itemhook.create` destroy closure in `itemhook.js`` - Destroys item hook
+- `Item.prototype.destroyOption` in `page.js` - Destroys option items
+- `Item.prototype.destroy` in `page.js` - Destroys item when removed
+- `itemhook.create` destroy closure in `itemhook.js` - Destroys item hook
 
 **Example:**
 ```javascript
@@ -445,7 +445,7 @@ Deletes all children of a property.
 
 **Source:** native `deleteChilds()`
 
-**Usage:** ``Page.prototype.flush` in `page.js`` - Clears all items from page (flush)
+**Usage:** `Page.prototype.flush` in `page.js` - Clears all items from page (flush)
 
 **Example:**
 ```javascript
@@ -492,8 +492,8 @@ Marks a property for destruction when the plugin unloads.
 **Source:** native `unloadDestroy()`
 
 **Usage Examples:**
-- ``globalSettings` in `settings.js`` - Destroys settings when plugin unloads
-- ``itemhook.create` in `itemhook.js`` - Destroys item hook on unload
+- `globalSettings` in `settings.js` - Destroys settings when plugin unloads
+- `itemhook.create` in `itemhook.js` - Destroys item hook on unload
 
 **Example:**
 ```javascript
@@ -517,9 +517,9 @@ Checks if a property has been destroyed (is no longer valid).
 **Source:** native `isZombie()`
 
 **Usage Examples:**
-- ``Page` paginator in `page.js`` - Checks if page closed during pagination
-- ``Route` in `page.js`` - Error handling in route callback
-- ``Searcher` in `page.js`` - Search error handling
+- `Page` paginator in `page.js` - Checks if page closed during pagination
+- `Route` in `page.js` - Error handling in route callback
+- `Searcher` in `page.js` - Search error handling
 
 **Example:**
 ```javascript
@@ -544,8 +544,8 @@ Moves a property before another property in the parent's children list.
 **Source:** native `moveBefore()`
 
 **Usage Examples:**
-- ``Item.prototype.moveBefore` in `page.js`` - Reorders items
-- ``Page` child event handler in `page.js`` - Handles item reordering from UI
+- `Item.prototype.moveBefore` in `page.js` - Reorders items
+- `Page` child event handler in `page.js` - Handles item reordering from UI
 
 **Example:**
 ```javascript
@@ -571,7 +571,7 @@ Selects an option property (used in multi-option settings).
 
 **Source:** native `select()`
 
-**Usage:** ``createMultiOpt` in `settings.js`` - Selects option in multi-option control
+**Usage:** `createMultiOpt` in `settings.js` - Selects option in multi-option control
 
 **Example:**
 ```javascript
@@ -597,7 +597,7 @@ Links the source property into the target property; changes flow from source to 
 
 **Source:** native `link()`
 
-**Usage:** ``createMultiOpt` in `settings.js``, ``createMultiOpt` in `settings.js`` - Links option to current value
+**Usage:** `createMultiOpt` in `settings.js` - Links option to current value
 
 **Example:**
 ```javascript
@@ -711,10 +711,10 @@ var eventHandler = function(type, value, value2, nav) {
 **Source:** native `subscribe()` (delegated via `__proto__`)
 
 **Usage Examples:**
-- ``Item.prototype.addOptAction` in `page.js`` - Subscribes to action events
-- ``Item.prototype.onEvent` in `page.js`` - Subscribes to item events
-- ``Page` subscription in `page.js`` - Subscribes to page nodes for pagination
-- ``createMultiOpt` in `settings.js`` - Subscribes to multi-option changes
+- `Item.prototype.addOptAction` in `page.js` - Subscribes to action events
+- `Item.prototype.onEvent` in `page.js` - Subscribes to item events
+- `Page` subscription in `page.js` - Subscribes to page nodes for pagination
+- `createMultiOpt` in `settings.js` - Subscribes to multi-option changes
 
 **Example:**
 ```javascript
@@ -750,13 +750,13 @@ var valueHandler = function(value) {
 };
 ```
 
-**Source:** ``subscribeValue` in `prop.js``
+**Source:** `subscribeValue` in `prop.js`
 
 **Usage Examples:**
-- ``createBool` in `settings.js`` - Watches setting value changes
-- ``createString` in `settings.js`` - Watches string setting changes
-- ``createInt` in `settings.js`` - Watches integer setting changes
-- ``VideoScrobbler` in `videoscrobbler.js`` - Watches playstatus changes
+- `createBool` in `settings.js` - Watches setting value changes
+- `createString` in `settings.js` - Watches string setting changes
+- `createInt` in `settings.js` - Watches integer setting changes
+- `VideoScrobbler` in `videoscrobbler.js` - Watches playstatus changes
 
 **Example:**
 ```javascript
@@ -848,8 +848,8 @@ Sends a supported `redirect` or `openurl` event to a property. Other event type 
 **Source:** native `sendEvent()` accepts only `redirect` and `openurl`.
 
 **Usage Examples:**
-- ``Page.prototype.redirect` in `page.js`` - Sends redirect event
-- ``itemhook.create` openURL callback in `itemhook.js`` - Sends openurl event
+- `Page.prototype.redirect` in `page.js` - Sends redirect event
+- `itemhook.create` openURL callback in `itemhook.js` - Sends openurl event
 
 **Example:**
 ```javascript
@@ -909,8 +909,8 @@ Signals whether more children are available for pagination.
 **Source:** native `haveMore()`
 
 **Usage Examples:**
-- ``Page` paginator setter in `page.js`` - Signals pagination availability
-- ``Page` pagination event handler in `page.js`` - Updates pagination state
+- `Page` paginator setter in `page.js` - Signals pagination availability
+- `Page` pagination event handler in `page.js` - Updates pagination state
 
 **Example:**
 ```javascript
@@ -950,7 +950,7 @@ new page.Route("example:list", function(page) {
 
 Alternative pagination mode for asynchronous loading.
 
-**Usage:** ``Page` async pagination in `page.js``
+**Usage:** `Page` async pagination in `page.js`
 
 When set as a function, called for async pagination:
 
@@ -980,7 +980,7 @@ Atomically adds a value to an integer property.
 
 **Source:** native `atomicAdd()`
 
-**Usage:** ``Searcher` in `page.js``, ``Searcher` in `page.js`` - Loading counter in Searcher
+**Usage:** `Searcher` in `page.js` - Loading counter in Searcher
 
 **Example:**
 ```javascript
@@ -1009,7 +1009,7 @@ Sets clipping range for integer values.
 
 **Source:** native `setClipRange()`
 
-**Usage:** ``createInt` in `settings.js`` - Clips integer setting values
+**Usage:** `createInt` in `settings.js` - Clips integer setting values
 
 **Example:**
 ```javascript
@@ -1040,8 +1040,8 @@ Generates a core-defined URL for a property tree. The exact URL format and lifet
 **Source:** native `makeUrl()`
 
 **Usage Examples:**
-- ``Searcher` in `page.js`` - Generates URL for search page
-- ``globalSettings` in `settings.js`` - Generates URL for settings page
+- `Searcher` in `page.js` - Generates URL for search page
+- `globalSettings` in `settings.js` - Generates URL for settings page
 
 **Example:**
 ```javascript
@@ -1067,7 +1067,7 @@ Checks if two properties are the same object.
 
 **Source:** native `isSame()`
 
-**Usage:** ``Page.prototype.findItemByProp` in `page.js`` - Finds item by property in array
+**Usage:** `Page.prototype.findItemByProp` in `page.js` - Finds item by property in array
 
 **Example:**
 ```javascript
@@ -1091,7 +1091,7 @@ Checks if a property holds a value (as opposed to being a directory).
 
 **Source:** native `isValue()`
 
-**Usage:** ``propHandler.set` in `prop.js`` - Used when assigning objects
+**Usage:** `propHandler.set` in `prop.js` - Used when assigning objects
 
 **Example:**
 ```javascript
@@ -1114,9 +1114,9 @@ Prints the property tree to console for debugging.
 **Source:** native `print()`
 
 **Usage Examples:**
-- ``Item.prototype.dump` in `page.js`` - Debug item dump
-- ``Page.prototype.dump` in `page.js`` - Debug page dump
-- ``dump` in `settings.js`` - Debug settings dump
+- `Item.prototype.dump` in `page.js` - Debug item dump
+- `Page.prototype.dump` in `page.js` - Debug page dump
+- `dump` in `settings.js` - Debug settings dump
 
 **Example:**
 ```javascript

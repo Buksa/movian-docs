@@ -6,7 +6,7 @@ Best practices and patterns for error handling in Movian plugins.
 
 The examples are API v2 fragments: `page` is a route handler's Page object, `http` is `require('movian/http')`, and names such as `url`, `response` and `userInput` are values supplied by the surrounding plugin.
 
-`http.request(url)` is synchronous when no callback is passed: it returns a response object or throws a JavaScript error for an invalid URL or failed request. In callback mode, the first argument is an error message string on failure and `response` is `undefined`; on success the error argument is `false`. With `noFail: true`, an HTTP-status error with a response status is delivered as success with a response object; transport failures still use the error argument.
+`http.request(url)` is synchronous when no callback is passed: it returns a response object or throws a JavaScript error for an invalid URL or failed request. In callback mode, the first argument is an error message string on failure and `response` is `null`; on success the error argument is `null`. With `noFail: true`, an HTTP-status error with a response status is delivered as success with a response object; transport failures still use the error argument.
 
 Proper error handling ensures:
 - Graceful degradation
@@ -46,7 +46,7 @@ try {
 
 ### Network Errors
 
-In asynchronous mode, the callback receives `(error, response)`: normally, `error` is the native error message string on failure and `response` is `undefined`; on success, `error` is `false` and `response` is the response object. With `noFail: true`, an HTTP-status error that has a status code also returns `false` and the response object; it does not suppress transport errors. The error is not an Error object with `code` or `message` properties.
+In asynchronous mode, the callback receives `(error, response)`: normally, `error` is the native error message string on failure and `response` is `null`; on success, `error` is `null` and `response` is the response object. With `noFail: true`, an HTTP-status error that has a status code also returns `null` and the response object; it does not suppress transport errors. The error is not an Error object with `code` or `message` properties.
 
 ```javascript
 http.request(url, function(err, response) {
