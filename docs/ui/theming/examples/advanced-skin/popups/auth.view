@@ -6,7 +6,6 @@ onEvent(cancel, deliverEvent($self.eventSink));
 onEvent(back, deliverEvent($self.eventSink, "cancel"));
 
 widget(popup, {
-  aspect: 2;
   clickable: true;
   onEvent(click, deliverEvent($self.eventSink, "Cancel"), true, true, true);
 
