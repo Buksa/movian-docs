@@ -1120,8 +1120,8 @@ Possible causes and solutions:
 - **Solution**: Add debug output:
   ```view
   onEvent(activate, {
-    print("Selecting track:", $self.url);
-    deliverEvent($parent.control, selectAudioTrack($self.url));
+    trace("Selecting track", $self.url);
+    fireEvent(deliverEvent($parent.control, selectAudioTrack($self.url)));
   });
   ```
 
@@ -1179,7 +1179,8 @@ Add logging to verify page transitions:
 
 ```view
 onEvent(activate, {
-  print("Navigating from page", $clone.osdpage, "to page 2");
+  trace("Navigating from page", $clone.osdpage);
+  trace("Destination page", 2);
   $clone.osdpage = 2;
   focus("osd_settings_subs");
 });
