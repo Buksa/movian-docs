@@ -735,6 +735,22 @@ widget(container_z, { widget(label, { caption: "Overlay"; }); });
 widget(list_y, { widget(label, { caption: "Scrollable"; }); });
 ```
 
+A `layer` selects the last child that is neither hidden nor retired for focus (`glw_layer.c:35-43`). Use it for an overlay that must take focus above earlier children.
+
+```view
+widget(layer, {
+  widget(container_z, {
+    focusable: true;
+    widget(label, { caption: "Page"; });
+  });
+  widget(container_z, {
+    hidden: !$view.showOverlay;
+    focusable: true;
+    widget(label, { caption: "Overlay"; });
+  });
+});
+```
+
 ### Performance Considerations
 
 Prefer a clear hierarchy and avoid containers that do not contribute to layout. This guidance is qualitative; no performance measurement is implied.
