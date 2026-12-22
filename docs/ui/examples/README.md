@@ -1,6 +1,6 @@
 # UI Examples
 
-This directory contains working GLW view file examples demonstrating various UI patterns and techniques. Each example is a complete, functional view file that can be used as a reference or starting point for your own UI development.
+This directory contains GLW view-file examples demonstrating UI patterns and techniques. All six examples passed source checks and loaded and rendered in an isolated flat-skin smoke; model data, input flows, and platform-specific behavior were not covered.
 
 ## Available Examples
 
@@ -48,7 +48,7 @@ Data presentation patterns:
 - Vertical scrollable lists (`list_y`)
 - Horizontal scrollable lists (`list_x`)
 - Dynamic content with cloner
-- Grid layouts using nested containers
+- Grid layouts using nested containers and the registered `array` widget
 - Scrollbar indicators
 - Focusable list items
 - Data binding with `$self`
@@ -60,11 +60,11 @@ Data presentation patterns:
 User interaction and event handling:
 - Focusable buttons with visual feedback
 - Icon buttons
-- Toggle buttons with state management
+- Focusable controls with event handling
 - Interactive list items
 - Event types (activate, cancel)
 - Disabled and conditional states
-- Focus indicators (border, background, scale)
+- Focus indicators (border, background, label-size animation)
 - Hover and press states
 
 **Key Concepts**: Focus, events, interaction states, user feedback
@@ -75,7 +75,7 @@ Transitions and dynamic effects:
 - IIR filter for smooth transitions
 - Alpha (opacity) animations
 - Color transitions
-- Scale animations
+- Label size animations
 - Combined animations
 - Hover and press effects
 - Conditional visibility
@@ -92,15 +92,15 @@ These view files are designed to be loaded in Movian. To use them:
 
 1. Copy the desired `.view` file to your Movian skin or plugin directory
 2. Load the view using a `loader` widget or as a page view
-3. Ensure any required properties (like `$page.model.items`) are provided
+3. Ensure required properties such as `$self.model.nodes` are provided
 
 ### Learning from Examples
 
 Each example is structured to demonstrate specific concepts:
 - **Progressive Complexity**: Examples start simple and build up
 - **Comments**: Key sections are commented for clarity
-- **Self-Contained**: Each example works independently
-- **Real Patterns**: Based on actual Movian UI patterns
+- **Self-Contained**: Supply the model properties and assets used by each example
+- **Runtime Smoke**: All six examples loaded and rendered; model-backed content, interaction flows, and platform-specific behavior were not covered
 
 ### Adapting Examples
 
@@ -114,49 +114,42 @@ Feel free to:
 
 ### Focusable Button Pattern
 
-```javascript
+```view
 widget(container_z, {
     focusable: true;
-    
     widget(quad, {
-        color: "#FF6600";
-        alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed(), 4, true);
+        color: [1.0, 0.4, 0.0];
+        alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed(), 4);
     });
-    
     widget(label, {
         caption: "Button Text";
         align: center;
     });
-    
     widget(border, {
         border: 0.1em;
-        color: "#FFFFFF";
+        color: [1.0, 1.0, 1.0];
         alpha: 0.8 * isNavFocused();
     });
-    
-    onEvent(activate, navOpen("target:url"));
+    onEvent(activate, navOpen("target:url")); // Replace with a real URL.
 });
 ```
 
 ### List Item with Cloner Pattern
 
-```javascript
+```view
 widget(list_y, {
     spacing: 0.5em;
-    
-    cloner($page.model.items, container_z, {
+    cloner($self.model.nodes, container_z, {
+        height: 3em;
         focusable: true;
-        
         widget(quad, {
-            color: "#444444";
-            alpha: 0.6 + 0.4 * iir(isNavFocused(), 4, true);
+            color: [0.27, 0.27, 0.27];
+            alpha: 0.6 + 0.4 * iir(isNavFocused(), 4);
         });
-        
         widget(label, {
-            caption: $self.title;
-            padding: [0, 1em];
+            caption: $self.metadata.title;
+            padding: [1em, 0];
         });
-        
         onEvent(activate, navOpen($self.url));
     });
 });
@@ -164,12 +157,12 @@ widget(list_y, {
 
 ### Smooth Transition Pattern
 
-```javascript
+```view
 // Use iir() for smooth transitions
-alpha: iir(isNavFocused(), 8, true);  // Smooth fade
+alpha: iir(isNavFocused(), 8);
 color: [
-    1.0 - iir(isNavFocused(), 8, true),  // Red fades out
-    iir(isNavFocused(), 8, true),        // Green fades in
+    1.0 - iir(isNavFocused(), 8),
+    iir(isNavFocused(), 8),
     0.0
 ];
 ```
@@ -178,10 +171,7 @@ color: [
 
 ### Performance
 
-- Minimize widget count - use simple structures
-- Avoid deep nesting when possible
-- Use cloner for dynamic content instead of manual widgets
-- Cache property references when used multiple times
+Performance recommendations are not measured here; profile a target view before optimizing.
 
 ### Maintainability
 
@@ -193,7 +183,7 @@ color: [
 ### User Experience
 
 - Provide clear focus indicators
-- Use smooth transitions (iir with value 4-8)
+- Use `iir` transitions without the spring argument
 - Ensure adequate contrast for text
 - Test navigation flow with keyboard/remote
 
@@ -214,4 +204,4 @@ If you create useful examples, consider contributing them:
 
 ---
 
-**Note**: These examples use the modern GLW view file syntax (JavaScript-like, not XML). All examples are based on source code analysis and tested patterns from existing Movian skins.
+**Note**: These examples use GLW view-file syntax (JavaScript-like, not XML).
