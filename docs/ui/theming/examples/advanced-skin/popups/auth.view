@@ -30,7 +30,7 @@ widget(popup, {
         });
         widget(label, {
           filterConstraintX: true;
-          caption: $self.title ?? _("Authentication Required");
+          caption: $self.title ?? $self.source ?? _("Authentication Required");
           size: 1.25em;
           color: $ui.color1;
         });
@@ -41,6 +41,13 @@ widget(popup, {
       widget(label, {
         hidden: !$self.message;
         caption: $self.message;
+        align: center;
+        color: 1;
+      });
+
+      widget(label, {
+        hidden: !$self.reason;
+        caption: $self.reason;
         align: center;
         color: 1;
       });

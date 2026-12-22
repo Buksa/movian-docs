@@ -23,8 +23,7 @@ widget(popup, {
         size: 2.5em;
         align: center;
         source: translate($self.type, "skin://icons/ic_info_48px.svg",
-                          "error", "skin://icons/ic_error_48px.svg",
-                          "warning", "skin://icons/ic_warning_48px.svg");
+                          "error", "skin://icons/ic_error_48px.svg");
         color: translate($self.type, $ui.color1,
                          "error", "#ef5350",
                          "warning", "#ffb74d");
