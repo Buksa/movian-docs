@@ -15,8 +15,10 @@
 git clone --branch movian6 https://github.com/Buksa/movian.git
 git clone https://github.com/Buksa/movian-plugin-sdk.git
 git clone https://github.com/Buksa/movian-docs.git
-(cd movian && ./support/configure-linux-debug.sh && make BUILD=debug && make BUILD=debug movian-analyze)
+(cd movian && ./support/configure-linux-debug.sh && make BUILD=debug -j"$(nproc)" && make BUILD=debug movian-analyze)
 ```
+
+Вместе с плеером собирается FFmpeg, это может занять 15 минут и больше. Попросите агента запустить сборку в фоне и дождаться конца: долгая тишина — не ошибка.
 
 В `movian/build.debug` должны появиться анализатор `movian-analyze` и `movian`. Это открытый учебный плеер на C, **не установщик M7**. Не запускайте плеер вручную.
 

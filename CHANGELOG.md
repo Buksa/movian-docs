@@ -13,11 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Reorganized the handbook around a beginner path, with source-linked references and troubleshooting.
-- Required a strict build, language checks and offline plugin tests before release and Pages deployment.
+- Required a strict build, language checks and offline plugin tests before Pages deployment.
 
 ### Fixed
 - Replaced legacy API examples and broken catalog addresses. The fixtures now follow row links and flag common post-ES5 syntax.
-- Removed obsolete validators, test results and unused JavaScript dependencies.
+- Removed obsolete validators, test results, release and glossary scripts, and the npm wrapper.
 
 ## [1.0.0] - 2024-11-08
 

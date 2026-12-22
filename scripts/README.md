@@ -8,5 +8,4 @@ language switches and checks that translated lessons link to the shared files.
 with Node's built-in modules. Use only trusted repository examples: `node:vm`
 is not a security boundary. No player or external provider is contacted.
 
-The release helpers and glossary tool are not part of validation. Publishing
-is handled by the master-only Pages workflow, not the fixture scripts.
+Publishing is handled by the master-only Pages workflow, not the fixture scripts.

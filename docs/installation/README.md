@@ -15,8 +15,10 @@ Create an empty folder named `movian-work`. Ask the agent to use it as the worki
 git clone --branch movian6 https://github.com/Buksa/movian.git
 git clone https://github.com/Buksa/movian-plugin-sdk.git
 git clone https://github.com/Buksa/movian-docs.git
-(cd movian && ./support/configure-linux-debug.sh && make BUILD=debug && make BUILD=debug movian-analyze)
+(cd movian && ./support/configure-linux-debug.sh && make BUILD=debug -j"$(nproc)" && make BUILD=debug movian-analyze)
 ```
+
+The build includes FFmpeg and can take 15 minutes or more. Ask the agent to run it in the background and wait for it to finish; a long silence is not an error.
 
 Look inside `movian/build.debug` for `movian-analyze` and `movian`. The latter is a public C practice player, **not an M7 installer**. Do not launch it by hand.
 
