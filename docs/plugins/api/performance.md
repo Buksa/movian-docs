@@ -17,6 +17,7 @@ Performance optimization focuses on:
 
 ```javascript
 // GOOD: Async request
+var http = require('movian/http');
 page.loading = true;
 http.request(url, function(err, response) {
     page.loading = false;
@@ -33,6 +34,7 @@ var response = http.request(url);  // Synchronous
 
 ```javascript
 // Load multiple resources in parallel
+var http = require('movian/http');
 var pending = 2;
 var results = {};
 
@@ -80,7 +82,7 @@ function setCache(key, data) {
 ### Persistent Cache
 
 ```javascript
-var store = require('movian/store');
+var store = require('movian/store').create('cache');
 
 function getCachedData(key) {
     var cached = store[key];
@@ -128,6 +130,15 @@ loadPage(page, 0, 20);  // Start with 20 items
 
 ### Batch Operations
 
+!!! warning "Not in movian6"
+    The SQLite wrapper does not expose `db.exec()`, `db.begin()`, `db.prepare()`, `bind()`, `execute()`, `finalize()` or `commit()`. Use the supported parameterized `db.query(sql, ...params)` calls instead; transaction support is not exposed by this wrapper.
+
+```javascript
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('items');
+db.query('INSERT INTO items (value) VALUES (?)', 42);
+```
+
 ```javascript
 // BAD: Individual database inserts
 for (var i = 0; i < 1000; i++) {
@@ -147,6 +158,15 @@ db.commit();
 ## Memory Management
 
 ### Avoid Memory Leaks
+
+!!! warning "Not in movian6"
+    `page.onDestroy()` is not part of the API. `prop.subscribe()` accepts an `autoDestroy` option; subscriptions should be attached to properties whose lifecycle matches the work.
+```javascript
+var prop = require('movian/prop');
+var subscription = prop.subscribe(someProp, callback, {
+    autoDestroy: true
+});
+```
 
 ```javascript
 // BAD: Leaks subscriptions
@@ -250,7 +270,7 @@ page.metadata.title = "Title";
 page.metadata.icon = "icon.png";
 page.metadata.background = "bg.jpg";
 
-// GOOD: Batch updates
+// Group related property assignments; this is not a batch-update API.
 var metadata = page.metadata;
 metadata.title = "Title";
 metadata.icon = "icon.png";
@@ -262,10 +282,10 @@ metadata.background = "bg.jpg";
 ```javascript
 // BAD: Create items one by one
 items.forEach(function(item) {
-    page.appendItem("video", item.title, {url: item.url});
+    page.appendItem(item.url, "video", {title: item.title});
 });
 
-// GOOD: Prepare data first, then create items
+// Prepare data separately, then populate the page.
 var itemData = items.map(function(item) {
     return {
         type: "video",
@@ -275,7 +295,7 @@ var itemData = items.map(function(item) {
 });
 
 itemData.forEach(function(data) {
-    page.appendItem(data.type, data.title, {url: data.url});
+    page.appendItem(data.url, data.type, {title: data.title});
 });
 ```
 
@@ -284,25 +304,25 @@ itemData.forEach(function(data) {
 ### Use Indexes
 
 ```javascript
-// Create indexes for frequently queried columns
-db.exec("CREATE INDEX IF NOT EXISTS idx_timestamp ON cache(timestamp)");
-db.exec("CREATE INDEX IF NOT EXISTS idx_user_id ON history(user_id)");
+// Create indexes with the SQLite wrapper's query method.
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('cache');
+db.query("CREATE INDEX IF NOT EXISTS idx_timestamp ON cache(timestamp)");
+db.query("CREATE INDEX IF NOT EXISTS idx_user_id ON history(user_id)");
 ```
 
-### Prepared Statements
+### Parameterized Queries
 
 ```javascript
-// BAD: Repeated parsing
+// Parameterized queries are the supported SQLite wrapper surface.
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('users');
 for (var i = 0; i < 1000; i++) {
-    db.query("SELECT * FROM users WHERE id = " + i);
+    db.query("SELECT * FROM users WHERE id = ?", i);
+    var row = db.step();
+    // Process row when one is returned.
 }
-
-// GOOD: Prepared statement
-var stmt = db.prepare("SELECT * FROM users WHERE id = ?");
-for (var i = 0; i < 1000; i++) {
-    var results = stmt.bind(i).execute();
-}
-stmt.finalize();
+db.close();
 ```
 
 ## Profiling and Measurement
@@ -345,9 +365,9 @@ console.log("Cache size:", getCacheSize(), "bytes");
 
 - Use async operations for I/O
 - Cache frequently accessed data
-- Use prepared statements for databases
+- Use parameterized `db.query()` calls for SQLite
 - Create indexes on queried columns
-- Batch operations when possible
+- Do not assume transaction APIs are exposed by `movian/sqlite`
 - Limit cache size
 - Throttle network requests
 - Clean up resources
@@ -362,7 +382,7 @@ console.log("Cache size:", getCacheSize(), "bytes");
 - Don't ignore cache invalidation
 - Don't leak subscriptions
 - Don't use SELECT * in queries
-- Don't ignore database transactions
+- Don't assume the SQLite wrapper supports transactions
 
 ## See Also
 

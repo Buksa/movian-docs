@@ -133,7 +133,7 @@ settings.createPassword('apiKey', 'API Key', '', function(value) {
 
 ```javascript
 function makeSecureRequest(url) {
-    if (!url.startsWith('https://')) {
+    if (url.indexOf('https://') !== 0) {
         throw new Error("Only HTTPS URLs are allowed");
     }
     
@@ -286,12 +286,12 @@ function checkRateLimit(endpoint) {
 
 ```javascript
 // BAD: Exposes internal details
-catch (e) {
+try { throw new Error("example"); } catch (e) {
     page.error("Database error: " + e.stack);
 }
 
 // GOOD: Generic user message, detailed logging
-catch (e) {
+try { throw new Error("example"); } catch (e) {
     console.error("Database error:", e);
     page.error("An error occurred. Please try again.");
 }

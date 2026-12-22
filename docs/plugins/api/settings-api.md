@@ -674,34 +674,34 @@ function safeKVSet(url, domain, key, value) {
 ## Source Code References
 
 ### ECMAScript KVStore Implementation
-- **File**: `movian/src/ecmascript/es_kvstore.c`
+- **File**: `src/ecmascript/es_kvstore.c`
 - **Functions**:
-  - `es_kvstore_get_string()` - String retrieval (lines 35-45)
-  - `es_kvstore_get_int()` - Integer retrieval (lines 51-61)  
-  - `es_kvstore_get_bool()` - Boolean retrieval (lines 67-77)
-  - `es_kvstore_set()` - Value storage with type detection (lines 83-103)
-  - `es_kvstore_get_domain()` - Domain validation (lines 25-32)
+  - `es_kvstore_get_string()` - String retrieval
+  - `es_kvstore_get_int()` - Integer retrieval
+  - `es_kvstore_get_bool()` - Boolean retrieval
+  - `es_kvstore_set()` - Value storage with type detection
+  - `es_kvstore_get_domain()` - Domain validation
 
 ### Settings JavaScript Module
-- **File**: `movian/res/ecmascript/modules/movian/settings.js`
+- **File**: `res/ecmascript/modules/movian/settings.js`
 - **Key Functions**:
-  - `createSetting()` - Base setting creation (lines 6-35)
-  - `createBool()` - Boolean settings (lines 55-75)
-  - `createString()` - String settings (lines 81-101)
-  - `createInt()` - Integer settings (lines 107-135)
-  - `createMultiOpt()` - Multi-option settings (lines 175-215)
-  - `globalSettings()` - Global settings group (lines 225-255)
-  - `kvstoreSettings()` - URL-scoped settings (lines 261-285)
+  -  `createSetting()` - Base setting creation
+  - `createBool()` - Boolean settings
+  - `createString()` - String settings
+  - `createInt()` - Integer settings
+  - `createMultiOpt()` - Multi-option settings
+  - `globalSettings()` - Global settings group
+  - `kvstoreSettings()` - URL-scoped settings
 
 ### Store JavaScript Module  
-- **File**: `movian/res/ecmascript/modules/movian/store.js`
+- **File**: `res/ecmascript/modules/movian/store.js`
 - **Key Components**:
-  - `storeproxy` - Proxy handlers for transparent access (lines 4-30)
-  - `createFromPath()` - Store creation with custom path (lines 32-50)
-  - `create()` - Named store creation (lines 53-60)
+  -  `storeproxy` - Proxy handlers for transparent access
+  - `createFromPath()` - Store creation with custom path
+  - `create()` - Named store creation
 
 ### KVStore Native Implementation
-- **File**: `movian/src/db/kvstore.h`
+- **File**: `src/db/kvstore.h`
 - **Storage Domains**:
   - `KVSTORE_DOMAIN_SYS = 1` - System storage
   - `KVSTORE_DOMAIN_PROP = 2` - Property storage  

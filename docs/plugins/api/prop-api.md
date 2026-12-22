@@ -67,7 +67,7 @@ Properties are organized as nodes in a tree structure. Each node can:
 - Emit events when changed
 - Be subscribed to for updates
 
-```javascript
+```text
 // Property tree structure example
 page (root)
 ├── metadata
@@ -703,11 +703,11 @@ Subscribes to all events on a property.
 
 **Callback Signature:**
 ```javascript
-function(type, value, value2) {
+var eventHandler = function(type, value, value2) {
     // type: Event type (string)
     // value: Primary value (varies by event type)
     // value2: Secondary value (optional)
-}
+};
 ```
 
 **Source:** native `subscribe()` (delegated via `__proto__`)
@@ -747,9 +747,9 @@ Subscribes only to value changes (filters events to 'set' type only).
 
 **Callback Signature:**
 ```javascript
-function(value) {
+var valueHandler = function(value) {
     // value: New property value
-}
+};
 ```
 
 **Source:** `prop.js:101-109`
@@ -792,22 +792,22 @@ root.value = "new value"; // Triggers callback
 
 ```javascript
 // For settings (avoid duplicate initial callback)
-{
+var settingsOptions = {
     noInitialUpdate: true,
     ignoreVoid: true,
     autoDestroy: true
-}
+};
 
 // For action events (get actions as array)
-{
+var actionOptions = {
     actionAsArray: true,
     autoDestroy: true
-}
+};
 
 // For general use (auto-cleanup)
-{
+var generalOptions = {
     autoDestroy: true
-}
+};
 ```
 
 ### Event Types
@@ -1803,7 +1803,7 @@ prop.release(prop)              // Release reference
 **Filters (Advanced):**
 ```javascript
 prop.nodeFilterCreate(prop, cb)
-prop.nodeFilterAddPred(filter, ...)
+prop.nodeFilterAddPred(filter, 'metadata.title', 'eq', 'Example', null, 'include')
 prop.nodeFilterDelPred(filter, id)
 ```
 
