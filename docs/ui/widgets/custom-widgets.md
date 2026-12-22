@@ -4,7 +4,8 @@ Guide to creating custom reusable widgets in Movian view files.
 
 ## Overview
 
-Custom widgets are reusable UI components defined using macros. They provide:
+Custom widgets are reusable UI components defined using macros, not new widget types.
+The preprocessor replaces each macro invocation with its body and substituted arguments before parsing the resulting view tokens. They provide:
 - Code reuse
 - Consistent styling
 - Parameterization
@@ -15,20 +16,18 @@ Custom widgets are reusable UI components defined using macros. They provide:
 ### Simple Widget
 
 ```view
-#define MyButton(CAPTION) { \
-    widget(container_z, { \
-        height: 2em; \
-        focusable: true; \
-        \
-        widget(quad, { \
-            color: select(isNavFocused(), "#4192ff", "#333333"); \
-        }); \
-        \
-        widget(label, { \
-            caption: CAPTION; \
-            align: center; \
-        }); \
-    }); \
+#define MyButton(CAPTION) {
+    widget(container_z, {
+        height: 2em;
+        focusable: true;
+        widget(quad, {
+            color: select(isNavFocused(), "#4192ff", "#333333");
+        });
+        widget(label, {
+            caption: CAPTION;
+            align: center;
+        });
+    });
 }
 
 // Usage
@@ -38,23 +37,20 @@ MyButton("Click Me");
 ### Parameterized Widget
 
 ```view
-#define CustomCard(TITLE, ICON, ACTION, ENABLED=true) { \
-    widget(container_z, { \
-        width: 15em; \
-        height: 10em; \
-        focusable: ENABLED; \
-        \
-        onEvent(activate, ACTION); \
-        \
-        widget(image, { \
-            source: ICON; \
-        }); \
-        \
-        widget(label, { \
-            caption: TITLE; \
-            valign: bottom; \
-        }); \
-    }); \
+#define CustomCard(TITLE, ICON, ACTION, ENABLED=true) {
+    widget(container_z, {
+        width: 15em;
+        height: 10em;
+        focusable: ENABLED;
+        onEvent(activate, ACTION);
+        widget(image, {
+            source: ICON;
+        });
+        widget(label, {
+            caption: TITLE;
+            align: bottom;
+        });
+    });
 }
 
 // Usage
@@ -67,9 +63,9 @@ CustomCard("Settings", "icon.png", navOpen("settings:"), true);
 
 ```view
 // widgets.view
-#define Button(CAPTION, ACTION) { ... }
-#define Card(TITLE, ICON) { ... }
-#define List(ITEMS) { ... }
+#define Button(CAPTION, ACTION) { /* … */ }
+#define Card(TITLE, ICON) { /* … */ }
+#define List(ITEMS) { /* … */ }
 ```
 
 ### Using Libraries
