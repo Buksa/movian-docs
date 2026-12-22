@@ -178,7 +178,7 @@ $view.result = $view.value == 0;     // Dynamic comparison
 
 **Type Coercion**:
 ```c
-$view.result = 10 == 10.0;       // true (int ↔ float)
+$view.result = 10 == 10.0;       // true (float == float)
 $view.result = "10" == 10;       // false (different types)
 ```
 
