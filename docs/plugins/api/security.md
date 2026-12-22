@@ -98,9 +98,16 @@ function escapeHtml(text) {
 
 
 ```javascript
-// BAD: Store password in plain text
-store.password = password;
+var store = require('movian/store').create('credentials');
+var password = 'example password';
 
+// BAD: this stores the password as plain JSON.
+store.password = password;
+```
+
+The request example uses credentials in memory and does not persist the password.
+
+```javascript
 // GOOD: Obtain credentials through the keyring dialog; store is plain JSON, not encrypted.
 var http = require('movian/http');
 var store = require('movian/store').create('credentials');
@@ -138,7 +145,7 @@ if (!credentials) {
 }
 
 if (credentials && !credentials.rejected) {
-    // Use the keyring-returned credential in memory for the request.
+    // authenticate is your plugin's request function; keep these values in memory.
     authenticate(credentials.username, credentials.password);
 }
 ```
@@ -173,9 +180,10 @@ var store = require('movian/store').create('credentials');
 
 var authToken = null;
 
-function authenticate(username, password) {
+function authenticate(username, password, authUrl) {
     var response = http.request(authUrl, {
         method: 'POST',
+        verifySSL: true,
         headers: {
             'Content-Type': 'application/json'
         },

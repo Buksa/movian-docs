@@ -224,7 +224,7 @@ page.error(message);
 try {
   // Load content
 } catch(e) {
-  page.error("Failed to load content: " + e.message);
+  page.error("Failed to load content: " + String(e));
 }
 ```
 
@@ -399,7 +399,7 @@ new page.Route("myplugin:content", function(page) {
     });
     
   } catch(e) {
-    page.error("Failed to load content: " + e.message);
+    page.error("Failed to load content: " + String(e));
   } finally {
     page.loading = false;
   }

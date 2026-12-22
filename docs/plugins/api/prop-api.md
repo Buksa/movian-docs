@@ -701,7 +701,7 @@ Subscribes to all events on a property.
 - `callback` (function): Event handler function
 - `options` (object, optional): Subscription options
 
-**Returns:** Subscription object with `destroy()` method
+**Returns:** Native subscription resource; there is no public `destroy()` method. Use `autoDestroy: true` or let the plugin context unload.
 
 **Callback Signature:**
 ```javascript
@@ -745,7 +745,7 @@ Wraps `subscribe()` and converts `set` events to the new value. A `uri` event pa
 - `callback` (function): Value change handler
 - `options` (object, optional): Subscription options
 
-**Returns:** Subscription object
+**Returns:** Native subscription resource; there is no public `destroy()` method.
 
 **Callback Signature:** For `set`, the callback receives the new value. For `uri`, it receives `(title, url)`; for other non-destroy events it receives `null`.
 ```javascript
@@ -1209,7 +1209,6 @@ new page.Route("myplugin:list", function(page) {
     page.metadata.title = "Video List";
     page.loading = true;
     
-    var subscriptions = [];
     var currentPage = 1;
     var hasMore = true;
     
@@ -1229,14 +1228,12 @@ new page.Route("myplugin:list", function(page) {
                     description: video.description
                 });
                 
-                // Subscribe to item events
-                var sub = prop.subscribe(item.root.eventSink, function(type, val) {
+                // The subscription is tied to this item's eventSink lifetime.
+                prop.subscribe(item.root.eventSink, function(type, val) {
                     if (type === "action") {
                         console.log("Action on item: " + val);
                     }
                 }, { autoDestroy: true });
-                
-                subscriptions.push(sub);
             });
             
             currentPage++;
@@ -1244,7 +1241,7 @@ new page.Route("myplugin:list", function(page) {
             prop.haveMore(page.model.nodes, hasMore);
             
         } catch (e) {
-            page.error("Failed to load: " + e.message);
+            page.error("Failed to load: " + String(e));
             console.error("Load error: " + e);
         }
         
@@ -1313,14 +1310,14 @@ pluginSettings.createMultiOpt(
     },
     true  // persistent
 );
+```
 
-// Behind the scenes (inside settings.js):
-// 1. Creates property structure
-// 2. Sets up options as children
-// 3. Subscribes to selection changes
-// 4. Links selected option to current value
+!!! warning "Not in movian6"
+    The `createMultiOpt()` call above is the public API. The following internal reconstruction is not plugin code; keep it only as a labelled illustration.
 
-// How it works:
+```javascript
+// Behind the scenes (internal illustration only; do not paste as plugin code):
+// The public API is createMultiOpt() above; this block is not the implementation.
 var model = prop.createRoot("quality_model");
 model.type = "multiopt";
 model.options = {};
@@ -1362,9 +1359,7 @@ pluginSettings.createInt(
     true    // persistent
 );
 
-// Behind the scenes:
-// Uses prop.setClipRange(item.model.value, min, max)
-// to enforce the range
+// Internal implementation note only; plugin code should use createInt() above.
 ```
 
 ### Use Case 3: Item Hook Registration
@@ -1388,10 +1383,15 @@ var hook = itemhook.create({
         console.log("Hook called for: " + item.metadata.title);
         
         // The hook's nav object provides openURL().
-        nav.openURL("plugin:myplugin:related:" + item.url);
+        nav.openURL("myplugin:related:" + String(item.url));
     }
 });
+```
 
+!!! warning "Not in movian6"
+    The `itemhook.create()` call above is the public API. The following internal sketch is not an extra registration mechanism and must not be pasted into a plugin.
+
+```javascript
 // Behind the scenes (itemhook.js):
 // 1. Creates root property
 // 2. Registers in prop.global.itemhooks
@@ -1652,6 +1652,7 @@ sub.destroy();
 // BAD: No check
 prop.destroy(root);
 root.value = "test"; // silently ignored on a destroyed property
+var value = root.value; // reading the destroyed property throws
 
 // GOOD: Check first
 prop.destroy(root);

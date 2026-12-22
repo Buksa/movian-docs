@@ -582,7 +582,7 @@ try {
     'My Service', 'plugin:myplugin:browse', 'video', true
   );
 } catch (e) {
-  console.log('Failed to create service:', e.message);
+  console.log('Failed to create service:', String(e));
 }
 ```
 
@@ -596,7 +596,7 @@ function loadContent(page) {
       page.appendItem(item.url, item.type, item.metadata);
     });
   } catch (e) {
-    page.error('Failed to load content: ' + e.message);
+    page.error('Failed to load content: ' + String(e));
   }
 }
 ```
@@ -610,7 +610,7 @@ try {
     var value = prop.global.some;
   }
 } catch (e) {
-  console.log('Property access failed:', e.message);
+  console.log('Property access failed:', String(e));
   // Handle missing property gracefully
 }
 ```
@@ -756,9 +756,8 @@ function createInteractiveItem(page, data) {
 
 ## Version Compatibility
 
-- **Movian 4.8+**: All documented APIs available
-- **Movian 4.6-4.7**: Core APIs available, some advanced features may be missing
-- **Earlier versions**: Limited API support, check individual function availability
+- First supported releases for these APIs are not established by movian6 source; behavior was checked against this source only.
+- Historical API differences were not established from movian6 source.
 
 ## See Also
 

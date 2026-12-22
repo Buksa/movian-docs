@@ -174,7 +174,7 @@ try {
     var email = validateEmail(userInput);
     // Use validated email
 } catch (e) {
-    page.error(e.message);
+    page.error(String(e));
 }
 ```
 
@@ -278,7 +278,7 @@ function processData(data, context) {
 try {
     riskyOperation();
 } catch (e) {
-    console.error("Error:", e.message);
+    console.error("Error:", String(e));
     console.error("Stack:", e.stack);
 }
 ```

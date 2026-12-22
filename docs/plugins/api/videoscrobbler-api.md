@@ -20,6 +20,8 @@ Complete reference for the Video Scrobbler API, which enables plugins to track v
 ---
 
 ## Overview
+Thresholds and intervals in the examples (including 90%, 5%, and 10 seconds) are plugin policies, not Movian constants, unless explicitly tied to a source-backed event field.
+
 
 The Video Scrobbler API provides a mechanism for plugins to receive notifications about video playback events in Movian. This enables developers to:
 
@@ -383,14 +385,14 @@ scrobbler.onstart = function(data, prop, origin) {
     var startTime = Date.now();
     var lastUpdate = startTime;
     
-    // Subscribe to time updates (every 10 seconds)
+    // Example plugin policy: sample every 10 seconds.
     var interval = setInterval(function() {
         if (scrobbler.paused) return;
         
         var currentTime = prop.currenttime.valueOf();
         var now = Date.now();
         
-        // Update analytics every 10 seconds of playback
+        // Example plugin policy: update analytics every 10 seconds of playback.
         if (now - lastUpdate > 10000) {
             updateAnalytics(data, currentTime);
             lastUpdate = now;
@@ -487,7 +489,7 @@ scrobbler.onstop = function(data, prop, origin) {
     var historyList = (history.list || []).slice(0);
     historyList.unshift(completedRecord);
     
-    // Keep only last 100 items
+    // Example plugin policy: keep at most 100 items.
     if (historyList.length > 100) {
         historyList = historyList.slice(0, 100);
     }
@@ -508,17 +510,24 @@ function getWatchHistory() {
 
 Scrobble playback to Trakt.tv service.
 
+The Trakt request shape below is a third-party example, not verified against Trakt. Keep bearer credentials in memory or in the native keyring; `movian/store` is plain JSON.
+
 ```javascript
 var videoscrobbler = require('movian/videoscrobbler');
 var http = require('movian/http');
-var store = require('movian/store');
+var popup = require('native/popup');
 
-var config = store.create("trakt_config");
+var credentials = popup.getAuthCredentials('trakt', 'Authenticate', false, 'credentials', false);
+if (!credentials || credentials.rejected) {
+    credentials = popup.getAuthCredentials('trakt', 'Authenticate', true, 'credentials', false);
+}
+var accessToken = credentials && !credentials.rejected ? credentials.password : null;
+var clientId = 'YOUR_CLIENT_ID';  // Set to your application's public client identifier.
 
 var scrobbler = new videoscrobbler.VideoScrobbler();
 
 function scrobbleToTrakt(action, data, prop, completedStop) {
-    if (!config.access_token) {
+    if (!accessToken) {
         console.log("Trakt not authorized");
         return;
     }
@@ -547,10 +556,10 @@ function scrobbleToTrakt(action, data, prop, completedStop) {
         http.request('https://api.trakt.tv/scrobble/' + action, {
             method: 'POST',
             headers: {
-                'Authorization': 'Bearer ' + config.access_token,
+                'Authorization': 'Bearer ' + accessToken,
                 'Content-Type': 'application/json',
                 'trakt-api-version': '2',
-                'trakt-api-key': config.client_id
+                'trakt-api-key': clientId
             },
             verifySSL: true,
             postdata: JSON.stringify(body)
@@ -562,7 +571,7 @@ function scrobbleToTrakt(action, data, prop, completedStop) {
             console.log("Trakt: " + action + " - " + data.title);
         });
     } catch (e) {
-        console.error("Trakt error: " + e.message);
+        console.error("Trakt error: " + String(e));
     }
 }
 
@@ -945,7 +954,7 @@ try {
 try {
     var history = JSON.parse(store.history);
 } catch (e) {
-    console.error("Failed to parse history: " + e.message);
+    console.error("Failed to parse history: " + String(e));
     history = []; // Fallback to empty
 }
 ```

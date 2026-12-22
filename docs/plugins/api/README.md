@@ -136,7 +136,7 @@ http.request("https://api.example.com/data", {}, function(err, response) {
     }
     
     var data = JSON.parse(response.toString());
-    displayData(page, data);
+    displayData(page, data); // plugin-defined rendering function
 });
 ```
 
@@ -259,7 +259,7 @@ var formatted = utils.formatDate(new Date());
 ```javascript
 try {
     var data = JSON.parse(response.toString());
-    processData(data);
+    processData(data); // plugin-defined processing function
 } catch (e) {
     console.error("Error processing data: " + e);
     page.error("Failed to process data");
@@ -278,7 +278,7 @@ http.request(url, {}, function(err, response) {
     
     try {
         var data = JSON.parse(response.toString());
-        processData(data);
+        processData(data); // plugin-defined processing function
     } catch (e) {
         console.error("Parse error: " + e);
         page.error("Invalid response format");
@@ -365,12 +365,12 @@ console.log("Operation took " + elapsed + "ms");
 
 ```javascript
 // BAD: Load all data at once
-var allData = loadAllData();  // Blocks for long time
+var allData = loadAllData();  // plugin-defined; may block for a large dataset
 
 // GOOD: Load data incrementally
 function loadPage(page, offset, limit) {
     var data = loadDataRange(offset, limit);
-    displayData(page, data);
+    displayData(page, data); // plugin-defined rendering function
 }
 ```
 
@@ -378,7 +378,7 @@ function loadPage(page, offset, limit) {
 
 ```javascript
 var cache = {};
-var CACHE_TTL = 3600000;  // 1 hour
+var CACHE_TTL = 3600000;  // Example plugin policy: one hour, not a Movian default.
 
 function getCachedData(key) {
     var cached = cache[key];
@@ -399,10 +399,10 @@ function setCachedData(key, data) {
 ### Resource Cleanup
 
 ```javascript
-// Clean up subscriptions
-var subscription = prop.subscribe(myProp, callback);
-// Later...
-subscription.destroy();
+var prop = require('movian/prop');
+var myProp = prop.createRoot('view');
+var callback = function() {};
+prop.subscribe(myProp, callback, { autoDestroy: true });
 
 // Clean up timers
 var timer = setTimeout(function() {
@@ -430,23 +430,18 @@ function validateUsername(username) {
 
 ### XSS Prevention
 
-```javascript
-// BAD: Direct HTML injection
-page.appendItem("label", "<b>" + userInput + "</b>");
+Plain title strings are shown as text; Movian does not parse them as HTML.
+The example assumes `page` is the page.Route handler parameter and `userInput` is data supplied by your plugin.
 
-// GOOD: Use text content
-page.appendItem("label", userInput);
+
+```javascript
+// Display untrusted text without treating it as markup.
+page.appendPassiveItem('label', null, { title: userInput });
 ```
 
 ### Secure Storage
 
-```javascript
-// BAD: Store password in plain text
-store.password = password;
-
-// GOOD: Don't store passwords, use tokens
-store.authToken = getAuthToken(username, password);
-```
+`movian/store` serializes plain JSON and is not encrypted storage. Use the native keyring-backed credential dialog described in Settings Integration; do not persist passwords or claim that a token in `movian/store` is secret.
 
 ## Migration Guide
 

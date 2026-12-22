@@ -35,7 +35,7 @@ var hook = itemhook.create({
 
 ### Properties
 
-- **itemtype** (string): Type of items to hook ("video", "directory", "audio")
+- **itemtype** (string, optional): Match this item type; concrete values depend on the context menu that receives the item
 - **title** (string): Display name in context menu
 - **icon** (string): Path to icon file
 - **handler** (function): Callback when action is selected
@@ -98,7 +98,7 @@ itemhook.create({
 
 ## Best Practices
 
-- Always check if required metadata exists
+- Set `itemtype` only when you know the receiving context menu's item type
 - Use nav.openURL() for navigation
 - Hooks are destroyed automatically on unload; call hook.destroy() only for earlier cleanup
 
@@ -121,5 +121,4 @@ hook.destroy();
 
 ## See Also
 
-- Source: `res/ecmascript/modules/movian/itemhook.js`
 - Source: `res/ecmascript/modules/movian/itemhook.js`

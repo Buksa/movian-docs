@@ -311,7 +311,7 @@ CacheDB.init();
 CacheDB.set("user:123", {name: "John", email: "john@example.com"});
 var user = CacheDB.get("user:123");
 
-// Cleanup old entries (older than 7 days)
+// Example plugin policy: clean up old entries (older than 7 days).
 CacheDB.cleanup(7 * 24 * 60 * 60 * 1000);
 ```
 
@@ -438,17 +438,21 @@ while ((row = db.step()) !== null) {
 ### Use Transactions for Bulk Operations
 
 ```javascript
-// BAD: Individual inserts
-for (var i = 0; i < 1000; i++) {
-    db.query("INSERT INTO data VALUES (?)", i);
-}
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('data');
+db.query("CREATE TABLE IF NOT EXISTS data (value INTEGER)");
+var rows = [1, 2, 3];  // Example data supplied by your plugin.
 
-// Wrap whatever batch you have in SQL transaction commands.
 db.query("BEGIN");
-for (var i = 0; i < rows.length; i++) {
-    db.query("INSERT INTO data VALUES (?)", rows[i]);
+try {
+    for (var i = 0; i < rows.length; i++) {
+        db.query("INSERT INTO data VALUES (?)", rows[i]);
+    }
+    db.query("COMMIT");
+} catch (e) {
+    db.query("ROLLBACK");
+    throw e;
 }
-db.query("COMMIT");
 ```
 
 ### Create Indexes for Performance

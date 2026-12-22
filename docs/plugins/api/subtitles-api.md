@@ -245,12 +245,12 @@ subtitles.addProvider(function(req) {
                 console.log("Found " + results.length + " subtitles");
                 
             } catch (e) {
-                console.error("Failed to parse response: " + e.message);
+                console.error("Failed to parse response: " + String(e));
             }
         });
         
     } catch (e) {
-        console.error("Request failed: " + e.message);
+        console.error("Request failed: " + String(e));
     }
 });
 
@@ -421,7 +421,7 @@ var subtitles = require('movian/subtitles');
 var languages = subtitles.getLanguages();
 
 console.log("Total languages: " + languages.length);
-// languages is an array like: ["eng", "rus", "spa", "fra", ...]
+// Example output: ["eng", "rus"] (zero to three preferred languages)
 ```
 
 ### Language Code Reference
@@ -541,7 +541,7 @@ subtitles.addProvider(function(req) {
             });
             
         } catch (e) {
-            console.error("Parse error: " + e.message);
+            console.error("Parse error: " + String(e));
         }
     });
 });
@@ -645,7 +645,7 @@ var http = require('movian/http');
 var cache = store.create("subtitle_cache");
 
 // Cache duration: 24 hours
-var CACHE_DURATION = 24 * 60 * 60 * 1000;
+var CACHE_DURATION = 24 * 60 * 60 * 1000;  // Example plugin policy, not a Movian cache default.
 
 function getCachedSubtitles(key) {
     var entries = cache.entries || {};
@@ -784,7 +784,7 @@ subtitles.addProvider(function(req) {
     try {
         // Synchronous provider setup and search logic.
     } catch (e) {
-        console.error("Provider error: " + e.message);
+        console.error("Provider error: " + String(e));
     }
 });
 
@@ -815,7 +815,7 @@ try {
     
     // Process results
 } catch (e) {
-    console.error("Parse error: " + e.message);
+    console.error("Parse error: " + String(e));
 }
 ```
 
@@ -953,7 +953,7 @@ subtitles.addProvider(function(request) {
 
 // Get supported languages
 var languages = subtitles.getLanguages();
-// Returns: ["eng", "rus", "spa", ...]
+// Example: zero to three preferred languages, e.g. ["eng", "rus"]
 ```
 
 ### Request Object
@@ -1019,8 +1019,8 @@ The exact output values depend on the user's settings; `getLanguages()` returns 
 **Source Files:**
 - API Implementation: `res/ecmascript/modules/movian/subtitles.js`
 - Example: `docs/plugins/examples/03-advanced/03-subtitle-provider/main.js`
-- Native Implementation: `src/subtitles/` (various files)
+- Native provider scanner: `src/subtitles/subtitles.c`; JS bridge: `src/ecmascript/es_subtitles.c`
 
 ---
 
-*Last updated: 2024 - Compatible with Movian API v2*
+*Source checked against movian6; runtime compatibility was not tested.*

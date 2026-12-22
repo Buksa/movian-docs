@@ -301,7 +301,8 @@ http.request('https://api.example.com/data.json', {}, function(error, response) 
 #### Advanced JSON Processing
 
 ```javascript
-// JSON parsing with validation and transformation
+var http = require('movian/http');
+var apiUrl = 'https://api.example.com';  // Example endpoint.
 function parseAPIResponse(response, expectedStructure) {
   try {
     var data = JSON.parse(response.toString());
@@ -333,7 +334,7 @@ function parseAPIResponse(response, expectedStructure) {
     return {
       success: false,
       data: null,
-      error: error.message
+      error: String(error)
     };
   }
 }
@@ -461,6 +462,8 @@ var serializedHTML = html.DOMUtils.serializeToHTML(element, {
 - `getElementByTagName(tag)` and `getElementsByTagName(tag)` are aliases returning arrays.
 - `getElementByClassName(className)` and `getElementsByClassName(className)` are aliases returning arrays.
 - Each Node's `attributes` property is an array of `{name, value}` objects. The core wrapper does not provide `getAttribute()`, `hasAttribute()`, `matches()` or CSS selector methods.
+
+The following selector names and examples describe a plugin-local html2-style library, not `movian/html`.
 
 **CSS Selector Support:**
 - Tag selectors: `div`, `span`, `a`
@@ -729,6 +732,10 @@ The `movian/xmlrpc` module provides XML-RPC client functionality:
 ```javascript
 var xmlrpc = require('movian/xmlrpc');
 
+// Example arguments supported by the wrapper: string, integer, and array.
+var param1 = 'example';
+var param2 = 1;
+var param3 = ['item'];
 // XML-RPC errors are thrown; successful calls return the decoded params list.
 try {
   var result = xmlrpc.call(
@@ -873,20 +880,12 @@ Here's a complete example based on the Anilibria plugin:
 
 ```javascript
 var http = require('movian/http');
-var io = require('native/io');
-
 // Plugin configuration
 var config = {
   apiUrl: 'https://api.anilibria.tv',
   userAgent: 'Movian-Plugin/1.0',
-  cacheTime: 300 // 5 minutes
+  cacheTime: 300 // Example plugin cache policy, not a Movian default.
 };
-
-// Set up HTTP inspector for all API requests
-io.httpInspectorCreate('.*anilibria.*', function(ctrl) {
-  ctrl.setHeader('Accept-Encoding', 'gzip');
-  ctrl.setHeader('User-Agent', config.userAgent);
-});
 
 // API client object
 var apiClient = {
@@ -899,18 +898,24 @@ var apiClient = {
   request: function(url, options, callback) {
     var requestOptions = {
       method: 'GET',
-      headers: this.defaultHeaders,
+      headers: {},
+      compression: true,
       caching: true,
       cacheTime: config.cacheTime
     };
+    var header;
 
-    // Merge options
+    for (header in this.defaultHeaders) {
+      requestOptions.headers[header] = this.defaultHeaders[header];
+    }
+
+    // Copy non-header options, then merge headers with the defaults.
     if (options) {
       for (var key in options) {
-        requestOptions[key] = options[key];
+        if (key !== 'headers') requestOptions[key] = options[key];
       }
       if (options.headers) {
-        for (var header in options.headers) {
+        for (header in options.headers) {
           requestOptions.headers[header] = options.headers[header];
         }
       }
@@ -923,7 +928,7 @@ var apiClient = {
         return;
       }
 
-      if (response.statuscode !== 200) {
+      if (response.statuscode >= 400) {
         var err = new Error('HTTP ' + response.statuscode);
         callback(err, null);
         return;
@@ -1050,14 +1055,16 @@ http.request(apiUrl, {
 ```
 
 ### 3. Set Appropriate Headers
+`Accept-Encoding` is controlled by `compression: true` (gzip); do not send a manual `Accept-Encoding: gzip, deflate` request header.
+
 
 ```javascript
 var options = {
+  compression: true,  // Requests gzip; no manual Accept-Encoding header needed.
   headers: {
     'User-Agent': 'YourPlugin/1.0 (Movian)',
     'Accept': 'application/json',
-    'Accept-Language': 'en-US,en;q=0.9',
-    'Accept-Encoding': 'gzip, deflate'
+    'Accept-Language': 'en-US,en;q=0.9'
   }
 };
 ```

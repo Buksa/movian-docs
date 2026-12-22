@@ -177,6 +177,7 @@ pluginSettings.createDivider('Network Settings');
 #### Information Displays
 
 ```javascript
+var plugin = JSON.parse(Plugin.manifest);
 pluginSettings.createInfo(id, icon, description);
 
 // Example
@@ -189,6 +190,7 @@ pluginSettings.createInfo('version', Plugin.path + 'logo.png',
 ```javascript
 var settings = require('movian/settings');
 var plugin = JSON.parse(Plugin.manifest);
+var config = {};
 
 // Create global settings group
 var pluginSettings = new settings.globalSettings(
@@ -250,7 +252,8 @@ var myStore = store.create('mydata');
 var store = require('movian/store');
 
 // Create store at specific path
-var customStore = store.createFromPath('/path/to/my/store.json');
+require('native/fs').mkdirs(Core.storagePath + '/custom');
+var customStore = store.createFromPath(Core.storagePath + '/custom/store.json');
 ```
 
 ### Using Stores
@@ -374,7 +377,7 @@ var otherApiKey = kvstore.getString('otherservice://config', 'plugin', 'apiKey')
 // Store string
 kvstore.set('myapp://config', 'plugin', 'username', 'john_doe');
 
-// Retrieve string (returns null if not found)
+// Retrieve string (returns undefined if not found)
 var username = kvstore.getString('myapp://config', 'plugin', 'username');
 if (username) {
     console.log('Username:', username);
@@ -466,6 +469,7 @@ module.exports = config;
 ```javascript
 // main.js - Settings integration
 var settings = require('movian/settings');
+var plugin = JSON.parse(Plugin.manifest);
 var config = require('./config');
 
 var pluginSettings = new settings.globalSettings(
@@ -532,7 +536,8 @@ ServiceConfig.prototype.get = function(key, defaultValue, type) {
     type = type || 'string';
     
     if (type === 'string') {
-        return kvstore.getString(this.url, this.domain, key) || defaultValue;
+        var value = kvstore.getString(this.url, this.domain, key);
+        return value === undefined ? defaultValue : value;
     } else if (type === 'int') {
         return kvstore.getInteger(this.url, this.domain, key, defaultValue);
     } else if (type === 'bool') {
@@ -635,32 +640,18 @@ var port = pluginSettings.createInt('port', 'Port', 8080, 1, 65535, 1, '', funct
 ### Store Error Handling
 
 ```javascript
-// Graceful store error handling
-var store;
-try {
-    store = require('movian/store').create('mydata');
-} catch (e) {
-    console.error('Failed to create store:', e);
-    // Fallback to memory-only storage
-    store = {};
-}
+// Read/parse errors are ignored; delayed write failures are logged.
+var store = require('movian/store').create('mydata');
 
 // Safe store access
 function safeStoreGet(key, defaultValue) {
-    try {
-        return store[key] !== undefined ? store[key] : defaultValue;
-    } catch (e) {
-        console.error('Store read error:', e);
-        return defaultValue;
-    }
+    var value = store[key];
+    return value === undefined ? defaultValue : value;
 }
 
 function safeStoreSet(key, value) {
-    try {
-        store[key] = value;
-    } catch (e) {
-        console.error('Store write error:', e);
-    }
+    store[key] = value;
+    // Assignment succeeds before the delayed file write, whose errors are logged.
 }
 ```
 
@@ -673,7 +664,8 @@ var kvstore = require('native/kvstore');
 function safeKVGet(url, domain, key, defaultValue, type) {
     try {
         if (type === 'string') {
-            return kvstore.getString(url, domain, key) || defaultValue;
+            var value = kvstore.getString(url, domain, key);
+            return value === undefined ? defaultValue : value;
         } else if (type === 'int') {
             return kvstore.getInteger(url, domain, key, defaultValue);
         } else if (type === 'bool') {
