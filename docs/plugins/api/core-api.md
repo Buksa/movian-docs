@@ -140,9 +140,9 @@ var item = page.appendItem(
 ```
 
 **Special Behavior for Video Items:**
-For items with `type: 'video'`, the system automatically binds playback metadata (playcount, lastplayed, restartpos) from kvstore using the URL as key. This enables resume functionality and viewing history tracking.
+For items with `type: 'video'`, the reviewed C API v2 wrapper calls `native/metadata.bindPlayInfo(root, key)` to expose the stored history on the item. For a `videoparams:` URL it uses a string `canonicalUrl`, otherwise the first string source URL when available. For an ordinary URL the key is that URL. Use the same stable key for the same content and a distinct key for each episode. Binding history does not set a playback offset.
 
-**Source Reference:** `Page.prototype.appendItem` in `movian/res/ecmascript/modules/movian/page.js:200-235`
+**Source Reference:** [`Page.prototype.appendItem`](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/res/ecmascript/modules/movian/page.js#L316-L341). See [canonical URL and resume](../../guides/canonical_url_developer_guide.md).
 
 #### `page.appendAction(title, func, subtype)`
 
@@ -475,13 +475,17 @@ Items represent individual content entries within pages.
 
 #### `item.bindVideoMetadata(metadata)`
 
-Binds video metadata to the item, including playback history from kvstore.
+Starts a lazy video metadata binding for this item's root and URL, replacing any existing binding. It is not a resume-position setter.
 
 **Parameters:**
-- `metadata` (Object): Metadata object with title and other video properties
+- `metadata` (Object): The reviewed C implementation reads `filename` or `title`, `year`, `season`, `episode`, `imdb`, and `duration`.
 
 **Description:**
-Automatically binds kvstore data (playcount, lastplayed, restartpos) to the item's root property. This data is used for resume functionality and tracking viewing history. The binding is asynchronous.
+Playback history is a separate binding (`native/metadata.bindPlayInfo`), already installed by `page.appendItem` for video rows. `restartpos` is an exposed property in seconds from stored `restartposition` in milliseconds. Passing `restartpos`, `restartposition` or `canonicalUrl` in the argument to `bindVideoMetadata` does not set an offset. For normal resume, pass a stable `canonicalUrl` in the `videoparams:` payload and let the player record progress.
+
+Do not attempt `native/kvstore.set(url, 'sys', 'restartposition', ...)`: the reviewed C ECMAScript binding accepts only the `plugin` domain. Storing an identically named key in `plugin` does not alter native history. Separate runtime-specific mechanisms for starting at an explicit offset, if any, must be documented and tested independently.
+
+Sources: [metadata binding](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/ecmascript/es_metadata.c#L65-L114), [native history](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/metadata/playinfo.c), [kvstore domain guard](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/ecmascript/es_kvstore.c#L30-L38). These observations describe C Movian 6 at the pinned revision, not a verified contract for M7 or Go.
 
 **Example:**
 ```javascript
@@ -703,16 +707,16 @@ var prop = require('movian/prop');
 function createInteractiveItem(page, data) {
   var item = page.appendItem(data.url, data.type, data.metadata);
   
-  // Bind video metadata for resume functionality
+  // Bind descriptive video metadata (history binding is separate)
   if (data.type === 'video') {
     item.bindVideoMetadata(data.metadata);
   }
   
   // Add context menu options
   item.addOptAction('Mark as Watched', function() {
-    // Update watch status
-    item.root.playcount = (item.root.playcount || 0) + 1;
-    item.root.lastplayed = Date.now() / 1000;
+    // C binds playcount changes from video rows to its native history.
+    // This is not a way to set lastplayed or a resume offset.
+    item.root.playcount = 1;
   });
   
   item.addOptAction('Add to Favorites', function() {

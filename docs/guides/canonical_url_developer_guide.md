@@ -6,7 +6,7 @@ lang: ru
 
 ## 1. Быстрый старт
 
-**Что такое canonicalUrl:** `canonicalUrl` - это стабильный идентификатор контента, который Movian использует для сохранения истории воспроизведения (позиция, счетчик просмотров, статус просмотра). Вместо динамических URL, которые могут меняться, `canonicalUrl` обеспечивает постоянную привязку к базе данных metadb.
+**Что такое canonicalUrl:** `canonicalUrl` — стабильный ключ истории воспроизведения. В проверенной C-реализации ключ используется для привязки строки к сохранённому состоянию, независимо от временного URL потока. Это не API для записи произвольной позиции. Данный справочник сверяется с C Movian 6 (`08cbfc5`); M7 и Movian Go требуют отдельной проверки.
 
 **Минимальный пример:**
 ```javascript
@@ -20,14 +20,12 @@ function getCanonicalUrl(content) {
     return parts.join(':');
 }
 
-// 2. При добавлении элемента привяжите историю
-var item = page.appendItem(url, 'video', {
-    title: content.title,
-    canonical_url: getCanonicalUrl(content)
-});
-
-// 3. Вызовите bindPlayInfo для сохранения истории
-require('native/metadata').bindPlayInfo(item.root, getCanonicalUrl(content));
+// 2. Передайте ключ в videoparams вместе с разрешённым URL потока
+var item = page.appendItem('videoparams:' + JSON.stringify({
+    canonicalUrl: getCanonicalUrl(content),
+    sources: [{ url: content.streamUrl }]
+}), 'video', { title: content.title });
+// appendItem сам привязывает историю у video-строки.
 ```
 
 ---
@@ -94,7 +92,7 @@ function playVideo(page, video) {
 ## 3. Movian API
 
 ### 3.1 Videoparams обработка
-**Источник:** `res/ecmascript/modules/movian/page.js:275-292`
+**Источник:** [C Page wrapper](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/res/ecmascript/modules/movian/page.js#L316-L341)
 ```javascript
 var metabind_url = url;
 if(url.indexOf('videoparams:') == 0) {
@@ -102,6 +100,14 @@ if(url.indexOf('videoparams:') == 0) {
     var x = JSON.parse(url.substring(12));
     if(typeof(x.canonicalUrl) == 'string') {
       metabind_url = x.canonicalUrl;
+    } else {
+      // При отсутствии canonicalUrl wrapper ищет первый строковый sources[i].url.
+      for(var i = 0; i < x.sources.length; i++) {
+        if(typeof(x.sources[i].url) == 'string') {
+          metabind_url = x.sources[i].url;
+          break;
+        }
+      }
     }
   } catch(e) {
   }
@@ -109,7 +115,7 @@ if(url.indexOf('videoparams:') == 0) {
 require('native/metadata').bindPlayInfo(root, metabind_url);
 ```
 
-**Как работает:** Movian автоматически извлекает `canonicalUrl` из `videoparams` и вызывает `bindPlayInfo`.
+**Как работает:** этот фрагмент находится внутри `appendItem` для типа `video`. Повторно привязывать его к той же строке не нужно.
 
 ### 3.2 bindPlayInfo API
 ```javascript
@@ -127,7 +133,7 @@ es_bind_play_info(duk_context *ctx)
 }
 ```
 
-**Что делает:** Привязывает элемент к metadb для сохранения истории.
+**Что делает:** подписывает дерево свойств на сохранённую историю данного ключа. Это не запись произвольной позиции. Не вызывайте вручную для `video`-строки, уже привязанной `appendItem`: в C создаются новые подписки, а не заменяется предыдущая привязка.
 
 ---
 
@@ -143,12 +149,14 @@ function getCanonicalUrl(content) {
 }
 ```
 
-**2. Привязывайте немедленно после appendItem**
+**2. Привязывайте ключ при создании строки**
 ```javascript
-// ✅ ПРАВИЛЬНО
-var item = page.appendItem(url, 'video', meta);
-require('native/metadata').bindPlayInfo(item.root, canonicalUrl);
+var item = page.appendItem('videoparams:' + JSON.stringify({
+    canonicalUrl: canonicalUrl,
+    sources: [{ url: streamUrl }]
+}), 'video', meta);
 ```
+Если поток разрешается позже, используйте стабильный маршрут элемента как ключ и передайте этот же ключ в итоговый `videoparams:`.
 
 **3. Передавайте в videoparams для воспроизведения**
 ```javascript
@@ -173,26 +181,16 @@ var canonicalUrl = 'https://site.com/video?token=' + Date.now();
 var canonicalUrl = 'movie:' + userId + ':' + sessionId + ':' + movieId;
 ```
 
-**3. НЕ забывайте обрабатывать ошибки**
-```javascript
-// ❌ НЕПРАВИЛЬНО
-require('native/metadata').bindPlayInfo(item.root, canonicalUrl);
-
-// ✅ ПРАВИЛЬНО
-try {
-    require('native/metadata').bindPlayInfo(item.root, canonicalUrl);
-} catch (e) {
-    // Модуль недоступен или тип не поддерживает биндинг
-}
-```
+**3. НЕ скрывайте ошибки**
+Не маскируйте ошибку загрузки модуля пустым `catch`. Для стандартных `video`-строк используйте автоматическую привязку, а для нестандартной схемы проверьте точный контракт выбранной сборки.
 
 ---
 
 ## 5. Troubleshooting
 
 ### 5.1 Проблема: История не сохраняется
-**Причина:** Отсутствует `canonicalUrl` в videoparams
-**Решение:** Убедитесь, что `canonicalUrl` передается в `vParams`
+**Возможная причина:** временный URL меняется, а стабильный ключ не задан.
+**Что проверить:** если URL меняется, передавайте тот же `canonicalUrl` в `vParams`. Нативный код получает ключ из [video_playback.c](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/video/video_playback.c#L291). Даже с ключом нужна проверка фактического сохранения позиции.
 ```javascript
 var vParams = {
     canonicalUrl: canonicalUrl,  // Обязательно!
@@ -201,33 +199,22 @@ var vParams = {
 ```
 
 ### 5.2 Проблема: Позиция воспроизведения не запоминается  
-**Причина:** Неправильный порядок вызовов
-**Решение:** Вызывайте `bindPlayInfo` сразу после `appendItem`
-```javascript
-var item = page.appendItem(url, 'video', meta);
-require('native/metadata').bindPlayInfo(item.root, canonicalUrl);  // Немедленно!
-```
+**Проверка:** совпадает ли ключ до и после смены URL потока, идёт ли таймер, не выключен ли resume в плеере и была ли записана позиция при выходе. Для HLS отдельно проверьте медиачасы. Ни `bindVideoMetadata`, ни `bindPlayInfo` не задают произвольную начальную позицию.
 
 ### 5.3 Проблема: Ошибка bindPlayInfo
-**Причина:** Модуль недоступен или тип элемента не поддерживает биндинг
-**Решение:** Оберните в try-catch
-```javascript
-try {
-    require('native/metadata').bindPlayInfo(item.root, canonicalUrl);
-} catch (e) {
-    // Игнорировать ошибку
-}
-```
+**Проверка:** для `video`-строки ручной вызов избыточен. Уточните доступность API и точный ключ в выбранном runtime; не подавляйте ошибку. Прогоняйте отдельно C, M7 и Go.
 
 ---
 
 ## 6. Полные примеры
 
+Это фрагменты схемы с отложенным разрешением потока, а не готовые плагины: зарегистрируйте маршруты и реализуйте функции провайдера. URL строки каталога и `canonicalUrl` в окончательном `videoparams:` должны совпадать.
+
 ### 6.1 Фильмовый плагин
 ```javascript
 // movie-plugin.js
 function getCanonicalUrl(movie) {
-    return 'mymovies:movie:' + movie.id;
+    return 'mymovies:movie:' + encodeURIComponent(movie.id);
 }
 
 function appendMovies(page, movies) {
@@ -236,25 +223,17 @@ function appendMovies(page, movies) {
         
         var meta = {
             title: movie.title,
-            icon: movie.poster,
-            canonical_url: canonicalUrl
+            icon: movie.poster
         };
         
-        var item = page.appendItem('play:' + movie.id, 'video', meta);
-        
-        try {
-            require('native/metadata').bindPlayInfo(item.root, canonicalUrl);
-        } catch (e) {
-            // Игнорировать ошибку
-        }
+        // Зарегистрируйте соответствующий маршрут в JS плагина.
+        page.appendItem(canonicalUrl, 'video', meta);
     });
 }
 
 function playMovie(page, movieId) {
     var movie = getMovieData(movieId);
     var canonicalUrl = getCanonicalUrl(movie);
-    
-    page.metadata.canonical_url = canonicalUrl;
     
     getVideoUrl(movieId, function(streamUrl) {
         var vParams = {
@@ -295,7 +274,6 @@ function appendEpisodes(page, series) {
         var meta = {
             title: 'S' + episode.season + 'E' + episode.number + ': ' + episode.title,
             icon: episode.still,
-            canonical_url: canonicalUrl,
             vtype: 'tvseries',
             episode: {
                 title: episode.title,
@@ -306,13 +284,8 @@ function appendEpisodes(page, series) {
             }
         };
         
-        var item = page.appendItem('play:' + series.id + ':' + episode.season + ':' + episode.number, 'video', meta);
-        
-        try {
-            require('native/metadata').bindPlayInfo(item.root, canonicalUrl);
-        } catch (e) {
-            // Игнорировать ошибку
-        }
+        // Этот стабильный URL должен открываться зарегистрированным маршрутом.
+        page.appendItem(canonicalUrl, 'video', meta);
     });
 }
 
@@ -324,8 +297,6 @@ function playEpisode(page, seriesId, season, episode) {
         episode: episode
     };
     var canonicalUrl = getCanonicalUrl(content);
-    
-    page.metadata.canonical_url = canonicalUrl;
     
     getEpisodeStream(seriesId, season, episode, function(streamUrl) {
         var vParams = {
@@ -348,7 +319,7 @@ function playEpisode(page, seriesId, season, episode) {
 ## 7. Взаимосвязь с KVStore
 
 ### 7.1 Что такое KVStore
-**KVStore** - это ключевое хранилище Movian, которое используется для сохранения метаданных воспроизведения. `canonicalUrl` является ключом для доступа к данным в KVStore.
+**KVStore** — ключевое хранилище C Movian. Нативный код плеера использует URL и системный домен для сохранённого состояния. Доступ из JavaScript к системному домену отдельно ограничен.
 
 ### 7.2 Структура данных в KVStore
 **Источник:** `src/metadata/playinfo.c:141-148`
@@ -395,14 +366,14 @@ kv_url_opt_set(url, KVSTORE_DOMAIN_SYS, "restartposition",
 ```
 
 ### 7.5 Прямой доступ к KVStore из плагина
-**Источник:** `src/ecmascript/es_kvstore.c:120-126`
+**Источник:** [C native kvstore](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/ecmascript/es_kvstore.c)
 
 **Доступные функции:**
 ```javascript
 var kvstore = require('native/kvstore');
 
 // Чтение данных
-var stringValue = kvstore.getString(canonicalUrl, 'plugin', 'myKey'); // null если не найдено
+var stringValue = kvstore.getString(canonicalUrl, 'plugin', 'myKey'); // undefined если не найдено
 var intValue = kvstore.getInteger(canonicalUrl, 'plugin', 'myKey', defaultValue);
 var boolValue = kvstore.getBoolean(canonicalUrl, 'plugin', 'myKey', defaultValue);
 
@@ -462,22 +433,17 @@ kvstore.set(canonicalUrl, 'plugin', 'myRating', null);
 kvstore.set(canonicalUrl, 'plugin', 'watchDate', null);
 ```
 
-**Системные данные очищаются только Movian:**
-- `playcount` - очищается автоматически при достижении 100% просмотра
-- `lastplayed` - обновляется при каждом воспроизведении  
-- `restartposition` - очищается при полном просмотре
+Нативное управление историей принадлежит плееру. Не следует предполагать, что отметка о полном просмотре обнуляет счётчик просмотров. Пользовательское значение `ignoreHistory` в `plugin` не очищает и не отключает системную историю. Для проверки используйте отдельный профиль.
 
-**Для принудительной очистки истории:**
-```javascript
-// Используйте metadata API (если доступно)
-try {
-    // Но прямой очистки sys домена из плагина нет
-    // Только через нативные методы Movian
-} catch (e) {
-    // Альтернатива: создайте plugin-флаг для игнорирования истории
-    kvstore.set(canonicalUrl, 'plugin', 'ignoreHistory', true);
-}
-```
+### 7.7 Проверка resume
+
+1. Проиграйте разрешённый локальный эпизод до известных 25–30 секунд.
+2. Выйдите из видео, получите другой URL того же эпизода.
+3. Подтвердите неизменность ключа и фактическую позицию при возобновлении, а не только значение `restartpos` на строке.
+4. Откройте соседний эпизод; он не должен наследовать позицию.
+5. Повторите для HLS и на каждой нужной сборке отдельно.
+
+См. [Core APIs: Item Methods](../plugins/api/core-api.md#item-methods) и [C playinfo](https://github.com/Buksa/movian/blob/08cbfc5fd9c9b8c0b7ac013c4dbc014df8b93f50/src/metadata/playinfo.c). Проверка источника не равна живому тесту.
 
 ---
 
@@ -486,8 +452,8 @@ try {
 - **Стабильность:** `canonicalUrl` должен быть постоянным для одного и того же контента
 - **Уникальность:** Разный контент должен иметь разные `canonicalUrl`
 - **Автоматическая обработка:** Movian автоматически извлекает `canonicalUrl` из `videoparams`
-- **История:** `bindPlayInfo` связывает элемент с metadb для сохранения истории
-- **Обработка ошибок:** Всегда оборачивайте `bindPlayInfo` в try-catch
-- **KVStore интеграция:** `canonicalUrl` используется как ключ для доступа к истории воспроизведения в KVStore
+- **История:** `bindPlayInfo` связывает свойства элемента с сохранённой историей
+- **Привязка:** не дублируйте автоматический вызов `bindPlayInfo` для video-строки.
+- **KVStore интеграция:** `canonicalUrl` определяет ключ нативной истории; JS kvstore не открывает системный домен
 
-**Готово к использованию в любых Movian плагинах.**
+**Границы:** описанное подтверждено по источникам C. Воспроизведение, сохранение и восстановление позиции на M7 и Go необходимо проверять отдельно.
