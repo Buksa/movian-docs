@@ -41,13 +41,13 @@ var hook = itemhook.create({
 ### Handler Function
 
 ```javascript
-function(item, nav) {
+var handler = function(item, nav) {
     // item - Property object with item metadata
     // nav - Navigation object with openURL() method
     
     console.log("Selected: " + item.metadata.title);
     nav.openURL("plugin://myplugin:action:" + item.url);
-}
+};
 ```
 
 ## Practical Examples

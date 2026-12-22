@@ -37,14 +37,12 @@ var wrapped = xml.htsmsg(nativeResult);
 ### Property Access
 
 ```javascript
-var xmlString = `
-<library>
-    <book>
-        <title>Example Book</title>
-        <author>John Doe</author>
-    </book>
-</library>
-`;
+var xmlString = '<library>' +
+    '<book>' +
+        '<title>Example Book</title>' +
+        '<author>John Doe</author>' +
+    '</book>' +
+'</library>';
 
 var doc = xml.parse(xmlString);
 console.log(doc.library.book.title.valueOf());  // "Example Book"

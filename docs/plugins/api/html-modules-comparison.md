@@ -8,7 +8,7 @@ Movian provides multiple options for HTML parsing, each with different capabilit
 
 ### Built-in movian/html Module
 
-**Location**: `movian/res/ecmascript/modules/movian/html.js`  
+**Location**: `res/ecmascript/modules/movian/html.js`
 **Parser Engine**: Native Gumbo parser  
 **API Style**: Basic DOM-like interface  
 
@@ -24,8 +24,8 @@ var root = result.root;
 
 // Basic element access
 var element = document.getElementById('myId');
-var elements = document.getElementByTagName('div');    // ⚠️ Non-standard naming
-var items = document.getElementByClassName('item');    // ⚠️ Non-standard naming
+var elements = document.getElementByTagName('div');    // Plural alias: returns an array
+var items = document.getElementByClassName('item');    // Plural alias: returns an array
 
 // Properties
 console.log(element.nodeName);     // Element tag name
@@ -35,15 +35,17 @@ console.log(element.children);     // Child elements
 console.log(element.attributes);   // Attributes array
 ```
 
-#### API Issues
+#### Naming Aliases
 
-⚠️ **Non-Standard Method Names**:
-- `getElementByTagName()` should be `getElementsByTagName()`
-- `getElementByClassName()` should be `getElementsByClassName()`
+The singular and plural method names are both exported aliases. Both tag and class methods return arrays:
+- `getElementByTagName()` and `getElementsByTagName()`
+- `getElementByClassName()` and `getElementsByClassName()`
 
 ### Enhanced html2.js Module
 
-**Location**: `New_Rezka/utils/html2.js` (plugin-provided)  
+!!! warning "Not in movian6"
+    `html2.js` and the APIs described below are not part of the Movian core. For source-backed parsing, use `require('movian/html')`; plugin-local wrappers must be checked in their own source.
+
 **Parser Engine**: Native Gumbo parser with enhanced wrapper  
 **API Style**: Full W3C DOM-compatible interface  
 
@@ -83,8 +85,8 @@ var serialized = html.DOMUtils.serializeToHTML(element, {
 | Method | movian/html | html2.js | Standard | Notes |
 |--------|-------------|----------|----------|-------|
 | `getElementById()` | ✅ | ✅ | ✅ | Standard |
-| `getElementsByTagName()` | ❌ | ✅ | ✅ | Built-in uses wrong name |
-| `getElementsByClassName()` | ❌ | ✅ | ✅ | Built-in uses wrong name |
+| `getElementsByTagName()` | ✅ | ✅ | ✅ | Built-in also exports the singular alias |
+| `getElementsByClassName()` | ✅ | ✅ | ✅ | Built-in also exports the singular alias |
 | `querySelector()` | ❌ | ✅ | ✅ | CSS selectors |
 | `querySelectorAll()` | ❌ | ✅ | ✅ | CSS selectors |
 
@@ -217,9 +219,9 @@ Both modules use the same native Gumbo parser, so parsing speed is similar. The 
 // Before (movian/html)
 var html = require('movian/html');
 var result = html.parse(htmlString);
-var elements = result.document.getElementByTagName('div');  // Wrong name
+var elements = result.document.getElementByTagName('div');  // Valid alias; plural form also works
 
-// After (html2.js)
+// After (plugin-local html2.js wrapper; not a Movian core module)
 var html = require('./utils/html2');
 var document = html.parse(htmlString);
 var elements = document.getElementsByTagName('div');        // Correct name
@@ -294,7 +296,7 @@ var elements = document.getElementsByTagName('div'); // Now works correctly
 
 Both modules serve different needs in the Movian ecosystem:
 
-- **Built-in movian/html**: Fast, lightweight, but with API inconsistencies
-- **Enhanced html2.js**: Feature-complete, standards-compliant, but heavier
+- **Built-in movian/html**: Native Gumbo-backed parser with singular and plural aliases for tag and class lookup
+- **Enhanced html2.js**: Plugin-provided code, not a Movian core API; its features and costs depend on that wrapper
 
-The choice depends on your specific requirements for performance, features, and standards compliance. For new development, the enhanced module is recommended unless performance is the primary concern.
+The choice depends on your specific requirements for performance, features, and standards compliance. Choose the built-in module when its documented lookup methods cover the task. Do not assume a plugin-local wrapper is available in another plugin.
