@@ -1,6 +1,6 @@
 # List Widgets
 
-List widgets provide scrollable containers for displaying collections of items. They support smooth scrolling, focus management, and efficient rendering of large datasets.
+List widgets provide scrollable containers for displaying collections of items. They support focus-aware scrolling and clipped rendering; performance was not measured here.
 
 ## Overview
 
@@ -9,7 +9,7 @@ Movian provides two list widget types for different scroll directions:
 - **list_y** - Vertical scrolling list
 - **list_x** - Horizontal scrolling list
 
-**Source Reference:** `movian/src/ui/glw/glw_list.c`
+**Source Reference:** `glw_list_layout_y`, `glw_list_layout_x`, `glw_list_y_render_one`, and `glw_scroll_layout`
 
 ## Widget Types
 
@@ -26,17 +26,18 @@ Vertical scrolling list that arranges items top to bottom.
 - **clipBlur**: Blur amount for clipped items
 
 **Example:**
-```xml
-<list_y spacing="10" 
-        scrollThresholdTop="100"
-        scrollThresholdBottom="100">
-  <label caption="Item 1"/>
-  <label caption="Item 2"/>
-  <label caption="Item 3"/>
-</list_y>
+```view
+widget(list_y, {
+  spacing: 10;
+  scrollThresholdTop: 100;
+  scrollThresholdBottom: 100;
+  widget(label, { caption: "Item 1"; focusable: true; });
+  widget(label, { caption: "Item 2"; focusable: true; });
+  widget(label, { caption: "Item 3"; focusable: true; });
+});
 ```
 
-**Source:** `glw_list.c:700-730`
+**Source:** `glw_list_y`, `glw_list_layout_y`
 
 ### list_x
 
@@ -47,15 +48,16 @@ Horizontal scrolling list that arranges items left to right.
 - Scrolls horizontally instead of vertically
 
 **Example:**
-```xml
-<list_x spacing="15">
-  <image source="thumb1.jpg"/>
-  <image source="thumb2.jpg"/>
-  <image source="thumb3.jpg"/>
-</list_x>
+```view
+widget(list_x, {
+  spacing: 15;
+  widget(image, { source: "skin://thumb1.jpg"; width: 200; height: 150; });
+  widget(image, { source: "skin://thumb2.jpg"; width: 200; height: 150; });
+  widget(image, { source: "skin://thumb3.jpg"; width: 200; height: 150; });
+});
 ```
 
-**Source:** `glw_list.c:750-780`
+**Source:** `glw_list_x`, `glw_list_layout_x`
 
 ## Common Properties
 
@@ -63,99 +65,95 @@ Horizontal scrolling list that arranges items left to right.
 
 Controls the gap between list items.
 
-```xml
-<list_y spacing="20">
-  <!-- 20 pixel gap between items -->
-</list_y>
+```view
+widget(list_y, {
+  spacing: 20; // 20 pixel gap between items
+});
 ```
 
 **Type:** Integer (pixels)  
 **Default:** 0  
 **Effect:** Adds space between consecutive items
 
-**Source:** `glw_list.c:650-670`
+**Source:** `glw_list_set_int`
 
 ### padding
 
 Internal padding around the list content area.
 
-```xml
-<list_y padding="10,20,10,20">
-  <!-- left:10, top:20, right:10, bottom:20 -->
-</list_y>
+```view
+widget(list_y, {
+  padding: [10, 20, 10, 20]; // left, top, right, bottom
+});
 ```
 
 **Type:** Four integers [left, top, right, bottom]  
 **Default:** [0, 0, 0, 0]  
 **Effect:** Offsets list content from edges
 
-**Source:** `glw_list.c:680-700`
+**Source:** `glw_list_set_int16_4`
 
 ## Scrolling Properties
 
-### scrollThresholdTop / scrollThresholdPre
+### scrollThresholdTop
 
-Distance from top/left edge where scrolling begins.
+Distance from the top edge of `list_y` or the left edge of `list_x` where scrolling begins.
 
-```xml
-<list_y scrollThresholdTop="150">
-  <!-- Scroll starts 150px from top -->
-</list_y>
+```view
+widget(list_y, {
+  scrollThresholdTop: 150; // Scroll starts 150 px from the top
+});
 ```
 
 **Type:** Integer (pixels)  
 **Default:** 0  
 **Behavior:** Focused item scrolls when reaching threshold
 
-**Source:** `glw_list.c:100-150`
+**Source:** `glw_scroll_set_int_attributes`, `glw_list_layout_y`, `glw_list_layout_x`
 
-### scrollThresholdBottom / scrollThresholdPost
+### scrollThresholdBottom
 
-Distance from bottom/right edge where scrolling begins.
+Distance from the bottom edge of `list_y` or the right edge of `list_x` where scrolling begins.
 
-```xml
-<list_y scrollThresholdBottom="150">
-  <!-- Scroll starts 150px from bottom -->
-</list_y>
+```view
+widget(list_y, {
+  scrollThresholdBottom: 150; // Scroll starts 150 px from the bottom
+});
 ```
 
 **Type:** Integer (pixels)  
 **Default:** 0  
 **Behavior:** Prevents focused item from reaching edge
 
-**Source:** `glw_list.c:100-150`
+**Source:** `glw_scroll_set_int_attributes`, `glw_list_layout_y`, `glw_list_layout_x`
 
 ### clipAlpha
 
 Alpha fade amount for items being clipped at edges.
 
-```xml
-<list_y clipAlpha="0.5">
-  <!-- Items fade to 50% at edges -->
-</list_y>
+```view
+widget(list_y, {
+  clipAlpha: 0.5; // Edge effect not runtime-verified
+});
 ```
 
-**Type:** Float (0.0 to 1.0)  
-**Default:** 0.0 (no fade)  
-**Effect:** Smooth visual transition at clip boundaries
+**Type:** Float; the numeric effect and default are not runtime-verified.
 
-**Source:** `glw_list.c:300-350`
+**Source:** `glw_scroll_set_float_attributes`, `glw_clip_enable`
 
 ### clipBlur
 
 Blur amount for items being clipped at edges.
 
-```xml
-<list_y clipBlur="0.8">
-  <!-- Items blur at edges -->
-</list_y>
+```view
+widget(list_y, {
+  clipBlur: 0.8; // Edge effect not runtime-verified
+});
 ```
 
-**Type:** Float (0.0 to 1.0)  
-**Default:** 0.0 (no blur)  
-**Effect:** Softens clipped items
+**Type:** Float; the numeric effect and default are not runtime-verified.
 
-**Source:** `glw_list.c:300-350`
+**Source:** `glw_scroll_set_float_attributes`, `glw_clip_enable`
 
 ## Scroll Behavior
 
@@ -163,20 +161,20 @@ Blur amount for items being clipped at edges.
 
 Lists automatically scroll to keep focused items visible:
 
-```xml
-<list_y scrollThresholdTop="100"
-        scrollThresholdBottom="100">
-  <!-- Focused item stays within thresholds -->
-</list_y>
+```view
+widget(list_y, {
+  scrollThresholdTop: 100;
+  scrollThresholdBottom: 100;
+});
 ```
 
 **Behavior:**
-1. User navigates to item
-2. If item outside threshold, list scrolls
-3. Smooth animation to new position
-4. Item remains visible within thresholds
+1. User navigates to an item.
+2. If it is outside the threshold, the list scrolls.
+3. The scroll position follows the new target; visual timing was not runtime-tested.
+4. The item remains within the configured thresholds.
 
-**Source:** `glw_list.c:150-200`
+**Source:** `glw_list_layout_y`, `glw_scroll_layout`
 
 ### Scroll Position
 
@@ -185,24 +183,24 @@ Lists maintain scroll position state:
 - `filtered_pos` - Smoothed current position
 - `rounded_pos` - Pixel-aligned position
 
-**Interpolation:** Smooth scrolling with low-pass filter
+**Interpolation:** The implementation stores filtered and rounded positions; visual smoothness was not runtime-tested.
 
-**Source:** `glw_list.c:200-250`
+**Source:** `glw_scroll_layout`
 
 ### Page Size
 
 Lists track visible page size for scrolling:
 
-```xml
-<list_y>
-  <!-- Page size = visible height -->
-</list_y>
+```view
+widget(list_y, {
+  // Page size follows the available list height.
+});
 ```
 
-**Calculation:** Automatically determined from widget size  
-**Usage:** Controls scroll distance and pagination
+**Calculation:** Determined from widget size<br>
+**Usage:** Controls scroll distance
 
-**Source:** `glw_list.c:120-140`
+**Source:** `glw_list_layout_y`, `glw_scroll_layout`
 
 ## Focus Management
 
@@ -210,34 +208,28 @@ Lists track visible page size for scrolling:
 
 Lists suggest focus to appropriate items:
 
-```xml
-<list_y>
-  <widget focusable="true"/>
-  <widget focusable="true"/>
-</list_y>
+```view
+widget(list_y, {
+  widget(label, { caption: "First"; focusable: true; });
+  widget(label, { caption: "Second"; focusable: true; });
+});
 ```
 
-**Behavior:**
-- Suggests first focusable item on entry
-- Maintains focus during scrolling
-- Handles focus when items added/removed
+The list has a suggest-focus callback; exact focus-selection rules were not tested here.
 
-**Source:** `glw_list.c:550-600`
+**Source:** `glw_list_suggest_focus`, `glw_scroll_suggest_focus`
 
 ### Floating Focus
 
-Lists support floating focus mode:
+`floatingFocus` is not a view attribute. Scrollable widgets accept `chaseFocus`, but its behavior was not runtime-tested here.
 
-```xml
-<list_y floatingFocus="true">
-  <!-- Focus floats to visible items -->
-</list_y>
+```view
+widget(list_y, {
+  chaseFocus: true;
+});
 ```
 
-**Effect:** Focus automatically moves to visible items  
-**Use Case:** Dynamic content loading
-
-**Source:** `glw_list.c:600-650`
+**Source:** `glw_scroll_set_int_attributes`
 
 ## Event Handling
 
@@ -246,40 +238,30 @@ Lists support floating focus mode:
 Lists handle directional navigation:
 
 **list_y:**
-- Up/Down arrow keys
+- Up/Down
 - Page Up/Page Down
-- Home/End keys
+- Top/Bottom actions
 
 **list_x:**
-- Left/Right arrow keys
-- Page Left/Page Right
+- Left/Right
 
-**Source:** `glw_list.c:700-750`
+**Source:** `glw_navigate_vertical`, `glw_navigate_horizontal`
 
 ### Scroll Events
 
-Lists respond to scroll events:
+Lists respond to focus navigation and pointer/scroll events; there is no JavaScript `list.scroll()` API.
 
-```javascript
-// JavaScript scroll control
-list.scroll({
-  value: 0.5,  // Scroll to 50%
-  delta: 100   // Scroll by 100 pixels
-});
-```
-
-**Source:** `glw_list.c:450-500`
+**Source:** `glw_scroll_handle_scroll`, `glw_scroll_handle_pointer_event`
 
 ### Pointer Events
 
 Lists support touch/mouse scrolling:
 
-- Touch drag scrolling
+- Touch/pointer scrolling
 - Mouse wheel scrolling
-- Kinetic scrolling (momentum)
-- Scroll bar interaction
+- Momentum scrolling
 
-**Source:** `glw_scroll.c:50-150`
+**Source:** `glw_scroll_handle_pointer_event`, `glw_scroll_handle_scroll`
 
 ## Performance Optimization
 
@@ -287,128 +269,137 @@ Lists support touch/mouse scrolling:
 
 Lists only render visible items:
 
-```xml
-<list_y>
-  <!-- Only items in viewport are rendered -->
-</list_y>
+```view
+widget(list_y, {
+  // Off-screen rows are not drawn.
+});
 ```
 
 **Behavior:**
-- Items outside viewport are skipped
-- Reduces rendering overhead
-- Improves performance for large lists
+- Items outside the viewport are marked clipped
+- Clipped items are not drawn; rendering performance was not measured
 
-**Source:** `glw_list.c:250-300`
+**Source:** `glw_list_y_render_one`, `glw_list_render_y`
 
 ### Clipping
 
 Items outside visible area are marked as clipped:
 
-```xml
-<list_y>
-  <!-- Clipped items don't render -->
-</list_y>
+```view
+widget(list_y, {
+  // Off-screen items are not drawn.
+});
 ```
 
 **Flag:** `GLW_CLIPPED` set on invisible items  
-**Effect:** Skips rendering and layout for clipped items
+**Effect:** Clipped items are not drawn; layout skipping is not claimed.
 
-**Source:** `glw_list.c:350-400`
+**Source:** `glw_list_y_render_one`
 
 ## Layout Algorithm
 
 ### Item Positioning
 
-1. **Measure Items**: Determine each item's size
-2. **Calculate Positions**: Compute item positions based on scroll
-3. **Apply Scroll Offset**: Offset items by scroll position
-4. **Clip Detection**: Mark items outside viewport
-5. **Render Visible**: Render only visible items
+1. **Measure Items**: Determine each item's size.
+2. **Calculate Positions**: Compute item positions based on scroll.
+3. **Apply Scroll Offset**: Offset items by scroll position.
+4. **Clip Detection**: Mark items outside the viewport.
+5. **Render Visible**: Render only visible items.
 
-**Source:** `glw_list.c:100-250`
+**Source:** `glw_list_layout_y`, `glw_list_render_y`
 
 ### Size Constraints
 
 Items can have fixed or flexible sizes:
 
-```xml
-<list_y>
-  <widget height="100"/>  <!-- Fixed height -->
-  <widget/>               <!-- Flexible height -->
-</list_y>
+```view
+widget(list_y, {
+  widget(label, { caption: "Fixed"; height: 100; });
+  widget(label, { caption: "Flexible"; });
+});
 ```
 
 **Behavior:**
-- Fixed size items maintain dimensions
-- Flexible items use default or calculated size
-- List adapts to item sizes
+- Items with height constraints use those dimensions
+- Items without height constraints use the list's default sizing
+- The list positions items using their available constraints
 
-**Source:** `glw_list.c:150-200`
+**Source:** `glw_list_layout_y`, `glw_list_layout_x`
 
 ## Common Patterns
 
 ### Simple Vertical List
 
-```xml
-<list_y spacing="5" padding="10,10,10,10">
-  <label caption="Item 1"/>
-  <label caption="Item 2"/>
-  <label caption="Item 3"/>
-</list_y>
+```view
+widget(list_y, {
+  spacing: 5;
+  padding: [10, 10, 10, 10];
+  widget(label, { caption: "Item 1"; focusable: true; });
+  widget(label, { caption: "Item 2"; focusable: true; });
+  widget(label, { caption: "Item 3"; focusable: true; });
+});
 ```
 
 ### Scrollable Menu
 
-```xml
-<list_y scrollThresholdTop="50"
-        scrollThresholdBottom="50"
-        clipAlpha="0.3">
-  <container_x focusable="true" height="60">
-    <icon source="icon1.png"/>
-    <label caption="Menu Item 1"/>
-  </container_x>
-  <container_x focusable="true" height="60">
-    <icon source="icon2.png"/>
-    <label caption="Menu Item 2"/>
-  </container_x>
-</list_y>
+```view
+widget(list_y, {
+  scrollThresholdTop: 50;
+  scrollThresholdBottom: 50;
+  clipAlpha: 0.3; // Edge effect not runtime-verified
+  widget(container_x, {
+    focusable: true;
+    height: 60;
+    onEvent(activate, navOpen("page:home"));
+    widget(icon, { source: "skin://icon1.png"; });
+    widget(label, { caption: "Menu Item 1"; });
+  });
+  widget(container_x, {
+    focusable: true;
+    height: 60;
+    onEvent(activate, navOpen("page:home"));
+    widget(icon, { source: "skin://icon2.png"; });
+    widget(label, { caption: "Menu Item 2"; });
+  });
+});
 ```
 
 ### Horizontal Thumbnail Strip
 
-```xml
-<list_x spacing="10" 
-        scrollThresholdPre="100"
-        scrollThresholdPost="100">
-  <image source="thumb1.jpg" width="200" height="150"/>
-  <image source="thumb2.jpg" width="200" height="150"/>
-  <image source="thumb3.jpg" width="200" height="150"/>
-</list_x>
+```view
+widget(list_x, {
+  spacing: 10;
+  scrollThresholdTop: 100; // Left edge
+  scrollThresholdBottom: 100; // Right edge
+  widget(image, { source: "skin://thumb1.jpg"; width: 200; height: 150; });
+  widget(image, { source: "skin://thumb2.jpg"; width: 200; height: 150; });
+  widget(image, { source: "skin://thumb3.jpg"; width: 200; height: 150; });
+});
 ```
 
 ### Dynamic Content List
 
-```xml
-<list_y id="contentList">
-  <cloner>
-    <!-- Items dynamically created from data -->
-    <container_y focusable="true">
-      <label caption="$item.title"/>
-      <label caption="$item.description"/>
-    </container_y>
-  </cloner>
-</list_y>
+```view
+widget(list_y, {
+  id: "contentList";
+  cloner($self.model.nodes, container_y, {
+    focusable: true;
+    widget(label, { caption: $self.metadata.title; });
+    widget(label, { caption: $self.metadata.description; });
+  });
+});
 ```
 
 ### Fading Edge List
 
-```xml
-<list_y clipAlpha="0.5"
-        clipBlur="0.7"
-        scrollThresholdTop="100"
-        scrollThresholdBottom="100">
-  <!-- Items fade and blur at edges -->
-</list_y>
+```view
+widget(list_y, {
+  clipAlpha: 0.5;
+  clipBlur: 0.7;
+  scrollThresholdTop: 100;
+  scrollThresholdBottom: 100;
+  // Visual edge effects are not runtime-verified.
+});
 ```
 
 ## Advanced Features
@@ -417,52 +408,50 @@ Items can have fixed or flexible sizes:
 
 Lists can anchor to bottom:
 
-```xml
-<list_y bottomGravity="true">
-  <!-- New items appear at bottom -->
-  <!-- Scroll position stays at bottom -->
-</list_y>
+```view
+widget(list_y, {
+  bottomGravity: true;
+  // Use for content anchored at the bottom.
+});
 ```
 
 **Use Case:** Chat messages, logs  
-**Behavior:** Automatically scrolls to show newest items
+**Behavior:** Enables bottom gravity and bottom anchoring.
 
-**Source:** `glw_scroll.c:150-200`
+**Source:** `glw_scroll_set_int_attributes`, `glw_scroll_layout`
 
 ### Kinetic Scrolling
 
 Touch scrolling with momentum:
 
-```xml
-<list_y>
-  <!-- Flick to scroll with momentum -->
-</list_y>
+```view
+widget(list_y, {
+  // Pointer/touch scrolling is handled by the list.
+});
 ```
 
 **Behavior:**
-- Drag to scroll
-- Release with velocity continues scrolling
-- Gradually decelerates
-- Bounces at boundaries
+- Drag/pointer input can scroll the list
+- Scroll motion has momentum
+- Boundary bounce behavior is not verified
 
-**Source:** `glw_scroll.c:100-150`
+**Source:** `glw_scroll_handle_pointer_event`, `glw_scroll_layout`
 
 ### Pagination
 
 Lists support pagination for large datasets:
 
-```xml
-<list_y>
-  <!-- Automatically manages pages -->
-</list_y>
+```view
+widget(list_y, {
+  cloner($self.model.nodes, container_y, {
+    widget(label, { caption: $self.metadata.title; });
+  });
+});
 ```
 
-**Signals:**
-- `GLW_SIGNAL_PAGINATION` - Request more items
-- Triggered near end of list
-- Enables infinite scrolling
+`cloner` asks the model for more items when the user approaches the end.
 
-**Source:** `glw_list.c:500-550`
+**Source:** `cloner_pagination_check`
 
 ## Troubleshooting
 
