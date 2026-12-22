@@ -73,7 +73,7 @@ db.close();
  * @param {string} sql - SQL statement
  * @param {...*} params - Optional parameters for ? placeholders
  */
-db.query(sql, param1, param2, ...);
+db.query(sql, param1, param2);
 ```
 
 **Example**:
@@ -104,7 +104,7 @@ db.query("DELETE FROM users WHERE id = ?", 1);
  */
 db.query("SELECT * FROM users");
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     console.log(row.name + " <" + row.email + ">");
 }
 ```
@@ -114,19 +114,19 @@ while ((row = db.step()) !== undefined) {
 // Query with parameters
 db.query("SELECT * FROM users WHERE active = ?", 1);
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     console.log(row.name);
 }
 
 // Query with ORDER BY
 db.query("SELECT * FROM users ORDER BY name ASC");
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     // Process row...
 }
 
 // Query with LIMIT
 db.query("SELECT * FROM history ORDER BY timestamp DESC LIMIT ?", 10);
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     // Process row...
 }
 ```
@@ -140,7 +140,7 @@ while ((row = db.step()) !== undefined) {
  * Use ? placeholders for parameters to prevent SQL injection
  * Parameters are passed as additional arguments to db.query()
  */
-db.query(sql, param1, param2, ...);
+db.query(sql, param1, param2);
 ```
 
 **Parameter Types**:
@@ -162,7 +162,7 @@ db.query("INSERT INTO users (name, email, age) VALUES (?, ?, ?)",
 // SELECT with parameters
 db.query("SELECT * FROM users WHERE age > ?", 25);
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     console.log(row.name + " is " + row.age + " years old");
 }
 
@@ -276,7 +276,7 @@ var CacheDB = {
         this.db.query("SELECT value FROM cache WHERE key = ?", key);
         var row = this.db.step();
         
-        if (row !== undefined) {
+        if (row !== null) {
             return JSON.parse(row.value);
         }
         return null;
@@ -352,7 +352,7 @@ var HistoryDB = {
         this.db.query("SELECT * FROM history ORDER BY timestamp DESC LIMIT ?", limit || 20);
         var results = [];
         var row;
-        while ((row = this.db.step()) !== undefined) {
+        while ((row = this.db.step()) !== null) {
             results.push(row);
         }
         return results;
@@ -364,7 +364,7 @@ var HistoryDB = {
             url
         );
         var row = this.db.step();
-        return row !== undefined ? row : null;
+        return row !== null ? row : null;
     },
     
     clear: function() {
@@ -403,7 +403,7 @@ var SearchIndex = {
         );
         var results = [];
         var row;
-        while ((row = this.db.step()) !== undefined) {
+        while ((row = this.db.step()) !== null) {
             results.push(row);
         }
         return results;
@@ -426,7 +426,7 @@ db.query("SELECT * FROM users WHERE name = '" + userName + "'");
 // GOOD: Parameterized query
 db.query("SELECT * FROM users WHERE name = ?", userName);
 var row;
-while ((row = db.step()) !== undefined) {
+while ((row = db.step()) !== null) {
     // Process row...
 }
 ```

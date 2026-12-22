@@ -20,8 +20,8 @@ The KVStore provides persistent key-value storage tied to URLs and domains, comm
 ### Module: `native/kvstore`
 
 **Source References:**
-- Native implementation: `movian/src/ecmascript/es_kvstore.c`
-- Used by settings system: `movian/res/ecmascript/modules/movian/settings.js`
+- Native implementation: `src/ecmascript/es_kvstore.c`
+- Used by settings system: `res/ecmascript/modules/movian/settings.js`
 
 ### Functions
 
@@ -49,7 +49,7 @@ if (username) {
 }
 ```
 
-**Source Reference:** `es_kvstore_get_string()` in `movian/src/ecmascript/es_kvstore.c:35-45`
+**Source Reference:** `es_kvstore_get_string()` in `src/ecmascript/es_kvstore.c`
 
 #### `kvstore.getInteger(url, domain, key, defaultValue)`
 
@@ -72,7 +72,7 @@ var maxResults = kvstore.getInteger('plugin:myplugin', 'plugin', 'maxResults', 2
 console.log('Max results setting:', maxResults);
 ```
 
-**Source Reference:** `es_kvstore_get_int()` in `movian/src/ecmascript/es_kvstore.c:50-60`
+**Source Reference:** `es_kvstore_get_int()` in `src/ecmascript/es_kvstore.c`
 
 #### `kvstore.getBoolean(url, domain, key, defaultValue)`
 
@@ -95,7 +95,7 @@ var enableNotifications = kvstore.getBoolean('plugin:myplugin', 'plugin', 'notif
 console.log('Notifications enabled:', enableNotifications);
 ```
 
-**Source Reference:** `es_kvstore_get_bool()` in `movian/src/ecmascript/es_kvstore.c:65-75`
+**Source Reference:** `es_kvstore_get_bool()` in `src/ecmascript/es_kvstore.c`
 
 #### `kvstore.set(url, domain, key, value)`
 
@@ -117,7 +117,7 @@ kvstore.set('plugin:myplugin', 'plugin', 'maxResults', 50);
 kvstore.set('plugin:myplugin', 'plugin', 'notifications', false);
 ```
 
-**Source Reference:** `es_kvstore_set()` in `movian/src/ecmascript/es_kvstore.c:80-95`
+**Source Reference:** `es_kvstore_set()` in `src/ecmascript/es_kvstore.c`
 
 ### Domain Types
 
@@ -140,7 +140,7 @@ The Store module provides a higher-level file-based storage system with automati
 
 ### Module: `movian/store`
 
-**Source Reference:** `movian/res/ecmascript/modules/movian/store.js`
+**Source Reference:** `res/ecmascript/modules/movian/store.js`
 
 ### Functions
 
@@ -253,8 +253,8 @@ SQLite database support for complex data storage and queries.
 ### Module: `movian/sqlite`
 
 **Source References:**
-- JavaScript wrapper: `movian/res/ecmascript/modules/movian/sqlite.js`
-- Native implementation: `movian/src/ecmascript/es_sqlite.c`
+- JavaScript wrapper: `res/ecmascript/modules/movian/sqlite.js`
+- Native implementation: `src/ecmascript/es_sqlite.c`
 
 ### Database Class
 
@@ -277,7 +277,7 @@ var sqlite = require('movian/sqlite');
 var db = new sqlite.DB('mydata');
 ```
 
-**Source Reference:** `es_sqlite_create()` in `movian/src/ecmascript/es_sqlite.c:70-95`
+**Source Reference:** `es_sqlite_create()` in `src/ecmascript/es_sqlite.c`
 
 ### Database Methods
 
@@ -425,8 +425,8 @@ Basic file system operations for reading and writing files.
 ### Module: `fs`
 
 **Source References:**
-- JavaScript implementation: `movian/res/ecmascript/modules/fs.js`
-- Native implementation: `movian/src/ecmascript/es_fs.c`
+- JavaScript implementation: `res/ecmascript/modules/fs.js`
+- Native implementation: `src/ecmascript/es_fs.c`
 
 ### Functions
 
@@ -571,9 +571,9 @@ var fs = require('fs');
 try {
   var content = fs.readFileSync('/nonexistent/file.txt');
 } catch (e) {
-  if (e.message.includes('No such file')) {
+  if (e.message.indexOf('No such file') !== -1) {
     console.log('File not found');
-  } else if (e.message.includes('Permission denied')) {
+  } else if (e.message.indexOf('Permission denied') !== -1) {
     console.log('Access denied');
   } else {
     console.log('File error:', e.message);
@@ -656,26 +656,19 @@ DataManager.prototype.initDatabase = function() {
   var db = new sqlite.DB('data');
   
   // Create tables
-  db.query(`
-    CREATE TABLE IF NOT EXISTS items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      url TEXT UNIQUE,
-      title TEXT,
-      metadata TEXT,
-      created_at INTEGER,
-      updated_at INTEGER
-    )
-  `);
+  db.query(
+    'CREATE TABLE IF NOT EXISTS items (' +
+      'id INTEGER PRIMARY KEY AUTOINCREMENT, ' +
+      'url TEXT UNIQUE, title TEXT, metadata TEXT, created_at INTEGER, updated_at INTEGER' +
+    ')'
+  );
   
-  db.query(`
-    CREATE TABLE IF NOT EXISTS user_data (
-      item_id INTEGER,
-      key TEXT,
-      value TEXT,
-      PRIMARY KEY (item_id, key),
-      FOREIGN KEY (item_id) REFERENCES items(id)
-    )
-  `);
+  db.query(
+    'CREATE TABLE IF NOT EXISTS user_data (' +
+      'item_id INTEGER, key TEXT, value TEXT, ' +
+      'PRIMARY KEY (item_id, key), FOREIGN KEY (item_id) REFERENCES items(id)' +
+    ')'
+  );
   
   return db;
 };
@@ -730,12 +723,11 @@ DataManager.prototype.clearExpiredCache = function() {
 DataManager.prototype.saveItem = function(url, title, metadata) {
   var now = Date.now();
   
-  this.db.query(`
-    INSERT OR REPLACE INTO items (url, title, metadata, created_at, updated_at)
-    VALUES (?, ?, ?, 
-      COALESCE((SELECT created_at FROM items WHERE url = ?), ?),
-      ?)
-  `, url, title, JSON.stringify(metadata), url, now, now);
+  this.db.query(
+    'INSERT OR REPLACE INTO items (url, title, metadata, created_at, updated_at) ' +
+    'VALUES (?, ?, ?, COALESCE((SELECT created_at FROM items WHERE url = ?), ?), ?)',
+    url, title, JSON.stringify(metadata), url, now, now
+  );
   
   return this.db.lastRowId;
 };
@@ -766,10 +758,10 @@ DataManager.prototype.getAllItems = function() {
 };
 
 DataManager.prototype.setUserData = function(itemId, key, value) {
-  this.db.query(`
-    INSERT OR REPLACE INTO user_data (item_id, key, value)
-    VALUES (?, ?, ?)
-  `, itemId, key, JSON.stringify(value));
+  this.db.query(
+    'INSERT OR REPLACE INTO user_data (item_id, key, value) VALUES (?, ?, ?)',
+    itemId, key, JSON.stringify(value)
+  );
 };
 
 DataManager.prototype.getUserData = function(itemId, key) {
@@ -830,9 +822,11 @@ var isFavorite = dataManager.getUserData(item.id, 'favorite');
 
 console.log('Item:', item.title, 'Favorite:', isFavorite);
 
-// Cleanup on plugin unload
-Plugin.addURI("plugin:myplugin:cleanup", function() {
+// Register a route that invokes the cleanup operation.
+var page = require('movian/page');
+new page.Route("plugin:myplugin:cleanup", function(page) {
   dataManager.cleanup();
+  page.type = 'directory';
 });
 ```
 
@@ -959,7 +953,7 @@ BackupManager.prototype.exportDatabase = function() {
       var tableName = row.name;
       
       // Skip system tables
-      if (tableName.startsWith('sqlite_')) {
+      if (tableName.indexOf('sqlite_') === 0) {
         continue;
       }
       
@@ -1023,7 +1017,7 @@ BackupManager.prototype.listBackups = function() {
   try {
     var files = fs.readdirSync(this.backupPath);
     return files.filter(function(file) {
-      return file.startsWith('backup-') && file.endsWith('.json');
+      return file.indexOf('backup-') === 0 && file.lastIndexOf('.json') === file.length - 5;
     }).sort().reverse(); // Most recent first
   } catch (e) {
     console.log('Failed to list backups:', e.message);
