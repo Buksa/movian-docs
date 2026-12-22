@@ -18,7 +18,7 @@ Performance optimization focuses on:
 ```javascript
 // GOOD: Non-blocking
 page.loading = true;
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     page.loading = false;
     processData(response);
 });
@@ -48,7 +48,7 @@ function getCachedData(key) {
 ```javascript
 function loadPage(offset, limit) {
     http.request(url + '?offset=' + offset + '&limit=' + limit,
-        function(err, response) {
+        {}, function(err, response) {
             displayItems(response);
             
             if (hasMore) {
@@ -130,7 +130,7 @@ function throttledRequest(url, callback) {
     }
     
     activeRequests++;
-    http.request(url, function(err, response) {
+    http.request(url, {}, function(err, response) {
         activeRequests--;
         callback(err, response);
     });

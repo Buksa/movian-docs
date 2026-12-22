@@ -40,7 +40,7 @@ var response = http.request('https://api.example.com/login', {
 ## Async Requests
 
 ```javascript
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     if (err) {
         console.error("Request failed:", err);
         return;
@@ -69,7 +69,7 @@ http.request(url, {
 ## Error Handling
 
 ```javascript
-http.request(url, function(err, response) {
+http.request(url, {}, function(err, response) {
     if (err) {
         if (err.code === 'ETIMEDOUT') {
             page.error("Request timed out");
