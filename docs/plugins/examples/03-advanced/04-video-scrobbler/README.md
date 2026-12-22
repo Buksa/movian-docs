@@ -1,18 +1,5 @@
-# Video Scrobbler Plugin
+# Check playback events
 
-Example of tracking video playback events.
+Play, pause, resume and stop a short clip. Record the event order without logging media addresses. Compare stopping early with reaching the end.
 
-## Files
-
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- Playback tracking
-- Event handling
-- Progress monitoring
-
-## Usage
-
-Demonstrates video scrobbler API usage.
+[Continue: videoscrobbler api](../../../api/videoscrobbler-api.md)

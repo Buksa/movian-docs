@@ -1,3 +1,5 @@
+> Historical project record. Use the [current handbook](docs/index.md) and [deployment guide](docs/meta/deployment-guide.md) for current instructions.
+
 # GitHub Pages Setup Guide
 
 ## Автоматическая настройка GitHub Pages для Movian Documentation
@@ -48,7 +50,7 @@ site_url: https://YOUR-USERNAME.github.io/REPOSITORY-NAME/
 movian-docs/
 ├── .github/workflows/
 │   ├── deploy-docs.yml      # GitHub Actions для публикации
-│   └── build-validation.yml # Валидация сборки
+│   └── validate-docs.yml    # Проверка сборки, языков и плагинов
 ├── docs/                    # Исходные файлы документации
 │   ├── plugins/
 │   │   └── api/
@@ -66,6 +68,8 @@ movian-docs/
 
 ### Установка зависимостей
 
+Для полной проверки нужны Python 3, Make и Node.js 22 или новее.
+
 ```bash
 pip install -r requirements.txt
 ```
@@ -78,33 +82,17 @@ mkdocs serve
 
 Документация будет доступна по адресу: http://127.0.0.1:8000
 
-### Сборка статических файлов
+### Сборка и проверка перед публикацией
 
 ```bash
-mkdocs build
+make test
 ```
 
 Результат сборки будет в папке `site/`
 
-## Возможности документации
-
-### ✅ Уже реализовано
-
-- **Архитектурная документация**: Полный обзор системы Movian
-- **Plugin API**: Comprehensive HTTP и networking документация
-- **HTML парсинг**: Сравнение встроенных и расширенных модулей
-- **XML обработка**: Документация movian/xml и movian/xmlrpc
-- **Примеры кода**: Рабочие примеры плагинов
-- **Навигация**: Удобная структура с поиском
-- **Диаграммы**: Поддержка Mermaid диаграмм
-- **Темы**: Светлая и темная темы
-
-### 🔄 В разработке
-
-- **GLW система**: Анализ UI rendering engine
-- **View файлы**: Полная документация синтаксиса
-- **Theming**: Создание пользовательских тем
-- **Больше примеров**: Дополнительные plugin примеры
+Перед загрузкой `site/` в GitHub Pages задача `deploy-docs.yml` запускает
+ту же проверку: строгую сборку, проверку двух языков и офлайн-тесты плагинов.
+Если проверка не прошла, публикация не начинается.
 
 ## Мониторинг сборки
 

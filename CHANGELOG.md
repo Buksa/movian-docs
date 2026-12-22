@@ -8,15 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Publication and deployment system documentation
-- Comprehensive update procedures guide
-- Version control and release management workflows
+- English and Russian lessons for building a two-screen plugin with an AI agent, selecting a row in a private test session and checking the result independently.
+- Two offline labs, two API v2 project templates, four GLW views and a minimal skin.
 
 ### Changed
-- Enhanced deployment automation with GitHub Actions
+- Reorganized the handbook around a beginner path, with source-linked references and troubleshooting.
+- Required a strict build, language checks and offline plugin tests before Pages deployment.
 
 ### Fixed
-- N/A
+- Replaced legacy API examples and broken catalog addresses. The fixtures now follow row links and flag common post-ES5 syntax.
+- Removed obsolete validators, test results, release and glossary scripts, and the npm wrapper.
 
 ## [1.0.0] - 2024-11-08
 

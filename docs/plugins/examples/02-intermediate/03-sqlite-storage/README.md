@@ -1,18 +1,5 @@
-# SQLite Storage Plugin
+# A first database query
 
-Demonstrates SQLite database usage in plugins.
+Try a constant query before designing a history table. Distinguish executing a statement from reading its result. Close the handle even on failure.
 
-## Files
-
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- Database creation
-- SQL queries
-- Data persistence
-
-## Usage
-
-Shows database operations for caching and storage.
+[Continue: sqlite api](../../../api/sqlite-api.md)

@@ -1,18 +1,5 @@
-# Simple Video Plugin
+# Your first video row
 
-Example plugin showing video playback implementation.
+For an authorized playable URL in `mediaUrl`, add `p.appendItem(mediaUrl, 'video', {title: 'My clip'});` inside a directory handler. A playable URL is not an HTML watch page. Test selection and playback separately.
 
-## Files
-
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- Video item creation
-- HTTP video sources
-- Metadata handling
-
-## Usage
-
-Demonstrates basic video playback in Movian.
+[Continue: streaming](../../../../media/streaming.md)

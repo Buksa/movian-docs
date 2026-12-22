@@ -1,18 +1,5 @@
-# Search Provider Plugin
+# Search a local list
 
-Example of implementing search functionality.
+Run the provider test. Compare `oak`, `OAK` and a missing word. Open a returned address to check it is actionable, not just a matching label.
 
-## Files
-
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- Search UI
-- Query handling
-- Results display
-
-## Usage
-
-Demonstrates Movian's search integration.
+[Continue: overview](../../../../examples-templates/project-templates/content-provider/README.md)

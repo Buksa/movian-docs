@@ -1,0 +1,8 @@
+{
+  "metadata": {"title": "Weekend walks"},
+  "nodes": [
+    {"type": "directory", "url": "docslab:item:Alpha", "metadata": {"title": "Alpha"}},
+    {"type": "directory", "url": "docslab:item:Bravo", "metadata": {"title": "Bravo"}},
+    {"type": "directory", "url": "docslab:item:Charlie", "metadata": {"title": "Charlie"}}
+  ]
+}

@@ -1,18 +1,5 @@
-# OAuth Authentication Plugin
+# Before adding sign-in
 
-Example of OAuth 2.0 authentication flow.
+No provider login flow is verified here. Ask the provider which client flow is supported. Write acceptance criteria for cancellation, denial, expiry and logout. Do not put credentials in the plugin or the prompt.
 
-## Files
-
-- `main.js` - Plugin implementation
-- `plugin.json` - Plugin manifest
-
-## Features
-
-- OAuth flow
-- Token management
-- Secure storage
-
-## Usage
-
-Shows authentication with external services.
+[Continue: security](../../../api/security.md)

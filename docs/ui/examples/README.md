@@ -1,217 +1,43 @@
-# UI Examples
+# Four views, one set of data
 
-This directory contains working GLW view file examples demonstrating various UI patterns and techniques. Each example is a complete, functional view file that can be used as a reference or starting point for your own UI development.
+Each view uses [fixture.json](fixture.json). It supplies a page title and three rows whose URLs belong to the [offline catalog](../../guides/plugin-lab.md). Keep the standard flat skin for this exercise.
 
-## Available Examples
+| Download | What to look for |
+| --- | --- |
+| [basic-layout.view](basic-layout.view) | A fixed heading above the title **Weekend walks**. Change only the title in the JSON and preview again. |
+| [lists-and-grids.view](lists-and-grids.view) | The same three names in a list and a two-column grid. The last grid row has one item. |
+| [text-and-images.view](text-and-images.view) | A folder above the title. The icon comes from the flat skin, not the fixture. |
+| [interactive-elements.view](interactive-elements.view) | Each row can take focus. Activate the selected one to open its detail route. |
 
-### 1. Basic Layout (`basic-layout.view`)
+## Preview a single file
 
-Demonstrates fundamental layout concepts and application structure:
-- Vertical and horizontal containers
-- Header, navigation, content, and footer sections
-- List with cloner for dynamic content
-- Scrollbar implementation
-- Reusable button macros
-- Property binding and expressions
+After [DevKit setup](../../guides/devkit.md), use Bash in the handbook checkout. Copy the files into a new **plugin folder**: the preview helper needs the view and JSON inside the directory passed with `-p`. Stop at the first error.
 
-**Key Concepts**: Application structure, container hierarchy, basic navigation
-
-### 2. Containers (`containers.view`)
-
-Comprehensive examples of container widgets:
-- `container_x` - Horizontal layout
-- `container_y` - Vertical layout
-- `container_z` - Z-axis layering
-- Nested containers for grid layouts
-- Container alignment (left, center, right)
-- Spacing and padding configuration
-
-**Key Concepts**: Layout containers, nesting, alignment, spacing
-
-### 3. Text and Images (`text-and-images.view`)
-
-Content display widgets and formatting:
-- Text labels with various styles (bold, italic, sizes)
-- Text alignment (left, center, right)
-- Multi-line text with wrapping and ellipsis
-- Rich text formatting with HTML-like tags
-- Image display with aspect ratio control
-- Image tinting and transparency
-- Colored rectangles (quads)
-- Combined text and image layouts
-
-**Key Concepts**: Content widgets, text formatting, image handling
-
-### 4. Lists and Grids (`lists-and-grids.view`)
-
-Data presentation patterns:
-- Vertical scrollable lists (`list_y`)
-- Horizontal scrollable lists (`list_x`)
-- Dynamic content with cloner
-- Grid layouts using nested containers
-- Scrollbar indicators
-- Focusable list items
-- Data binding with `$self`
-
-**Key Concepts**: Lists, grids, cloner, scrolling, data binding
-
-### 5. Interactive Elements (`interactive-elements.view`)
-
-User interaction and event handling:
-- Focusable buttons with visual feedback
-- Icon buttons
-- Toggle buttons with state management
-- Interactive list items
-- Event types (activate, cancel)
-- Disabled and conditional states
-- Focus indicators (border, background, scale)
-- Hover and press states
-
-**Key Concepts**: Focus, events, interaction states, user feedback
-
-### 6. Animations (`animations.view`)
-
-Transitions and dynamic effects:
-- IIR filter for smooth transitions
-- Alpha (opacity) animations
-- Color transitions
-- Scale animations
-- Combined animations
-- Hover and press effects
-- Conditional visibility
-- Progress indicators
-- Border animations
-
-**Key Concepts**: iir(), transitions, animations, dynamic effects
-
-## Using These Examples
-
-### Viewing Examples
-
-These view files are designed to be loaded in Movian. To use them:
-
-1. Copy the desired `.view` file to your Movian skin or plugin directory
-2. Load the view using a `loader` widget or as a page view
-3. Ensure any required properties (like `$page.model.items`) are provided
-
-### Learning from Examples
-
-Each example is structured to demonstrate specific concepts:
-- **Progressive Complexity**: Examples start simple and build up
-- **Comments**: Key sections are commented for clarity
-- **Self-Contained**: Each example works independently
-- **Real Patterns**: Based on actual Movian UI patterns
-
-### Adapting Examples
-
-Feel free to:
-- Copy entire examples as starting points
-- Extract specific patterns for your needs
-- Combine techniques from multiple examples
-- Modify colors, sizes, and behaviors
-
-## Common Patterns
-
-### Focusable Button Pattern
-
-```javascript
-widget(container_z, {
-    focusable: true;
-    
-    widget(quad, {
-        color: "#FF6600";
-        alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed(), 4, true);
-    });
-    
-    widget(label, {
-        caption: "Button Text";
-        align: center;
-    });
-    
-    widget(border, {
-        border: 0.1em;
-        color: "#FFFFFF";
-        alpha: 0.8 * isNavFocused();
-    });
-    
-    onEvent(activate, navOpen("target:url"));
-});
+```sh
+mkdir view-lab
+cp docs/plugins/examples/lab/{main.js,plugin.json} view-lab/
+cp docs/ui/examples/{*.view,fixture.json} view-lab/
+cd view-lab
+mdev check views *.view
+mdev run --name views --display :191 -p .
+mdev preview --name views --fixture fixture.json --shot --out layout.png basic-layout.view
+mdev stop --name views
 ```
 
-### List Item with Cloner Pattern
+Open `layout.png`. In `basic-layout.view`, `$self.model.metadata.title` reads the page title. In the list, `cloner` repeats its block for each node: inside it `$self.metadata.title` reads that row's title instead.
 
-```javascript
-widget(list_y, {
-    spacing: 0.5em;
-    
-    cloner($page.model.items, container_z, {
-        focusable: true;
-        
-        widget(quad, {
-            color: "#444444";
-            alpha: 0.6 + 0.4 * iir(isNavFocused(), 4, true);
-        });
-        
-        widget(label, {
-            caption: $self.title;
-            padding: [0, 1em];
-        });
-        
-        onEvent(activate, navOpen($self.url));
-    });
-});
+## Compare the others
+
+Repeat the `run`, `preview` and `stop` lines, replacing `basic-layout.view` with the next filename and `layout.png` with a fresh picture name. Use one preview per launch: DevKit removes earlier preview files, so an older page can report a missing file.
+
+For `interactive-elements.view`, use `rows.png` and run these commands **before stopping**. Allow the page to change before the shot.
+
+```sh
+mdev key --name views Activate
+mdev shot --name views --out detail.png
+mdev stop --name views
 ```
 
-### Smooth Transition Pattern
+Compare `rows.png` and `detail.png`. Sending an action does not prove that the route opened. Look for a detail title and **Return to catalog**. The brightness cue uses `isNavFocused()`, which needs keyboard mode; sending `Activate` alone does not prove the cue is visible.
 
-```javascript
-// Use iir() for smooth transitions
-alpha: iir(isNavFocused(), 8, true);  // Smooth fade
-color: [
-    1.0 - iir(isNavFocused(), 8, true),  // Red fades out
-    iir(isNavFocused(), 8, true),        // Green fades in
-    0.0
-];
-```
-
-## Best Practices
-
-### Performance
-
-- Minimize widget count - use simple structures
-- Avoid deep nesting when possible
-- Use cloner for dynamic content instead of manual widgets
-- Cache property references when used multiple times
-
-### Maintainability
-
-- Use consistent naming conventions
-- Comment complex expressions
-- Extract reusable patterns into macros
-- Keep view files focused on single purposes
-
-### User Experience
-
-- Provide clear focus indicators
-- Use smooth transitions (iir with value 4-8)
-- Ensure adequate contrast for text
-- Test navigation flow with keyboard/remote
-
-## Related Documentation
-
-- [Syntax Reference](../view-files/syntax-reference.md) - Complete view file syntax
-- [Elements Reference](../view-files/elements-reference.md) - All widget types
-- [Attributes Reference](../view-files/attributes-reference.md) - Widget attributes
-- [Expressions Guide](../view-files/expressions.md) - Expression system
-
-## Contributing Examples
-
-If you create useful examples, consider contributing them:
-1. Ensure the example is self-contained and well-commented
-2. Follow the existing structure and naming conventions
-3. Test the example in actual Movian
-4. Document the key concepts demonstrated
-
----
-
-**Note**: These examples use the modern GLW view file syntax (JavaScript-like, not XML). All examples are based on source code analysis and tested patterns from existing Movian skins.
+In a public C build on Xvfb, the previews showed both headings, three names in each layout and the folder icon. Activating the first row opened **Alpha** with **Return to catalog**. This is not a test of your M7 build. For a separate home screen try the [minimal skin](../theming/examples/minimal-skin/README.md).
