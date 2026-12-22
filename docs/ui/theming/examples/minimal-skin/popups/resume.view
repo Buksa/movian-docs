@@ -3,7 +3,9 @@ onEvent(cancel, deliverEvent($self.eventSink));
 onEvent(back, deliverEvent($self.eventSink, "cancel"));
 
 widget(popup, {
-  widget(container_y, {
+  widget(container_z, {
+    widget(quad, { color: 0; alpha: 0.96; });
+    widget(container_y, {
     padding: 1em;
     spacing: 0.75em;
     widget(label, { align: center; size: 1.25em; caption: $self.title; });
@@ -18,14 +20,17 @@ widget(popup, {
         height: 2.5em;
         focusable: true;
         onEvent(activate, deliverEvent($self.eventSink, "OK"));
+        widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
         widget(label, { padding: [0.75em, 0.5em]; caption: _("Resume"); });
       });
       widget(container_z, {
         height: 2.5em;
         focusable: true;
         onEvent(activate, deliverEvent($self.eventSink, "cancel"));
+        widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
         widget(label, { padding: [0.75em, 0.5em]; caption: _("Start over"); });
       });
+    });
     });
   });
 });

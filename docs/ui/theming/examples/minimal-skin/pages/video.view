@@ -14,10 +14,13 @@ widget(container_z, {
 
   widget(container_y, {
     align: bottom;
-    padding: 1em;
-    spacing: 0.5em;
-    widget(quad, { color: 0; alpha: 0.8; });
-    widget(label, {
+    widget(container_z, {
+      height: 6em;
+      widget(quad, { color: 0; alpha: 0.72; });
+      widget(container_y, {
+      padding: 0.75em;
+      spacing: 0.35em;
+      widget(label, {
       caption: $self.media.metadata.title ?? _("Video");
       size: 1.5em;
     });
@@ -44,11 +47,13 @@ widget(container_z, {
       height: 2.5em;
       focusable: true;
       onEvent(activate, deliverEvent($self.control, "PlayPause"));
-      widget(quad, { color: $ui.color1; alpha: 0.5; });
+      widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.15); });
       widget(label, {
         align: center;
         caption: select($self.media.playstatus == "pause", _("Play"), _("Pause"));
       });
+      });
     });
+  });
   });
 });

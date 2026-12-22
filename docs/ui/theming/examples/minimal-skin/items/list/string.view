@@ -6,7 +6,14 @@ widget(container_y, {
   });
   widget(container_z, {
     height: 2em;
-    widget(quad, { color: 0; alpha: 0.35; });
+    focusable: true;
+    onEvent(activate, {
+      focus("setting-text");
+    });
+    widget(quad, {
+      color: $ui.color1;
+      alpha: select(isNavFocused(), 0.65, 0.1);
+    });
     widget(text, {
       id: "setting-text";
       description: $self.metadata.title ?? _("Text");

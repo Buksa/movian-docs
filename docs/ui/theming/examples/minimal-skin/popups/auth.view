@@ -5,7 +5,9 @@ onEvent(back, deliverEvent($self.eventSink, "cancel"));
 widget(popup, {
   clickable: true;
   onEvent(click, deliverEvent($self.eventSink, "Cancel"), true, true, true);
-  widget(container_y, {
+  widget(container_z, {
+    widget(quad, { color: 0; alpha: 0.96; });
+    widget(container_y, {
     padding: 1em;
     spacing: 0.5em;
     widget(label, {
@@ -18,7 +20,11 @@ widget(popup, {
       widget(label, { caption: _("Username"); });
       widget(container_z, {
         height: 2.5em;
-        widget(quad, { color: 0; alpha: 0.35; });
+        focusable: true;
+        onEvent(activate, {
+          focus("auth-username");
+        });
+        widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
         widget(text, {
           id: "auth-username";
           description: _("Username");
@@ -33,7 +39,11 @@ widget(popup, {
       widget(label, { caption: _("Password"); });
       widget(container_z, {
         height: 2.5em;
-        widget(quad, { color: 0; alpha: 0.35; });
+        focusable: true;
+        onEvent(activate, {
+          focus("auth-password");
+        });
+        widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
         widget(text, {
           id: "auth-password";
           description: _("Password");
@@ -51,14 +61,17 @@ widget(popup, {
         height: 2.5em;
         focusable: true;
         onEvent(activate, deliverEvent($self.eventSink, "OK"));
+        widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
         widget(label, { padding: [0.75em, 0.5em]; caption: _("OK"); });
       });
       widget(container_z, {
         height: 2.5em;
         focusable: true;
         onEvent(activate, deliverEvent($self.eventSink, "Cancel"));
+        widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
         widget(label, { padding: [0.75em, 0.5em]; caption: _("Cancel"); });
       });
+    });
     });
   });
 });
