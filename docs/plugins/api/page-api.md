@@ -361,12 +361,12 @@ new page.Route("myplugin:search:(.*)", function(page, query) {
 ```javascript
 new page.Route("myplugin:custom", function(page) {
   page.type = "directory";
-  page.metadata.glwview = plugin.path + "views/custom.view";
+  page.metadata.glwview = Plugin.path + "views/custom.view";
   
   // Page data accessible in view file
   page.metadata.customData = {
-    items: [...],
-    config: {...}
+    items: [/* item objects */],
+    config: {/* configuration properties */}
   };
   
   page.loading = false;

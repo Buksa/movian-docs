@@ -184,12 +184,12 @@ myProp.title = "New Title";  // Triggers subscription
 | Settings API | 4.8+ | Plugin settings |
 | Property API | 4.8+ | Property system |
 
-### Deprecated APIs
+### Legacy and Compatibility APIs
 
-Some older APIs are deprecated but still supported:
+The current source still exposes these legacy and compatibility APIs:
 
 - `showtime.*` - Use `movian.*` instead
-- `page.appendPassiveItem()` - Use `page.appendItem()` with appropriate type
+- `page.appendPassiveItem()` - API v2 method for passive items with a `data` payload
 - Old HTTP module - Use `movian/http` instead
 
 See [HTML Modules Comparison](html-modules-comparison.md) for details on module differences.
@@ -285,11 +285,8 @@ console.log("Data:", JSON.stringify(data, null, 2));
 ### Debug Mode
 
 ```bash
-# Run Movian with plugin debugging
-movian --debug-ecmascript
-
-# Enable specific plugin debugging
-movian --ecmascript=trace
+# --debug-ecmascript and --ecmascript=trace are not Movian command-line options.
+# The supported --ecmascript option loads a JavaScript file; it does not enable tracing.
 ```
 
 ### Common Debug Techniques

@@ -19,8 +19,8 @@ The Service API allows plugins to register services that appear in Movian's main
 ### Module: `movian/service`
 
 **Source References:**
-- Native implementation: `movian/src/ecmascript/es_service.c`
-- JavaScript wrapper: `movian/res/ecmascript/modules/movian/service.js`
+- Native implementation: `src/ecmascript/es_service.c`
+- JavaScript wrapper: `res/ecmascript/modules/movian/service.js`
 
 ### Functions
 
@@ -51,7 +51,7 @@ var myService = service.create(
 );
 ```
 
-**Source Reference:** `es_service_create()` in `movian/src/ecmascript/es_service.c:89-130`
+**Source Reference:** `es_service_create()` in `src/ecmascript/es_service.c`
 
 ### Service Object Methods
 
@@ -66,9 +66,9 @@ myService.destroy();
 
 #### `service.enabled` (property)
 
-Gets or sets the service enabled state.
+The setter enables or disables the service. The current JavaScript wrapper getter calls the native getter but does not return its result, so reading `service.enabled` yields `undefined`.
 
-**Type:** `boolean`
+**Type:** setting accepts a boolean; getter currently returns no value.
 
 **Example:**
 ```javascript
@@ -79,7 +79,7 @@ var isEnabled = myService.enabled;
 myService.enabled = false;
 ```
 
-**Source Reference:** `es_service_enable()` in `movian/src/ecmascript/es_service.c:132-148`
+**Source Reference:** `es_service_enable()` in `res/ecmascript/modules/movian/service.js`
 
 ---
 
@@ -90,8 +90,8 @@ The Page API provides functionality for creating and managing content pages with
 ### Module: `movian/page`
 
 **Source References:**
-- JavaScript implementation: `movian/res/ecmascript/modules/movian/page.js`
-- Native route handling: `movian/src/ecmascript/es_route.c`
+- JavaScript implementation: `res/ecmascript/modules/movian/page.js`
+- Native route handling: `src/ecmascript/es_route.c`
 
 ### Classes
 
@@ -142,7 +142,7 @@ var item = page.appendItem(
 **Special Behavior for Video Items:**
 For items with `type: 'video'`, the system automatically binds playback metadata (playcount, lastplayed, restartpos) from kvstore using the URL as key. This enables resume functionality and viewing history tracking.
 
-**Source Reference:** `Page.prototype.appendItem` in `movian/res/ecmascript/modules/movian/page.js:200-235`
+**Source Reference:** `Page.prototype.appendItem` in `res/ecmascript/modules/movian/page.js`
 
 #### `page.appendAction(title, func, subtype)`
 
@@ -289,8 +289,8 @@ The Property API provides access to Movian's property tree system for data bindi
 ### Module: `movian/prop`
 
 **Source References:**
-- JavaScript implementation: `movian/res/ecmascript/modules/movian/prop.js`
-- Native implementation: `movian/src/ecmascript/es_prop.c`
+- JavaScript implementation: `res/ecmascript/modules/movian/prop.js`
+- Native implementation: `src/ecmascript/es_prop.c`
 
 ### Global Properties
 
@@ -674,7 +674,7 @@ var searcher = new page.Searcher(
     page.type = 'directory';
     
     // Simulate search
-    if (query.toLowerCase().includes('sample')) {
+    if (query.toLowerCase().indexOf('sample') !== -1) {
       page.appendItem(
         'plugin:myvideo:video:sample1',
         'video',
@@ -687,10 +687,12 @@ var searcher = new page.Searcher(
   }
 );
 
-// Cleanup on plugin unload
-Plugin.addURI("plugin:myvideo:*", function(uri) {
-  // Handle additional routes
+// Register an API v2 route; Route handlers receive the page and regex captures.
+new page.Route("plugin:myvideo:extra:(.*)", function(page, value) {
+  page.type = 'directory';
+  page.metadata.title = 'Additional route: ' + value;
 });
+
 ```
 
 ### Advanced Property Binding Example
