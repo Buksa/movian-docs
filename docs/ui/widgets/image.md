@@ -1,6 +1,6 @@
 # Image Widgets
 
-Image widgets display graphics, icons, and visual content in Movian's user interface. They support various image formats, scaling modes, and visual effects.
+Image widgets display graphics, icons, and visual content in Movian's user interface. Examples use placeholder asset names such as `poster.jpg` and `panel-bg.png`; provide these files in your skin or substitute your own paths.
 
 ## Overview
 
@@ -12,13 +12,13 @@ Movian provides several image widget types for different use cases:
 - **frontdrop** - Foreground images with child content support
 - **repeatedimage** - Tiled/repeated image patterns
 
-**Source Reference:** `movian/src/ui/glw/glw_image.c`
+**Source Reference:** `glw_image_render`, `glw_image_set_float`, `glw_image_set_int`, and `set_source`
 
 ## Widget Types
 
 ### image
 
-Standard image widget that preserves aspect ratio and scales to fit.
+The image uses the size allocated by its parent and draws the texture within that area using the texture's aspect ratio, unless `fixedSize` is set.
 
 **Properties:**
 - **source**: Image URL or file path
@@ -29,13 +29,15 @@ Standard image widget that preserves aspect ratio and scales to fit.
 - **color**: Color tint [R, G, B]
 
 **Example:**
-```xml
-<image source="poster.jpg"
-       aspect="0.667"
-       alignment="center"/>
+```view
+widget(image, {
+  source: "skin://poster.jpg";
+  aspect: 0.667;
+  align: center;
+});
 ```
 
-**Source:** `glw_image.c:1450-1480`
+**Source:** `glw_image_render`, `glw_image_set_float`
 
 ### icon
 
@@ -48,18 +50,19 @@ Fixed or scaled icon display, typically for UI elements.
 - **color**: Icon tint color
 
 **Example:**
-```xml
-<icon source="play-icon.png"
-      size="48"
-      color="1.0,1.0,1.0"/>
+```view
+widget(icon, {
+  source: "skin://play-icon.png";
+  size: 48;
+  color: [1.0, 1.0, 1.0];
+});
 ```
 
 **Behavior:**
-- Automatically scales with system font size
-- Maintains square aspect ratio
-- Optimized for small graphics
+- Scales relative to the root's current size unless a fixed `size` is set
+- Uses square size constraints
 
-**Source:** `glw_image.c:1490-1520`
+**Source:** `glw_icon_ctor`, `glw_image_set_int`, `glw_image_set_float`
 
 ### backdrop
 
@@ -71,12 +74,13 @@ Background image that can contain child widgets.
 - **padding**: Internal padding for children
 
 **Example:**
-```xml
-<backdrop source="panel-bg.png"
-          border="10,10,10,10"
-          padding="15,15,15,15">
-  <label caption="Content"/>
-</backdrop>
+```view
+widget(backdrop, {
+  source: "skin://panel-bg.png";
+  border: [10, 10, 10, 10];
+  padding: [15, 15, 15, 15];
+  widget(label, { caption: "Content"; });
+});
 ```
 
 **Use Cases:**
@@ -84,7 +88,7 @@ Background image that can contain child widgets.
 - Dialog boxes
 - Decorated containers
 
-**Source:** `glw_image.c:1530-1560`
+**Source:** `image_set_int16_4`, `glw_image_render`
 
 ### frontdrop
 
@@ -95,11 +99,12 @@ Foreground image rendered on top of child content.
 - Children render behind the image
 
 **Example:**
-```xml
-<frontdrop source="frame.png"
-           border="20,20,20,20">
-  <image source="photo.jpg"/>
-</frontdrop>
+```view
+widget(frontdrop, {
+  source: "skin://frame.png";
+  border: [20, 20, 20, 20];
+  widget(image, { source: "skin://photo.jpg"; });
+});
 ```
 
 **Use Cases:**
@@ -107,7 +112,7 @@ Foreground image rendered on top of child content.
 - Overlay effects
 - Borders and edges
 
-**Source:** `glw_image.c:1570-1600`
+**Source:** `glw_image_render`
 
 ### repeatedimage
 
@@ -119,9 +124,11 @@ Tiles an image to fill the widget area.
 - **alpha**: Opacity
 
 **Example:**
-```xml
-<repeatedimage source="pattern.png"
-               alpha="0.3"/>
+```view
+widget(repeatedimage, {
+  source: "skin://pattern.png";
+  alpha: 0.3;
+});
 ```
 
 **Use Cases:**
@@ -129,7 +136,7 @@ Tiles an image to fill the widget area.
 - Textures
 - Decorative fills
 
-**Source:** `glw_image.c:1610-1640`
+**Source:** `glw_image_ctor`, `glw_image_render`
 
 ## Common Properties
 
@@ -137,69 +144,78 @@ Tiles an image to fill the widget area.
 
 Specifies the image file to display.
 
-```xml
-<image source="http://example.com/image.jpg"/>
-<image source="file:///path/to/local/image.png"/>
-<image source="theme://icon.png"/>
+```view
+widget(image, { source: "https://example.com/image.jpg"; });
+widget(image, { source: "skin://images/local-image.png"; });
+widget(image, { source: "dataroot://res/icons/icon.png"; });
 ```
 
 **Type:** String (URL or file path)  
-**Protocols:** http://, https://, file://, theme://  
-**Formats:** JPEG, PNG, GIF, BMP, WebP
+**Protocols:** HTTP(S) URLs, relative paths, `skin://`, `dataroot://`<br>
+**Formats:** JPEG, PNG, GIF, BMP, WebP, SVG
 
-**Source:** `glw_image.c:1200-1250`
+**Source:** `set_source`, `glw_resolve_path`, `image_coded_type_t`
 
 ### aspect
 
 Forces a specific aspect ratio for the image.
 
-```xml
-<image source="photo.jpg" aspect="1.777"/>
-<!-- 16:9 aspect ratio -->
+```view
+widget(image, {
+  source: "skin://photo.jpg";
+  aspect: 1.777; // 16:9 aspect ratio
+});
 ```
 
 **Type:** Float (width/height ratio)  
 **Behavior:** Image scales to maintain specified aspect  
-**Constraint:** Sets width constraint based on height
+**Constraint:** Does not constrain widget width by itself; enable `aspectConstraint: true` to derive width from the loaded texture ratio.
 
-**Source:** `glw_image.c:1320-1340`
+**Source:** `glw_image_set_float`, `glw_image_update_constraints`
 
 ### angle
 
 Rotates the image by specified degrees.
 
-```xml
-<image source="arrow.png" angle="90"/>
+```view
+widget(image, {
+  source: "skin://arrow.png";
+  angle: 90;
+});
 ```
 
 **Type:** Float (degrees)  
-**Range:** 0 to 360  
-**Rotation:** Clockwise from original orientation
+**Range:** Any numeric angle accepted
+**Rotation:** Applied around the widget's z axis; a positive value is negated before rendering
 
-**Source:** `glw_image.c:1300-1310`
+**Source:** `glw_image_set_float`, `glw_image_render`
 
 ### color (RGB)
 
 Applies a color tint to the image.
 
-```xml
-<image source="icon.png" color="1.0,0.5,0.0"/>
-<!-- Orange tint -->
+```view
+widget(image, {
+  source: "skin://icon.png";
+  color: [1.0, 0.5, 0.0]; // Orange tint
+});
 ```
 
 **Type:** Three floats [R, G, B] (0.0 to 1.0)  
 **Default:** [1.0, 1.0, 1.0] (no tint)  
 **Effect:** Multiplies image colors
 
-**Source:** `glw_image.c:1100-1120`
+**Source:** `glw_image_set_float3`
 
 ### saturation
 
 Washes the image toward white: 0 leaves it unchanged and 1 makes it white.
 
-```xml
-<image source="photo.jpg" saturation="0.5"/>
-<!-- Halfway toward white -->
+```view
+widget(image, {
+  source: "skin://photo.jpg";
+  saturation: 0.5; // Halfway toward white
+});
 ```
 
 **Type:** Float (0.0 to 1.0)  
@@ -208,21 +224,28 @@ Washes the image toward white: 0 leaves it unchanged and 1 makes it white.
 - 0.5 = Halfway toward white
 - 1.0 = White
 
-**Source:** `glw_image.c` (`compute_colors`)
+**Source:** `compute_colors`, `glw_image_set_float`
 
 ### alpha / alphaSelf
 
 Controls image opacity.
 
-```xml
-<image source="overlay.png" alpha="0.7"/>
+```view
+widget(backdrop, {
+  alpha: 0.7;
+  widget(image, {
+    source: "skin://overlay.png";
+    alphaSelf: 0.5;
+  });
+});
 ```
 
 **Type:** Float (0.0 to 1.0)  
-**Default:** 1.0 (fully opaque)  
-**Inheritance:** Multiplied with parent alpha
+**Default:** 1.0
 
-**Source:** `glw_image.c:1340-1350`
+`alpha` is inherited by child widgets; `alphaSelf` multiplies only the image itself. Both are multiplied with parent alpha.
+
+**Source:** `glw_image_render`
 
 ## Advanced Properties
 
@@ -230,11 +253,12 @@ Controls image opacity.
 
 Defines border regions for scalable panels.
 
-```xml
-<backdrop source="panel.png"
-          border="20,20,20,20">
-  <!-- Content -->
-</backdrop>
+```view
+widget(backdrop, {
+  source: "skin://panel.png";
+  border: [20, 20, 20, 20];
+  // Add child widgets here.
+});
 ```
 
 **Type:** Four integers [left, top, right, bottom]  
@@ -244,69 +268,77 @@ Defines border regions for scalable panels.
 - Center stretches in both directions
 
 **Mode Flags:**
-- `borderLeft`, `borderRight` - Enable horizontal borders
-- `borderTop`, `borderBottom` - Enable vertical borders
+- `bevelLeft`, `bevelRight` - Enable horizontal border bevels
+- `bevelTop`, `bevelBottom` - Enable vertical border bevels
 - `borderOnly` - Render only borders, not center
 
-**Source:** `glw_image.c:1180-1200`
+**Source:** `image_set_int16_4`, `mod_image_flags`
 
 ### padding
 
 Internal padding for child content (backdrop/frontdrop).
 
-```xml
-<backdrop source="bg.png"
-          padding="10,15,10,15">
-  <label caption="Padded content"/>
-</backdrop>
+```view
+widget(backdrop, {
+  source: "skin://bg.png";
+  padding: [10, 15, 10, 15];
+  widget(label, { caption: "Padded content"; });
+});
 ```
 
 **Type:** Four integers [left, top, right, bottom]  
 **Effect:** Offsets child widget positioning
 
-**Source:** `glw_image.c:1160-1180`
+**Source:** `image_set_int16_4`
 
-### radius
+### cornerRadius
 
 Applies rounded corners to the image.
 
-```xml
-<image source="avatar.jpg" radius="10"/>
+```view
+widget(image, {
+  source: "skin://avatar.jpg";
+  cornerRadius: 10;
+});
 ```
 
 **Type:** Integer (pixels)  
-**Effect:** Corner radius for rounded rectangles  
-**Performance:** Requires image re-processing
+**Effect:** Corner radius for rounded rectangles
 
-**Source:** `glw_image.c:1380-1390`
+**Source:** `glw_image_set_int`
 
 ### shadow
 
 Adds a drop shadow effect.
 
-```xml
-<image source="card.png" shadow="true"/>
+```view
+widget(image, {
+  source: "skin://card.png";
+  shadow: true;
+});
 ```
 
-**Type:** Boolean  
-**Effect:** Subtle shadow for depth  
-**Performance:** Requires additional rendering
+**Type:** Generic flag<br>
+**Effect:** The GLW shadow flag applies to image and text widgets; pixel appearance is not runtime-verified.
 
-**Source:** `glw_image.c:1250-1270`
+**Source:** `mod_flag` (`GLW2_SHADOW`)
 
 ### alphaEdges
 
 Creates soft edges with alpha gradient.
 
-```xml
-<image source="photo.jpg" alphaEdges="20"/>
+```view
+widget(image, {
+  source: "skin://photo.jpg";
+  alphaEdges: 20;
+});
 ```
 
 **Type:** Integer (pixels)  
 **Effect:** Fades image edges to transparent  
 **Use Case:** Smooth blending with background
 
-**Source:** `glw_image.c:1400-1420`
+**Source:** `glw_image_set_int`, `glw_image_render`
 
 ## Image Loading
 
@@ -317,35 +349,34 @@ Images progress through loading states:
 - **Loaded** - Image ready for display
 - **Error** - Failed to load image
 
-**Status Signal:** `GLW_SIGNAL_STATUS_CHANGED`
+**Status Functions:** `isLoading()`, `isLoaded()`, and `isError()` each take zero explicit arguments and report the current widget's load state.
 
-**Source:** `glw_image.c:150-180`
+```view
+widget(image, {
+  source: "skin://large-photo.jpg";
+  alpha: select(isLoading(), 0.5, 1.0);
+});
+```
+
+**Source:** `glwf_isLoading`, `glwf_isLoaded`, `glwf_isError`
 
 ### Automatic Scaling
 
-Images are automatically scaled to optimal resolution:
+The parent allocates the widget area; the texture is drawn within it while preserving the texture aspect ratio unless `fixedSize` is enabled.
 
-```xml
-<image source="large-photo.jpg"/>
-<!-- Automatically downscaled to widget size -->
+```view
+widget(image, { source: "skin://large-photo.jpg"; });
 ```
 
-**Behavior:**
-- Images larger than widget are downscaled
-- Images smaller than widget can be upscaled
-- Resolution adapts when widget size changes
-- Maintains aspect ratio
+This scales the rendered image, not the source file.
 
-**Source:** `glw_image.c:900-1000`
+**Source:** `glw_image_render`, `glw_scale_to_aspect`
 
-### Caching
+### Texture Requests
 
-- Loaded images are cached in memory
-- Multiple widgets can share the same image
-- Cache automatically manages memory
-- Images reload when source changes
+The image widget requests textures through `glw_tex_create()`. This page does not claim cache-sharing or eviction behavior; changing `source` requests a different texture.
 
-**Source:** `glw_image.c:700-750`
+**Source:** `glw_image_tex_load`, `set_source`
 
 ## Visual Effects
 
@@ -353,41 +384,47 @@ Images are automatically scaled to optimal resolution:
 
 Renders image with additive blend mode.
 
-```xml
-<image source="glow.png" additive="true"/>
+```view
+widget(image, {
+  source: "skin://glow.png";
+  additive: true;
+});
 ```
 
 **Type:** Boolean  
-**Effect:** Colors add to background (glow effect)  
-**Use Case:** Light effects, glows, highlights
+**Effect:** The renderer uses additive blending while drawing the image.
 
 ### Fixed Size
 
-Prevents image from scaling.
+Uses the loaded texture's pixel dimensions for the widget constraints.
 
-```xml
-<image source="icon.png" fixedSize="true"/>
+```view
+widget(image, {
+  source: "skin://icon.png";
+  fixedSize: true;
+});
 ```
 
 **Type:** Boolean  
-**Effect:** Image displays at original pixel dimensions  
-**Constraint:** Sets exact width/height constraints
+**Effect:** Uses the loaded texture's pixel width and height for widget constraints.
 
-**Source:** `glw_image.c:1140-1160`
+**Source:** `mod_image_flags`, `glw_image_update_constraints`, `glw_image_render`
 
-### Set Aspect
+### aspectConstraint
 
-Constrains widget to image aspect ratio.
+Enables an aspect-ratio width constraint for the image widget.
 
-```xml
-<image source="photo.jpg" setAspect="true"/>
+```view
+widget(image, {
+  source: "skin://photo.jpg";
+  aspectConstraint: true;
+});
 ```
 
 **Type:** Boolean  
-**Effect:** Widget dimensions follow image aspect  
-**Use Case:** Responsive image containers
+**Effect:** Sets the widget's width constraint from the loaded texture's aspect ratio.
 
-**Source:** `glw_image.c:1350-1370`
+**Source:** `mod_image_flags`, `glw_image_update_constraints`
 
 ## Icon-Specific Features
 
@@ -395,111 +432,110 @@ Constrains widget to image aspect ratio.
 
 Icons automatically scale with system font size:
 
-```xml
-<icon source="icon.png" sizeScale="1.5"/>
-<!-- 1.5x system size -->
+```view
+widget(icon, {
+  source: "skin://icon.png";
+  sizeScale: 1.5;
+});
 ```
 
 **Type:** Float  
 **Default:** 1.0  
-**Behavior:** Scales relative to root font size
+**Behavior:** Scales relative to the root's current size
 
-**Source:** `glw_image.c:1280-1300`
+**Source:** `glw_image_set_em`, `glw_icon_ctor`
 
 ### Fixed Icon Size
 
 Override automatic scaling:
 
-```xml
-<icon source="icon.png" size="64"/>
+```view
+widget(icon, {
+  source: "skin://icon.png";
+  size: 64;
+});
 ```
 
 **Type:** Integer (pixels)  
 **Effect:** Fixed pixel size regardless of system scale
 
-**Source:** `glw_image.c:1390-1410`
+**Source:** `glw_image_set_int`, `glw_icon_ctor`
 
 ## Performance Considerations
 
-### Image Resolution
-
-- Use appropriately sized images for display size
-- Avoid loading very large images for small widgets
-- System automatically downscales but uses memory
-
-### Texture Memory
-
-- Each unique image consumes GPU texture memory
-- Shared images (same source) use single texture
-- Consider image dimensions and format
-
-### Loading Performance
-
-- Remote images (HTTP) load asynchronously
-- Local images load faster
-- Image decoding happens on background thread
-
-**Source:** `glw_image.c:600-650`
+No image-loading or rendering benchmarks are included here. The source shows texture requests and render scaling; memory use, cache behavior, and loading speed are not measured by this guide.
 
 ## Common Patterns
 
 ### Poster Display
 
-```xml
-<image source="movie-poster.jpg"
-       aspect="0.667"
-       alignment="center"
-       shadow="true"/>
+```view
+widget(image, {
+  source: "skin://movie-poster.jpg";
+  aspect: 0.667;
+  align: center;
+  shadow: true;
+});
 ```
 
 ### Icon Button
 
-```xml
-<container_z focusable="true">
-  <icon source="play-icon.png"
-        size="48"
-        color="1.0,1.0,1.0"/>
-</container_z>
+```view
+widget(container_z, {
+  focusable: true;
+  onEvent(activate, navOpen("page:home"));
+  widget(icon, {
+    source: "skin://play-icon.png";
+    size: 48;
+    color: [1.0, 1.0, 1.0];
+  });
+});
 ```
 
 ### Panel Background
 
-```xml
-<backdrop source="panel-bg.png"
-          border="15,15,15,15"
-          padding="20,20,20,20">
-  <container_y>
-    <label caption="Title"/>
-    <label caption="Content"/>
-  </container_y>
-</backdrop>
+```view
+widget(backdrop, {
+  source: "skin://panel-bg.png";
+  border: [15, 15, 15, 15];
+  padding: [20, 20, 20, 20];
+  widget(container_y, {
+    widget(label, { caption: "Title"; });
+    widget(label, { caption: "Content"; });
+  });
+});
 ```
 
 ### Avatar with Rounded Corners
 
-```xml
-<image source="avatar.jpg"
-       radius="50"
-       aspect="1.0"
-       alignment="center"/>
+```view
+widget(image, {
+  source: "skin://avatar.jpg";
+  cornerRadius: 50;
+  aspect: 1.0;
+  align: center;
+});
 ```
 
 ### Decorative Frame
 
-```xml
-<frontdrop source="ornate-frame.png"
-           border="30,30,30,30"
-           padding="25,25,25,25">
-  <image source="photo.jpg"/>
-</frontdrop>
+```view
+widget(frontdrop, {
+  source: "skin://ornate-frame.png";
+  border: [30, 30, 30, 30];
+  padding: [25, 25, 25, 25];
+  widget(image, { source: "skin://photo.jpg"; });
+});
 ```
 
 ### Background Pattern
 
-```xml
-<repeatedimage source="texture.png"
-               alpha="0.2"
-               color="0.5,0.5,0.5"/>
+```view
+widget(repeatedimage, {
+  source: "skin://texture.png";
+  alpha: 0.2;
+  color: [0.5, 0.5, 0.5];
+});
 ```
 
 ## Troubleshooting
@@ -513,24 +549,20 @@ Override automatic scaling:
 
 ### Image Stretched/Distorted
 
-- Use `aspect` property to maintain ratio
+- Use `aspect` for a requested texture aspect ratio or `aspectConstraint: true` to constrain widget width
 - Check parent container constraints
-- Verify alignment settings
-- Consider using `setAspect="true"`
+- Verify `align` settings
 
 ### Poor Image Quality
 
 - Use higher resolution source images
 - Avoid excessive upscaling
-- Check if image is being downscaled too much
-- System automatically re-renders at optimal size
+- Check the source asset dimensions and the allocated widget size
+- This guide makes no claim that the source file is automatically downscaled
 
 ### Slow Loading
 
-- Use local images when possible
-- Optimize image file sizes
-- Consider image dimensions
-- Check network connectivity for remote images
+Loading latency depends on the source and network; this page does not provide measured timing claims.
 
 ## See Also
 
