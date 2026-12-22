@@ -226,7 +226,7 @@ var html = require('./utils/html2');
 var document = html.parse(htmlString);
 var elements = document.getElementsByTagName('div');        // Correct name
 
-// Additional capabilities
+// Additional capabilities from the plugin-local wrapper, not movian/html
 var selected = document.querySelectorAll('div.content > p');
 var matches = element.matches('.active[data-id]');
 ```

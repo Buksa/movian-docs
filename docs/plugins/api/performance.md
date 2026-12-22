@@ -130,8 +130,8 @@ loadPage(page, 0, 20);  // Start with 20 items
 
 ### Batch Operations
 
-!!! warning "Not in movian6"
-    The SQLite wrapper does not expose `db.exec()`, `db.begin()`, `db.prepare()`, `bind()`, `execute()`, `finalize()` or `commit()`. Use the supported parameterized `db.query(sql, ...params)` calls instead; transaction support is not exposed by this wrapper.
+!!! warning "No transaction wrapper methods"
+    The wrapper has no `begin()`, `commit()` or `rollback()` methods. It does pass SQL statements to SQLite, so use `db.query('BEGIN')`, `db.query('COMMIT')` and `db.query('ROLLBACK')` for transactions. This is source-checked, not runtime-tested.
 
 ```javascript
 var sqlite = require('movian/sqlite');
@@ -140,19 +140,21 @@ db.query('INSERT INTO items (value) VALUES (?)', 42);
 ```
 
 ```javascript
-// BAD: Individual database inserts
-for (var i = 0; i < 1000; i++) {
-    db.exec("INSERT INTO items VALUES (" + i + ")");
-}
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('items');
 
-// GOOD: Batch with transaction
-db.begin();
-var stmt = db.prepare("INSERT INTO items VALUES (?)");
-for (var i = 0; i < 1000; i++) {
-    stmt.bind(i).execute();
+// Group inserts in a SQLite transaction using SQL statements.
+// Source-checked against es_sqlite_query() and es_sqlite_stmt_step(); not runtime-tested.
+db.query("BEGIN");
+try {
+    for (var i = 0; i < 1000; i++) {
+        db.query("INSERT INTO items VALUES (?)", i);
+    }
+    db.query("COMMIT");
+} catch (e) {
+    db.query("ROLLBACK");
+    throw e;
 }
-stmt.finalize();
-db.commit();
 ```
 
 ## Memory Management
@@ -367,7 +369,7 @@ console.log("Cache size:", getCacheSize(), "bytes");
 - Cache frequently accessed data
 - Use parameterized `db.query()` calls for SQLite
 - Create indexes on queried columns
-- Do not assume transaction APIs are exposed by `movian/sqlite`
+- Use SQL `BEGIN`, `COMMIT` and `ROLLBACK` through `db.query()` for transactions; the wrapper has no transaction methods
 - Limit cache size
 - Throttle network requests
 - Clean up resources
@@ -382,7 +384,7 @@ console.log("Cache size:", getCacheSize(), "bytes");
 - Don't ignore cache invalidation
 - Don't leak subscriptions
 - Don't use SELECT * in queries
-- Don't assume the SQLite wrapper supports transactions
+- Don't call nonexistent `db.begin()`/`commit()` methods; issue transaction SQL with `db.query()`
 
 ## See Also
 

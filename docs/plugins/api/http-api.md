@@ -80,7 +80,7 @@ var options = {
     param2: 'value2'
   },
   
-  // Enable caching; cacheTime sets the minimum cache expiration in seconds.
+  // cacheTime keeps a cached response for at least this many seconds.
   caching: true,
   cacheTime: 3600,
   
@@ -101,7 +101,7 @@ http.request(url, options, callback);
 
 #### Response Object
 
-The response object provides comprehensive information about the HTTP response:
+The response object provides information about the HTTP response. `statuscode` is the protocol code: a fresh cache hit returns `0` because no HTTP request was made; a revalidation returning `304 Not Modified` returns `304` while `fa_load()` supplies the cached body. A revalidation returning a new response reports its protocol status (for example, `200`).
 
 ```javascript
 http.request(url, {}, function(error, response) {
@@ -204,7 +204,7 @@ var response = http.request(url, {
   caching: true
 });
 
-// Request cache entries must be at least this old before they are considered expired.
+// cacheTime keeps a response for at least this many seconds.
 var response = http.request(url, {
   caching: true,
   cacheTime: 3600
@@ -405,6 +405,7 @@ http.request('https://example.com/page.html', {}, function(error, response) {
   }
   
   // Use CSS selectors for complex queries
+  // `document` must come from a plugin-local html2-style library, not movian/html.
   var menuItems = document.querySelectorAll('.menu-item a');
   var contentBlocks = document.querySelectorAll('div.content > p');
   
@@ -420,9 +421,10 @@ http.request('https://example.com/page.html', {}, function(error, response) {
 #### Advanced HTML Parsing Features
 
 ```javascript
-var html = require('movian/html');
+// CSS selector helpers in this example belong to a plugin-local html2-style wrapper.
+var html = require('./utils/html2');
 
-// Parse HTML with enhanced features
+// Parse HTML with plugin-local selector helpers
 var document = html.parse(htmlString);
 
 // CSS Selector Support
@@ -465,8 +467,7 @@ var serializedHTML = html.DOMUtils.serializeToHTML(element, {
 - `getElementById(id)` - Find element by ID
 - `getElementByTagName(tagName)` - Find elements by tag ⚠️ **Note: Non-standard naming**
 - `getElementByClassName(className)` - Find elements by class ⚠️ **Note: Non-standard naming**
-- `querySelector(selector)` - Find first matching element
-- `querySelectorAll(selector)` - Find all matching elements
+- Plugin-local html2-style libraries may provide `querySelector(selector)` and `querySelectorAll(selector)`; these are not methods of `movian/html`.
 - `getAttribute(name)` - Get attribute value
 - `hasAttribute(name)` - Check attribute existence
 - `matches(selector)` - Test if element matches selector
@@ -491,7 +492,9 @@ var serializedHTML = html.DOMUtils.serializeToHTML(element, {
 
 ### XML Parsing
 
-Movian supports XML parsing through both regex-based approaches and the HTML parser for XML-like content:
+CSS-selector examples elsewhere in this page use a plugin-local html2-style library, not `movian/html`. This XML example uses the core parser's tag lookup methods.
+
+Movian supports XML parsing through regex-based approaches and the HTML parser for XML-like content:
 
 ```javascript
 // Method 1: Using HTML parser for well-formed XML
@@ -507,8 +510,9 @@ http.request('https://api.example.com/data.xml', {}, function(error, response) {
     var document = html.parse(xmlString);
     
     // Extract data using DOM methods
-    var title = document.querySelector('title');
-    var items = document.querySelectorAll('item');
+    var titleNodes = document.getElementsByTagName('title');
+    var title = titleNodes.length ? titleNodes[0] : null;
+    var items = document.getElementsByTagName('item');
     
     console.log('XML Title:', title ? title.textContent : 'No title');
     console.log('Items found:', items.length);
@@ -517,9 +521,9 @@ http.request('https://api.example.com/data.xml', {}, function(error, response) {
     for (var i = 0; i < items.length; i++) {
       var item = items[i];
       var itemData = {
-        title: item.querySelector('title') ? item.querySelector('title').textContent : '',
-        description: item.querySelector('description') ? item.querySelector('description').textContent : '',
-        link: item.querySelector('link') ? item.querySelector('link').textContent : ''
+        title: item.getElementsByTagName('title').length ? item.getElementsByTagName('title')[0].textContent : '',
+        description: item.getElementsByTagName('description').length ? item.getElementsByTagName('description')[0].textContent : '',
+        link: item.getElementsByTagName('link').length ? item.getElementsByTagName('link')[0].textContent : ''
       };
       console.log('Item ' + i + ':', itemData);
     }
@@ -656,7 +660,8 @@ function parseSOAPResponse(xml) {
     var document = html.parse(xml);
     
     // Navigate SOAP envelope structure
-    var envelope = document.querySelector('soap\\:Envelope, Envelope');
+    // `querySelector` here requires a plugin-local html2-style document, not movian/html.
+  var envelope = document.querySelector('soap\\:Envelope, Envelope');
     var body = envelope ? envelope.querySelector('soap\\:Body, Body') : null;
     
     if (body) {
@@ -1164,7 +1169,7 @@ The HTTP implementation in Movian is primarily located in:
   - `res/ecmascript/modules/http.js` - Node.js compatible module
   - `res/ecmascript/modules/websocket.js` - WebSocket support
 
-- **HTTP Client Library**: `src/fileaccess/http_client.c`
+- **HTTP Client**: `src/fileaccess/fa_http.c` and `src/fileaccess/http_client.h`
   - Core HTTP functionality
   - SSL/TLS support
   - Authentication handling

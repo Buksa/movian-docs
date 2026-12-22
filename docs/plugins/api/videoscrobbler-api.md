@@ -821,11 +821,15 @@ scrobbler.onstop = function(data, prop, origin) {
     intervals = [];
 };
 
-// Also clean on plugin unload
-plugin.addUnloadHook(function() {
+// The plugin-context resource is destroyed on plugin unload. This explicit
+// cleanup is for stopping the scrobbler and its timers before unload.
+function cleanupScrobbler() {
     scrobbler.destroy();
-    intervals.forEach(clearInterval);
-});
+    intervals.forEach(function(interval) {
+        clearInterval(interval);
+    });
+    intervals = [];
+}
 ```
 
 ### 5. Respect User Privacy

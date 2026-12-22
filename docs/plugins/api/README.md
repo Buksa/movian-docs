@@ -141,16 +141,29 @@ http.request("https://api.example.com/data", function(err, response) {
 ```
 
 **Settings Integration**:
+
+There is no masked password setting in `movian/settings`; `createString()` is an ordinary string setting, not a secret field. The native keyring credential dialog is available separately through `native/popup.getAuthCredentials()`.
+
 ```javascript
 var settings = require('movian/settings');
+var store = require('movian/store').create('credentials');
+var pluginSettings = settings.globalSettings(
+    'myplugin', 'My Plugin', Plugin.path + 'logo.png', 'Plugin settings'
+);
 
-settings.createString('username', 'Username', '', function(v) {
+pluginSettings.createString('username', 'Username', '', function(v) {
     store.username = v;
 });
 
-settings.createPassword('password', 'Password', '', function(v) {
-    store.password = v;
-});
+// Use the native keyring-backed credential dialog for credentials.
+var popup = require('native/popup');
+var credentials = popup.getAuthCredentials(
+    'example-service', 'Sign in', true, 'credentials', false
+);
+if (credentials && !credentials.rejected) {
+    // Use credentials.username and credentials.password for the request.
+    // Do not persist or log credentials.password here.
+}
 ```
 
 **Property Binding**:

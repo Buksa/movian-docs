@@ -92,9 +92,9 @@ function escapeHtml(text) {
 }
 ```
 
-## Secure Storage
+## Credential Handling
 
-### Don't Store Passwords
+### Do Not Store Passwords in a Setting
 
 ```javascript
 // BAD: Store password in plain text
@@ -115,16 +115,21 @@ function login(username, password) {
 }
 ```
 
-### Encrypt Sensitive Data
+### Use the Keyring Credential Dialog
+
+There is no masked password setting in `movian/settings`. `popup.textDialog()` is a regular text dialog, not a password-mask control; the credential dialog is separate.
 
 ```javascript
-// Use Movian's secure storage for sensitive data
-var settings = require('movian/settings');
+// The native popup module provides a keyring-backed credential dialog.
+var popup = require('native/popup');
+var credentials = popup.getAuthCredentials(
+    'example-service', 'Authenticate', true, 'credentials', false
+);
 
-settings.createPassword('apiKey', 'API Key', '', function(value) {
-    // Value is stored securely
-    store.apiKey = value;
-});
+if (credentials && !credentials.rejected) {
+    // Use the keyring-returned credential in memory for the request.
+    authenticate(credentials.username, credentials.password);
+}
 ```
 
 ## HTTPS Requirements
@@ -221,8 +226,11 @@ var API_KEY = "sk_live_1234567890abcdef";
 
 // GOOD: Use settings
 var settings = require('movian/settings');
+var pluginSettings = settings.globalSettings(
+    'myplugin', 'My Plugin', Plugin.path + 'logo.png', 'Plugin settings'
+);
 
-settings.createString('apiKey', 'API Key', '', function(value) {
+pluginSettings.createString('apiKey', 'API Key', '', function(value) {
     store.apiKey = value;
 });
 

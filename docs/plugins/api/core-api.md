@@ -79,7 +79,9 @@ var isEnabled = myService.enabled;
 myService.enabled = false;
 ```
 
-**Source Reference:** `es_service_enable()` in `res/ecmascript/modules/movian/service.js`
+**Native setter:** `es_service_enable()` in `src/ecmascript/es_service.c`
+
+**JavaScript `enabled` getter:** `enabled.get` in `res/ecmascript/modules/movian/service.js`
 
 ---
 

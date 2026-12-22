@@ -4,6 +4,10 @@ Best practices and patterns for error handling in Movian plugins.
 
 ## Overview
 
+The examples are API v2 fragments: `page` is a route handler's Page object, `http` is `require('movian/http')`, and names such as `url`, `response` and `userInput` are values supplied by the surrounding plugin.
+
+`http.request(url)` is synchronous when no callback is passed: it returns a response object or throws a JavaScript error for an invalid URL or failed request. In callback mode, the first argument is an error message string on failure and `response` is `undefined`; on success the error argument is `false`. With `noFail: true`, an HTTP-status error with a response status is delivered as success with a response object; transport failures still use the error argument.
+
 Proper error handling ensures:
 - Graceful degradation
 - User-friendly error messages
@@ -42,16 +46,12 @@ try {
 
 ### Network Errors
 
+In asynchronous mode, the callback receives `(error, response)`: normally, `error` is the native error message string on failure and `response` is `undefined`; on success, `error` is `false` and `response` is the response object. With `noFail: true`, an HTTP-status error that has a status code also returns `false` and the response object; it does not suppress transport errors. The error is not an Error object with `code` or `message` properties.
+
 ```javascript
 http.request(url, function(err, response) {
     if (err) {
-        if (err.code === 'ETIMEDOUT') {
-            page.error("Request timed out");
-        } else if (err.code === 'ENOTFOUND') {
-            page.error("Server not found");
-        } else {
-            page.error("Network error: " + err.message);
-        }
+        page.error("Network error: " + err);
         return;
     }
     // Process response
@@ -185,9 +185,10 @@ try {
 page.error("Failed to load content");
 
 // Error with details
-page.error("Network error: " + err.message);
+page.error("Network error: " + err);
 
-// Temporary error (can retry)
+// page.error clears loading and sets type="openerror" plus the stringified message.
+// It does not create a retry action.
 page.error("Temporary error, please try again");
 ```
 
@@ -200,7 +201,7 @@ http.request(url, function(err, response) {
     page.loading = false;
     
     if (err) {
-        page.error("Failed to load: " + err.message);
+        page.error("Failed to load: " + err);
         return;
     }
     
@@ -292,7 +293,7 @@ function retryRequest(url, maxRetries, callback) {
         http.request(url, function(err, response) {
             if (err && attempts < maxRetries) {
                 console.log("Retry attempt", attempts);
-                setTimeout(attempt, 1000 * attempts);  // Exponential backoff
+                setTimeout(attempt, 1000 * attempts);  // Linear backoff
                 return;
             }
             
@@ -363,20 +364,21 @@ function updateState(newState) {
 
 ### Transaction Rollback
 
+`movian/sqlite` exposes no transaction methods, but `db.query()` executes SQL statements. `BEGIN`, `COMMIT` and `ROLLBACK` are source-checked through `es_sqlite_query()`/`es_sqlite_stmt_step()`; this is not runtime-tested.
+
 ```javascript
 function atomicUpdate(db, operations) {
+    db.query("BEGIN");
     try {
-        db.begin();
-        
         operations.forEach(function(op) {
             op(db);
         });
         
-        db.commit();
+        db.query("COMMIT");
         return true;
     } catch (e) {
         console.error("Transaction failed:", e);
-        db.rollback();
+        db.query("ROLLBACK");
         return false;
     }
 }
@@ -413,7 +415,7 @@ function atomicUpdate(db, operations) {
 ```javascript
 function handleError(err, userMessage) {
     // Log technical details
-    console.error("Error:", err.message);
+    console.error("Error:", String(err));
     console.error("Stack:", err.stack);
     
     // Show user-friendly message

@@ -757,9 +757,13 @@ var store = require('movian/store');
 var http = require('movian/http');
 
 var config = store.create("premium_provider_config");
+var settings = require('movian/settings');
+var pluginSettings = settings.globalSettings(
+    'premium_provider', 'Premium Subtitles', Plugin.path + 'logo.png', 'Provider settings'
+);
 
 // Settings for API key
-settings.createString("subtitle_api_key", "Subtitle API Key", "", function(value) {
+pluginSettings.createString("subtitle_api_key", "Subtitle API Key", "", function(value) {
     config.api_key = value;
 });
 

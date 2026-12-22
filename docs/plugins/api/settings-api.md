@@ -27,11 +27,11 @@ Create a settings group that appears in the main Movian settings under "Applicat
 var settings = require('movian/settings');
 
 // Create global settings group
-settings.globalSettings(pluginId, title, icon, description);
+var pluginSettings = settings.globalSettings(pluginId, title, icon, description);
 
 // Example
-settings.globalSettings('myplugin', 'My Plugin', Plugin.path + 'logo.png', 
-                       'Configuration for My Plugin');
+var mySettings = settings.globalSettings('myplugin', 'My Plugin', Plugin.path + 'logo.png',
+                                         'Configuration for My Plugin');
 ```
 
 **Parameters:**
@@ -66,10 +66,11 @@ var serviceSettings = new settings.kvstoreSettings(
 #### Boolean Settings
 
 ```javascript
-var boolSetting = settings.createBool(id, title, defaultValue, callback, persistent);
+// Setting methods belong to the group returned by globalSettings() or kvstoreSettings().
+var boolSetting = pluginSettings.createBool(id, title, defaultValue, callback, persistent);
 
 // Example
-var enableFeature = settings.createBool('enableFeature', 'Enable Advanced Features', 
+var enableFeature = pluginSettings.createBool('enableFeature', 'Enable Advanced Features',
                                        false, function(value) {
     console.log('Feature enabled:', value);
     // Update plugin behavior based on setting
@@ -95,10 +96,11 @@ enableFeature.enabled = false;
 #### String Settings
 
 ```javascript
-var stringSetting = settings.createString(id, title, defaultValue, callback, persistent);
+// pluginSettings is a settings group created with globalSettings() or kvstoreSettings().
+var stringSetting = pluginSettings.createString(id, title, defaultValue, callback, persistent);
 
 // Example
-var apiUrl = settings.createString('apiUrl', 'API Server URL', 
+var apiUrl = pluginSettings.createString('apiUrl', 'API Server URL',
                                   'https://api.example.com', function(value) {
     console.log('API URL changed to:', value);
     // Update API client configuration
@@ -108,10 +110,11 @@ var apiUrl = settings.createString('apiUrl', 'API Server URL',
 #### Integer Settings
 
 ```javascript
-var intSetting = settings.createInt(id, title, defaultValue, min, max, step, unit, callback, persistent);
+// pluginSettings is a settings group created with globalSettings() or kvstoreSettings().
+var intSetting = pluginSettings.createInt(id, title, defaultValue, min, max, step, unit, callback, persistent);
 
 // Example
-var timeout = settings.createInt('timeout', 'Request Timeout', 30, 5, 300, 5, 'seconds', 
+var timeout = pluginSettings.createInt('timeout', 'Request Timeout', 30, 5, 300, 5, 'seconds',
                                 function(value) {
     console.log('Timeout set to:', value, 'seconds');
 }, true);
@@ -126,10 +129,11 @@ var timeout = settings.createInt('timeout', 'Request Timeout', 30, 5, 300, 5, 's
 #### Multi-Option Settings
 
 ```javascript
-var multiSetting = settings.createMultiOpt(id, title, options, callback, persistent);
+// pluginSettings is a settings group created with globalSettings() or kvstoreSettings().
+var multiSetting = pluginSettings.createMultiOpt(id, title, options, callback, persistent);
 
 // Example
-var quality = settings.createMultiOpt('quality', 'Video Quality', [
+var quality = pluginSettings.createMultiOpt('quality', 'Video Quality', [
     ['480', '480p', false],      // [value, display_name, is_default]
     ['720', '720p', true],       // This option is default
     ['1080', '1080p', false]
@@ -146,10 +150,11 @@ var quality = settings.createMultiOpt('quality', 'Video Quality', [
 #### Action Settings
 
 ```javascript
-var actionSetting = settings.createAction(id, title, callback);
+// pluginSettings is a settings group created with globalSettings() or kvstoreSettings().
+var actionSetting = pluginSettings.createAction(id, title, callback);
 
 // Example
-var clearCache = settings.createAction('clearCache', 'Clear Cache', function() {
+var clearCache = pluginSettings.createAction('clearCache', 'Clear Cache', function() {
     console.log('Clearing cache...');
     // Perform cache clearing operation
 });
@@ -160,19 +165,19 @@ var clearCache = settings.createAction('clearCache', 'Clear Cache', function() {
 #### Dividers
 
 ```javascript
-settings.createDivider(title);
+pluginSettings.createDivider(title);
 
 // Example
-settings.createDivider('Network Settings');
+pluginSettings.createDivider('Network Settings');
 ```
 
 #### Information Displays
 
 ```javascript
-settings.createInfo(id, icon, description);
+pluginSettings.createInfo(id, icon, description);
 
-// Example  
-settings.createInfo('version', Plugin.path + 'logo.png', 
+// Example
+pluginSettings.createInfo('version', Plugin.path + 'logo.png',
                    'Plugin version: ' + plugin.version + '\nAuthor: ' + plugin.author);
 ```
 
@@ -182,38 +187,40 @@ settings.createInfo('version', Plugin.path + 'logo.png',
 var settings = require('movian/settings');
 var plugin = JSON.parse(Plugin.manifest);
 
-// Create global settings
-settings.globalSettings(plugin.id, plugin.title, Plugin.path + plugin.icon, plugin.synopsis);
+// Create global settings group
+var pluginSettings = settings.globalSettings(
+    plugin.id, plugin.title, Plugin.path + plugin.icon, plugin.synopsis
+);
 
 // Plugin information
-settings.createInfo('info', Plugin.path + plugin.icon, 
-                   'Plugin developed by ' + plugin.author + '\nVersion: ' + plugin.version);
+pluginSettings.createInfo('info', Plugin.path + plugin.icon,
+                          'Plugin developed by ' + plugin.author + '\nVersion: ' + plugin.version);
 
 // Network settings section
-settings.createDivider('Network Settings');
+pluginSettings.createDivider('Network Settings');
 
-var apiUrl = settings.createString('apiUrl', 'API Server URL', 'https://api.example.com', 
-                                  function(v) { config.apiUrl = v; });
+var apiUrl = pluginSettings.createString('apiUrl', 'API Server URL', 'https://api.example.com',
+                                         function(v) { config.apiUrl = v; });
 
-var timeout = settings.createInt('timeout', 'Request Timeout', 30, 5, 300, 5, 'seconds',
-                                function(v) { config.timeout = v; });
+var timeout = pluginSettings.createInt('timeout', 'Request Timeout', 30, 5, 300, 5, 'seconds',
+                                       function(v) { config.timeout = v; });
 
-// Feature settings section  
-settings.createDivider('Features');
+// Feature settings section
+pluginSettings.createDivider('Features');
 
-var enableCache = settings.createBool('enableCache', 'Enable Caching', true,
-                                     function(v) { config.enableCache = v; });
+var enableCache = pluginSettings.createBool('enableCache', 'Enable Caching', true,
+                                            function(v) { config.enableCache = v; });
 
-var quality = settings.createMultiOpt('defaultQuality', 'Default Video Quality', [
+var quality = pluginSettings.createMultiOpt('defaultQuality', 'Default Video Quality', [
     ['480', '480p', false],
     ['720', '720p', true], 
     ['1080', '1080p', false]
 ], function(v) { config.defaultQuality = v; });
 
 // Actions section
-settings.createDivider('Actions');
+pluginSettings.createDivider('Actions');
 
-settings.createAction('clearCache', 'Clear Cache', function() {
+pluginSettings.createAction('clearCache', 'Clear Cache', function() {
     // Clear cache implementation
     console.log('Cache cleared');
 });
@@ -459,18 +466,20 @@ module.exports = config;
 var settings = require('movian/settings');
 var config = require('./config');
 
-settings.globalSettings(config.PREFIX, plugin.title, config.LOGO, plugin.synopsis);
+var pluginSettings = settings.globalSettings(
+    config.PREFIX, plugin.title, config.LOGO, plugin.synopsis
+);
 
 // Create settings that update config object
-settings.createString('apiUrl', 'API URL', config.apiUrl, function(v) {
+pluginSettings.createString('apiUrl', 'API URL', config.apiUrl, function(v) {
     config.apiUrl = v;
 });
 
-settings.createInt('timeout', 'Timeout', config.timeout, 5, 300, 5, 'sec', function(v) {
+pluginSettings.createInt('timeout', 'Timeout', config.timeout, 5, 300, 5, 'sec', function(v) {
     config.timeout = v;
 });
 
-settings.createBool('enableCache', 'Enable Cache', config.enableCache, function(v) {
+pluginSettings.createBool('enableCache', 'Enable Cache', config.enableCache, function(v) {
     config.enableCache = v;
 });
 ```
@@ -543,14 +552,17 @@ var language = movieService.get('language', 'en');
 ```javascript
 // Settings with persistence control
 var settings = require('movian/settings');
+var pluginSettings = settings.globalSettings(
+    'myplugin', 'My Plugin', Plugin.path + 'logo.png', 'Plugin settings'
+);
 
 // Persistent setting (saved across sessions)
-var persistentSetting = settings.createBool('saveLogin', 'Remember Login', false, 
+var persistentSetting = pluginSettings.createBool('saveLogin', 'Remember Login', false,
                                            function(v) { config.saveLogin = v; }, 
                                            true);  // persistent = true
 
 // Temporary setting (session only)
-var tempSetting = settings.createBool('debugMode', 'Debug This Session', false,
+var tempSetting = pluginSettings.createBool('debugMode', 'Debug This Session', false,
                                      function(v) { config.debug = v; },
                                      false);  // persistent = false
 ```
@@ -589,8 +601,11 @@ if (configVersion < 3) {
 ```javascript
 // Input validation in settings callbacks
 var settings = require('movian/settings');
+var pluginSettings = settings.globalSettings(
+    'myplugin', 'My Plugin', Plugin.path + 'logo.png', 'Plugin settings'
+);
 
-var apiUrl = settings.createString('apiUrl', 'API URL', 'https://api.example.com', 
+var apiUrl = pluginSettings.createString('apiUrl', 'API URL', 'https://api.example.com',
                                   function(value) {
     // Validate URL format
     try {
@@ -603,7 +618,7 @@ var apiUrl = settings.createString('apiUrl', 'API URL', 'https://api.example.com
     }
 });
 
-var port = settings.createInt('port', 'Port', 8080, 1, 65535, 1, '', function(value) {
+var port = pluginSettings.createInt('port', 'Port', 8080, 1, 65535, 1, '', function(value) {
     // Validation is automatic for integers (min/max)
     config.port = value;
 });
@@ -685,7 +700,7 @@ function safeKVSet(url, domain, key, value) {
 ### Settings JavaScript Module
 - **File**: `res/ecmascript/modules/movian/settings.js`
 - **Key Functions**:
-  -  `createSetting()` - Base setting creation
+  - `createSetting()` - Base setting creation
   - `createBool()` - Boolean settings
   - `createString()` - String settings
   - `createInt()` - Integer settings
@@ -696,7 +711,7 @@ function safeKVSet(url, domain, key, value) {
 ### Store JavaScript Module  
 - **File**: `res/ecmascript/modules/movian/store.js`
 - **Key Components**:
-  -  `storeproxy` - Proxy handlers for transparent access
+  - `storeproxy` - Proxy handlers for transparent access
   - `createFromPath()` - Store creation with custom path
   - `create()` - Named store creation
 
