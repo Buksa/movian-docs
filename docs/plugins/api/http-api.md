@@ -80,9 +80,9 @@ var options = {
     param2: 'value2'
   },
   
-  // Caching options
+  // Enable caching; cacheTime sets the minimum cache expiration in seconds.
   caching: true,
-  cacheTime: 3600, // seconds
+  cacheTime: 3600,
   
   // Request flags
   debug: true,
@@ -204,16 +204,15 @@ var response = http.request(url, {
   caching: true
 });
 
-// Custom cache time (in seconds)
+// Request cache entries must be at least this old before they are considered expired.
 var response = http.request(url, {
   caching: true,
-  cacheTime: 3600  // Cache for 1 hour
+  cacheTime: 3600
 });
 
-// Cache is automatically invalidated by:
-// - Custom headers (except User-Agent)
-// - POST requests
-// - Authentication headers
+// The core uses the file-access cache for eligible GET requests. POST data,
+// HEAD requests, non-GET methods and request headers other than User-Agent
+// disable this cache path when cacheTime is not set.
 ```
 
 ### Error Handling and Retry Logic
@@ -224,7 +223,7 @@ function makeRequestWithRetry(url, maxRetries) {
   
   function attempt() {
     http.request(url, {
-      noFail: true  // Get content even on HTTP errors
+      noFail: true  // Return an HTTP error response body when available; transport errors still use error
     }, function(error, response) {
       if (error) {
         if (retries < maxRetries) {
@@ -1065,7 +1064,7 @@ http.request(url, options, function(error, response) {
   }
   
   // Check content type if expecting JSON
-  if (response.contenttype && !response.contenttype.includes('application/json')) {
+  if (response.contenttype && response.contenttype.indexOf('application/json') === -1) {
     console.warn('Unexpected content type:', response.contenttype);
   }
   
@@ -1156,17 +1155,16 @@ function processQueue() {
 
 The HTTP implementation in Movian is primarily located in:
 
-- **Native Implementation**: `movian/src/ecmascript/es_io.c` (lines 41-600+)
-  - `es_http_request_t` structure definition (lines 41-65)
-  - `es_http_req()` function (lines 400-600+)
-  - HTTP inspector system (lines 700+)
+- **Native Implementation**: `src/ecmascript/es_io.c`
+  - `es_http_req()` reads the HTTP request options and dispatches synchronous or asynchronous requests.
+  - The same file implements HTTP inspectors.
 
 - **JavaScript Modules**:
-  - `movian/res/ecmascript/modules/movian/http.js` - Main HTTP module
-  - `movian/res/ecmascript/modules/http.js` - Node.js compatible module
-  - `movian/res/ecmascript/modules/websocket.js` - WebSocket support
+  - `res/ecmascript/modules/movian/http.js` - Main HTTP module
+  - `res/ecmascript/modules/http.js` - Node.js compatible module
+  - `res/ecmascript/modules/websocket.js` - WebSocket support
 
-- **HTTP Client Library**: `movian/src/fileaccess/http_client.c`
+- **HTTP Client Library**: `src/fileaccess/http_client.c`
   - Core HTTP functionality
   - SSL/TLS support
   - Authentication handling
@@ -1174,9 +1172,4 @@ The HTTP implementation in Movian is primarily located in:
 
 ## Version Compatibility
 
-- **HTTP Module**: Available in all Movian versions
-- **WebSocket Support**: Movian 4.8+
-- **HTTP Inspectors**: Movian 4.6+
-- **Advanced Caching**: Movian 4.4+
-
-All examples in this documentation are tested with Movian 4.8+ and should work with earlier versions unless specifically noted.
+The current source provides `movian/http`, the top-level `http` compatibility module, and HTTP inspectors. This source check does not establish their first supported release or runtime compatibility across Movian versions; those claims require historical or runtime evidence.

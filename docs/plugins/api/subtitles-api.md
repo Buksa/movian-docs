@@ -215,7 +215,7 @@ subtitles.addProvider(function(req) {
     try {
         http.request(searchUrl, {
             method: 'GET',
-            timeout: 15
+            // `movian/http` does not read a per-request `timeout` option.
         }, function(err, response) {
             if (err) {
                 console.error("Subtitle search failed: " + err);
@@ -514,7 +514,7 @@ subtitles.addProvider(function(req) {
             "User-Agent": OS_USER_AGENT,
             "X-User-Agent": OS_USER_AGENT
         },
-        timeout: 20
+        // `movian/http` does not read a per-request `timeout` option.
     }, function(err, response) {
         if (err) {
             console.error("OpenSubtitles error: " + err);
@@ -661,9 +661,9 @@ function checkFileExists(url, callback) {
     try {
         http.request(url, {
             method: 'HEAD',
-            timeout: 5
+            // `movian/http` does not read a per-request `timeout` option.
         }, function(err, response) {
-            callback(!err && response.statusCode === 200);
+            callback(!err && response.statuscode === 200);
         });
     } catch (e) {
         callback(false);
@@ -782,7 +782,7 @@ subtitles.addProvider(function(req) {
         headers: {
             "Authorization": "Bearer " + config.api_key
         },
-        timeout: 15
+        // `movian/http` does not read a per-request `timeout` option.
     }, function(err, response) {
         if (err) {
             console.error("Premium API error: " + err);
@@ -832,7 +832,7 @@ subtitles.addProvider(function(req) {
 
 ```javascript
 http.request(url, {
-    timeout: 15  // 15 seconds max
+    // `movian/http` does not read a per-request `timeout` option.
 }, function(err, response) {
     // Handle response
 });
@@ -1023,18 +1023,18 @@ request.addSubtitle(url, title, language, format, source, score);
 ### Language Codes (ISO 639-2)
 
 ```javascript
-"eng" - English
-"rus" - Russian
-"spa" - Spanish
-"fra" - French
-"deu" - German
-"jpn" - Japanese
-"chi" - Chinese
-"ita" - Italian
-"por" - Portuguese
-"pol" - Polish
-"ara" - Arabic
-"kor" - Korean
+"eng" // English
+"rus" // Russian
+"spa" // Spanish
+"fra" // French
+"deu" // German
+"jpn" // Japanese
+"chi" // Chinese
+"ita" // Italian
+"por" // Portuguese
+"pol" // Polish
+"ara" // Arabic
+"kor" // Korean
 ```
 
 ---
