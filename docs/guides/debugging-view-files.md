@@ -1,4 +1,5 @@
 # Debugging View Files
+Examples use GLW view syntax and describe source-level diagnostics, not live rendering.
 
 **Status**: 🟢 Complete guide based on source analysis  
 **Last Updated**: 2024-11-06  
@@ -46,7 +47,7 @@ graph LR
 **Common Causes**:
 
 #### Unmatched Braces
-```javascript
+```view
 // ❌ Wrong - missing closing brace
 widget(container_x, {
   widget(label, {
@@ -55,7 +56,7 @@ widget(container_x, {
 // Missing }
 ```
 
-```javascript
+```view
 // ✅ Correct
 widget(container_x, {
   widget(label, {
@@ -65,14 +66,14 @@ widget(container_x, {
 ```
 
 #### Unterminated Strings
-```javascript
+```view
 // ❌ Wrong - missing closing quote
 widget(label, {
   caption: "Hello World;
 });
 ```
 
-```javascript
+```view
 // ✅ Correct
 widget(label, {
   caption: "Hello World";
@@ -80,18 +81,18 @@ widget(label, {
 ```
 
 #### Invalid Operators
-```javascript
+```view
 // ❌ Wrong - @ is not a valid operator
 width: 100 @ 50;
 ```
 
-```javascript
+```view
 // ✅ Correct
 width: 100 + 50;
 ```
 
 #### Missing Semicolons
-```javascript
+```view
 // ❌ Wrong - missing semicolon
 widget(container_x, {
   width: 100
@@ -99,7 +100,7 @@ widget(container_x, {
 });
 ```
 
-```javascript
+```view
 // ✅ Correct
 widget(container_x, {
   width: 100;
@@ -120,26 +121,29 @@ widget(container_x, {
 **Common Causes**:
 
 #### Undefined Macro
-```javascript
+```view
 // ❌ Wrong - macro not defined
 MyButton("Click Me");
 ```
 
-```javascript
+```view
 // ✅ Correct - define before use
-#define MyButton(label) {
+#define MyButton(text) {
   widget(container_x, {
+    focusable: true;
     widget(label, {
-      caption: $label;
+      caption: text;
     });
   });
 }
 
-MyButton("Click Me");
+widget(container_y, {
+  MyButton("Click Me");
+});
 ```
 
 #### Circular Includes
-```javascript
+```view
 // file1.view
 #include "file2.view"
 
@@ -147,39 +151,25 @@ MyButton("Click Me");
 #include "file1.view"  // ❌ Circular dependency
 ```
 
-```javascript
-// ✅ Correct - use #import to prevent multiple inclusion
-// file1.view
+```view
+// Move shared definitions to common.view, which includes nothing back.
+// Import common.view from both file1.view and file2.view.
 #import "common.view"
-
-// file2.view
-#import "common.view"  // Only loaded once
 ```
 
 #### Macro Argument Mismatch
-```javascript
-#define Button(label, width) {
+```view
+#define Button(text, w=100) {
   widget(container_x, {
-    width: $width;
-    widget(label, { caption: $label; });
+    width: w;
+    widget(label, { caption: text; });
   });
 }
 
-// ❌ Wrong - missing width argument
-Button("Click");
-```
-
-```javascript
-// ✅ Correct - provide all arguments or use defaults
-#define Button(label, width=100) {
-  widget(container_x, {
-    width: $width;
-    widget(label, { caption: $label; });
-  });
-}
-
-Button("Click");  // Uses default width
-Button("Click", 200);  // Custom width
+widget(container_y, {
+  Button("Click");
+  Button("Click", 200);
+});
 ```
 
 **Debugging Technique**:
@@ -195,54 +185,41 @@ Button("Click", 200);  // Custom width
 **Common Causes**:
 
 #### Undefined Property
-```javascript
-// ❌ Wrong - property doesn't exist
+```view
+// ❌ Wrong - the property path does not exist
 widget(label, {
-  caption: $page.model.nonexistent;
+  caption: $self.model.nonexistent;
 });
 ```
 
-```javascript
-// ✅ Correct - use null coalescing for fallback
+```view
+// ✅ Correct - a valid page model path with a fallback
 widget(label, {
-  caption: $page.model.title ?? "Untitled";
+  caption: $self.model.metadata.title ?? "Untitled";
 });
 ```
 
 #### Wrong Property Path
-```javascript
-// ❌ Wrong - incorrect path
-widget(label, {
-  caption: $item.title;  // Should be $self.title in cloner
-});
-```
-
-```javascript
-// ✅ Correct - use $self in cloner context
-cloner($page.model.items, container_x, {
-  widget(label, {
-    caption: $self.title;
+```view
+widget(container_y, {
+  cloner($self.model.nodes, container_x, {
+    height: 2em;
+    widget(label, {
+      caption: $self.metadata.title;
+    });
   });
 });
 ```
 
-#### Scope Issues
-```javascript
-// ❌ Wrong - $self not available outside cloner
-widget(label, {
-  caption: $self.title;
-});
-```
-
-```javascript
-// ✅ Correct - use appropriate scope
-widget(label, {
-  caption: $page.model.title;
-});
+#### Scope
+```view
+widget(label, { caption: $self.model.metadata.title; }); // page view
+// Inside a cloner body, $self is the cloned item:
+widget(label, { caption: $self.metadata.title; });
 ```
 
 **Debugging Technique**:
-1. Use debug assignment operator `_=_` to log property values
+1. Use `trace(prefix, value)` to log an expression from the view
 2. Add fallback values with `??` operator
 3. Check property availability in current scope
 4. Verify property path with console logging
@@ -254,37 +231,31 @@ widget(label, {
 **Common Causes**:
 
 #### Type Mismatch
-```javascript
+```view
 // ❌ Wrong - comparing string to number
-alpha: $count == "0" ? 0.5 : 1.0;
+alpha: $view.count == "0" ? 0.5 : 1.0;
 ```
 
-```javascript
+```view
 // ✅ Correct - consistent types
-alpha: $count == 0 ? 0.5 : 1.0;
+alpha: $view.count == 0 ? 0.5 : 1.0;
 ```
 
 #### Division by Zero
-```javascript
+```view
 // ❌ Wrong - potential division by zero
-width: 100 / $count;
+width: 100 / $view.count;
 ```
 
-```javascript
+```view
 // ✅ Correct - guard against zero
-width: $count > 0 ? 100 / $count : 100;
+width: $view.count > 0 ? 100 / $view.count : 100;
 ```
 
 #### Operator Precedence
-```javascript
-// ❌ Wrong - unexpected precedence
-alpha: $enabled && $visible ? 1.0 : 0.3;
-// Parsed as: $enabled && ($visible ? 1.0 : 0.3)
-```
-
-```javascript
-// ✅ Correct - use parentheses for clarity
-alpha: ($enabled && $visible) ? 1.0 : 0.3;
+```view
+alpha: ($view.enabled && $view.visible) ? 1.0 : 0.3;
+// Parsed as ($view.enabled && $view.visible) ? 1.0 : 0.3
 ```
 
 **Debugging Technique**:
@@ -300,8 +271,8 @@ alpha: ($enabled && $visible) ? 1.0 : 0.3;
 **Common Causes**:
 
 #### Missing Size Constraints
-```javascript
-// ❌ Wrong - no size specified
+```view
+// The container gets its height from the label; set height only to fix it.
 widget(container_x, {
   widget(label, {
     caption: "Text";
@@ -309,7 +280,7 @@ widget(container_x, {
 });
 ```
 
-```javascript
+```view
 // ✅ Correct - specify size or weight
 widget(container_x, {
   height: 50;
@@ -320,23 +291,23 @@ widget(container_x, {
 ```
 
 #### Conflicting Constraints
-```javascript
-// ❌ Wrong - conflicting width constraints
+```view
+// Fixed width wins; weight is ignored.
 widget(container_x, {
   width: 100;
-  weight: 1.0;  // Conflicts with fixed width
+  weight: 1.0;
 });
 ```
 
-```javascript
-// ✅ Correct - use one constraint type
+```view
+// Preferred: use a flexible width when the parent allocates space.
 widget(container_x, {
-  weight: 1.0;  // Flexible width
+  weight: 1.0;
 });
 ```
 
 #### Z-Order Issues
-```javascript
+```view
 // ❌ Wrong - background renders on top
 widget(container_z, {
   widget(label, { caption: "Text"; });
@@ -344,7 +315,7 @@ widget(container_z, {
 });
 ```
 
-```javascript
+```view
 // ✅ Correct - background first
 widget(container_z, {
   widget(quad, { color: "#000000"; });
@@ -365,7 +336,7 @@ widget(container_z, {
 **Common Causes**:
 
 #### Missing Focusable Attribute
-```javascript
+```view
 // ❌ Wrong - not focusable
 widget(container_x, {
   widget(label, { caption: "Button"; });
@@ -373,7 +344,7 @@ widget(container_x, {
 });
 ```
 
-```javascript
+```view
 // ✅ Correct - mark as focusable
 widget(container_x, {
   focusable: true;
@@ -383,7 +354,7 @@ widget(container_x, {
 ```
 
 #### No Focus Indicator
-```javascript
+```view
 // ❌ Wrong - no visual feedback
 widget(container_x, {
   focusable: true;
@@ -391,7 +362,7 @@ widget(container_x, {
 });
 ```
 
-```javascript
+```view
 // ✅ Correct - add focus indicator
 widget(container_z, {
   focusable: true;
@@ -421,24 +392,21 @@ widget(container_z, {
 
 ### 1. Debug Assignment Operator
 
-Use the `_=_` operator to log property changes:
+The `_=_` operator marks a property-to-property link for debugging; it does not log a normal attribute value. Use `trace(prefix, value)` in a view:
 
-```javascript
-widget(label, {
-  caption _=_ $page.model.title;  // Logs value changes
-});
+```view
+trace("title", $self.model.metadata.title);
 ```
 
-**Output** (in Movian log):
-```
-GLW: Property 'caption' changed to 'My Title'
-```
+With debug logging (`-d`), this prints `title: …` at DEBUG level.
+
+`trace()` reports an expression value; `_=_` is only for property-to-property links.
 
 ### 2. Conditional Visibility for Debugging
 
 Add debug overlays that can be toggled:
 
-```javascript
+```view
 $ui.debug = false;  // Set to true to enable debug view
 
 widget(container_z, {
@@ -451,11 +419,11 @@ widget(container_z, {
   widget(container_y, {
     hidden: !$ui.debug;
     widget(label, {
-      caption: "Debug: " + $page.model.type;
+      caption: "Debug: " + $self.model.type;
       color: "#FF0000";
     });
     widget(label, {
-      caption: "Count: " + $page.model.items.length;
+      caption: fmt("Count: %d", count($self.model.nodes));
       color: "#FF0000";
     });
   });
@@ -466,7 +434,7 @@ widget(container_z, {
 
 Add colored backgrounds to understand layout:
 
-```javascript
+```view
 widget(container_x, {
   // Debug background
   widget(quad, {
@@ -483,7 +451,7 @@ widget(container_x, {
 
 Create minimal test files to isolate issues:
 
-```javascript
+```view
 // test-simple.view
 widget(container_y, {
   widget(label, {
@@ -499,7 +467,7 @@ widget(container_y, {
 
 Comment out sections to identify problem areas:
 
-```javascript
+```view
 widget(container_y, {
   widget(label, { caption: "Works"; });
   
@@ -517,35 +485,28 @@ widget(container_y, {
 
 Create a property inspector widget:
 
-```javascript
-#define PropertyInspector(prop, label) {
+```view
+#define Inspector(value, name) {
   widget(container_x, {
     widget(label, {
-      caption: $label + ": ";
-      color: "#FFFF00";
+      caption: name + ": ";
+      color: [1.0, 1.0, 0.0];
     });
     widget(label, {
-      caption: $prop ?? "undefined";
-      color: "#00FF00";
+      caption: value ?? "undefined";
+      color: [0.0, 1.0, 0.0];
     });
   });
 }
 
-// Usage
-PropertyInspector($page.model.title, "Title");
-PropertyInspector($page.model.type, "Type");
+widget(container_y, {
+  Inspector($self.model.metadata.title, "Title");
+});
 ```
 
-### 7. Console Logging (via Plugin)
+### 7. Logging
 
-For complex debugging, create a plugin helper:
-
-```javascript
-// In your plugin
-exports.debugLog = function(message, value) {
-  console.log("[DEBUG] " + message + ":", JSON.stringify(value));
-};
-```
+A view cannot call plugin JavaScript. Use `trace(prefix, value)` in the view; use `console.log()` in the plugin.
 
 ### 8. Incremental Development
 
@@ -564,7 +525,7 @@ Build views incrementally:
 **Enable Debug Logging**:
 - Start Movian with debug flags (see [Command-Line Options](command-line-options.md))
 - Use `-d` for general debug output
-- Use `--debug-glw` for GLW-specific debugging
+- Use `--debug-glw` for GLW-specific debugging (only in debug builds)
 - Monitor log output in real-time
 - Use log filtering for relevant messages
 
@@ -573,10 +534,8 @@ Build views incrementally:
 - Create branches for experiments
 - Revert easily when things break
 
-**Hot Reload**:
-- Movian reloads view files on change
-- Navigate away and back to refresh
-- Use loader widgets for dynamic reloading
+**View Reloading**:
+Views are cached. Editing a file has no effect until the UI is reloaded (`ReloadUI` action; `mdev reload` in the dev harness).
 
 ### 2. Iterative Development Process
 
@@ -656,7 +615,7 @@ Build views incrementally:
 - [ ] Check clipping boundaries
 
 **Debug Approach**:
-```javascript
+```view
 widget(container_x, {
   // Add visible background
   widget(quad, {
@@ -686,18 +645,18 @@ widget(container_x, {
 - [ ] Verify property is actually changing
 
 **Debug Approach**:
-```javascript
+```view
 widget(label, {
   // Use debug assignment
-  caption _=_ $page.model.title;
+  trace("title", $self.model.metadata.title);
   
   // Add fallback to verify binding
-  caption: $page.model.title ?? "NO TITLE";
+  caption: $self.model.metadata.title ?? "NO TITLE";
 });
 
 // Add inspector
 widget(label, {
-  caption: "Debug: " + $page.model.title;
+  caption: "Debug: " + $self.model.metadata.title;
   color: "#FF0000";
 });
 ```
@@ -715,7 +674,7 @@ widget(label, {
 - [ ] Verify aspect ratio constraints
 
 **Debug Approach**:
-```javascript
+```view
 widget(container_y, {
   // Add colored backgrounds to each child
   widget(container_x, {
@@ -750,7 +709,7 @@ widget(container_y, {
 - [ ] Check for blocking overlays
 
 **Debug Approach**:
-```javascript
+```view
 widget(container_x, {
   focusable: true;
   
@@ -765,14 +724,8 @@ widget(container_x, {
   });
   
   // Log events
-  onEvent(activate, {
-    console.log("Activated!");
-    navOpen("test:url");
-  });
-  
-  onEvent(focus, {
-    console.log("Focused!");
-  });
+  onEvent(activate, fireEvent(navOpen("test:url")));
+  trace("focused", isNavFocused());
 });
 ```
 
@@ -788,16 +741,16 @@ widget(container_x, {
 - [ ] Check for layout thrashing
 
 **Debug Approach**:
-```javascript
+```view
 // Simplify complex expressions
 // ❌ Complex
-alpha: ($enabled && $visible && !$disabled) ? 
+alpha: ($view.enabled && $view.visible && !$view.disabled) ?
        (isNavFocused() ? 1.0 : 0.8) : 0.3;
 
 // ✅ Simplified with intermediate values
-$isActive = $enabled && $visible && !$disabled;
-$focusAlpha = isNavFocused() ? 1.0 : 0.8;
-alpha: $isActive ? $focusAlpha : 0.3;
+$view.isActive = $view.enabled && $view.visible && !$view.disabled;
+$view.focusAlpha = isNavFocused() ? 1.0 : 0.8;
+alpha: $view.isActive ? $view.focusAlpha : 0.3;
 
 // Reduce widget count
 // ❌ Many widgets
@@ -819,34 +772,34 @@ widget(container_z, {
 
 ### 1. Use Meaningful Names
 
-```javascript
+```view
 // ❌ Poor naming
-$x = $page.model.data;
-$y = $x.items;
+$view.x = $self.model.data;
+$view.y = $view.x.nodes;
 
 // ✅ Clear naming
-$pageData = $page.model.data;
-$itemList = $pageData.items;
+$view.pageData = $self.model.data;
+$view.itemList = $view.pageData.nodes;
 ```
 
 ### 2. Add Comments
 
-```javascript
+```view
 // ❌ No context
 widget(container_x, {
-  width: $parent.width - 40;
+  padding: [20, 0]; // 20px on each side
 });
 
 // ✅ Explained
 widget(container_x, {
   // Account for 20px padding on each side
-  width: $parent.width - 40;
+  padding: [20, 0]; // 20px on each side
 });
 ```
 
 ### 3. Structure Code Consistently
 
-```javascript
+```view
 // ✅ Consistent structure
 widget(container_z, {
   // Background layer
@@ -861,53 +814,53 @@ widget(container_z, {
     
     // Header
     widget(label, {
-      caption: $title;
+      caption: $args.title;
     });
     
     // Body
     widget(label, {
-      caption: $description;
+      caption: $args.description;
     });
   });
   
   // Overlay layer
   widget(loader, {
-    source: $overlayUrl;
+    source: $args.overlayUrl;
   });
 });
 ```
 
 ### 4. Use Defensive Programming
 
-```javascript
+```view
 // ✅ Guard against undefined values
 widget(label, {
-  caption: $page.model.title ?? "Untitled";
+  caption: $self.model.metadata.title ?? "Untitled";
 });
 
 // ✅ Guard against division by zero
-width: $count > 0 ? 100 / $count : 100;
+width: $view.count > 0 ? 100 / $view.count : 100;
 
 // ✅ Guard against invalid types
-alpha: typeof($value) == "number" ? $value : 1.0;
+alpha: $view.value ?? 1.0;
 ```
 
 ### 5. Keep It Simple
 
-```javascript
+```view
 // ❌ Overly complex
 widget(container_x, {
-  alpha: ($enabled && ($visible || $forced) && !$disabled) ?
-         (isNavFocused() ? ($pressed ? 1.0 : 0.9) : 0.7) :
-         ($dimmed ? 0.3 : 0.5);
+  alpha: ($view.enabled && ($view.visible || $view.forced) && !$view.disabled) ?
+         (isNavFocused() ? ($view.pressed ? 1.0 : 0.9) : 0.7) :
+         ($view.dimmed ? 0.3 : 0.5);
 });
 
 // ✅ Broken down
-$isInteractive = $enabled && ($visible || $forced) && !$disabled;
-$focusAlpha = $pressed ? 1.0 : 0.9;
-$normalAlpha = isNavFocused() ? $focusAlpha : 0.7;
-$inactiveAlpha = $dimmed ? 0.3 : 0.5;
-alpha: $isInteractive ? $normalAlpha : $inactiveAlpha;
+$view.isInteractive = $view.enabled && ($view.visible || $view.forced) && !$view.disabled;
+$view.focusAlpha = $view.pressed ? 1.0 : 0.9;
+$view.normalAlpha = isNavFocused() ? $view.focusAlpha : 0.7;
+$view.inactiveAlpha = $view.dimmed ? 0.3 : 0.5;
+alpha: $view.isInteractive ? $view.normalAlpha : $view.inactiveAlpha;
 ```
 
 ## Troubleshooting Checklist
@@ -962,19 +915,17 @@ When encountering issues, work through this checklist:
 
 **Enable Verbose Logging**:
 ```bash
-movian --debug
+movian -d
 ```
 
 **Filter Logs**:
 ```bash
-movian --debug 2>&1 | grep "GLW:"
+movian -d 2>&1 | grep GLW
 ```
 
 **Common Log Messages**:
-- `GLW: Error loading view` - File loading failed
-- `GLW: Parse error` - Syntax error
-- `GLW: Property not found` - Invalid property reference
-- `GLW: Evaluation error` - Expression evaluation failed
+- `Error <file>:<line>: <message>`, for example `Unable to open "…"`, `Unterminated quote`, `Invalid char`, `Unknown function: …`, or `widget: No such widget: …`
+Missing property paths are silent; check the scope root and property path directly.
 
 ### External Tools
 

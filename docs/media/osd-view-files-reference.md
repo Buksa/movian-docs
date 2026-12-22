@@ -2,7 +2,7 @@
 
 ## Overview
 
-The On-Screen Display (OSD) system in Movian provides an overlay interface for media playback controls, settings, and track selection during video playback. The OSD consists of 6 interconnected view files that work together to create a cohesive user experience.
+The On-Screen Display (OSD) system in Movian provides an overlay interface for media playback controls, settings, and track selection during video playback. The OSD consists of 7 interconnected view files that work together to create a cohesive user experience.
 
 This document provides a comprehensive reference for all OSD view files, their structure, interactions, and integration patterns.
 
@@ -11,7 +11,7 @@ This document provides a comprehensive reference for all OSD view files, their s
 ### File Organization
 
 ```
-movian/glwskins/flat/osd/
+glwskins/flat/osd/
 ├── osd_main.view              # Main OSD menu with navigation
 ├── osd_settings.view          # Shared settings page macro
 ├── osd_settings_audio.view    # Audio settings page
@@ -62,7 +62,7 @@ graph TD
 
 **Purpose**: Primary navigation hub for accessing all OSD features and settings.
 
-**File Location**: `movian/glwskins/flat/osd/osd_main.view`
+**File Location**: `glwskins/flat/osd/osd_main.view`
 
 **Structure**:
 
@@ -127,7 +127,7 @@ SIDEBAR_ACTION(_("Video settings"),
 - **Common Controls**: Includes media playback controls, volume, system info toggles
 - **Focus Management**: Explicitly sets focus to target page on navigation
 
-**Data Bindings**: None (navigation only)
+**Data Bindings**: None in `osd_main` itself; `sidebar_common.view` binds `$core.*` and `$ui.*`.
 
 ---
 
@@ -135,7 +135,7 @@ SIDEBAR_ACTION(_("Video settings"),
 
 **Purpose**: Provides a reusable macro for creating consistent settings pages across audio, subtitle, and video settings.
 
-**File Location**: `movian/glwskins/flat/osd/osd_settings.view`
+**File Location**: `glwskins/flat/osd/osd_settings.view`
 
 **Macro Definition**:
 
@@ -253,7 +253,7 @@ widget(slider_y, {
 
 **Purpose**: Displays audio-specific settings using the shared settings macro.
 
-**File Location**: `movian/glwskins/flat/osd/osd_settings_audio.view`
+**File Location**: `glwskins/flat/osd/osd_settings_audio.view`
 
 **Complete Source**:
 
@@ -267,11 +267,10 @@ OSD_SETTINGS_MENU($self.media.audio.settings.nodes, _("Audio settings"),
 **Data Source**: `$self.media.audio.settings.nodes`
 
 **Settings Categories** (typical):
-- Audio delay/sync adjustment
-- Audio gain/volume boost
-- Audio normalization
-- Downmix settings
-- Audio passthrough options
+- Audio volume
+- Audio delay
+- Save as global default
+- Per-directory save and clear
 
 **Navigation**:
 - **Entry**: From `osd_main.view` via "Audio settings" action
@@ -286,7 +285,7 @@ OSD_SETTINGS_MENU($self.media.audio.settings.nodes, _("Audio settings"),
 
 **Purpose**: Displays subtitle-specific settings using the shared settings macro.
 
-**File Location**: `movian/glwskins/flat/osd/osd_settings_subs.view`
+**File Location**: `glwskins/flat/osd/osd_settings_subs.view`
 
 **Complete Source**:
 
@@ -300,11 +299,12 @@ OSD_SETTINGS_MENU($self.media.subtitle.settings.nodes, _("Subtitle settings"),
 **Data Source**: `$self.media.subtitle.settings.nodes`
 
 **Settings Categories** (typical):
-- Subtitle position (vertical offset)
-- Subtitle scale/size
-- Subtitle color and style
-- Subtitle encoding
-- Subtitle alignment
+- Delay
+- Scaling
+- Align on video frame
+- Vertical position
+- Horizontal position
+- Save as global default
 
 **Navigation**:
 - **Entry**: From `osd_main.view` via "Subtitle settings" action
@@ -319,7 +319,7 @@ OSD_SETTINGS_MENU($self.media.subtitle.settings.nodes, _("Subtitle settings"),
 
 **Purpose**: Displays video-specific settings using the shared settings macro.
 
-**File Location**: `movian/glwskins/flat/osd/osd_settings_video.view`
+**File Location**: `glwskins/flat/osd/osd_settings_video.view`
 
 **Complete Source**:
 
@@ -333,11 +333,13 @@ OSD_SETTINGS_MENU($self.media.video.settings.nodes, _("Video settings"),
 **Data Source**: `$self.media.video.settings.nodes`
 
 **Settings Categories** (typical):
-- Video zoom/aspect ratio
-- Deinterlacing options
-- Video filters
-- Hardware acceleration
-- Color adjustments
+- Video zoom
+- Horizontal / vertical pan
+- Horizontal / vertical scale
+- Stretch to widescreen
+- Stretch to fullscreen
+- Video frame interpolation (if available)
+- Save as global default
 
 **Navigation**:
 - **Entry**: From `osd_main.view` via "Video settings" action
@@ -352,7 +354,7 @@ OSD_SETTINGS_MENU($self.media.video.settings.nodes, _("Video settings"),
 
 **Purpose**: Displays list of available audio tracks for selection during playback.
 
-**File Location**: `movian/glwskins/flat/osd/osd_audio.view`
+**File Location**: `glwskins/flat/osd/osd_audio.view`
 
 **Structure**:
 
@@ -445,7 +447,7 @@ widget(container_y, {
 1. **Track List Display**: Shows all available audio tracks
 2. **Current Track Indicators**:
    - Check icon (✓) for currently playing track
-   - Favorite icon (★) for manually selected track
+   - Favorite icon (heart) for manually selected track
 3. **Track Information**: Title, language, and format
 4. **Track Selection**: Activate event triggers track change
 5. **Smooth Animations**: Icons fade in/out with `iir()` function
@@ -455,7 +457,7 @@ widget(container_y, {
 **Track Properties**:
 - `$self.url` - Track identifier
 - `$self.title` - Track name/description
-- `$self.language` - Language code (e.g., "eng", "spa")
+- `$self.language` - Language name (e.g., "English"); `$self.isolang` - language code (e.g., "eng")
 - `$self.format` - Audio codec (e.g., "AAC", "AC3")
 
 **Visual Indicators**:
@@ -497,7 +499,7 @@ onEvent(activate, deliverEvent($parent.control,
 
 **Purpose**: Displays list of available subtitle tracks for selection during playback.
 
-**File Location**: `movian/glwskins/flat/osd/osd_subs.view`
+**File Location**: `glwskins/flat/osd/osd_subs.view`
 
 **Structure**:
 
@@ -602,7 +604,7 @@ widget(container_y, {
 1. **Track List Display**: Shows all available subtitle tracks
 2. **Current Track Indicators**:
    - Check icon (✓) for currently active subtitle
-   - Favorite icon (★) for manually selected subtitle
+   - Favorite icon (heart) for manually selected subtitle
 3. **Multi-line Track Information**:
    - Line 1: Title and format
    - Line 2: Language and source
@@ -615,8 +617,8 @@ widget(container_y, {
 - `$self.url` - Track identifier
 - `$self.title` - Track name/description
 - `$self.longformat` - Detailed format (e.g., "SubRip", "ASS")
-- `$self.language` - Language code
-- `$self.source` - Source type (e.g., "Embedded", "External")
+- `$self.language` - Language name; `$self.isolang` - language code
+- `$self.source` - Localized source text ("Embedded in file", "External file") or a provider-supplied source name
 
 **Visual Indicators**:
 
@@ -681,10 +683,8 @@ widget(loader, {
 ```
 
 **Loading Features**:
-- **Conditional Loading**: Pages only loaded when needed
-- **Auto-hide**: Widgets removed when source is empty
-- **Smooth Transitions**: Fade effects with `iir()` function
-- **Lazy Loading**: Reduces memory usage
+- **Conditional Loading**: `osd_main.view` stays loaded while `osdpage != 0` (invisible on sub-pages); the second loader loads only the selected sub-page
+- **Auto-hide**: `autohide` hides an empty loader
 
 ### Focus Management
 
@@ -748,10 +748,10 @@ ListItemHighlight();  // Macro from theme.view
 ListItemBevel();      // Macro from theme.view
 
 // Smooth icon transitions
-alpha: iir($condition, 4);  // 4-frame interpolation
+alpha: iir($condition, 4);  // each frame moves 1/4 of the remaining distance
 
 // Scrollbar fade
-alpha: iir(canScroll(), 16);  // 16-frame interpolation
+alpha: iir(canScroll(), 16);  // each frame moves 1/16 of the remaining distance
 ```
 
 ## Common Patterns and Best Practices
@@ -782,23 +782,21 @@ Benefits:
 
 ### 3. Smooth Animations
 
-All transitions use `iir()` for smooth interpolation:
+Use `iir()` with a numeric response value:
 
 ```view
-alpha: iir($condition, frames);
+widget(label, { alpha: iir($self.enabled, 4); caption: "Status"; });
 ```
 
-- Lower frame count = faster transition
-- Higher frame count = smoother, slower transition
-- Typical values: 4-16 frames
+- `iir(x, n)`: each frame moves 1/n of the remaining distance; larger n is slower
 
 ### 4. Conditional Visibility
 
-Items are hidden rather than removed:
+`hidden:` removes the item from layout immediately. `alpha: iir($self.enabled, 4)` keeps the item in layout and fades its opacity:
 
 ```view
-hidden: !$self.enabled;
-alpha: iir($condition, 4);
+widget(container_x, { hidden: !$self.enabled; });
+widget(container_x, { alpha: iir($self.enabled, 4); });
 ```
 
 Benefits:
@@ -836,7 +834,8 @@ To add a new OSD page:
 
 2. **Create View File**: Create new file in `osd/` directory
 
-3. **Add to Page Loading**: Update `video.view` loader:
+3. **Add to Page Loading**: Update `pages/video.view` loader:
+This edits the skin itself; a plugin cannot add a page without changing the skin's `pages/video.view`. Use `OSD_SETTINGS_MENU` or add your own `onEvent(back, …)` handler.
    ```view
    source: translate($clone.osdpage, "",
                      // ... existing pages ...
@@ -866,9 +865,11 @@ To customize track list appearance:
 Settings pages automatically adapt to data source:
 
 ```view
-OSD_SETTINGS_MENU($custom.data.source, _("Custom Settings"),
-                 "osd_custom");
+#import "skin://osd/osd_settings.view"
+OSD_SETTINGS_MENU($self.media.video.settings.nodes, _("Custom Settings"), "osd_custom");
 ```
+
+Replace the first argument with your own node list; each node needs `type` and `enabled`.
 
 The macro handles:
 - Title display
@@ -918,10 +919,8 @@ The macro handles:
 
 3. **Test Navigation**: Verify page transitions
    ```view
-   onEvent(activate, {
-     print("Navigating to page:", 2);
-     $clone.osdpage = 2;
-   });
+   onEvent(activate, $clone.osdpage = 2);
+trace("Navigating to page", 2);
    ```
 
 ## Summary
