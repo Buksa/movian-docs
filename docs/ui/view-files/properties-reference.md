@@ -1,10 +1,10 @@
 # View File Properties Reference
 
-Complete reference for all properties available in Movian view files.
+Common view attributes in Movian view files.
 
 ## Overview
 
-This document provides a comprehensive list of all properties that can be used in view files, organized by category.
+This page lists commonly used view attributes and expression functions, organized by category.
 
 ## Layout Properties
 
@@ -14,11 +14,11 @@ This document provides a comprehensive list of all properties that can be used i
 widget(container_x, {
     width: 10em;              // Fixed width
     height: 5em;              // Fixed height
-    minWidth: 5em;            // Minimum width
-    maxWidth: 20em;           // Maximum width
-    minHeight: 3em;           // Minimum height
-    maxHeight: 10em;          // Maximum height
-    aspectRatio: 1.777;       // Width/height ratio (16:9)
+});
+
+widget(label, {
+    maxWidth: 20em;           // Maximum text width
+    caption: "A label with a maximum width";
 });
 ```
 
@@ -26,10 +26,14 @@ widget(container_x, {
 
 ```view
 widget(container_x, {
-    padding: [1em, 0.5em];              // [vertical, horizontal]
-    padding: [1em, 0.5em, 0.5em, 1em];  // [top, right, bottom, left]
-    spacing: 0.5em;                      // Space between children
-    margin: [0, 1em];                    // External spacing
+    padding: [1em, 0.5em];              // [left+right, top+bottom]
+});
+widget(container_x, {
+    padding: [1em, 0.5em, 0.5em, 1em];  // [left, top, right, bottom]
+});
+widget(container_x, {
+    spacing: 0.5em;                     // Space between children
+    margin: [0, 1em];                   // [left+right, top+bottom]
 });
 ```
 
@@ -37,13 +41,12 @@ widget(container_x, {
 
 ```view
 widget(container_x, {
-    align: left;              // left, center, right
-    valign: top;              // top, middle, bottom
+    align: left;              // center, left, right, top, bottom, topLeft, topRight, bottomLeft, bottomRight, justified
     
     // Container-specific
     homogenous: true;         // Equal size children
-    filterConstraintX: true;  // Constrain horizontal layout
-    filterConstraintY: true;  // Constrain vertical layout
+    filterConstraintX: true;  // Ignore this widget's width constraint
+    filterConstraintY: true;  // Ignore this widget's height constraint
 });
 ```
 
@@ -52,23 +55,23 @@ widget(container_x, {
 ### Colors
 
 ```view
+widget(quad, { color: "#FF0000"; }); // Hex color
+widget(quad, { color: 1; });         // White (0-1 scale)
 widget(quad, {
-    color: "#FF0000";         // Hex color
-    color: 1;                 // White (0-1 scale)
-    color: [1, 0, 0];         // RGB
-    color: [1, 0, 0, 0.5];    // RGBA
-    color: $ui.color1;        // Variable reference
+    color: [1, 0, 0]; // RGB
+    alpha: 0.5;       // Separate opacity
 });
+widget(quad, { color: $ui.color1; }); // Skin-provided color
 ```
 
 ### Opacity
 
 ```view
+widget(container_x, { alpha: 1.0; }); // Fully opaque
+widget(container_x, { alpha: 0.5; }); // Semi-transparent
+widget(container_x, { alpha: 0.0; }); // Fully transparent
 widget(container_x, {
-    alpha: 1.0;               // Fully opaque
-    alpha: 0.5;               // Semi-transparent
-    alpha: 0.0;               // Fully transparent
-    alpha: iir($condition, 4); // Animated opacity
+    alpha: iir($view.condition, 4.0); // Animated opacity
 });
 ```
 
@@ -76,10 +79,13 @@ widget(container_x, {
 
 ```view
 widget(container_x, {
-    blur: 5;                  // Blur amount
+    blur: 0.5;                // Blur amount, range 0-1
+    fhpSpill: true;           // This child shares its parent's focus/hover/pressed state
+});
+
+widget(image, {
     saturation: 0.5;          // Color saturation (0-1)
     additive: true;           // Additive blending
-    fhpSpill: true;           // Allow content overflow
 });
 ```
 
@@ -89,12 +95,9 @@ widget(container_x, {
 
 ```view
 widget(container_x, {
-    focusable: true;          // Can receive focus
     clickable: true;          // Can be clicked
     navFocusable: true;       // Keyboard navigation
     focusOnClick: true;       // Focus when clicked
-    
-    // Focus behavior
     focusable: $ui.pointerVisible;  // Conditional focus
 });
 ```
@@ -103,13 +106,9 @@ widget(container_x, {
 
 ```view
 widget(container_x, {
-    onEvent(activate, {
-        navOpen($self.url);
-    });
-    
-    onEvent(itemMenu, {
-        eventWithProp(defaultInfo, $self);
-    });
+    onEvent(activate, navOpen($self.url));
+
+    onEvent(itemMenu, eventWithProp("defaultInfo", $self));
     
     onEvent(back, {
         $clone.osdpage = 0;
@@ -122,10 +121,10 @@ widget(container_x, {
 ### Text Content
 
 ```view
+widget(label, { caption: "Text content"; });
+widget(label, { caption: $self.title; }); // Variable binding
 widget(label, {
-    caption: "Text content";
-    caption: $self.title;     // Variable binding
-    caption: fmt("Count: %d", $count);  // Formatted text
+    caption: fmt("Count: %d", $view.count); // Formatted text
 });
 ```
 
@@ -134,7 +133,7 @@ widget(label, {
 ```view
 widget(label, {
     size: 1.5em;              // Font size
-    weight: bold;             // Font weight
+    bold: true;               // Bold text
     italic: true;             // Italic text
     color: "#FFFFFF";         // Text color
     shadow: true;             // Text shadow
@@ -150,10 +149,10 @@ widget(label, {
 ### Image Source
 
 ```view
+widget(image, { source: "skin://icons/ic_search_48px.svg"; });
+widget(image, { source: $self.icon; });
 widget(image, {
-    source: "skin://icons/icon.png";
-    source: $self.icon;
-    source: select($condition, "icon1.png", "icon2.png");
+    source: select($view.condition, "skin://icons/ic_search_48px.svg", "");
 });
 ```
 
@@ -163,11 +162,7 @@ widget(image, {
 widget(image, {
     width: 10em;
     height: 10em;
-    aspectRatio: 1.0;         // Maintain aspect ratio
-    keepAspect: true;         // Preserve original aspect
-    
-    // Scaling modes
-    scaling: fit;             // fit, fill, stretch
+    aspectConstraint: true;   // Widget takes the image's proportions
 });
 ```
 
@@ -178,7 +173,7 @@ widget(image, {
 ```view
 widget(loader, {
     time: 0.3;                // Transition duration (seconds)
-    effect: blend;            // blend, fade, slide
+    effect: blend;            // blend, flipHorizontal, flipVertical, slideHorizontal, slideVertical
     noInitialTransform: true; // Skip initial animation
 });
 ```
@@ -187,10 +182,8 @@ widget(loader, {
 
 ```view
 widget(container_x, {
-    alpha: iir($value, 4);    // Smooth interpolation
-    // iir(value, speed, absolute)
-    // speed: higher = faster
-    // absolute: true for absolute values
+    alpha: iir($view.value, 4.0); // Smooth interpolation
+    // iir(value, speed, spring): higher speed is slower; spring jumps up and eases down.
 });
 ```
 
@@ -203,11 +196,14 @@ widget(list_y, {
     id: "mylist";
     spacing: 0.5em;
     navWrap: true;            // Wrap navigation
-    scrollThreshold: 0.5;     // Scroll trigger point
+    scrollThresholdTop: 2em;  // Pixel threshold from top
+    scrollThresholdBottom: 2em; // Pixel threshold from bottom
     
     // Cloner for dynamic content
     cloner($self.items, container_y, {
-        // Item template
+        widget(label, {
+            caption: $self.title;
+        });
     });
 });
 ```
@@ -215,10 +211,10 @@ widget(list_y, {
 ### Grid Configuration
 
 ```view
-widget(grid, {
-    columns: 4;               // Number of columns
-    spacing: 1em;             // Space between items
-    scrollThreshold: 0.5;
+widget(array, {
+    childTilesX: 4;            // Number of columns
+    Xspacing: 1em;             // Horizontal gap
+    Yspacing: 1em;             // Vertical gap
 });
 ```
 
@@ -227,11 +223,11 @@ widget(grid, {
 ### Visibility
 
 ```view
+widget(container_x, { hidden: false; }); // Visible
+widget(container_x, { hidden: true; });  // Hidden
+widget(container_x, { hidden: !$view.condition; }); // Conditional visibility
 widget(container_x, {
-    hidden: false;            // Visible
-    hidden: true;             // Hidden
-    hidden: !$condition;      // Conditional visibility
-    hidden: iir($value, 8) < 0.01;  // Animated visibility
+    hidden: iir($view.value, 8.0) < 0.01; // Animated visibility
 });
 ```
 
@@ -240,8 +236,10 @@ widget(container_x, {
 ```view
 widget(loader, {
     autohide: true;           // Auto-hide when source is empty
-    source: select($condition, "file1.view", "");
-    source: translate($type, "",
+    source: select($view.condition, "video.view", "");
+});
+widget(loader, {
+    source: translate($self.type, "",
                       "video", "video.view",
                       "audio", "audio.view");
 });
@@ -261,10 +259,10 @@ widget(container_z, {
 ### Clipping
 
 ```view
-widget(container_x, {
-    clipping: true;           // Clip children to bounds
-    clipOffsetTop: 1em;       // Clip offset
+widget(list_y, {
+    clipOffsetTop: 1em;       // Scroll clipping offsets
     clipOffsetBottom: 1em;
+    widget(label, { caption: $self.title; });
 });
 ```
 
@@ -274,7 +272,7 @@ widget(container_x, {
 widget(displacement, {
     scaling: [1.2, 1.2, 1];   // Scale factors [x, y, z]
     translation: [10, 20, 0]; // Position offset
-    rotation: 45;             // Rotation angle
+    rotation: [45, 0, 0, 1];  // [angle, x, y, z]
 });
 ```
 
@@ -291,7 +289,7 @@ style(MyStyle, {
 
 // Apply style
 widget(label, {
-    style: "MyStyle";
+    style: "MyStyle";          // Style names are quoted here.
 });
 ```
 
@@ -300,10 +298,17 @@ widget(label, {
 ### Property Binding
 
 ```view
-widget(slider_y, {
-    bind("mylist");           // Bind to list for scrollbar
-    focusable: canScroll();   // Conditional based on binding
-    alpha: iir(canScroll(), 16);
+widget(container_x, {
+    widget(list_y, {
+        id: "mylist";
+        widget(label, { caption: $self.title; });
+    });
+    widget(slider_y, {
+        bind("mylist");
+        focusable: canScroll();
+        alpha: iir(canScroll(), 16.0);
+        widget(quad, { color: [1, 1, 1]; }); // Slider handle
+    });
 });
 ```
 
@@ -324,8 +329,7 @@ focus("mywidget");
 
 ```view
 widget(container_x, {
-    debug: true;              // Enable debug visualization
-    debugColor: "#FF0000";    // Debug color
+    debug: true;              // Enable wireframe and subscription debug
 });
 ```
 
@@ -335,12 +339,12 @@ widget(container_x, {
 
 ```view
 // Global variables
-$ui.color1                    // UI variables
+$ui.color1                    // Skin-provided color value
 $nav.canGoBack               // Navigation state
 $core.audio.mastervolume     // System state
 $self.title                  // Item data
-$clone.variable              // Clone-local variable
-$parent.property             // Parent property
+$clone.variable              // Scratch property local to this clone
+$parent.property             // `$self` scope of the view containing the cloner
 ```
 
 ### Functions
@@ -351,8 +355,8 @@ select(condition, trueValue, falseValue)
 translate(value, default, key1, val1, key2, val2, ...)
 
 // Animation
-iir(value, speed, absolute)
-changed(variable, timeout, initial)
+iir(value, speed, spring) // Higher speed approaches the target more slowly; spring jumps up, then eases down.
+changed(value, seconds, ignoreFirst) // 1 for `seconds` after a change; ignoreFirst suppresses the first change
 
 // State
 isHovered()
@@ -364,7 +368,7 @@ canScroll()
 clamp(value, min, max)
 fmt(format, ...)
 
-// Navigation
+// Rendering
 getLayer()
 ```
 
@@ -380,9 +384,11 @@ hidden: !$nav.canGoBack
 focusable: $ui.pointerVisible || $ui.touch
 
 // Comparison
-hidden: $value > 10
-alpha: $count == 0 ? 0 : 1
+hidden: $view.value > 10
+alpha: $view.count == 0 ? 0 : 1
 ```
+
+Visual appearance of `saturation`, `additive`, `shadow`, and `outline` is not runtime-verified.
 
 ## See Also
 
