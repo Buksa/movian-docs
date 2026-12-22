@@ -755,6 +755,9 @@ try {
 
 `getBlogPosts` is illustrative; the server's response shape depends on its API.
 
+!!! warning "XML-RPC does not verify certificates"
+    `xmlrpc.call()` has no `verifySSL` option and never verifies the server certificate, even over HTTPS. The examples below send a password, so use them only on a network you trust.
+
 ```javascript
 // Example: WordPress XML-RPC API
 var xmlrpc = require('movian/xmlrpc');

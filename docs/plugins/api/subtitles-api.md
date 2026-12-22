@@ -741,6 +741,7 @@ subtitles.addProvider(function(req) {
     }
     
     http.request(apiUrl, {
+        verifySSL: true,  // The request carries a key; verification is off by default.
         headers: {
             "Authorization": "Bearer " + config.api_key
         },
