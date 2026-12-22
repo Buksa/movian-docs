@@ -358,19 +358,23 @@ caption: $self.model.metadata.title;
 
 #### Integer (TOKEN_INT)
 
-**Range**: 32-bit signed integer  
+**Range**: 32-bit signed integer. Numeric literals are not integers: even `100` is stored as a float. Integer values can be produced with `int()`.
+
 **Examples**:
 ```c
-$view.value = 100;
-$view.value = -50;
-$view.value = 0;
+$view.value = int(100); // Integer result from int()
+$view.value = true;     // Boolean true has value 1
+$view.value = false;    // Boolean false has value 0
 ```
 
 #### Float (TOKEN_FLOAT)
 
-**Range**: 32-bit floating point  
+**Range**: 32-bit floating point. Numeric literals, including integer-looking values, are stored as floats.
 **Examples**:
 ```c
+$view.value = 100; // Stored as float
+$view.value = -50;
+$view.value = 0;
 $view.value = 3.14;
 $view.value = -2.5;
 $view.value = 0.5;
@@ -442,8 +446,8 @@ color: 0.5;  // Becomes [0.5, 0.5, 0.5]
 
 **Integer ↔ Float**:
 ```c
-$view.result = 10 + 3.14;  // 10 promoted to 10.0, $view.result = 13.14
-$view.result = 10 / 3.0;   // 10 promoted to 10.0, $view.result = 3.333...
+$view.result = int(10) + 3.14; // int() result combined with float
+$view.result = int(10) / 3.0;  // int() result combined with float; division returns float
 ```
 
 **Number → String**:
