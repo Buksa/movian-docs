@@ -1,154 +1,95 @@
-// Advanced Skin - Authentication Dialog
+// Advanced Skin authentication popup.
+#import "skin://advanced.view"
+#import "common.view"
 
-#import "skin://theme.view"
+onEvent(cancel, deliverEvent($self.eventSink));
+onEvent(back, deliverEvent($self.eventSink, "cancel"));
 
-widget(container_z, {
-  
-  // Dimmed background
-  widget(quad, {
-    color: 0;
-    alpha: 0.8;
-  });
-  
-  // Dialog container
-  widget(container_y, {
-    align: center;
-    
-    widget(container_z, {
-      width: 30em;
-      
-      CardShadow();
-      
-      widget(quad, {
-        color: $ui.colorSurface;
-      });
-      
-      widget(border, {
-        color: $ui.color1;
-        border: 2;
-        margin: -2;
-      });
-      
-      widget(container_y, {
-        padding: $ui.spacingXLarge;
-        spacing: $ui.spacingLarge;
-        
-        // Title
-        widget(label, {
-          caption: $self.title ?? _("Authentication Required");
-          size: $ui.fontSizeXLarge;
+widget(popup, {
+  aspect: 2;
+  clickable: true;
+  onEvent(click, deliverEvent($self.eventSink, "Cancel"), true, true, true);
+
+  widget(container_z, {
+    clickable: true;
+    PopupBackdrop();
+
+    widget(container_y, {
+      width: select($ui.aspect > 1, $ui.width / 2, $ui.width - 4em);
+      padding: 1em;
+      spacing: 0.75em;
+
+      widget(container_x, {
+        height: 2.5em;
+        spacing: 0.75em;
+        align: center;
+        widget(icon, {
+          size: 1.75em;
+          source: "skin://icons/ic_lock_48px.svg";
           color: $ui.color1;
-          align: center;
         });
-        
-        // Message
         widget(label, {
-          caption: $self.message;
-          color: $ui.colorText;
-          align: center;
-          hidden: !$self.message;
+          filterConstraintX: true;
+          caption: $self.title ?? _("Authentication Required");
+          size: 1.25em;
+          color: $ui.color1;
         });
-        
-        // Username field
-        widget(container_y, {
-          spacing: $ui.spacingSmall;
-          
-          widget(label, {
-            caption: _("Username:");
-            color: $ui.colorText;
-          });
-          
-          widget(container_z, {
-            height: 2.5em;
-            
-            widget(quad, {
-              color: $ui.colorBackground;
-            });
-            
-            ListItemHighlight();
-            
-            widget(text, {
-              padding: [$ui.spacingNormal, $ui.spacingLarge];
-              bind($self.username);
-              focusable: true;
-              description: _("Enter username");
-            });
-          });
-        });
-        
-        // Password field
-        widget(container_y, {
-          spacing: $ui.spacingSmall;
-          
-          widget(label, {
-            caption: _("Password:");
-            color: $ui.colorText;
-          });
-          
-          widget(container_z, {
-            height: 2.5em;
-            
-            widget(quad, {
-              color: $ui.colorBackground;
-            });
-            
-            ListItemHighlight();
-            
-            widget(text, {
-              padding: [$ui.spacingNormal, $ui.spacingLarge];
-              bind($self.password);
-              password: true;
-              focusable: true;
-              description: _("Enter password");
-            });
-          });
-        });
-        
-        // Buttons
-        widget(container_x, {
-          spacing: $ui.spacingNormal;
-          align: center;
-          
-          // Cancel button
-          widget(container_z, {
-            width: 8em;
-            height: 2.5em;
+      });
+
+      widget(quad, { height: 2; color: $ui.color1; alpha: 0.8; });
+
+      widget(label, {
+        hidden: !$self.message;
+        caption: $self.message;
+        align: center;
+        color: 1;
+      });
+
+      widget(container_y, {
+        hidden: $self.disableUsername;
+        spacing: 0.25em;
+        widget(label, { caption: _("Username"); color: 1; });
+        widget(container_z, {
+          height: 2.5em;
+          widget(quad, { color: "#142c48"; alpha: 0.9; });
+          AdvancedFocus();
+          widget(text, {
+            id: "username";
+            description: _("Username");
             focusable: true;
-            onEvent(activate, deliverEvent($self.eventSink, "cancel"));
-            
-            widget(quad, {
-              color: $ui.colorSurface;
-            });
-            
-            ButtonHighlight();
-            
-            widget(label, {
-              caption: _("Cancel");
-              align: center;
-              style: "NavSelectedText";
-            });
-          });
-          
-          // OK button
-          widget(container_z, {
-            width: 8em;
-            height: 2.5em;
-            focusable: true;
-            onEvent(activate, deliverEvent($self.eventSink, "ok"));
-            
-            widget(quad, {
-              color: $ui.color1;
-            });
-            
-            ButtonHighlight();
-            
-            widget(label, {
-              caption: _("OK");
-              align: center;
-              color: $ui.colorText;
-            });
+            padding: [0.5em, 0.75em];
+            bind($self.username);
+            onEvent(enter, deliverEvent($self.eventSink, "Ok"), $self.username);
           });
         });
+      });
+
+      widget(container_y, {
+        hidden: $self.disablePassword;
+        spacing: 0.25em;
+        widget(label, { caption: _("Password"); color: 1; });
+        widget(container_z, {
+          height: 2.5em;
+          widget(quad, { color: "#142c48"; alpha: 0.9; });
+          AdvancedFocus();
+          widget(text, {
+            id: "password";
+            description: _("Password");
+            focusable: true;
+            password: true;
+            padding: [0.5em, 0.75em];
+            bind($self.password);
+            onEvent(enter, deliverEvent($self.eventSink, "Ok"), $self.password);
+          });
+        });
+      });
+
+      widget(container_x, {
+        align: center;
+        spacing: 1em;
+        homogenous: true;
+        popupButtonOK(deliverEvent($self.eventSink, "OK"), true, false);
+        popupButtonCancel(deliverEvent($self.eventSink, "Cancel"), true, false);
       });
     });
   });
