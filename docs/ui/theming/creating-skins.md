@@ -101,7 +101,7 @@ widget(container_z, {
 
 This example references `background.view`, `loading.view`, and `popups/*.view`, which this guide does not create. Copy the corresponding views from the built-in Flat skin, including files they import, or the background, loading screen, and dialogs may be invisible.
 
-Movian opens `page:home` at startup. Also supply Flat's `pages/home.view` and the files it imports. Start with Flat's `theme.view` so the copied home page and its imported views retain their shared macros. The `universe.view` example sets the default font to `skin://assets/fonts/RobotoCondensed-Regular.ttf`, so copy `RobotoCondensed-Regular.ttf` from Flat's `fonts/` directory into `assets/fonts/`.
+Movian opens `page:home` at startup. Also supply Flat's `pages/home.view` and the files it imports. Start with Flat's `theme.view` so the copied home page and its imported views retain their shared macros. The `universe.view` example sets the default font to `skin://assets/fonts/RobotoCondensed-Regular.ttf`, so copy `RobotoCondensed-Regular.ttf` from Flat's `fonts/` directory into `assets/fonts/`. Flat's own styles load fonts from `skin://fonts/`, so copy the whole `fonts/` directory as well.
 
 ### Step 3: Create theme.view
 
@@ -290,12 +290,18 @@ Create `pages/video.view`:
 widget(container_y, {
   widget(video, {
     weight: 1.0;
+    primary: true;
+    how: $self.how;
+    itemModel: $self.previous.itemModel;  // Required, see below
+    parentModel: $self.previous.parentModel;
+    parentUrl: $self.parentUrl;
     source: $self.source;
   });
 
   widget(container_z, {
     height: 4em;
-    alpha: iir($ui.pointerVisible, 4);
+    // Show the bar when the mouse moves, and while paused (keyboard, remote)
+    alpha: iir($ui.pointerVisible || $self.media.playstatus == "pause", 4);
 
     widget(quad, {
       color: 0;
@@ -340,6 +346,10 @@ widget(container_y, {
   });
 });
 ```
+
+Always pass `itemModel` to the `video` widget. Without it Movian crashes when it starts playing a video file.
+
+The two playback icons come from Flat: copy `ic_pause_48px.svg` and `ic_play_arrow_48px.svg` from its `icons/` directory into `icons/` in your skin.
 
 ## Advanced Features
 

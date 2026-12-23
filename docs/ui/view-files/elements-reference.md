@@ -254,7 +254,9 @@ widget(bar, {
 **Example**:
 ```view
 widget(video, {
-  source: $self.model.url;
+  source: $self.source;
+  itemModel: $self.previous.itemModel;  // Without it, playing a file crashes Movian
+  parentModel: $self.previous.parentModel;
   primary: true;
 });
 ```
