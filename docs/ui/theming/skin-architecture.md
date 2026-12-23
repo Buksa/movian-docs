@@ -1762,9 +1762,9 @@ if (res && !res.rejected) {
 
 ### Overview
 
-The **playdeck system** is Movian's adaptive media player UI that provides context-aware controls and information display for active media playback. The system automatically adapts to both **media type** (tracks vs. radio) and **device orientation** (landscape vs. portrait), ensuring optimal user experience across different playback scenarios and screen configurations.
+The **playdeck system** provides controls and information for active media playback. It selects a view by **media type** (tracks or radio) and **device orientation** (landscape or portrait). Visual descriptions below follow source layouts and have not been verified on movian6.
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 108-113), `movian/glwskins/flat/playdecks/`
+**Source Reference**: `glwskins/flat/universe.view` (lines 106-112), `glwskins/flat/playdecks/`
 
 ### Core Architecture
 
@@ -1784,8 +1784,7 @@ widget(loader, {
 
 **Location in Hierarchy**:
 - Positioned within the main `underscan` container
-- Rendered above page content but below popups
-- Z-order ensures visibility without blocking critical UI elements
+- Drawn after the layer that holds pages and popups, at the bottom of the screen
 
 **Key Attributes**:
 - `autohide: true` - Automatically shows/hides based on media playback state
@@ -1811,7 +1810,7 @@ graph TB
     
     F --> J[Full Controls + Seek]
     G --> J
-    H --> K[Simplified Controls]
+    H --> K[Same buttons, no seek bar]
     I --> K
 ```
 
@@ -1855,14 +1854,13 @@ translate(value, default, match1, result1, match2, result2, ...)
 
 **`"radio"` - Radio Stream Playback**:
 - **Use Case**: Internet radio, live streams, continuous broadcasts
-- **Features**: Simplified controls without seeking
+- **Features**: The same button set as tracks, without a seek bar or time display
 - **UI Elements**:
   - Play/pause toggle
   - Station information
   - Current program/song info
   - Album artwork (if available)
   - No seek bar (streams are live)
-  - Limited skip functionality
 
 **`""` (empty) - No Media**:
 - **Condition**: No active media playback
@@ -2098,7 +2096,7 @@ PLAYDECK_BUTTON_TOGGLE("dataroot://res/svg/Repeat.svg",
    - Icon: Skip next icon
 
 5. **Repeat Toggle**:
-   - Cycles through repeat modes
+   - Turns repeat on and off
    - Visual indication of active state
    - Icon: Repeat symbol
 
@@ -2201,7 +2199,7 @@ deliverEvent($core.media.current.eventSink, "EventName")
 - **`"NextTrack"`**: Skip to next track
 - **`"PreviousTrack"`**: Skip to previous track
 - **`"Stop"`**: Stop playback
-- **`"Seek"`**: Seek to position (with parameter)
+- **`"SeekForward"` / `"SeekReverse"`**: Move the seek position without a parameter
 
 **Example Usage**:
 ```view
@@ -2314,7 +2312,7 @@ widget(container_z, {
       padding: [0, -4em, 0, 0];
       widget(image, {
         zoffset: 100;
-        source: $core.media.current.metadata.album_art);
+        source: $core.media.current.metadata.album_art;
       });
     });
   });
@@ -2431,7 +2429,7 @@ widget(label, {
      source: $core.media.current.metadata.album_art;
    });
    ```
-   - Full-width background image
+   - Background image on the left, keeping its aspect ratio
    - 50% opacity for subtle effect
    - Aspect ratio maintained
 
@@ -2538,14 +2536,10 @@ alpha: 0.7 * iir(ENABLED, 8) + 0.3;
 
 **Adding Custom Controls**:
 ```view
-#define PLAYDECK_BUTTON_ROW() {
-  // Standard controls...
-  
-  // Add custom button
-  PLAYDECK_BUTTON("skin://icons/custom_icon.svg",
-                  deliverEvent($core.media.current.eventSink, "CustomEvent"),
-                  $core.media.current.customCapability);
-}
+// Add this control inside PLAYDECK_BUTTON_ROW() in playdeck_include.view
+PLAYDECK_BUTTON("skin://icons/ic_stop_48px.svg",
+                deliverEvent($core.media.current.eventSink, "Stop"),
+                true);
 ```
 
 **Alternative Metadata Display**:
@@ -2568,9 +2562,19 @@ widget(slider_x, {
   bind($core.media.current.currenttime);
   max: $core.media.current.metadata.duration;
   
-  widget(quad, {
-    color: $ui.color1;  // Custom color
-    height: 5;          // Thicker bar
+  // The first child is the knob.
+  widget(icon, {
+    source: "skin://icons/dot.png";
+  });
+  
+  // The second child is the track.
+  widget(container_y, {
+    space(1);
+    widget(quad, {
+      color: $ui.color1;
+      height: 5;
+    });
+    space(1);
   });
 });
 ```
@@ -2594,20 +2598,19 @@ widget(deck, {
 
 ### Performance Considerations
 
-**Efficient Updates**:
+**Update Patterns**:
 - Bind directly to media variables: `bind($core.media.current.currenttime)`
-- Use `iir()` for smooth interpolation without excessive updates
-- Conditional rendering with `hidden` instead of conditional loading
+- Use `iir()` for smooth interpolation; performance impact has not been measured
+- Use `hidden` for an existing component that should remain loaded; use a loader for conditional source selection
 
 **Resource Management**:
 - Album artwork loaded on-demand
 - Automatic cleanup when media stops (via `autohide`)
 - Shared macros reduce code duplication
 
-**Rendering Optimization**:
-- Z-order management prevents unnecessary redraws
-- `filterConstraintX/Y` limits layout recalculation
-- Hardware-accelerated transitions with `effect: blend`
+**Layout and Rendering Attributes**:
+- `filterConstraintX/Y` changes how parent layout constraints are applied; it is not a speed setting
+- No redraw or hardware-acceleration measurements are provided
 
 ## Notification System
 
