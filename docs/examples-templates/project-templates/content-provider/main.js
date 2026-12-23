@@ -25,7 +25,7 @@
   settings.globalSettings(Plugin.id, PLUGIN_NAME, logo, descriptor.synopsis);
   settings.createString("apiKey", "API Key", "", function(v) { config.apiKey = v; });
   settings.createInt("itemsPerPage", "Items Per Page", 20, 10, 100, 10, "", function(v) { config.itemsPerPage = v; });
-  settings.createBool("enableCache", "Enable Caching", true, function(v) { config.enableCache = v; });
+  settings.createBool("enableCache", "Enable Caching", true, function(v) { config.enableCache = !!v; });
   settings.createMultiOpt("quality", "Preferred Quality", [
     ["480p", "480p"], ["720p", "720p"], ["1080p", "1080p", true], ["4K", "4K"]
   ], function(v) { config.quality = v; });
