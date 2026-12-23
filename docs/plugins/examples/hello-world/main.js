@@ -106,17 +106,17 @@ new page.Route(PLUGIN_PREFIX + ':videos', function(page) {
     var videos = [
         {
             title: "Big Buck Bunny",
-            url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+            url: "https://media.w3.org/2010/05/bunny/trailer.mp4",
             description: "Open source animated short film"
         },
         {
             title: "Elephant's Dream",
-            url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4", 
+            url: "https://media.w3.org/2010/05/bunny/movie.mp4", 
             description: "First open movie made entirely with open source graphics software"
         },
         {
             title: "Sintel",
-            url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+            url: "https://media.w3.org/2010/05/sintel/trailer.mp4",
             description: "Third open movie created by the Blender Foundation"
         }
     ];

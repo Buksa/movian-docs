@@ -150,7 +150,7 @@ var searchSources = {
                                 rating: (6.0 + Math.random() * 4).toFixed(1),
                                 genre: ["Action", "Drama", "Comedy", "Thriller", "Sci-Fi"][i % 5],
                                 poster: "https://via.placeholder.com/300x450/0066cc/ffffff?text=Movie+" + i,
-                                url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                                url: "https://media.w3.org/2010/05/bunny/trailer.mp4",
                                 relevance: relevance,
                                 source: "movies"
                             });
@@ -220,7 +220,7 @@ var searchSources = {
                                 duration: 180 + (i % 120), // 3-5 minutes
                                 year: 2000 + (i % 23),
                                 genre: ["Rock", "Pop", "Jazz", "Electronic", "Classical"][i % 5],
-                                url: "http://www.lonelycoder.com/music/Hybris_Intro-remake.mp3",
+                                url: "https://media.w3.org/2010/07/bunny/04-Death_Becomes_Fur.mp3",
                                 relevance: relevance,
                                 source: "music"
                             });

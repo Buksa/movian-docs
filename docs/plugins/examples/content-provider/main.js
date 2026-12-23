@@ -596,7 +596,7 @@ new page.Route(PLUGIN_PREFIX + ':movie:(\\d+)', function(page, movieId) {
                 poster: baseMovie.poster,
                 duration: baseMovie.duration,
                 // Fake video URLs for demo
-                videoUrl: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+                videoUrl: "https://media.w3.org/2010/05/bunny/trailer.mp4"
             };
             
             setCachedData(cacheKey, movie);
@@ -661,7 +661,7 @@ new page.Route(PLUGIN_PREFIX + ':show:(\\d+)', function(page, showId) {
         // Use photos as episodes
         photos.slice(0, 12).forEach(function(photo, index) {
             var episodeNum = index + 1;
-            page.appendItem("http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", "video", {
+            page.appendItem("https://media.w3.org/2010/05/bunny/trailer.mp4", "video", {
                 title: "Episode " + episodeNum + ": " + photo.title,
                 description: "Season 1, Episode " + episodeNum,
                 icon: photo.thumbnailUrl,

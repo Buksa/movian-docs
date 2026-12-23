@@ -1,6 +1,6 @@
 /**
  * Configurable Plugin Example
- * 
+ *
  * Demonstrates comprehensive settings and configuration management in Movian plugins.
  * Shows all setting types, persistent storage, and configuration patterns.
  */
@@ -27,17 +27,17 @@ var config = {
     apiKey: '',
     timeout: 30,
     retries: 3,
-    
+
     // Feature Toggles
     enableCache: true,
     enableNotifications: false,
     debugMode: false,
-    
+
     // User Preferences
     defaultQuality: '720p',
     language: 'en',
     theme: 'dark',
-    
+
     // Advanced Settings
     cacheSize: 100,
     updateInterval: 60
@@ -65,7 +65,7 @@ service.create(plugin.title, PREFIX + ':start', 'video', true, Plugin.path + plu
 settings.globalSettings(Plugin.id, plugin.title, Plugin.path + plugin.icon, plugin.synopsis);
 
 // Plugin Information Section
-settings.createInfo('info', Plugin.path + plugin.icon, 
+settings.createInfo('info', Plugin.path + plugin.icon,
     'Plugin: ' + plugin.title + ' v' + plugin.version + '\n' +
     'Author: ' + plugin.author + '\n' +
     'Description: ' + plugin.description
@@ -74,7 +74,7 @@ settings.createInfo('info', Plugin.path + plugin.icon,
 // === API CONFIGURATION SECTION ===
 settings.createDivider('API Configuration');
 
-var apiUrlSetting = settings.createString('apiUrl', 'API Server URL', config.apiUrl, 
+var apiUrlSetting = settings.createString('apiUrl', 'API Server URL', config.apiUrl,
     function(value) {
         // Accept absolute HTTP(S) URLs; Duktape does not provide the URL constructor.
         if (/^https?:\/\/[^\s]+$/.test(value)) {
@@ -93,7 +93,7 @@ var apiKeySetting = settings.createString('apiKey', 'API Key', config.apiKey,
     }
 );
 
-var timeoutSetting = settings.createInt('timeout', 'Demo Timeout Value', config.timeout, 
+var timeoutSetting = settings.createInt('timeout', 'Demo Timeout Value', config.timeout,
     5, 300, 5, 'seconds', function(value) {
         config.timeout = value;
         console.log('Timeout set to:', value, 'seconds');
@@ -114,7 +114,7 @@ var cacheSetting = settings.createBool('enableCache', 'Enable Caching', config.e
     function(value) {
         config.enableCache = value;
         console.log('Caching', value ? 'enabled' : 'disabled');
-        
+
         if (!value) {
             // Clear cache when disabled
             clearCache();
@@ -122,7 +122,7 @@ var cacheSetting = settings.createBool('enableCache', 'Enable Caching', config.e
     }
 );
 
-var notificationsSetting = settings.createBool('enableNotifications', 'Show Notifications', 
+var notificationsSetting = settings.createBool('enableNotifications', 'Show Notifications',
     config.enableNotifications, function(value) {
         config.enableNotifications = value;
         console.log('Notifications', value ? 'enabled' : 'disabled');
@@ -180,7 +180,7 @@ var cacheSizeSetting = settings.createInt('cacheSize', 'Cache Size', config.cach
     }
 );
 
-var updateIntervalSetting = settings.createInt('updateInterval', 'Update Interval', 
+var updateIntervalSetting = settings.createInt('updateInterval', 'Update Interval',
     config.updateInterval, 15, 3600, 15, 'minutes', function(value) {
         config.updateInterval = value;
         console.log('Update interval set to:', value, 'minutes');
@@ -219,7 +219,7 @@ function clearCache() {
 
 function resetAvailableSettings() {
     console.log('Resetting settings to defaults...');
-    
+
     // Reset settings with returned controls; multi-options return no control object.
     apiUrlSetting.value = 'https://api.example.com';
     apiKeySetting.value = '';
@@ -231,13 +231,13 @@ function resetAvailableSettings() {
     // createMultiOpt returns nothing, so multi-options cannot be reset from code here.
     cacheSizeSetting.value = 100;
     updateIntervalSetting.value = 60;
-    
+
     console.log('Resettable settings restored; multi-option choices remain unchanged');
 }
 
 function exportSettings() {
     console.log('Exporting settings...');
-    
+
     var exportData = {
         version: plugin.version,
         timestamp: new Date().toISOString(),
@@ -254,7 +254,7 @@ function exportSettings() {
             updateInterval: config.updateInterval
         }
     };
-    
+
     console.log('Settings exported:', JSON.stringify(exportData, null, 2));
     // In a real plugin, you might save this to a file or show it to the user
 }
@@ -274,7 +274,7 @@ function addToFavorites(itemId, itemTitle) {
     if (userStore.favorites.indexOf(itemId) === -1) {
         userStore.favorites = userStore.favorites.concat([itemId]);
         console.log('Added to favorites:', itemTitle);
-        
+
         if (config.enableNotifications) {
             // Show notification
             console.log('Notification: Added to favorites');
@@ -326,11 +326,11 @@ function getWatchProgress(itemId) {
 function createPageSettings(pageUrl) {
     // Create settings scoped to a specific page/service
     var kvstore = require('native/kvstore');
-    
+
     return {
         get: function(key, defaultValue, type) {
             type = type || 'string';
-            
+
             if (type === 'string') {
                 return kvstore.getString(pageUrl, 'plugin', key) || defaultValue;
             } else if (type === 'int') {
@@ -339,7 +339,7 @@ function createPageSettings(pageUrl) {
                 return kvstore.getBoolean(pageUrl, 'plugin', key, defaultValue);
             }
         },
-        
+
         set: function(key, value) {
             kvstore.set(pageUrl, 'plugin', key, value);
         }
@@ -352,71 +352,71 @@ new page.Route(PREFIX + ':start', function(page) {
     page.type = 'directory';
     page.metadata.title = plugin.title + ' - Configuration Demo';
     page.metadata.icon = Plugin.path + plugin.icon;
-    
+
     // Update access statistics
     var statistics = JSON.parse(JSON.stringify(userStore.statistics));
     statistics.lastAccess = new Date().toISOString();
     userStore.statistics = statistics;
-    
+
     // Show current configuration
     page.appendPassiveItem('separator', null, {
         title: 'Current Configuration'
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'API URL: ' + config.apiUrl
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Timeout: ' + config.timeout + ' seconds'
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Cache: ' + (config.enableCache ? 'Enabled' : 'Disabled')
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Quality: ' + config.defaultQuality
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Language: ' + config.language
     });
-    
+
     // Show user statistics
     page.appendPassiveItem('separator', null, {
         title: 'User Statistics'
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Favorites: ' + userStore.favorites.length + ' items'
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Watch History: ' + Object.keys(userStore.watchHistory).length + ' items'
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Total Views: ' + userStore.statistics.itemsViewed
     });
-    
+
     // Demo actions
     page.appendPassiveItem('separator', null, {
         title: 'Demo Actions'
     });
-    
+
     page.appendItem(PREFIX + ':demo:favorites', 'directory', {
         title: 'Demo: Add to Favorites'
     });
-    
+
     page.appendItem(PREFIX + ':demo:watch', 'directory', {
         title: 'Demo: Mark as Watched'
     });
-    
+
     page.appendItem(PREFIX + ':demo:settings', 'directory', {
         title: 'Demo: Page-specific Settings'
     });
-    
+
     page.loading = false;
 });
 
@@ -424,70 +424,70 @@ new page.Route(PREFIX + ':start', function(page) {
 new page.Route(PREFIX + ':demo:favorites', function(page) {
     page.type = 'directory';
     page.metadata.title = 'Favorites Demo';
-    
+
     // Add some demo items to favorites
     addToFavorites('demo1', 'Demo Movie 1');
     addToFavorites('demo2', 'Demo Movie 2');
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Added demo items to favorites'
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Total favorites: ' + userStore.favorites.length
     });
-    
+
     page.loading = false;
 });
 
 new page.Route(PREFIX + ':demo:watch', function(page) {
     page.type = 'directory';
     page.metadata.title = 'Watch History Demo';
-    
+
     // Mark some demo items as watched
     markAsWatched('demo1', 1800, 3600);  // 50% watched
     markAsWatched('demo2', 3400, 3600);  // 94% watched (completed)
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Marked demo items as watched'
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Total watch history: ' + Object.keys(userStore.watchHistory).length
     });
-    
+
     page.loading = false;
 });
 
 new page.Route(PREFIX + ':demo:settings', function(page) {
     page.type = 'directory';
     page.metadata.title = 'Page Settings Demo';
-    
+
     // Create page-specific settings
     var pageSettings = createPageSettings(PREFIX + ':page-settings');
-    
+
     // Set some page-specific values
     pageSettings.set('viewMode', 'grid');
     pageSettings.set('sortBy', 'title');
     pageSettings.set('showThumbnails', true);
-    
+
     // Read them back
     var viewMode = pageSettings.get('viewMode', 'list');
     var sortBy = pageSettings.get('sortBy', 'date');
     var showThumbnails = pageSettings.get('showThumbnails', false, 'bool');
-    
+
     page.appendPassiveItem('label', null, {
         title: 'View Mode: ' + viewMode
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Sort By: ' + sortBy
     });
-    
+
     page.appendPassiveItem('label', null, {
         title: 'Show Thumbnails: ' + showThumbnails
     });
-    
+
     page.loading = false;
 });
 
