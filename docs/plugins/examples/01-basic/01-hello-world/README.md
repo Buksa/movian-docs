@@ -11,9 +11,7 @@ Basic plugin example demonstrating Movian API v2 fundamentals.
 
 - Service registration
 - Basic routing
-- Settings integration
-- Async loading example
 
 ## Usage
 
-Install in Movian plugins folder and access from main menu.
+Run `movian -p <path to this directory>` and open "Hello World" on the home screen.
