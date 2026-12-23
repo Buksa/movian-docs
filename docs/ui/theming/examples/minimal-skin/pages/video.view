@@ -1,0 +1,63 @@
+// Close the page when playback stops and expose media loading to universe.view.
+$self.close = $self.media.playstatus == "stop";
+$self.model.loading = $self.media.loading;
+
+onEvent(back, { $self.close = true; });
+
+widget(container_z, {
+  widget(video, {
+    primary: true;
+    source: $self.source;
+    how: $self.how;
+    parentUrl: $self.parentUrl;
+    itemModel: $self.previous.itemModel;
+    parentModel: $self.previous.parentModel;
+    injectEventsFrom($self.control);
+  });
+
+  widget(container_y, {
+    // Keep controls above bottom-positioned subtitle overlays.
+    align: top;
+    widget(container_z, {
+      height: 6em;
+      widget(quad, { color: 0; alpha: 0.72; });
+      widget(container_y, {
+      padding: 0.75em;
+      spacing: 0.35em;
+      widget(label, {
+      caption: $self.media.metadata.title ?? _("Video");
+      size: 1.5em;
+    });
+    widget(container_x, {
+      hidden: !$self.media.canSeek;
+      spacing: 0.5em;
+      widget(label, {
+        width: 4em;
+        align: right;
+        caption: value2duration($self.media.currenttime);
+      });
+      widget(bar, {
+        color1: $ui.color1;
+        color2: $ui.color2;
+        fill: select($self.media.metadata.duration > 0,
+                     $self.media.currenttime / $self.media.metadata.duration, 0);
+      });
+      widget(label, {
+        width: 4em;
+        caption: value2duration($self.media.metadata.duration);
+      });
+    });
+    widget(container_z, {
+      height: 2.5em;
+      focusable: true;
+      onEvent(activate, deliverEvent($self.control, "PlayPause"));
+      widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.15); });
+      widget(label, {
+        align: center;
+        caption: select($self.media.playstatus == "pause", _("Play"), _("Pause"));
+      });
+      });
+    });
+  });
+  });
+});

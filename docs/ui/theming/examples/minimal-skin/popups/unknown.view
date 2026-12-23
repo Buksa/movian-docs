@@ -1,0 +1,26 @@
+// Unknown popup types remain readable and can always be dismissed.
+onEvent(cancel, deliverEvent($self.eventSink));
+onEvent(back, deliverEvent($self.eventSink, "cancel"));
+
+widget(popup, {
+  clickable: true;
+  onEvent(click, deliverEvent($self.eventSink, "cancel"), true, true, true);
+  widget(container_z, {
+    widget(quad, { color: 0; alpha: 0.96; });
+    widget(container_y, {
+    padding: 1em;
+    spacing: 1em;
+    widget(label, {
+      caption: "Unknown popup: " + $self.type;
+      align: center;
+    });
+    widget(container_z, {
+      height: 2.5em;
+      focusable: true;
+      onEvent(activate, deliverEvent($self.eventSink, "cancel"));
+      widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
+      widget(label, { caption: _("Close"); align: center; });
+    });
+    });
+  });
+});

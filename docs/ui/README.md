@@ -26,7 +26,7 @@ Documentation for Movian's [GLW](../reference/glossary.md#glw-opengl-widget) ([O
 - [Skin Structure](theming/skin-structure.md) - How skins are organized
 - [Creating Skins](theming/creating-skins.md) - Step-by-step skin creation
 - [Theme Variables](theming/theme-variables.md) - Customization system
-- [Examples](theming/examples/minimal-skin/README.md) - Complete working skins
+- [Skin examples](theming/examples/minimal-skin/README.md) - A standalone minimal skin and a Flat-based advanced overlay
 
 ## [Widgets](../reference/glossary.md#widget)
 

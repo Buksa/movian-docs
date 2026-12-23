@@ -1,0 +1,16 @@
+// Action settings forward their configured event when activated.
+widget(container_z, {
+  height: 2.5em;
+  focusable: true;
+  onEvent(activate, select($self.action,
+                           event($self.action),
+                           deliverEvent($self.eventSink)));
+  widget(quad, {
+    color: $ui.color1;
+    alpha: select(isNavFocused(), 0.65, 0.1);
+  });
+  widget(label, {
+    padding: [0.75em, 0.5em];
+    caption: $self.metadata.title ?? _("Action");
+  });
+});

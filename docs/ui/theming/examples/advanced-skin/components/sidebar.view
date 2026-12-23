@@ -1,19 +1,24 @@
 // Advanced Skin - Navigation Sidebar
 
-#import "skin://theme.view"
+#import "skin://advanced.view"
 
-widget(container_y, {
-  width: 22em;
-  padding: $ui.spacingLarge;
+widget(container_x, {
+  widget(container_z, {
+    width: 22em;
+    filterConstraintY: true;
+    onEvent(LostFocus, { $clone.showSidebar = false; });
+  widget(quad, { color: "#172c46"; alpha: 0.97; });
+  widget(container_y, {
+    padding: 1.5em;
   
   // Sidebar header
   widget(container_y, {
-    spacing: $ui.spacingNormal;
-    padding: [0, 0, $ui.spacingLarge, 0];
+    spacing: 1em;
+    padding: [0, 0, 1.5em, 0];
     
     widget(label, {
       caption: _("Navigation");
-      size: $ui.fontSizeXLarge;
+      size: 1.5em;
       color: $ui.color1;
     });
     
@@ -26,53 +31,59 @@ widget(container_y, {
   // Navigation items
   widget(list_y, {
     id: "sidebar_list";
-    spacing: $ui.spacingSmall;
+    weight: 1;
+    spacing: 0.25em;
     navWrap: true;
     
     // Home
-    SidebarAction(_("Home"),
+    AdvancedSidebarAction(_("Home"),
                   "skin://icons/ic_home_48px.svg",
-                  navOpen("home://"));
-    
+                  navOpen("page:home"));
+
+    // Enter the global audio deck when a track is active.
+    AdvancedSidebarAction(_("Playback controls"),
+                  "skin://icons/ic_play_arrow_48px.svg",
+                  { focus("audio-playpause"); },
+                  $core.media.current.type != "tracks" ||
+                  $ui.orientation != "landscape");
+
     // Settings
-    SidebarAction(_("Settings"),
+    AdvancedSidebarAction(_("Settings"),
                   "skin://icons/ic_settings_48px.svg",
-                  navOpen("settings://"));
+                  navOpen("settings:"));
     
     // Plugins
-    SidebarAction(_("Plugins"),
+    AdvancedSidebarAction(_("Plugins"),
                   "skin://icons/ic_extension_48px.svg",
-                  navOpen("plugins://"));
+                  navOpen("plugin:start"));
     
     // Divider
     widget(quad, {
       height: 2;
-      color: $ui.colorTextSecondary;
+      color: 0.7;
       alpha: 0.3;
-      margin: [$ui.spacingNormal, 0];
+      margin: [1em, 0];
     });
     
     // System info toggle
-    SidebarAction(_("System Info"),
+    AdvancedSidebarAction(_("System Info"),
                   "skin://icons/ic_info_48px.svg",
-                  toggle($ui.sysinfo));
+                  { toggle($ui.sysinfo); });
     
     // Media info toggle
-    SidebarAction(_("Media Info"),
+    AdvancedSidebarAction(_("Media Info"),
                   "skin://icons/ic_videocam_48px.svg",
-                  toggle($ui.mediainfo));
+                  { toggle($ui.mediainfo); });
     
     // Log window toggle
-    SidebarAction(_("Log Window"),
-                  "skin://icons/ic_bug_report_48px.svg",
-                  toggle($ui.logwindow));
+    AdvancedSidebarAction(_("Log Window"),
+                  "skin://icons/ic_my_library_books_48px.svg",
+                  { $ui.logwindow = true; });
   });
-  
-  space(1);
   
   // Footer
   widget(container_y, {
-    spacing: $ui.spacingSmall;
+    spacing: 0.5em;
     
     widget(quad, {
       height: 2;
@@ -81,9 +92,15 @@ widget(container_y, {
     
     widget(label, {
       caption: fmt(_("Movian %s"), $core.app.version);
-      size: $ui.fontSizeSmall;
-      color: $ui.colorTextSecondary;
+      size: 0.8em;
+      color: $ui.color3;
       align: center;
     });
+  });
+  });
+  });
+  widget(dummy, {
+    clickable: true;
+    onEvent(activate, { $clone.showSidebar = false; });
   });
 });

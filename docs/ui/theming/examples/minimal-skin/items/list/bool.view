@@ -1,0 +1,22 @@
+// Activate toggles a boolean setting; the value remains bound to Movian.
+widget(container_z, {
+  height: 2.5em;
+  focusable: true;
+  onEvent(activate, {
+    toggle($self.value);
+  });
+  widget(quad, {
+    color: $ui.color1;
+    alpha: select(isNavFocused(), 0.65, 0.1);
+  });
+  widget(container_x, {
+    padding: [0.75em, 0.5em];
+    widget(label, {
+      filterConstraintX: true;
+      caption: $self.metadata.title ?? _("Switch");
+    });
+    widget(label, {
+      caption: select($self.value, _("On"), _("Off"));
+    });
+  });
+});

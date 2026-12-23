@@ -1,0 +1,105 @@
+// Authentication fields stay bound to the popup's username and password.
+onEvent(cancel, deliverEvent($self.eventSink));
+onEvent(back, deliverEvent($self.eventSink, "cancel"));
+
+widget(popup, {
+  clickable: true;
+  onEvent(click, deliverEvent($self.eventSink, "Cancel"), true, true, true);
+  widget(container_z, {
+    widget(quad, { color: 0; alpha: 0.96; });
+    widget(container_y, {
+    padding: 1em;
+    spacing: 0.5em;
+    widget(label, {
+      caption: $self.title ?? $self.source ?? $self.id ?? _("Authentication required");
+      size: 1.25em;
+    });
+    widget(label, { caption: $self.reason; });
+    widget(container_y, {
+      hidden: $self.disableUsername;
+      widget(label, { caption: _("Username"); });
+      widget(container_z, {
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, {
+          focus("auth-username");
+        });
+        widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
+        widget(text, {
+          id: "auth-username";
+          description: _("Username");
+          focusable: true;
+          bind($self.username);
+          onEvent(enter, deliverEvent($self.eventSink, "Ok"), $self.username);
+        });
+      });
+    });
+    widget(container_y, {
+      hidden: $self.disablePassword;
+      widget(label, { caption: _("Password"); });
+      widget(container_z, {
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, {
+          focus("auth-password");
+        });
+        widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
+        widget(text, {
+          id: "auth-password";
+          description: _("Password");
+          password: true;
+          focusable: true;
+          bind($self.password);
+          onEvent(enter, deliverEvent($self.eventSink, "Ok"), $self.password);
+        });
+      });
+    });
+    widget(container_y, {
+      hidden: $self.disableDomain;
+      widget(label, { caption: _("Domain"); });
+      widget(container_z, {
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, { focus("auth-domain"); });
+        widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
+        widget(text, {
+          id: "auth-domain";
+          description: _("Domain");
+          focusable: true;
+          bind($self.domain);
+          onEvent(enter, deliverEvent($self.eventSink, "Ok"), $self.domain);
+        });
+      });
+    });
+    widget(container_z, {
+      hidden: !$self.canRemember;
+      height: 2.5em;
+      focusable: true;
+      onEvent(activate, { toggle($self.rememberMe); });
+      widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
+      widget(label, {
+        padding: [0.75em, 0.5em];
+        caption: _("Remember me") + ": " + select($self.rememberMe, _("On"), _("Off"));
+      });
+    });
+    widget(container_x, {
+      align: center;
+      spacing: 1em;
+      widget(container_z, {
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, deliverEvent($self.eventSink, "OK"));
+        widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
+        widget(label, { padding: [0.75em, 0.5em]; caption: _("OK"); });
+      });
+      widget(container_z, {
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, deliverEvent($self.eventSink, "Cancel"));
+        widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
+        widget(label, { padding: [0.75em, 0.5em]; caption: _("Cancel"); });
+      });
+    });
+    });
+  });
+});
