@@ -7,18 +7,19 @@
 
 var store = require('movian/store');
 var settings = require('movian/settings');
+var popup = require('movian/popup');
 
 // Storage for tokens
 var authStore = store.create("oauth_tokens");
 var ACCESS_TOKEN = authStore.access_token;
+var pendingCode = "";
 
 // Settings with auth action
 var s = new settings.globalSettings("examples.oauth", "OAuth Demo", null, "OAuth 2.0 authentication flow");
 
 s.createAction("auth", ACCESS_TOKEN ? "Re-authenticate" : "Authenticate with Service", function() {
   // Step 1: Open browser for user to authorize
-  // This uses the webpopup or external browser
-  var popup = require('native/popup');
+  var webpopup = require('native/popup');
   
   // Construct OAuth URL
   var clientId = "your-client-id";
@@ -26,8 +27,10 @@ s.createAction("auth", ACCESS_TOKEN ? "Re-authenticate" : "Authenticate with Ser
   var authUrl = "https://api.example.com/oauth/authorize?client_id=" + clientId + "&redirect_uri=" + encodeURIComponent(redirectUri) + "&response_type=code";
   
   // Open web popup and trap the redirect URL prefix.
-  var result = popup.webpopup(authUrl, "Authenticate", redirectUri);
+  var result = webpopup.webpopup(authUrl, "Authenticate", redirectUri);
   if (result.result !== "trapped") {
+    if (result.result === "unsupported")
+      popup.notify("Web popup unavailable; enter the code and select Exchange Authorization Code.", 5);
     console.log("Authorization not completed: " + result.result);
     return;
   }
@@ -36,6 +39,18 @@ s.createAction("auth", ACCESS_TOKEN ? "Re-authenticate" : "Authenticate with Ser
   var code = result.args.code;
   if (code)
     exchangeCodeForToken(code);
+});
+
+s.createString("authorization_code", "Authorization code", "", function(value) {
+  pendingCode = value;
+});
+
+s.createAction("exchange_code", "Exchange Authorization Code", function() {
+  if (!pendingCode) {
+    popup.notify("Enter an authorization code first.", 3);
+    return;
+  }
+  exchangeCodeForToken(pendingCode);
 });
 
 // Helper: exchange code for access token
