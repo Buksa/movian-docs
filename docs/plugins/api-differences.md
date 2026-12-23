@@ -304,13 +304,15 @@ popup.notify(message, delay, icon);
 
 **API v1**:
 ```javascript
-var text = showtime.textDialog(message, dontReject);
+var res = showtime.textDialog(message, true, true);
+// false if cancelled; otherwise {input: "..."} or {rejected: true}
 ```
 
 **API v2**:
 ```javascript
 var popup = require('native/popup');
-var text = popup.textDialog(message, dontReject);
+var res = popup.textDialog(message, true, true);
+// false if cancelled; otherwise {input: "..."} or {rejected: true}
 ```
 
 #### Auth Credentials
@@ -515,7 +517,7 @@ var id = descriptor.id;
 
 **API v2**:
 ```javascript
-var id = Plugin.id;
+var id = JSON.parse(Plugin.manifest).id; // Plugin.id is "id@origin"
 ```
 
 #### Plugin Descriptor
@@ -536,13 +538,14 @@ var descriptor = JSON.parse(Plugin.manifest);
 
 **API v1**:
 ```javascript
-var rt = new showtime.RichText(html);
+var rt = { toRichString: function() { return html; } };
 ```
 
 **API v2**:
 ```javascript
 var prop = require('movian/prop');
-var rt = new prop.RichText(html);
+var rt = { toRichString: function() { return html; } };
+// Assign rt to a property; movian/prop uses toRichString() for rich text.
 ```
 
 #### Item Hook
@@ -575,11 +578,10 @@ plugin.addSubtitleProvider(function(req) {
 
 **API v2**:
 ```javascript
-var subtitle = require('native/subtitle');
-subtitle.addProvider(function(root, query, basescore, autosel) {
-  subtitle.addItem(root, url, title, lang, format, source,
-                   basescore + score, autosel);
-}, Plugin.id, Plugin.id);
+var subtitles = require('movian/subtitles');
+subtitles.addProvider(function(req) {
+  req.addSubtitle(url, title, lang, format, source, score);
+});
 ```
 
 #### HTTP Auth
@@ -625,12 +627,12 @@ var info = io.probe(url);
 
 **API v1**:
 ```javascript
-showtime.sleep(milliseconds);
+showtime.sleep(seconds);
 ```
 
 **API v2**:
 ```javascript
-Core.sleep(milliseconds);
+Core.sleep(seconds); // blocks this plugin's JavaScript
 ```
 
 #### Get Subtitle Languages
@@ -655,11 +657,7 @@ var result = showtime.xmlrpc(url, method, arg1, arg2, ...);
 
 **API v2**:
 ```javascript
-var io = require('native/io');
-var xml = require('movian/xml');
-var args = [arg1, arg2, ...];
-var result = io.xmlrpc(url, method, JSON.stringify(args));
-var parsed = xml.htsmsg(result);
+var parsed = require('movian/xmlrpc').call(url, method, arg1, arg2);
 ```
 
 ## Module Reference
@@ -673,9 +671,9 @@ var parsed = xml.htsmsg(result);
 | `movian/page` | Page routing | `Route()`, `Searcher()` |
 | `movian/store` | Persistent storage | `create()` |
 | `movian/settings` | Plugin settings | `globalSettings()` |
-| `movian/prop` | Property system | `RichText()` |
+| `movian/prop` | Property system | `global`, `createRoot()`, `makeProp()`, `subscribeValue()` |
 | `movian/itemhook` | Item actions | `create()` |
-| `movian/xml` | XML parsing | `htsmsg()` |
+| `movian/xml` | XML parsing | `parse()`, `htsmsg()` |
 
 ### native/* Modules
 
@@ -697,7 +695,7 @@ These API v1 methods have no direct API v2 equivalent or are handled differently
 |---------------|--------|-------------|
 | `plugin.config` | Removed | Use `settings` module |
 | `plugin.properties` | Changed | Use `prop.global.plugin[Plugin.id]` |
-| `showtime.RichText` | Moved | Use `prop.RichText` from `movian/prop` |
+| `showtime.RichText` | No module equivalent | Assign an object with a `toRichString()` method |
 
 ## Migration Priority
 
@@ -734,13 +732,8 @@ These API v1 methods have no direct API v2 equivalent or are handled differently
 
 ## Source References
 
-- **API v1 Emulation**: `movian/res/ecmascript/legacy/api-v1.js`
-- **API Version Constants**: `movian/src/ecmascript/ecmascript.h:227`
-- **Runtime Implementation**: `movian/src/ecmascript/ecmascript.c`
+- **API v1 Emulation**: `res/ecmascript/legacy/api-v1.js`
+- **`apiversion` handling**: `src/plugins.c:712`, `src/ecmascript/ecmascript.c:916`
+- **Runtime Implementation**: `src/ecmascript/ecmascript.c`
 
----
-
-**Status**: ✅ Ready for Use  
-**Last Updated**: 2025-11-08  
-**Movian Version**: 4.8+  
-**Accuracy**: 🟢 Verified from source code
+--- 
