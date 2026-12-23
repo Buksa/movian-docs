@@ -38,7 +38,7 @@ widget(label, {
 });
 ```
 
-**Source:** `glw_label`, `gtb_set_em`, `gtb_set_float3`
+**Source:** `glw_label`, `gtb_set_em`, `glw_text_bitmap_set_float3`
 
 ### text
 
@@ -282,12 +282,13 @@ widget(label, {
 
 ### bgcolor
 
-Sets a background color for the text widget.
+Sets a background color for the text widget. The background is drawn only when `bgalpha` is above 0.
 
 ```view
 widget(label, {
   caption: "Text";
   bgcolor: [0.2, 0.2, 0.2];
+  bgalpha: 0.8;
 });
 ```
 
@@ -332,19 +333,19 @@ The `text` widget supports:
 
 ### Password Mode
 
-Masks text input. The on-screen keyboard may show the most recently entered character unless `oskPassword` is enabled.
+Masks text input. With `oskPassword`, the most recently entered character stays visible (the on-screen keyboard view uses this); without it every character is masked.
 
 ```view
 widget(text, {
   caption: "";
   description: "Enter password";
   password: true;
-  oskPassword: true;
+  focusable: true;
 });
 ```
 
 **Type:** Boolean  
-**Effect:** Masks text input; `oskPassword` controls masking in the on-screen keyboard.
+**Effect:** `password` masks all characters; `oskPassword` leaves the last one visible.
 
 **Source:** `mod_text_flags`, `glw_text_bitmap_get_text`
 
