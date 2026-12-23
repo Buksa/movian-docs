@@ -130,15 +130,13 @@ Things to avoid and why.
 - Always specify language for syntax highlighting
 - Include comments explaining complex logic
 - Keep examples focused and minimal
-- Test all code examples before publishing
+- Use the relevant source, syntax, offline or live check; state which evidence applies to each example
 
 ```javascript
-// Good: Specific language, clear comments
-/**
- * Register a content provider service
- */
+// Fragment from an API v2 plugin entry file
+var service = require('movian/service');
 service.create("My Service", "myservice:start", "video", true, 
-  "skin://icons/myicon.png");
+  "skin://icons/ic_videocam_48px.svg");
 ```
 
 **File Paths**:
@@ -159,10 +157,9 @@ service.create("My Service", "myservice:start", "video", true,
 - Number from 1 (Markdown auto-numbers)
 - Use for procedures and tutorials
 
-**Definition Lists**:
+**Short Definitions**:
 ```markdown
-Term
-: Definition of the term with explanation
+**Term** - Definition of the term with explanation.
 ```
 
 #### Emphasis
@@ -177,12 +174,12 @@ Term
 #### Internal Links
 
 - Use relative paths: `[Plugin Architecture](../plugins/architecture.md)`
-- Link to specific sections: `[Threading Model](../architecture/threading.md#thread-safety)`
-- Verify all links work (use link validator)
+- Link to a file or to a heading that exists, for example `[Threading Model](../architecture/threading.md)`
+- Run `make test`; the strict MkDocs build checks internal links. Check external links separately.
 
 #### External Links
 
-- Use descriptive text: `[Movian GitHub Repository](https://github.com/andoma/movian)`
+- **Use descriptive text**: `[Movian GitHub Repository](https://github.com/Buksa/movian)`
 - Avoid "click here" or "this link"
 - Include context: "See the [ECMAScript specification](https://example.com/) for details"
 
@@ -191,9 +188,9 @@ Term
 When referencing source code:
 
 ```markdown
-**Source Reference**: `src/ecmascript/es_http.c:123-456`
+**Source Reference**: `src/ecmascript/es_io.c:289`
 
-See the implementation in [`glw_view_parser.c`](https://github.com/andoma/movian/blob/master/src/ui/glw/glw_view_parser.c)
+Record the Movian source commit alongside the path when the exact implementation matters.
 ```
 
 ## Technical Content Standards
@@ -202,7 +199,7 @@ See the implementation in [`glw_view_parser.c`](https://github.com/andoma/movian
 
 Every API function must include:
 
-```markdown
+````markdown
 ### function_name()
 
 **Purpose**: Brief description of what the function does
@@ -235,26 +232,26 @@ var result = function_name("value", 42, {
 
 **Source Reference**: `src/path/to/file.c:line-range`
 
-**Version**: Movian 4.8+
+**Source revision**: cite the checked commit; include a release version only when confirmed
 
 **See Also**:
 - [Related Function](https://example.com/)
 - [Related Guide](https://example.com/)
-```
+````
 
 ### Code Examples
 
 #### Example Standards
 
-- **Complete**: Examples should be runnable
-- **Minimal**: Include only relevant code
-- **Commented**: Explain non-obvious logic
-- **Tested**: Verify examples work
-- **Realistic**: Show real-world usage patterns
+- **Complete or clearly marked as a fragment**: Include required imports and setup, or identify omitted context.
+- **Minimal**: Include only relevant code.
+- **Commented**: Explain non-obvious logic.
+- **Evidence-labelled**: State whether the example was source-checked, syntax-checked, exercised offline or run in Movian.
+- **Realistic**: Show source-backed usage patterns.
 
 #### Example Template
 
-```markdown
+````markdown
 ## Example: [Descriptive Title]
 
 **Purpose**: What this example demonstrates
@@ -276,7 +273,7 @@ What the user should see when running this example.
 
 **Variations**:
 Alternative approaches or modifications.
-```
+````
 
 ### Diagrams and Visualizations
 
@@ -294,7 +291,7 @@ Use Mermaid for:
 - Include diagram title
 - Provide text description for accessibility
 
-```markdown
+````markdown
 **Architecture Overview**:
 
 ```mermaid
@@ -305,7 +302,7 @@ graph TB
 ```
 
 This diagram shows the data flow from Component A through to Component D.
-```
+````
 
 #### Diagram Types
 
@@ -317,7 +314,7 @@ graph TB
     C --> D[Renderer]
 ```
 
-**Sequence Diagrams**:
+**Sequence Diagrams** (illustrative syntax only; not a claim about Movian's runtime lifecycle):
 ```mermaid
 sequenceDiagram
     Plugin->>Core: Register Service
@@ -357,7 +354,8 @@ Use tables for:
 |-----------|------|----------|-------------|
 | url | string | Yes | Target URL for request |
 | method | string | No | HTTP method (default: GET) |
-| timeout | number | No | Timeout in milliseconds |
+| caching | boolean | No | Enables HTTP caching |
+| cacheTime | number | No | Minimum cache lifetime in seconds |
 ```
 
 ## Accuracy and Verification
@@ -366,33 +364,33 @@ Use tables for:
 
 - **Always verify against source code**: Don't rely on assumptions
 - **Include source references**: Link to specific files and line numbers
-- **Note version information**: Specify which Movian version
+- **Name the source revision**: Cite a commit; include a Movian release only when the behavior is mapped to it
 - **Mark accuracy status**: Use indicators for verification level
 
-**Accuracy Indicators**:
-- 🟢 **Verified**: Confirmed from source code analysis
-- 🟡 **Inferred**: Logical deduction from related code
-- 🔴 **Unverified**: Needs source code confirmation
-- ⚠️ **Deprecated**: Feature no longer recommended
+Use the evidence labels defined in [Accuracy of Movian documentation](accuracy-tracking.md): `SOURCE-VERIFIED`, `LOCAL-VERIFIED (OMP)`, `REPORTED`, `INFERRED`, `UNKNOWN` and `SUPERSEDED`. State what evidence supports a claim; do not use “verified” as a substitute for a source revision or a runtime result.
 
 ### Version Information
 
-Always specify version applicability:
+Record a source revision and state version applicability only when the source can be mapped to a release:
 
 ```markdown
-**Version**: Movian 4.8+
+**Source revision**: `08cbfc5fd`
 
-**Deprecated**: This API is deprecated as of Movian 5.0. Use [new_api](https://example.com/) instead.
+**Version applicability**: Movian <version> (only when confirmed for that release)
 
-**Experimental**: This feature is experimental and may change in future versions.
+**Deprecated**: Deprecated as of Movian <version>; use the verified replacement.
+
+**Experimental**: Mark a feature experimental only when the source or project policy establishes that status.
 ```
 
 ### Testing Requirements
 
-- **Test all code examples**: Verify they work in actual Movian
-- **Validate links**: Use link validator tool
-- **Check cross-references**: Ensure referenced documents exist
-- **Verify file paths**: Confirm source file references are correct
+- **Check source claims**: Open the named Movian source revision and confirm the cited behavior.
+- **Run repository checks**: Use `make test` for the strict MkDocs build, language checks and offline plugin fixtures.
+- **Check links**: The strict build checks internal links; check external links separately.
+- **Check code examples**: Use `mdev check js` or `mdev check views` for syntax where applicable. These checks do not prove runtime behavior.
+- **Test runtime-dependent behavior**: Use an isolated Movian session and report the build and observed result.
+- **Verify file paths**: Confirm source references against the named source checkout and revision.
 
 ## Admonitions and Callouts
 
@@ -436,14 +434,13 @@ Use admonitions to highlight important information:
 ### Glossary Entry Format
 
 ```markdown
-**Term_Name**
-: Brief definition of the term.
+**Term** - Brief definition of the term.
 
-  Extended explanation with context and usage. May include multiple paragraphs.
-  
-  **Example**: Practical example showing the term in use.
-  
-  **See Also**: [Related Term](https://example.com/)
+Extended explanation with context and usage. Use additional paragraphs when they help readers.
+
+**Example**: Practical example showing the term in use.
+
+**See Also**: [Related term](../reference/glossary.md)
 ```
 
 ### Common Terms
@@ -461,11 +458,11 @@ Refer to [Glossary](../reference/glossary.md) for standard terminology:
 
 ### Update Procedures
 
-1. **Review regularly**: Check documentation against latest source code
-2. **Update version info**: Note when features change
-3. **Fix broken links**: Run link validator periodically
-4. **Improve clarity**: Refine based on user feedback
-5. **Add examples**: Expand with real-world use cases
+1. **Review regularly**: Check documentation against the named source revision.
+2. **Update source references**: Replace a commit or line citation when the implementation changes.
+3. **Check internal links**: Run `make test`; check external links separately.
+4. **Improve clarity**: Refine based on user feedback.
+5. **Add examples**: Expand with source-backed use cases.
 
 ### Deprecation Process
 
@@ -473,19 +470,18 @@ When documenting deprecated features:
 
 ```markdown
 !!! warning "Deprecated"
-    This API is deprecated as of Movian 5.0 and will be removed in Movian 6.0.
-    
-    **Migration**: Use [new_api](https://example.com/) instead. See [Migration Guide](https://example.com/) for details.
-    
-    **Reason**: Explanation of why feature was deprecated.
+    This API is deprecated as of Movian <version>. Use the replacement confirmed for that release.
+
+    **Migration**: Link to the migration guide for the same API version.
+
+    **Reason**: Explain the source-backed reason for the deprecation.
 ```
 
 ### Change Tracking
 
-- Use Git commit messages to track changes
-- Update PROGRESS.md with major documentation updates
-- Create task reports for significant additions
-- Note breaking changes prominently
+- Use Git commit messages to track changes.
+- Update `CHANGELOG.md` for notable user-visible documentation changes.
+- Note breaking changes prominently.
 
 ## Quality Checklist
 
@@ -530,42 +526,39 @@ Before submitting documentation, verify:
 
 ### Validation Tools
 
-The documentation includes several validation tools:
+Use the targets defined in the repository's root `Makefile`:
 
-- **Link Validator**: `tests/link-validator.js` - Checks all links
-- **Cross-Reference Validator**: `tests/cross-reference-validator.js` - Verifies references
-- **File Reference Validator**: `tests/file-reference-validator.js` - Checks file paths
-- **Macro Validator**: `tests/macro-validator.js` - Validates macro usage
-- **View Syntax Validator**: `tests/view-syntax-validator.js` - Tests view file syntax
+- `make build` runs the strict MkDocs build, including configured internal-link validation.
+- `make test` runs `make build`, the language checks and the offline plugin fixtures.
+- `make test-plugins` runs the three Node-based offline fixtures; it does not start Movian.
+- `make dev` starts a local MkDocs preview.
 
 ### Running Validation
 
 ```bash
-# Run all validation tests
-cd docs/tests
-npm install
-npm test
+# Run the required local checks
+make test
 
-# Run specific validator
-node link-validator.js
-node cross-reference-validator.js
+# Run only the offline plugin fixtures
+make test-plugins
 ```
+
+`make test` does not verify Movian API claims or execute plugin examples in the player. Check source-dependent details against Movian, and use an isolated runtime test when behavior must be observed.
 
 ### Build and Preview
 
 ```bash
-# Install MkDocs and dependencies
-pip install -r requirements.txt
+# Install the pinned dependencies
+python3 -m pip install -r requirements.txt
 
-# Serve documentation locally
-mkdocs serve
+# Preview locally
+make dev
 
-# Build static site
-mkdocs build
-
-# Deploy to GitHub Pages
-mkdocs gh-deploy
+# Build the strict static site
+make build
 ```
+
+GitHub Pages deployment is performed by `.github/workflows/deploy-docs.yml` after a change reaches `master`; `mkdocs gh-deploy` is not the publishing workflow.
 
 ## Contributing Guidelines
 
@@ -575,7 +568,7 @@ mkdocs gh-deploy
 2. **Research**: Analyze source code and existing docs
 3. **Draft**: Write documentation following these standards
 4. **Review**: Self-review using quality checklist
-5. **Test**: Validate examples and links
+5. **Test**: Run `make test`; separately source-check and runtime-test examples when their behavior requires it
 6. **Submit**: Create pull request with clear description
 
 ### Pull Request Standards
@@ -589,10 +582,10 @@ mkdocs gh-deploy
 - Files added or modified
 
 ## Verification
-- [ ] Code examples tested
-- [ ] Links validated
-- [ ] Follows documentation standards
-- [ ] Accuracy verified from source
+- [ ] `make test` passed
+- [ ] Internal links passed the strict build; external links checked separately
+- [ ] Runtime tests, if required, name the build and observed result
+- [ ] Source-dependent claims cite the checked source revision
 
 ## Related Issues
 Fixes #123
@@ -619,8 +612,8 @@ Documentation reviews check for:
 - ✅ Verify against source code
 - ✅ Link to related documentation
 - ✅ Use consistent terminology
-- ✅ Test all code examples
-- ✅ Include version information
+- ✅ Run repository checks and state what they cover
+- ✅ Include a source revision and confirmed version applicability when known
 
 **DON'T**:
 - ❌ Use passive voice unnecessarily
@@ -636,68 +629,61 @@ Documentation reviews check for:
 
 ### Good API Documentation Example
 
-```markdown
+````markdown
 ### http.request()
 
-**Purpose**: Execute an HTTP request and return the response
+**Purpose**: Make an HTTP request using Movian's `movian/http` module.
+Replace the placeholder URL with an endpoint provided by the API being documented; `api.example.com` is not a live test endpoint.
 
 **Syntax**:
 ```javascript
 response = http.request(url, options)
 ```
 
+The call without a callback is synchronous and blocks until the request completes. Use a callback for asynchronous requests.
+
 **Parameters**:
-- `url` (string) - Target URL for the HTTP request
-- `options` (Object, optional) - Request configuration
-  - `method` (string) - HTTP method: GET, POST, PUT, DELETE (default: GET)
-  - `headers` (Object) - Request headers as key-value pairs
-  - `postdata` (string|Buffer) - Request body for POST/PUT requests
-  - `timeout` (number) - Request timeout in milliseconds (default: 30000)
+- `url` (string) - HTTP or HTTPS URL.
+- `options` (Object) - Request options, including `method`, `headers`, `postdata`, `args`, `caching`, `cacheTime`, `noFollow` and `noFail`.
+- `cacheTime` (number) - Minimum cache lifetime in seconds.
 
 **Returns**:
-- (Object) Response object with properties:
-  - `statuscode` (number) - HTTP status code (200, 404, etc.)
-  - `body` (string) - Response body content
-  - `headers` (Object) - Response headers
+- A response object with `statuscode`, `headers`, `bytes`, `contenttype` and `toString()`.
 
-**Throws**:
-- `Error` - Network errors, timeouts, or invalid URLs
+**Errors**:
+- A synchronous transport failure throws. Without `noFail`, an HTTP error status may also throw; with `noFail: true`, inspect `statuscode`.
 
 **Example**:
 ```javascript
-// Fetch JSON data from API
+var http = require('movian/http');
 var response = http.request('https://api.example.com/data', {
-  method: 'GET',
-  headers: {
-    'User-Agent': 'Movian Plugin/1.0',
-    'Accept': 'application/json'
-  },
-  timeout: 30000
+  headers: { 'Accept': 'application/json' },
+  noFail: true
 });
 
-if (response.statuscode === 200) {
-  var data = JSON.parse(response.body);
-  console.log('Received:', data.title);
-} else {
-  console.error('Request failed:', response.statuscode);
+if (response.statuscode !== 200) {
+  throw new Error('HTTP status ' + response.statuscode);
 }
+
+var data = JSON.parse(response.toString());
+console.log(data);
 ```
 
-**Source Reference**: `src/ecmascript/es_http.c:245-389`
+**Source Reference**: `src/ecmascript/es_io.c:289`; `res/ecmascript/modules/movian/http.js`
 
-**Version**: Movian 4.8+
+**Source revision**: `08cbfc5fd`
 
 **See Also**:
-- [HTTP & Networking Guide](../guides/http-networking.md)
+- [HTTP & Networking API Reference](../plugins/api/http-api.md)
 - [HTML Parsing](../plugins/api/html-modules-comparison.md)
-```
+````
 
 ### Good Tutorial Example
 
-```markdown
+````markdown
 ## Creating a Content Provider Plugin
 
-This guide walks you through creating a basic content provider plugin that displays a list of videos.
+This guide walks through a small API v2 plugin that registers a service, lists an item, and opens a directory route. It demonstrates navigation; it does not implement video playback.
 
 ### Prerequisites
 
@@ -707,7 +693,7 @@ This guide walks you through creating a basic content provider plugin that displ
 
 ### Step 1: Create Plugin Directory
 
-Create a new directory for your plugin:
+Create a new directory for the plugin, with these two files:
 
 ```
 my-video-plugin/
@@ -727,55 +713,59 @@ Create `plugin.json` with basic metadata:
   "synopsis": "Provides video content",
   "author": "Your Name",
   "homepage": "https://example.com",
-  "type": "javascript",
+  "type": "ecmascript",
+  "apiversion": 2,
   "file": "index.js"
 }
 ```
 
-### Step 3: Register Service
+### Step 3: Register Service and Routes
 
-In `index.js`, register your content provider:
+Save this complete entry file as `index.js`:
 
 ```javascript
-/**
- * Register the video service (API v2)
- */
 var service = require('movian/service');
 var page = require('movian/page');
 
-// Create service
 service.create("My Videos", "myvideos:start", "video", true,
   "skin://icons/ic_videocam_48px.svg");
 
-// Handle service start
 new page.Route("myvideos:start", function(page) {
   page.type = "directory";
-  page.contents = "items";
   page.metadata.title = "My Videos";
-  
-  // Add video items
   page.appendItem("myvideos:video:1", "directory", {
     title: "Sample Video 1",
-    icon: "https://example.com/thumb1.jpg"
+    icon: "skin://icons/ic_videocam_48px.svg"
   });
+  page.loading = false;
+});
+
+new page.Route("myvideos:video:(.*)", function(page, id) {
+  page.type = "directory";
+  page.metadata.title = "Video " + id;
+  page.appendPassiveItem("label", null, {
+    title: "Selected video " + id
+  });
+  page.loading = false;
 });
 ```
 
-### Step 4: Test Plugin
+### Step 4: Run the Plugin
 
-1. Copy plugin directory to Movian plugins folder
-2. Restart Movian
-3. Navigate to "My Videos" in the main menu
-4. Verify video list appears
+1. Start Movian with the plugin directory: `movian -p /path/to/my-video-plugin`.
+2. Navigate to "My Videos" in the main menu.
+3. Open "Sample Video 1" and confirm the route displays its title and label.
+4. This example lists and opens an item; add a real `videoparams:` source separately to implement playback.
 
 ### Next Steps
 
-- Add video playback functionality
-- Implement search feature
-- Add settings for customization
+- Add video playback functionality with a verified `videoparams:` source.
+- Implement search feature using the page API.
+- Add settings for customization.
 
-See [Advanced Plugin Examples](../plugins/examples/advanced-ui-plugin/README.md) for more features.
-```
+See [Page API](../plugins/api/page-api.md) and [HTTP & Networking API Reference](../plugins/api/http-api.md) for further details.
+````
+@@
 
 ## Conclusion
 
