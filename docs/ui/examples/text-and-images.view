@@ -16,6 +16,7 @@ widget(list_y, {
     
     // Basic text labels
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -63,6 +64,7 @@ widget(list_y, {
     
     // Text alignment
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -115,6 +117,7 @@ widget(list_y, {
     
     // Multi-line text
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -159,6 +162,7 @@ widget(list_y, {
     
     // Rich text (single-quoted strings)
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -182,6 +186,7 @@ widget(list_y, {
     
     // Images
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -269,6 +274,7 @@ widget(list_y, {
     
     // Colored quads (rectangles)
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -321,6 +327,7 @@ widget(list_y, {
     
     // Quads with transparency
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -419,6 +426,7 @@ widget(list_y, {
     
     // Combined text and images
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
