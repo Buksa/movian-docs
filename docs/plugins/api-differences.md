@@ -736,4 +736,5 @@ These API v1 methods have no direct API v2 equivalent or are handled differently
 - **`apiversion` handling**: `src/plugins.c:712`, `src/ecmascript/ecmascript.c:916`
 - **Runtime Implementation**: `src/ecmascript/ecmascript.c`
 
---- 
+---
+ 
