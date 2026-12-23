@@ -18,7 +18,7 @@ Download from Mac App Store or developer.apple.com.
 ```bash
 git clone -b movian6 https://github.com/Buksa/movian.git
 cd movian
-git submodule update --init ext/libav ios/freetype2-ios
+git submodule update --init ext/libav ext/gumbo-parser ios/freetype2-ios
 ```
 
 ## Building

@@ -42,7 +42,7 @@ Some dependencies are bundled and built from the source tree; others are system 
 
 **OpenSSL**
 - **Purpose**: TLS support
-- **Required**: Linux configure uses system OpenSSL by default; macOS, Android, PS3, and Raspberry Pi without a sysroot use bundled PolarSSL. GnuTLS is not the default TLS backend.
+- **Required**: Linux configure uses system OpenSSL by default; macOS, Android, PS3, and Raspberry Pi use bundled PolarSSL. GnuTLS is not the default TLS backend.
 
 **zlib**
 - **Purpose**: Compression support

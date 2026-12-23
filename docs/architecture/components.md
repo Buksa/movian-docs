@@ -263,7 +263,7 @@ prop_ref_dec(p);  // Decrement reference, cleanup if zero
 
 ### 2. Subscription Management
 
-Property subscriptions are automatically cleaned up:
+A subscription can be told that its property was destroyed; it must then unsubscribe itself:
 
 ```c
 // The callback is told when the property is destroyed; it must unsubscribe.

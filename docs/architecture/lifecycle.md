@@ -208,7 +208,7 @@ void plugins_init(char **devplugs)
 void plugins_load_all(void)
 {
   hts_mutex_lock(&plugin_mutex);
-  plugin_load_installed();               // <persistent>/installedplugins/
+  plugin_load_installed();               // <persistent>/mrp/installed/
   hts_mutex_unlock(&plugin_mutex);
 }
 ```
@@ -324,7 +324,7 @@ graph TD
     C --> D[Send ACTION_STOP] --> E[Flush caches] --> F[arch_stop_req]
     F --> G{Result}
     G -->|IS_PROGRESSING| H[Platform main loop stops, then calls main_fini - this is Linux]
-    G -->|IS_NOT_HANDLED| I[Application keeps running, e.g. standby]
+    G -->|IS_NOT_HANDLED| I[No platform uses this; the program still ends after 5 s]
     G -->|CALLER_MUST_HANDLE| J[Shutdown thread calls main_fini and arch_exit]
 ```
 
@@ -376,7 +376,7 @@ Movian uses initialization groups to manage component dependencies:
 Network and TLS setup, network status, early parts of BitTorrent and usage reporting.
 
 ### INIT_GROUP_GRAPHICS
-The FreeType-based vector rasterizer. The GLW UI is started later by the platform `main`.
+The FreeType font engine, font list and vector image rasterizer. The GLW UI is started later by the platform `main`.
 
 ### INIT_GROUP_IPC
 Input and inter-process interfaces: stdin, input devices, CEC, LIRC (which ones exist depends on the platform).

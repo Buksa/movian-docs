@@ -128,7 +128,8 @@ Use the skin in this directory; it must contain `universe.view`.
 ./build.linux/movian --skin ~/my-skin
 ```
 
-Without this option, Movian uses the `flat` skin. The supplied directory is
+Without this option, Movian uses the skin chosen in the Skin setting, or `flat`
+if none is saved. The supplied directory is
 used to open `universe.view`; pass a directory path, not a skin name.
 
 #### `-v <view>`
@@ -341,7 +342,7 @@ the launching wrapper must put the system in standby.
 **Source**: `gconf.can_standby = 1`
 
 #### `--with-poweroff`
-Offer a “Power Off” action in the UI. Choosing it exits Movian with code 11;
+Offer a “Power off system” action in Settings. Choosing it exits Movian with code 11;
 the launching wrapper must power off the system.
 
 ```bash
@@ -361,8 +362,9 @@ the launching wrapper must log out the user.
 **Source**: `gconf.can_logout = 1`
 
 #### `--with-restart`
-Offer a “Restart” action. Choosing it exits Movian with code 13 so the
-program that started it can restart the app; it also enables `/api/restart`.
+Enable the `/api/restart` HTTP request. It exits Movian with code 13 so the
+program that started it can restart the app. No “Restart” entry is added to
+the menus.
 
 #### `--without-exit`
 Hide the “Quit” entry. It does not stop the window manager from closing
@@ -396,8 +398,8 @@ File descriptor for shell communication (internal use).
 Set the path used by the application updater (internal use).
 
 ### `--vmir-bitcode <path>`
-Load VMIR bitcode in builds that enable VMIR. The Linux, Android, and
-Raspberry Pi configure scripts enable it; the macOS configure script does not.
+Load VMIR bitcode in builds that enable VMIR. The Linux, macOS,
+Android, and Raspberry Pi configure scripts enable it.
 A custom configuration can change that compile-time feature selection.
 
 ### `-psn` (macOS only)

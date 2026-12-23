@@ -94,14 +94,7 @@ variables; they are not a single shared HTTP-style worker pool. The video thread
 processes decoder control messages as well as packet data. The audio thread
 accounts for output-buffer availability and pauses queue consumption when its
 output is blocked.
-Video decoder state and buffers are managed by the video decoder thread, while
-audio queue state is handled by `audio_decode_thread()`. The queue condition
-variable coordinates producers and consumers; packet ownership remains with the
-media pipe rather than a shared atomic reference count.
-Video and audio decoder threads are created for playback and consume separate
-queues; they do not share one decoder queue. Queue operations use the media-pipe
-mutex, and the condition variable wakes a decoder when new work or control data
-arrives.
+Packets belong to the media pipe; they have no shared reference count.
 
 ### Network Requests
 
@@ -355,9 +348,8 @@ Subscriptions receive notifications through a courier or a property dispatch
 thread. `PROP_SUB_EXPEDITE` requests priority delivery; ordinary property
 updates are queued rather than run inline in the setter.
 
-Subscriptions can select a courier or dispatch group; the default delivery
-path uses property dispatch workers. A callback may therefore run on a
-different thread from the code that changed the property.
+A callback may therefore run on a different thread from the code that changed
+the property.
 
 ### Event Queue
 
@@ -372,15 +364,11 @@ event_dispatch(e);
 // Subscribers receive it on their own courier or dispatch thread
 ```
 
-`event_dispatch()` routes every event to the global event sink and routes
-navigation actions and URL-open events to the current navigator's event sink.
-It does not post work to a main-thread callback queue.
-
 The global sink is notified for all events. Navigation actions and `EVENT_OPENURL`
 are also sent to `global.navigators.current.eventSink`; playback actions route
 to the media event sink. Subscribers process notifications on their own
 courier or dispatch thread, not necessarily on the thread that called
-`event_dispatch()`.
+`event_dispatch()`. It does not post work to a main-thread callback queue.
 
 **Source Reference**: `src/event.c`
 
@@ -393,9 +381,6 @@ and `media_buf_free_locked()` / `media_buf_free_unlocked()` (`src/media/media_bu
 Allocation and release are tied to the owning media pipe. Use the locked form
 when the pipe mutex is held and the unlocked form when it is not; a buffer is
 not shared by incrementing a reference count.
-
-The locked and unlocked APIs describe the caller's mutex state; they are not
-reference-counting variants.
 
 ## Thread Communication Patterns
 
@@ -528,11 +513,6 @@ the same lock.
   asynchronous completion order is not fixed. Associate each result with its
   request rather than relying on launch order.
 
-For independent HTTP requests, keep a request identifier with each callback
-result. A serialized callback still may complete after a later request, so
-serialization prevents concurrent mutation but does not establish request
-ordering.
-
 Each plugin context has a lock, but `es_context_suspend()` releases it while a
 synchronous HTTP request is in native code. Another callback can run during
 that wait; shared JavaScript state is serialized again when execution resumes.
@@ -540,8 +520,6 @@ that wait; shared JavaScript state is serialized again when execution resumes.
 ## Deadlock Prevention
 
 ### Lock Ordering
-
-**Lock Ordering**:
 
 The source does not define one global lock order. Keep the order already used by
 the code you change.

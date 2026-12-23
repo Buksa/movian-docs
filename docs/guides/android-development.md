@@ -47,6 +47,11 @@ make
 
 ```bash
 # Without MOVIAN_KEYSTORE_PASS the APK is unsigned; sign it with your debug key
+# Create the debug key once, if you do not have one
+mkdir -p ~/.android
+[ -f ~/.android/debug.keystore ] || keytool -genkeypair \
+    -keystore ~/.android/debug.keystore -storepass android -keypass android \
+    -alias androiddebugkey -dname "CN=Android Debug" -keyalg RSA -validity 10000
 $ANDROID_HOME/build-tools/27.0.3/apksigner sign \
     --ks ~/.android/debug.keystore --ks-pass pass:android \
     --out movian-debug.apk build.android.api16_armv7/movian.apk

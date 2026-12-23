@@ -74,16 +74,16 @@ sudo apt-get install libfontconfig1-dev  # for fontconfig
 sudo apt-get install libx11-dev          # for x11
 sudo apt-get install libxext-dev         # for xext
 
-# Install the audited Linux build dependencies
+# Install the Linux build dependencies
 sudo apt-get install -y git build-essential pkg-config cmake curl \
     libsqlite3-dev libfreetype6-dev libfontconfig1-dev libx11-dev libxext-dev \
     libgl1-mesa-dev libpulse-dev libssl-dev libavahi-client-dev libxss-dev \
     libxxf86vm-dev libvdpau-dev
 ```
 
-**Problem**: WebKit package errors occur only when `--enable-webpopup` is used.
+**Problem**: Build stops at `webkit/webkit.h`.
 
-**Solution**: Configure without `--enable-webpopup` unless web popup support is needed.
+**Solution**: Configure without `--enable-webpopup`.
 
 #### Fedora/CentOS/RHEL Issues
 
@@ -389,7 +389,7 @@ sudo apt-get clean
 sudo apt-get autoremove
 ```
 
-`make clean` removes generated source, external dependency, and bundle output
+`make clean` removes compiled objects, built external libraries, and bundled resources
 for the current configured target. `make distclean` removes every `build.*`
 directory, so configure the intended target again before the next build. Do
 not delete shared temporary directories to reclaim space; they may contain

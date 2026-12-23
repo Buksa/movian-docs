@@ -138,7 +138,6 @@ graph TB
 
 | Library | Purpose | Platform | Notes |
 |---------|---------|----------|-------|
-| **libwebkit** | Web rendering | Linux | Only with `--enable-webpopup` |
 | **libcec** | HDMI-CEC | Linux | TV remote control |
 | **lirc** | IR remote | Linux | Infrared remote support |
 | **libntfs** | NTFS support | PS3 | NTFS filesystem access |

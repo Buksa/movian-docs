@@ -113,11 +113,11 @@ CMake separately builds bundled `libsmb2`.
 | SMB2 | `ext/libsmb2` | Built with CMake on Linux |
 | RTMP | `ext/rtmpdump` | Bundled protocol implementation |
 | DVD | `ext/dvd` | Bundled reading/navigation source |
-| PolarSSL | `ext/polarssl` | Used on macOS, Android, and PS3 |
+| PolarSSL | `ext/polarssl-1.3` | Used on macOS, Android, PS3, and Raspberry Pi |
 | FreeType | platform-specific | Linux uses system FreeType; macOS builds 2.4.9 |
 
-Initialize the source submodules with `git submodule update --init` before
-configuring; this provides bundled FFmpeg, libsmb2, RTMP, and DVD components.
+Configure initializes the submodules it needs (FFmpeg, libsmb2, RTMP); the DVD
+sources are part of the repository.
 Separate system copies of these bundled components are not needed by the
 default builds; configure selects host or bundled dependencies per target.
 
@@ -132,7 +132,7 @@ matching `--disable-…` option (`--disable-avahi`, `--disable-vdpau`,
 
 | Feature | Configure behavior | Details |
 |---------|--------------------|---------|
-| **WebKit** | Only with `--enable-webpopup` (off by default) | Requires the platform WebKit dependency |
+| **WebKit** | Web popup: on by default on macOS and PS3, off on Linux | Uses the platform's WebKit on macOS |
 | **Avahi** | Enabled by default on Linux | `--disable-avahi` |
 | **LIRC** | Enabled by default; no client library needed | Movian reads the `lircd` socket |
 | **ALSA** | Optional; `--enable-libasound` replaces PulseAudio | `libasound2-dev` / `alsa-lib-devel` |
@@ -344,7 +344,7 @@ Display connectors and supported resolutions depend on the device and operating 
 - Linux configure enables several system features by default and stops if their libraries are missing.
 - `configure.osx` accepts `--arch` but ignores it; the output follows the host compiler.
 - Static linking is not a supported configure option.
-- WebKit popup support is built only with `--enable-webpopup`.
+- The web popup is on by default on macOS and PS3; the Linux configure script does not set it up.
 
 ## Verification Commands
 

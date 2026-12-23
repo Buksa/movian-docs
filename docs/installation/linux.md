@@ -243,7 +243,7 @@ For SteamOS, see the source tree's `support/flatpak/README.md`.
 |------|-------------|---------|
 | `--release` | Optimized release build | `-O2` with `DEBUG` defined |
 | `--prefix=PATH` | Set the data path prefix | `/usr/local` |
-| `--enable-webpopup` | Build the WebKit web popup | Disabled |
+| `--enable-webpopup` | Web popup; the Linux configure script does not set up WebKit, so do not use it on Linux | Disabled |
 | `--disable-vdpau` | Disable VDPAU video acceleration | Enabled |
 | `--disable-libpulse` | Disable PulseAudio support | Enabled |
 | `--enable-bughunt` | Enable debugging features | Disabled |
@@ -297,8 +297,8 @@ sudo apt-get install gcc-8 g++-8
 
 #### Library Version Issues
 ```bash
-# Error: WebKit popup support is enabled but unavailable
-# Leave the web popup disabled unless its WebKit dependency is available
+# Error: webkit/webkit.h: No such file or directory
+# Configure again without --enable-webpopup
 
 # Error: OpenSSL version incompatible
 # Use the bundled PolarSSL instead of system OpenSSL

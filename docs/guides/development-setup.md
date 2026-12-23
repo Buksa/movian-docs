@@ -7,7 +7,7 @@ This guide helps you set up a complete development environment for Movian develo
 ### Required Tools
 
 - **Git**: Version control
-- **C Compiler**: GCC or Clang with `gnu99` support
+- **C and C++ compilers**: GCC or Clang (`gnu99` support for C)
 - **GNU Make** and `pkg-config`: the build system
 - **CMake**: only to build the bundled `libsmb2` dependency on Linux
 
@@ -188,7 +188,7 @@ Enable plugin debug logging:
 ### View File Editing
 
 1. Edit view files in skin directory
-2. Use “Reload page” in the page’s side menu to reload a `-p` plugin and its page.
+2. Press F5 to reload the UI after editing a view file. “Reload page” (or Shift+F5) reloads a `-p` plugin and its page, but not cached views.
 3. Check logs for syntax errors
 
 ### Testing UI Changes
