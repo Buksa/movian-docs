@@ -111,7 +111,7 @@ There are no `<=` or `>=` operators. For `a <= b`, write `!(a > b)`; for `a >= b
 ```c
 $view.result = 10 + 5;           // 15
 $view.result = 3.14 + 2.86;      // 6.0
-width: getWidth() + 10;    // Current widget width plus 10
+width: $ui.width / 4 + 10;    // A quarter of the screen width plus 10
 ```
 
 **String Concatenation**:
