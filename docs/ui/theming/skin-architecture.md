@@ -696,7 +696,7 @@ Movian's popup and overlay system provides modal dialogs, system windows, and on
 2. **System Windows** - Conditional overlays like log window and on-screen keyboard
 3. **Notification Overlays** - Non-modal status displays
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 83-93)
+**Source Reference**: `glwskins/flat/universe.view` (lines 79-81)
 
 ### Popup Architecture
 
@@ -1032,7 +1032,6 @@ widget(popup, {
 
 **Resume Dialog** (`resume.view`):
 - Media playback resume
-- Position selection
 - Continue/restart options
 - Playback state management
 
@@ -1215,7 +1214,7 @@ widget(text, {
 
 System window overlays are conditional UI components that appear on demand, managed through state variables. Unlike modal popups, these windows can be toggled by user actions or system events and provide specialized functionality.
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 88-93)
+**Source Reference**: `glwskins/flat/universe.view` (lines 83-91)
 
 ### Log Window System
 
@@ -1455,44 +1454,40 @@ widget(layer, {
 
 1. **State Variable**: `$ui.osk.show` (boolean)
    - Managed automatically by Movian core
-   - Set to `true` when text input widget gains focus
+   - Set to `true` when the user activates a text widget (Enter/OK)
    - Set to `false` when keyboard dismissed
 
 2. **Conditional Source**: `select($ui.osk.show, "osk.view", "")`
    - If `$ui.osk.show` is true → load `"osk.view"`
    - If `$ui.osk.show` is false → load `""` (nothing)
 
-3. **Automatic Activation**:
-   - User focuses text input widget
-   - Core detects need for keyboard
-   - `$ui.osk.show` automatically set to `true`
-   - Keyboard appears
-   - User submits or cancels
-   - `$ui.osk.show` automatically set to `false`
-   - Keyboard disappears
+3. **Activation and Closing**:
+   - The OSK opens when the user activates a text widget (Enter/OK)
+   - Core sets `$ui.osk.show` to `true` while the OSK is open
+   - The OSK closes when the user submits or cancels
+   - Core sets `$ui.osk.show` to `false` when it closes
 
 #### OSK State Management
 
 **Global OSK Variables**:
+
+The OSK view initializes and updates the shift state:
+
 ```view
 $ui.osk.shift = 0;
 $ui.osk.caps = 0;
 $ui.osk.shifted = $ui.osk.shift ^^ $ui.osk.caps;
-$ui.osk.title = "...";
-$ui.osk.text = "...";
-$ui.osk.password = false;
-$ui.osk.eventSink = ...;
 ```
 
 **State Variables**:
-- `$ui.osk.show` - Keyboard visibility (managed by core)
-- `$ui.osk.shift` - Temporary shift state (next character only)
-- `$ui.osk.caps` - Caps lock state (persistent)
-- `$ui.osk.shifted` - Combined shift state (XOR of shift and caps)
-- `$ui.osk.title` - Dialog title text
-- `$ui.osk.text` - Current input text (bound to text widget)
-- `$ui.osk.password` - Password masking mode
-- `$ui.osk.eventSink` - Event sink for OK/Cancel responses
+- `$ui.osk.show` - Keyboard visibility; the core sets this when it opens or closes the OSK
+- `$ui.osk.shift` - Temporary shift state (next character only), maintained by the OSK view
+- `$ui.osk.caps` - Caps lock state (persistent), maintained by the OSK view
+- `$ui.osk.shifted` - Combined shift state (XOR of shift and caps), maintained by the OSK view
+- `$ui.osk.title` - Title supplied by the core when opening the OSK
+- `$ui.osk.text` - Input supplied by the core and updated by the text widget
+- `$ui.osk.password` - Password mode supplied by the core
+- `$ui.osk.eventSink` - Event sink supplied by the core for submit/cancel responses
 
 #### OSK Implementation
 
@@ -1718,27 +1713,18 @@ ACTION_ICON("skin://icons/ic_check_48px.svg",
 
 #### OSK Integration
 
-**Automatic Activation**:
-- Any `text` widget with `focusable: true` can trigger OSK
-- Core detects when text input needs keyboard
-- OSK automatically shown on focus
-- OSK automatically hidden on blur
+**Activation and Closing**:
+- The OSK opens when a text widget is activated with Enter/OK; focus or mouse click alone does not open it
+- It closes when the user submits or cancels
 
 **Manual Activation** (from plugins):
 ```javascript
-// JavaScript plugin code
-showKeyboard({
-  title: "Enter search query",
-  text: currentText,
-  password: false
-}).then(function(result) {
-  if (result.ok) {
-    // User entered text
-    var enteredText = result.text;
-  } else {
-    // User cancelled
-  }
-});
+var popup = require('native/popup');
+var res = popup.textDialog('Enter search query', true, true);
+
+if (res && !res.rejected) {
+  var enteredText = res.input;
+}
 ```
 
 ### System Window Characteristics
@@ -1769,9 +1755,8 @@ showKeyboard({
    - Proper stacking for modal behavior
 
 5. **Autohide Attribute**:
-   - Automatic show/hide based on source
-   - Lifecycle management
-   - Performance optimization
+   - Shows or hides the loader based on its source
+   - No performance measurement is provided
 
 ## Playdeck System and Media Adaptation
 
