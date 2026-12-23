@@ -30,7 +30,7 @@ Specifies the plugin type. Determines how the plugin is loaded and executed.
 **Valid values:**
 - `"ecmascript"` - JavaScript plugin using Duktape runtime
 - `"views"` - UI-only plugin with view files
-- `"bitcode"` - LLVM bitcode plugin (deprecated)
+- `"bitcode"` - LLVM bitcode plugin (when VMIR support is enabled in the build)
 
 **Example:**
 ```json
@@ -41,9 +41,9 @@ Specifies the plugin type. Determines how the plugin is loaded and executed.
 
 ### `id` (string, required)
 
-Unique identifier for the plugin. Must be unique across all plugins.
+The app uses `id@origin` as the internal identity; `id` alone need not be unique across different origins.
 
-**Format:** Alphanumeric characters, dots, hyphens, and underscores
+**Format:** Not validated. Use letters, digits, dots, hyphens, and underscores; avoid `@` (the app appends `@origin`) and `/`.
 **Example:**
 ```json
 {
@@ -51,11 +51,13 @@ Unique identifier for the plugin. Must be unique across all plugins.
 }
 ```
 
-### `version` (string, required)
+### `version` (string, recommended)
+
+The app loads a plugin without it; repositories use it to offer upgrades.
 
 Plugin version using semantic versioning format.
 
-**Format:** `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH.BUILD`
+**Format:** `MAJOR.MINOR.PATCH`. Only these three numbers are compared.
 **Example:**
 ```json
 {
@@ -63,7 +65,9 @@ Plugin version using semantic versioning format.
 }
 ```
 
-### `title` (string, required)
+### `title` (string, recommended)
+
+Without it, the list shows the internal name (`id@origin`).
 
 Human-readable plugin name displayed in the UI.
 
@@ -87,7 +91,9 @@ Path to the main JavaScript file relative to the plugin directory.
 }
 ```
 
-### `apiversion` (integer, required for ecmascript)
+### `apiversion` (integer, optional; **default 1**)
+
+Always set it to `2` for new plugins.
 
 ECMAScript API version the plugin is designed for.
 
@@ -117,12 +123,12 @@ Plugin author or developer name.
 
 ### `description` (string, optional)
 
-Detailed plugin description. Supports HTML formatting.
+Longer description, shown with Movian's rich-text markup (a small subset of HTML-like tags), not full HTML.
 
 **Example:**
 ```json
 {
-  "description": "<p>This plugin provides access to <a href=\"https://example.com\">Example Video Service</a> for streaming movies and TV shows.</p>"
+  "description": "This plugin provides access to Example Video Service for streaming movies and TV shows."
 }
 ```
 
@@ -139,7 +145,7 @@ Short one-line description of the plugin.
 
 ### `homepage` (string, optional)
 
-URL to the plugin's homepage or repository.
+URL for people and repository tools. The app does not read this field.
 
 **Example:**
 ```json
@@ -150,10 +156,7 @@ URL to the plugin's homepage or repository.
 
 ### `icon` (string, optional)
 
-Path to the plugin icon relative to the plugin directory.
-
-**Supported formats:** PNG, JPG, GIF
-**Recommended size:** 256x256 pixels
+An HTTP(S) URL or a path inside the plugin folder. A square PNG is a safe choice.
 **Example:**
 ```json
 {
@@ -184,25 +187,15 @@ Plugin category for organization in the plugin browser.
 }
 ```
 
-### `popularity` (integer, optional)
-
-Plugin popularity score used for sorting in repository listings.
-
-**Range:** 0-100
-**Example:**
-```json
-{
-  "popularity": 85
-}
-```
+There is no `popularity` field.
 
 ## Version Requirements
 
 ### `showtimeVersion` (string, optional)
 
-Minimum Movian version required for the plugin to function.
+Minimum app version. Checked only for repository entries (Install/Upgrade is not offered); not checked when a folder or `.zip` is loaded directly.
 
-**Format:** Version string or minimum version number
+**Format:** Three numeric components (`MAJOR.MINOR.PATCH`) are compared.
 **Example:**
 ```json
 {
@@ -226,7 +219,7 @@ Enable debug mode for the plugin during development.
 
 ### `entitlements` (object, optional)
 
-Security permissions requested by the plugin.
+Extra file access the plugin grants itself; the user is not asked.
 
 **Available entitlements:**
 - `bypassFileACLRead` - Bypass file system read restrictions
@@ -289,18 +282,22 @@ Custom view files provided by the plugin.
 
 **Fields:**
 - `uitype` - UI type (`"standard"` is most common)
-- `class` - View class (e.g., `"background"`, `"loading"`, `"home"`)
+- `class` - one of `background`, `loading`, `screensaver`, `home`, `osk`, `tracks`, `album`, `albums`, `artist`, `tvchannels`, `images`, `movies` (Settings → Look and feel → Preferred views from plugins)
 - `title` - Display name for the view
 - `file` - Path to view file relative to plugin directory
-- `select` - Whether to auto-select this view on installation
+- `select` - Whether to select this view immediately. Default: `true` when the user installs or reloads the plugin, `false` on normal startup.
+
+`class`, `title`, and `file` are required; an entry missing one is silently skipped.
 
 ## Auto-Installation Configuration
 
-### `control` (object, optional)
+### Repository `control` (not part of local `plugin.json`)
 
-Configuration for automatic plugin installation based on file types or URI patterns.
+`control` is read from a repository's plugin entry, not from a local `plugin.json`. The core records the triggers, but automatic installation is switched off in this source revision.
 
 #### File Format Detection
+
+Repository entry example:
 
 ```json
 {
@@ -317,6 +314,8 @@ Configuration for automatic plugin installation based on file types or URI patte
 ```
 
 #### URI Prefix Detection
+
+Repository entry example:
 
 ```json
 {
@@ -354,11 +353,10 @@ Direct download URL for the plugin package. Used by plugin repositories.
   "title": "Example Video Service",
   "author": "Plugin Developer",
   "synopsis": "Stream videos from Example Service",
-  "description": "<p>This plugin provides access to <a href=\"https://example.com\">Example Video Service</a> for streaming movies, TV shows, and documentaries.</p><p>Features:</p><ul><li>Search functionality</li><li>HD streaming</li><li>Subtitle support</li></ul>",
+  "description": "This plugin provides access to Example Video Service for streaming movies, TV shows, and documentaries.",
   "homepage": "https://github.com/developer/example-plugin",
   "icon": "icon.png",
   "category": "video",
-  "popularity": 75,
   "showtimeVersion": "5.0.156",
   "debug": false,
   "entitlements": {
@@ -373,13 +371,7 @@ Direct download URL for the plugin package. Used by plugin repositories.
       "file": "views/loading.view",
       "select": false
     }
-  ],
-  "control": {
-    "uriprefixes": [
-      "https://example.com/watch/",
-      "example://"
-    ]
-  }
+  ]
 }
 ```
 
@@ -387,22 +379,19 @@ Direct download URL for the plugin package. Used by plugin repositories.
 
 ### Required Field Validation
 
-- `type`, `id`, `version`, and `title` are mandatory
-- ECMAScript plugins must include `file` and `apiversion`
-- Plugin ID must be unique across all installed plugins
+- `type` and `id` are mandatory
+- `ecmascript` and `bitcode` plugins must include `file`
+- Plugin identity is `id@origin`; `id` is not globally unique
 
 ### Format Validation
 
-- Version must follow semantic versioning
-- Icon file must exist if specified
-- Main file must exist for ECMAScript plugins
-- Category must be from the valid list
+- An unknown category is shown as `other`
+- A missing icon or main file does not reject a plugin at load; a missing main file logs `Unable to load …`
 
 ### Compatibility Validation
 
-- `showtimeVersion` checked against current Movian version
-- API version must be supported
-- Entitlements validated against security policy
+- `showtimeVersion` is checked only for repository entries
+- `apiversion` 1 loads the legacy layer; any other value means no legacy layer
 
 ## Best Practices
 
