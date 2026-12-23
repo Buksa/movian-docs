@@ -8,7 +8,7 @@
  * 
  * Principles: YAGNI - only what we need
  * 
- * NOTE: Uses real public domain sample videos that work for testing
+ * NOTE: the sample videos are openly licensed (Creative Commons) Blender films; the hosting URLs are external and may stop working.
  */
 
 var page = require('movian/page');
@@ -17,21 +17,21 @@ var service = require('movian/service');
 // Sample video URLs from Google's public test data
 var SAMPLE_VIDEOS = [
   {
-    url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    url: "https://media.w3.org/2010/05/bunny/trailer.mp4",
     title: "Big Buck Bunny",
-    icon: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",
+    icon: "https://media.w3.org/2010/05/bunny/poster.png",
     desc: "Open source animated short film"
   },
   {
-    url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    url: "https://media.w3.org/2010/05/bunny/movie.mp4",
     title: "Elephants Dream",
-    icon: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg",
+    icon: "https://media.w3.org/2010/05/bunny/poster.png",
     desc: "World's first open source movie"
   },
   {
-    url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+    url: "https://media.w3.org/2010/05/sintel/trailer.mp4",
     title: "Sintel",
-    icon: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/Sintel.jpg",
+    icon: "https://media.w3.org/2010/05/sintel/poster.png",
     desc: "Open source fantasy animation"
   }
 ];

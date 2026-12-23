@@ -11,39 +11,36 @@
 var page = require('movian/page');
 var html = require('movian/html');
 var service = require('movian/service');
+function attr(node, name) {
+  var a = node && node.attributes.getNamedItem(name);
+  return a ? a.value : null;
+}
+
 
 // MOCK: Sample HTML structure (like from a real video site)
-var mockHtml = `
-<!DOCTYPE html>
-<html>
-<head><title>Video Gallery</title></head>
-<body>
-  <div class="video-item">
-    <a href="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4">
-      <h2>Big Buck Bunny</h2>
-    </a>
-    <img class="thumb" src="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg">
-    <p class="desc">Open source animated film</p>
-  </div>
-  
-  <div class="video-item">
-    <a href="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4">
-      <h2>Elephants Dream</h2>
-    </a>
-    <img class="thumb" src="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg">
-    <p class="desc">World's first open movie</p>
-  </div>
-  
-  <div class="video-item">
-    <a href="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4">
-      <h2>Sintel</h2>
-    </a>
-    <img class="thumb" src="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/Sintel.jpg">
-    <p class="desc">Open source fantasy animation</p>
-  </div>
-</body>
-</html>
-`;
+var mockHtml = [
+  '<!DOCTYPE html>',
+  '<html>',
+  '<head><title>Video Gallery</title></head>',
+  '<body>',
+  '  <div class="video-item">',
+  '    <a href="https://media.w3.org/2010/05/bunny/trailer.mp4"><h2>Big Buck Bunny</h2></a>',
+  '    <img class="thumb" src="https://media.w3.org/2010/05/bunny/poster.png">',
+  '    <p class="desc">Open source animated film</p>',
+  '  </div>',
+  '  <div class="video-item">',
+  '    <a href="https://media.w3.org/2010/05/bunny/movie.mp4"><h2>Elephants Dream</h2></a>',
+  '    <img class="thumb" src="https://media.w3.org/2010/05/bunny/poster.png">',
+  '    <p class="desc">World\'s first open movie</p>',
+  '  </div>',
+  '  <div class="video-item">',
+  '    <a href="https://media.w3.org/2010/05/sintel/trailer.mp4"><h2>Sintel</h2></a>',
+  '    <img class="thumb" src="https://media.w3.org/2010/05/sintel/poster.png">',
+  '    <p class="desc">Open source fantasy animation</p>',
+  '  </div>',
+  '</body>',
+  '</html>'
+].join('\n');
 
 // Parse videos from HTML
 new page.Route("example:scrape:", function(page) {
@@ -69,9 +66,9 @@ new page.Route("example:scrape:", function(page) {
       var descEl = item.getElementsByClassName("desc")[0];
       
       if (link && titleEl) {
-        var url = link.getAttribute("href");
+        var url = attr(link, "href");
         var title = titleEl.textContent.trim();
-        var thumb = thumbEl ? thumbEl.getAttribute("src") : null;
+        var thumb = thumbEl ? attr(thumbEl, "src") : null;
         var desc = descEl ? descEl.textContent.trim() : null;
         
         page.appendItem(url, "video", {
@@ -82,24 +79,28 @@ new page.Route("example:scrape:", function(page) {
       }
     });
     
-    // Alternative: Find all video links by extension
+    // Alternative selector: count links that end in a video extension
     var allLinks = doc.root.getElementsByTagName("a");
     var foundVideos = 0;
     
     allLinks.forEach(function(link) {
-      var href = link.getAttribute("href");
+      var href = attr(link, "href");
       var text = link.textContent.trim();
       
       // Filter for video file extensions
       if (href && href.match(/\.(mp4|mkv|avi|mov|webm)$/i)) {
-        // Only add if not already added from class selector above
+        // Count links found by this selector; the class selector already added the items
         foundVideos++;
       }
     });
     
+    page.appendItem("example:scrape:links", "directory", {
+      title: "Direct links example"
+    });
+
     if (foundVideos === 0) {
-      page.appendPassiveItem("label", { 
-        title: "No video items found by extension filter" 
+      page.appendPassiveItem("label", null, {
+        title: "No video items found by extension filter"
       });
     }
     
@@ -116,21 +117,21 @@ new page.Route("example:scrape:links", function(page) {
   page.metadata.title = "Direct Links";
   
   // MOCK: Simple HTML with direct video links
-  var simpleHtml = `
-    <a href="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4">
-      Tears of Steel
-    </a>
-    <a href="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4">
-      Car Review
-    </a>
-  `;
+  var simpleHtml = [
+  '<a href="https://media.w3.org/2010/05/bunny/trailer.mp4">',
+  '  Tears of Steel',
+  '</a>',
+  '<a href="https://media.w3.org/2010/05/bunny/trailer.mp4">',
+  '  Car Review',
+  '</a>'
+].join('\n');
   
   try {
     var doc = html.parse(simpleHtml);
     var links = doc.root.getElementsByTagName("a");
     
     links.forEach(function(link) {
-      var href = link.getAttribute("href");
+      var href = attr(link, "href");
       var title = link.textContent.trim();
       
       if (href && href.match(/\.mp4$/i)) {

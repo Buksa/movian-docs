@@ -18,25 +18,25 @@ var service = require('movian/service');
 function mockApiCall(endpoint) {
   console.log("Mock API call to: " + endpoint);
   
-  // Sample video data from public domain sources
+  // Sample video data (openly licensed Blender films)
   return {
     items: [
       {
         title: "Big Buck Bunny",
-        url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-        thumbnail: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",
+        url: "https://media.w3.org/2010/05/bunny/trailer.mp4",
+        thumbnail: "https://media.w3.org/2010/05/bunny/poster.png",
         description: "Open source animated short film"
       },
       {
         title: "Elephants Dream",
-        url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-        thumbnail: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg",
+        url: "https://media.w3.org/2010/05/bunny/movie.mp4",
+        thumbnail: "https://media.w3.org/2010/05/bunny/poster.png",
         description: "World's first open source movie"
       },
       {
         title: "Sintel",
-        url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-        thumbnail: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/Sintel.jpg",
+        url: "https://media.w3.org/2010/05/sintel/trailer.mp4",
+        thumbnail: "https://media.w3.org/2010/05/sintel/poster.png",
         description: "Open source fantasy animation"
       }
     ]
@@ -48,11 +48,10 @@ function fetchAndDisplay(page, apiUrl, itemBuilder) {
   try {
     // MOCK: Replace this with real HTTP request:
     // var response = http.request(apiUrl, {
-    //   headers: { 
+    //   headers: {
     //     "User-Agent": "MyPlugin/1.0",
     //     "Accept": "application/json"
-    //   },
-    //   timeout: 30
+    //   }
     // });
     // var data = JSON.parse(response.toString());
     
@@ -72,6 +71,7 @@ function fetchAndDisplay(page, apiUrl, itemBuilder) {
 
 // Route using the helper
 new page.Route("example:api:popular", function(page) {
+  page.type = "directory";
   page.metadata.title = "Popular Videos";
   
   fetchAndDisplay(page, "/api/popular", 
@@ -85,10 +85,13 @@ new page.Route("example:api:popular", function(page) {
       });
     }
   );
+
+  page.appendItem("example:api:search:", "search", { title: "Search videos" });
 });
 
 // Another route using same helper
 new page.Route("example:api:search:(.*)", function(page, query) {
+  page.type = "directory";
   page.metadata.title = "Search: " + query;
   
   // MOCK: Filter mock data by query
@@ -100,8 +103,8 @@ new page.Route("example:api:search:(.*)", function(page, query) {
       });
       
       if (filtered.length === 0) {
-        page.appendPassiveItem("label", { 
-          title: "No results for '" + query + "'" 
+        page.appendPassiveItem("label", null, {
+          title: "No results for '" + query + "'"
         });
       } else {
         filtered.forEach(function(item) {

@@ -19,8 +19,8 @@ new page.Route("example:hello:", function(page) {
   page.metadata.title = "Hello World";
   
   // Add a passive item (just text)
-  page.appendPassiveItem("label", { 
-    title: "Your first Movian plugin works!" 
+  page.appendPassiveItem("label", null, {
+    title: "Your first Movian plugin works!"
   });
   
   // Mark loading complete
@@ -28,5 +28,5 @@ new page.Route("example:hello:", function(page) {
 });
 
 // Create service - appears on home screen
-// Parameters: title, URL, category, enabled, icon
+// Parameters: title, URL, type, enabled, icon (icon omitted here)
 service.create("Hello World", "example:hello:", "other", true);

@@ -1,6 +1,6 @@
 # SQLite Storage Plugin
 
-Demonstrates SQLite database usage in plugins.
+Shows a SQLite table and the key-value store.
 
 ## Files
 
@@ -15,4 +15,4 @@ Demonstrates SQLite database usage in plugins.
 
 ## Usage
 
-Shows database operations for caching and storage.
+Run `movian -p <path to this directory>` and open "Storage Demo" on the home screen. Open Settings; "Storage Demo" is listed under "Applications and installed plugins".

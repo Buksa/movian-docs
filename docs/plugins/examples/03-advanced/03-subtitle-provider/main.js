@@ -7,27 +7,30 @@
 
 var subtitles = require('movian/subtitles');
 var http = require('movian/http');
+var page = require('movian/page');
+var service = require('movian/service');
 
 // Register subtitle provider
 subtitles.addProvider(function(req) {
-  // req contains:
-  // - file: filename of video
-  // - url: URL of video (if available)
-  // - imdb: IMDB ID (if known)
-  // - season, episode: for TV shows
-  
-  console.log("Searching subtitles for: " + req.file);
-  
-  // Search by filename hash or IMDB
-  var query = req.imdb || req.file;
-  var lang = req.lang || "eng"; // requested language
-  
-  // Simulate subtitle search
-  // In real implementation, query subtitle API
-  var searchUrl = "https://api.opensubtitles.org/search?q=" + encodeURIComponent(query) + "&lang=" + lang;
-  
+  // Available fields include:
+  // - title, year, season, episode (when known)
+  // - imdb: IMDB ID (when known)
+  // - filesize, duration
+  // - opensubhash, subdbhash: hashes of the video file (when available)
+
+  console.log("Searching subtitles for: " + req.title);
+
+  // Search by title or IMDB ID and use the first preferred language.
+  var query = req.imdb || req.title;
+  var lang = subtitles.getLanguages()[0] || "eng";
+
+  // Placeholder endpoint: replace this with a subtitle service that returns
+  // a JSON array of subtitle records.
+  var searchUrl = "https://api.example.com/subtitles/search?q=" +
+                  encodeURIComponent(query) + "&lang=" + lang;
+
   try {
-    var response = http.request(searchUrl, { timeout: 10 });
+    var response = http.request(searchUrl);
     var results = JSON.parse(response.toString());
     
     results.forEach(function(sub) {
@@ -38,7 +41,7 @@ subtitles.addProvider(function(req) {
         sub.lang,           // language code (eng, rus, etc)
         sub.format,         // srt, ass, etc
         "ExampleProvider",  // source name
-        sub.score           // relevance score (0-100)
+        sub.score           // extra points added to the provider's base score
       );
     });
     
@@ -50,3 +53,13 @@ subtitles.addProvider(function(req) {
 // Optional: show available languages
 var availableLangs = subtitles.getLanguages();
 console.log("Supported languages:", availableLangs);
+new page.Route("example:subtitles:", function(page) {
+  page.type = "directory";
+  page.metadata.title = "Subtitle Provider Demo";
+  page.appendItem("https://media.w3.org/2010/05/bunny/trailer.mp4", "video", {
+    title: "Sample video"
+  });
+  page.loading = false;
+});
+
+service.create("Subtitle Provider Demo", "example:subtitles:", "video", true);

@@ -8,16 +8,17 @@
  */
 
 var page = require('movian/page');
+var service = require('movian/service');
 
 // Sample video database for pagination demo
 var SAMPLE_VIDEOS = [
-  { id: 1, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", title: "Big Buck Bunny" },
-  { id: 2, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4", title: "Elephants Dream" },
-  { id: 3, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4", title: "Sintel" },
-  { id: 4, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4", title: "Tears of Steel" },
-  { id: 5, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4", title: "Volkswagen GTI Review" },
-  { id: 6, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4", title: "Bullrun" },
-  { id: 7, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4", title: "What Car Can You Get" }
+  { id: 1, url: "https://media.w3.org/2010/05/bunny/trailer.mp4", title: "Big Buck Bunny" },
+  { id: 2, url: "https://media.w3.org/2010/05/bunny/movie.mp4", title: "Elephants Dream" },
+  { id: 3, url: "https://media.w3.org/2010/05/sintel/trailer.mp4", title: "Sintel" },
+  { id: 4, url: "https://media.w3.org/2010/05/bunny/trailer.mp4", title: "Tears of Steel" },
+  { id: 5, url: "https://media.w3.org/2010/05/bunny/trailer.mp4", title: "Volkswagen GTI Review" },
+  { id: 6, url: "https://media.w3.org/2010/05/bunny/movie.mp4", title: "Bullrun" },
+  { id: 7, url: "https://media.w3.org/2010/05/bunny/trailer.mp4", title: "What Car Can You Get" }
 ];
 
 // Helper to get video by index (with wraparound)
@@ -25,49 +26,31 @@ function getVideo(index) {
   return SAMPLE_VIDEOS[index % SAMPLE_VIDEOS.length];
 }
 
-// Pattern 1: Append more items (infinite scroll style)
+// Pattern 1: Append more items while the directory scrolls
 new page.Route("example:paginate:append", function(page) {
   page.type = "directory";
-  page.metadata.title = "Append More Pattern";
-  
-  var currentOffset = 0;
-  var limit = 3;
-  
-  function loadItems(offset) {
-    // Load items from sample database
+  page.metadata.title = "Infinite-scroll example";
+
+  var currentOffset = 0, limit = 3;
+
+  function loader() {
     for (var i = 0; i < limit; i++) {
-      var video = getVideo(offset + i);
+      var video = getVideo(currentOffset + i);
       page.appendItem(video.url, "video", {
-        title: video.title + " (Item " + (offset + i + 1) + ")"
+        title: video.title + " (Item " + (currentOffset + i + 1) + ")"
       });
     }
-    return true; // always has more in demo
-  }
-  
-  // Load first batch
-  loadItems(currentOffset);
-  currentOffset += limit;
-  
-  // Add "More" entry
-  page.appendItem("", "directory", {
-    title: "Load More...",
-    description: "Click to load next " + limit + " items"
-  }).onSelect = function() {
-    // Remove the "More" item and load next batch
-    page.flush(); // Or use smarter removal
-    loadItems(currentOffset);
     currentOffset += limit;
-    
-    // Re-add "More" button if we want
-    if (currentOffset < 100) { // arbitrary limit for demo
-      page.appendItem("", "directory", {
-        title: "Load More...",
-        description: "Loaded " + currentOffset + " items so far"
-      }).onSelect = arguments.callee; // recursive reference
-    }
-  };
-  
-  page.loading = false;
+    page.haveMore(currentOffset < 30);
+  }
+
+  page.asyncPaginator = loader;
+  loader();
+
+  // Let the view subscribe to the initial rows before requesting another batch.
+  setTimeout(function() {
+    page.haveMore(currentOffset < 30);
+  }, 50);
 });
 
 // Pattern 2: Numbered pages
@@ -89,7 +72,11 @@ new page.Route("example:paginate:pages:(.*)", function(page, pageNum) {
       title: video.title + " (Item " + (i + 1) + ")"
     });
   }
-  
+
+  page.appendItem("example:paginate:append", "directory", {
+    title: "Infinite-scroll example"
+  });
+
   // Navigation
   if (pageNum > 1) {
     page.appendItem("example:paginate:pages:" + (pageNum - 1), "directory", {
@@ -98,8 +85,8 @@ new page.Route("example:paginate:pages:(.*)", function(page, pageNum) {
   }
   
   // Show page numbers (simplified)
-  page.appendPassiveItem("label", {
-    title: "Page " + pageNum + " of unlimited"
+  page.appendPassiveItem("label", null, {
+    title: "Page " + pageNum + " of sample data"
   });
   
   page.appendItem("example:paginate:pages:" + (pageNum + 1), "directory", {
@@ -108,3 +95,4 @@ new page.Route("example:paginate:pages:(.*)", function(page, pageNum) {
   
   page.loading = false;
 });
+service.create("Pagination Demo", "example:paginate:pages:1", "video", true);

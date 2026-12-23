@@ -6,6 +6,8 @@
  */
 
 var settings = require('movian/settings');
+var page = require('movian/page');
+var service = require('movian/service');
 
 // Create global settings panel
 // Parameters: pluginId, title, icon, description
@@ -50,5 +52,16 @@ s.createAction("test", "Test Connection", function() {
 // Visual separator
 s.createDivider("Advanced Options");
 
-// Info panel - just displays text
+// Info panel: id, image (not shown by the stock skin), text
 s.createInfo("about", null, "This plugin demonstrates all setting types. Changes are saved automatically.");
+
+new page.Route("example:settings:", function(page) {
+  page.type = "directory";
+  page.metadata.title = "Settings Demo";
+  page.appendPassiveItem("label", null, {
+    title: "Open Settings to change the examples."
+  });
+  page.loading = false;
+});
+
+service.create("Settings Demo", "example:settings:", "other", true);

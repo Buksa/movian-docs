@@ -7,17 +7,17 @@ Movian supports two ECMAScript API versions for plugins:
 - **API v2**: Modern CommonJS-based API (recommended)
 - **API v1**: Legacy API with global objects (deprecated, emulated)
 
-All new plugins should use **API v2** for better performance, maintainability, and access to modern ECMAScript features.
+All new plugins should use **API v2**. Both versions run on the same Duktape ES5.1 engine; v2 skips the legacy layer.
 
 ## API Version Comparison
 
 | Aspect | API v1 (Legacy) | API v2 (Modern) |
 |--------|----------------|-----------------|
 | **Status** | ⚠️ Deprecated (emulated) | ✅ Recommended |
-| **Module System** | None (global objects) | CommonJS `require()` |
-| **Performance** | Slower (emulation overhead) | Native performance |
+| **Module System** | Global objects (`require()` also works) | CommonJS `require()` |
+| **Performance** | Extra wrapper functions | No wrapper layer |
 | **Global Objects** | `showtime`, `plugin` | `Plugin`, `Core`, `console` |
-| **ECMAScript** | Limited | Full ES5 + extensions |
+| **ECMAScript** | ES5.1 (same engine) | ES5.1 (same engine) |
 | **Declared In** | `"apiversion": 1` | `"apiversion": 2` |
 | **Compatibility** | Emulated by wrapper | Native runtime |
 
@@ -30,19 +30,21 @@ All new plugins should use **API v2** for better performance, maintainability, a
 
 - **Global `showtime` object** with utility methods
 - **Global `plugin` object** with plugin-specific methods
-- **No module system** - all APIs available globally
+- `require()` also works; legacy APIs are additionally available as globals
 - **Emulated** by `movian/res/ecmascript/legacy/api-v1.js`
-- **Performance overhead** due to emulation layer
-- **Limited ECMAScript** features
+- Extra wrapper layer for legacy API calls
+- ES5.1, the same engine as API v2
 
 ### Example
 
-```javascript
-// plugin.json
+`plugin.json`:
+
+```json
 {
   "id": "my-plugin",
   "version": "1.0",
   "type": "ecmascript",
+  "file": "main.js",
   "apiversion": 1,
   "title": "My Plugin"
 }
@@ -50,14 +52,14 @@ All new plugins should use **API v2** for better performance, maintainability, a
 
 ```javascript
 // main.js (API v1)
-// Global objects available immediately
-var response = showtime.httpGet(url);
-var service = plugin.createService(title, url, "video", true);
+var service = plugin.createService("My Plugin", "myplugin:start", "video", true);
 
 plugin.addURI("myplugin:start", function(page) {
+  var response = showtime.httpGet("https://api.example.com/api");
   page.type = "directory";
-  page.contents = "items";
   page.metadata.title = "My Plugin";
+  page.appendPassiveItem("label", null, { title: "API response received" });
+  page.loading = false;
 });
 ```
 
@@ -76,18 +78,19 @@ All `showtime.*` and `plugin.*` methods are deprecated. See [API Differences](ap
 - **Standard ECMAScript** (JSON, console, etc.)
 - **Global `Plugin` object** (capital P) with plugin metadata
 - **Global `Core` object** with system information
-- **Native performance** - no emulation overhead
-- **Better error handling** and debugging
-- **Modern patterns** and best practices
+- No API v1 wrapper layer
+- Uses the same ES5.1 engine and debugging APIs as API v1
 
 ### Example
 
-```javascript
-// plugin.json
+`plugin.json`:
+
+```json
 {
   "id": "my-plugin",
   "version": "1.0",
   "type": "ecmascript",
+  "file": "main.js",
   "apiversion": 2,
   "title": "My Plugin"
 }
@@ -103,11 +106,12 @@ service.create("My Plugin", "myplugin:start", "video", true);
 
 new page.Route("myplugin:start", function(page) {
   page.type = "directory";
-  page.contents = "items";
   page.metadata.title = "My Plugin";
-  
-  var response = http.request(url);
-  // Process response...
+
+  var response = http.request("https://api.example.com/api");
+  // Fragment: handle the response shape returned by your API here.
+  page.appendPassiveItem("label", null, { title: "API response received" });
+  page.loading = false;
 });
 ```
 
@@ -137,19 +141,20 @@ See [API Reference](api/README.md) for complete module documentation.
 
 ### In Source Code
 
-From `movian/src/ecmascript/ecmascript.h:227`:
+From `src/plugins.c:712`:
 
 ```c
-#define ES_API_VERSION_1  1
-#define ES_API_VERSION_2  2
+int version = htsmsg_get_u32_or_default(ctrl, "apiversion", 1);
 ```
+
+Only the value `1` changes behavior: it loads the legacy layer first (`src/ecmascript/ecmascript.c:916`).
 
 ### Runtime Detection
 
 The Movian runtime checks the `apiversion` field in `plugin.json` and loads the appropriate environment:
 
-- **API v1**: Loads `movian/res/ecmascript/legacy/api-v1.js` wrapper
-- **API v2**: Loads native CommonJS environment
+- **API v1**: Loads `res/ecmascript/legacy/api-v1.js` before the plugin
+- **API v2**: Runs without the legacy wrapper; `require()` remains available
 
 ### In Plugin Code
 
@@ -174,22 +179,21 @@ The emulation layer (`api-v1.js`) provides:
 - Global `showtime` object mapping to API v2 modules
 - Global `plugin` object mapping to API v2 modules
 - Automatic translation of method calls
-- Compatible behavior for all API v1 methods
+- Wrappers for the API v1 methods listed in `api-v1.js`
 
-**Performance Note**: Emulation adds overhead. Migrate to API v2 for better performance.
+API v2 removes the compatibility wrappers; no speed difference is claimed here.
 
 ### API v1 Runtime with API v2 Plugins
 
-❌ **Not Supported** - API v2 plugins cannot run on older Movian versions with only API v1 support
+Use API v2 only with a Movian build that supports API v2; `apiversion` values other than `1` skip the legacy layer.
 
 ### Gradual Migration
 
-✅ **Possible** - You can migrate incrementally:
+✅ **Possible** - `require()` already works in API v1:
 
-1. Update `plugin.json` to `"apiversion": 2`
-2. Replace global calls one module at a time
-3. Test after each change
-4. Keep plugin functional throughout migration
+1. Keep `"apiversion": 1`
+2. Replace `showtime.*` and `plugin.*` calls with `require()`d modules one at a time, testing each
+3. When no `showtime` or `plugin` calls remain, set `"apiversion": 2`
 
 See [Migration Guide](../guides/api-v1-to-v2-migration.md) for detailed steps.
 
@@ -220,7 +224,7 @@ var response = http.request(url, c);
 ### Emulation Limitations
 
 - **Performance**: Extra function call overhead
-- **Features**: Cannot access new API v2-only features
+- **Features**: None are hidden; `require()` works, and API v1 adds the legacy globals
 - **Debugging**: Stack traces show emulation layer
 - **Maintenance**: Emulation layer may lag behind API v2 updates
 
@@ -241,22 +245,19 @@ var response = http.request(url, c);
 **Recommended**: Migrate to API v2
 
 **Benefits**:
-- ✅ Better performance (no emulation)
-- ✅ Access to new features
-- ✅ Better error messages
-- ✅ Modern ECMAScript patterns
-- ✅ Future-proof
+- ✅ No legacy wrapper layer
+- ✅ Explicit module imports
 
-**Migration Time**: 1-4 hours for typical plugin
+
 
 See [API v1 to v2 Migration Guide](../guides/api-v1-to-v2-migration.md) for complete instructions.
 
 ## Version History
 
-| Version | Release | Status | Notes |
-|---------|---------|--------|-------|
-| API v1 | ~2012 | Deprecated | SpiderMonkey-era API, now emulated |
-| API v2 | ~2015 | Current | Duktape-based, CommonJS modules |
+| Version | Status | Notes |
+|---------|--------|-------|
+| API v1 | Deprecated | Legacy globals and wrappers |
+| API v2 | Current | Duktape, CommonJS modules |
 
 ## Recommendations
 
@@ -282,13 +283,8 @@ See [API v1 to v2 Migration Guide](../guides/api-v1-to-v2-migration.md) for comp
 
 ## Source References
 
-- **API v1 Emulation**: `movian/res/ecmascript/legacy/api-v1.js`
-- **API Version Constants**: `movian/src/ecmascript/ecmascript.h:227`
-- **Runtime Implementation**: `movian/src/ecmascript/ecmascript.c`
+- **API v1 Emulation**: `res/ecmascript/legacy/api-v1.js`
+- **`apiversion` handling**: `src/plugins.c:712`, `src/ecmascript/ecmascript.c:916`
+- **Runtime Implementation**: `src/ecmascript/ecmascript.c`
 
 ---
-
-**Status**: ✅ Ready for Use  
-**Last Updated**: 2025-11-08  
-**Movian Version**: 4.8+  
-**Accuracy**: 🟢 Verified from source code

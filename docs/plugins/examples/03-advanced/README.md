@@ -16,5 +16,5 @@ Tracking video playback events.
 
 ## Principles
 - YAGNI: You Aren't Gonna Need It (but here if you do)
-- Security: Token storage, API keys
+- Credentials and token handling
 - Event-driven architecture

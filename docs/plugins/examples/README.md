@@ -2,13 +2,36 @@
 
 ## API Version Note
 
-All examples in this directory use **API v2** (the modern, recommended API).
+All JavaScript examples use **API v2**; both API versions run on Duktape ES5.1.
 
 If you have existing API v1 plugins, see the [Migration Guide](../../guides/api-v1-to-v2-migration.md).
 
 ---
 
 ## Available Examples
+
+The sample videos are short public trailers from media.w3.org. The same file is used under several titles, so do not expect the title to match the picture.
+
+### Basic (`01-basic/`)
+
+- [Hello World](01-basic/01-hello-world/README.md)
+- [Simple Video](01-basic/02-simple-video/README.md)
+- [All Settings Types](01-basic/03-all-settings-types/README.md)
+
+### Intermediate (`02-intermediate/`)
+
+- [HTTP JSON API](02-intermediate/01-http-json-api/README.md)
+- [HTML Parser](02-intermediate/02-html-parser/README.md)
+- [SQLite Storage](02-intermediate/03-sqlite-storage/README.md)
+- [Search Provider](02-intermediate/04-search-provider/README.md)
+- [Pagination](02-intermediate/05-pagination/README.md)
+
+### Advanced (`03-advanced/`)
+
+- [WebSocket Client](03-advanced/01-websocket-client/README.md)
+- [OAuth Authentication](03-advanced/02-oauth-authentication/README.md)
+- [Subtitle Provider](03-advanced/03-subtitle-provider/README.md)
+- [Video Scrobbler](03-advanced/04-video-scrobbler/README.md)
 
 ### [Hello World](hello-world/README.md)
 Minimal plugin demonstrating basic concepts including service registration and simple page routing.
@@ -63,6 +86,9 @@ Custom interface elements and advanced UI patterns.
 3. **Try Search Plugin** for search functionality
 4. **Explore Configurable Plugin** for settings
 5. **Study Advanced UI Plugin** for custom interfaces
+6. **Use the basic examples** for services, media items, and settings
+7. **Use the intermediate examples** for HTTP, HTML, storage, search, and pagination
+8. **Use the advanced examples** for WebSockets, OAuth, subtitles, and playback events
 
 ## Common Patterns
 
@@ -70,8 +96,7 @@ All examples demonstrate:
 
 - ✅ API v2 syntax with `require()` modules
 - ✅ Proper error handling
-- ✅ Modern ECMAScript patterns
-- ✅ Best practices for performance
+- ✅ ES5.1 code (what Duktape runs)
 - ✅ `"apiversion": 2` in plugin.json
 
 ## API v2 Module Usage
@@ -98,16 +123,16 @@ Each example includes:
 - `plugin.json` - Plugin manifest with `"apiversion": 2`
 - `main.js` - Main plugin code using API v2
 - `README.md` - Documentation and explanation
-- Additional resources (icons, etc.)
+- When a `plugin.json` names an icon, place an image at that path; a square PNG is a safe choice.
 
 ## Testing Examples
 
 To test an example:
 
-1. Copy the example directory to Movian's plugin directory
-2. Restart Movian or reload plugins
-3. Look for the service in Movian's main menu
-4. Check logs for any errors
+1. Run Movian with the example folder: `movian -p <folder>`.
+2. After editing, press Shift+F5.
+3. Open the service or route described by that example's README.
+4. Check the Movian log for errors.
 
 ## See Also
 
@@ -119,4 +144,4 @@ To test an example:
 
 ---
 
-**Note**: All examples are verified to work with Movian 4.8+ using API v2.
+**Runtime**: JavaScript plugins use Duktape ES5.1; API v2 skips the API v1 compatibility layer.

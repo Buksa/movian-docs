@@ -30,7 +30,8 @@ Create a new directory for your plugin:
 ```
 my-first-plugin/
 ├── plugin.json
-└── main.js
+├── main.js
+└── icon.png        (optional; square PNG for examples that use an icon)
 ```
 
 ### 2. Create plugin.json
@@ -47,12 +48,14 @@ The `plugin.json` file is the manifest that describes your plugin:
   "description": "This is my first Movian plugin",
   "author": "Your Name",
   "homepage": "https://example.com",
-  "type": "javascript",
+  "type": "ecmascript",
   "file": "main.js"
 }
 ```
 
-**Note**: The `"apiversion": 2` field is required for using modern API v2 modules.
+The app itself does not read `"homepage"`; it is kept for people and repository tools.
+
+**Note**: `"apiversion"` defaults to `1` when omitted. Set it to `2` for a new plugin to skip the legacy layer.
 
 ### 3. Create main.js
 
@@ -65,37 +68,37 @@ var page = require('movian/page');
 
 // Create service (adds to main menu)
 // Note: Plugin is a global object, no need to require it
-service.create("My First Plugin", "myfirstplugin:start", "video", true, 
-  Plugin.path + "icon.png");
+service.create("My First Plugin", "myfirstplugin:start", "video", true);
 
 // Route handler
 new page.Route("myfirstplugin:start", function(page) {
   page.type = "directory";
-  page.contents = "items";
+  // list layout is the default; for a grid use page.model.contents = "grid";
   page.metadata.title = "My First Plugin";
-  
-  page.appendItem("", "separator", {
+
+  page.appendPassiveItem("label", null, {
     title: "Welcome to My First Plugin!"
   });
-  
-  page.appendItem("", "label", {
+
+  page.appendPassiveItem("label", null, {
     title: "This is a simple example plugin"
   });
-  
+
   page.loading = false;
 });
 ```
 
-### 4. Install Your Plugin
+### 4. Run Your Plugin
 
-1. Copy your plugin directory to Movian's plugin folder:
-   - **Linux**: `~/.hts/movian/plugins/`
-   - **Windows**: `%APPDATA%\Movian\plugins\`
-   - **macOS**: `~/Library/Application Support/Movian/plugins/`
+Start Movian and point it at your plugin directory:
 
-2. Restart Movian
+```bash
+movian -p /path/to/my-first-plugin
+```
 
-3. Your plugin should appear in the plugins list
+The plugin is loaded from that directory for this run, and "My First Plugin" appears on the home screen. After editing the code, press Shift+F5 to reload it.
+
+To install it permanently, pack the files into a `.zip` with `plugin.json` at the archive root and open that archive from inside Movian. Movian stores an installed copy in its persistent data directory.
 
 ## Next Steps
 
@@ -114,7 +117,7 @@ Now that you've created your first plugin, explore these topics:
 var settings = require('movian/settings');
 
 // Note: Plugin is a global object
-var mySettings = new settings.globalSettings("My Plugin Settings", 
+var mySettings = new settings.globalSettings(Plugin.id, "My Plugin Settings",
   Plugin.path + "icon.png", "My Plugin Configuration");
 
 mySettings.createString("apikey", "API Key", "", function(v) {
@@ -146,8 +149,8 @@ new page.Route("myplugin:page:(.*)", function(page, id) {
   page.type = "directory";
   page.metadata.title = "Page " + id;
   
-  // Add content to page
-  page.appendItem("myplugin:item:" + id, "video", {
+  // Replace this placeholder with a playable video URL or a route of your own.
+  page.appendItem("https://example.com/video.mp4", "video", {
     title: "Video Item",
     icon: "http://example.com/icon.png"
   });
@@ -180,8 +183,6 @@ new page.Route("myplugin:page:(.*)", function(page, id) {
 
 - [Complete API Reference](api/core-api.md)
 - [Plugin Examples](examples/README.md)
-- [Community Plugins](https://github.com/topics/movian-plugin)
-- [Movian Forum](https://movian.tv/forum)
 
 ## See Also
 

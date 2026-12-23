@@ -15,7 +15,7 @@ Persistent storage: SQLite database and key-value store.
 Adding custom search to Movian's global search.
 
 ## 05-pagination
-Handling multi-page content: "Load More" and numbered pages.
+Handling multi-page content: endless scroll (`asyncPaginator`) and numbered pages.
 
 ## Principles
 - DRY: Don't Repeat Yourself

@@ -11,8 +11,8 @@ Example of tracking video playback events.
 
 - Playback tracking
 - Event handling
-- Progress monitoring
+- Stop position check (watched after 90%)
 
 ## Usage
 
-Demonstrates video scrobbler API usage.
+Run `movian -p <path to this directory>` and open "Video Scrobbler" on the home screen. Select the sample video; direct-file playback events (not HLS) are logged, and a video is recorded as watched after the stop position exceeds 90% (or when playback finishes).

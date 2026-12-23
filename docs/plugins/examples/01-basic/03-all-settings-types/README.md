@@ -17,4 +17,4 @@ Demonstrates all available setting types in Movian.
 
 ## Usage
 
-Access settings through plugin configuration menu.
+Run `movian -p <path to this directory>` and open "Settings Demo" on the home screen. Open Settings; "Settings Demo" is listed under "Applications and installed plugins".

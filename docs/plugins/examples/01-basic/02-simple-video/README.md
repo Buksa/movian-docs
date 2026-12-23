@@ -1,6 +1,6 @@
 # Simple Video Plugin
 
-Example plugin showing video playback implementation.
+Lists externally hosted, openly licensed sample videos and an audio item. The hosting URLs may stop working.
 
 ## Files
 
@@ -15,4 +15,4 @@ Example plugin showing video playback implementation.
 
 ## Usage
 
-Demonstrates basic video playback in Movian.
+Run `movian -p <path to this directory>` and open "Simple Video" on the home screen. Selecting an item opens its media URL.

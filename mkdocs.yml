@@ -257,7 +257,8 @@ nav:
     - Threading: architecture/threading.md
   - Plugin Development:
     - Overview: plugins/README.md
-    - Getting Started: plugins/architecture.md
+    - Getting Started: plugins/getting-started.md
+    - Architecture: plugins/architecture.md
     - Plugin Lifecycle: plugins/lifecycle.md
     - Manifest Reference: plugins/manifest-reference.md
     - API Versions: plugins/api-versions.md
