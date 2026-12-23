@@ -20,7 +20,7 @@ var VIDEO_DATABASE = [
 ];
 
 // Global searcher registration
-new page.Searcher("Example Search", "icon.png", function(page, query) {
+new page.Searcher("Example Search", "dataroot://res/svg/Camcorder.svg", function(page, query) {
   page.metadata.title = "Search: " + query;
   page.type = "directory";
   
@@ -30,10 +30,11 @@ new page.Searcher("Example Search", "icon.png", function(page, query) {
     return video.title.toLowerCase().indexOf(lowerQuery) !== -1 ||
            video.tags.some(function(tag) { return tag.indexOf(lowerQuery) !== -1; });
   });
-  
+  page.entries = results.length;
+
   if (results.length === 0) {
-    page.appendPassiveItem("label", { 
-      title: "No results for '" + query + "'" 
+    page.appendPassiveItem("label", null, {
+      title: "No results for '" + query + "'"
     });
   } else {
     results.forEach(function(r) {
@@ -47,40 +48,21 @@ new page.Searcher("Example Search", "icon.png", function(page, query) {
   page.loading = false;
 });
 
-// Optional: searchable directory with autocomplete
-new page.Route("example:searchable:", function(page) {
-  page.type = "directory";
-  page.metadata.title = "Searchable Directory";
-  
-  // Enable search in this directory
-  page.searchable = true;
-  
-  // Handle search within this page
-  page.onsearch = function(query) {
-    page.flush(); // Clear current items
-    
-    var lowerQuery = query.toLowerCase();
-    var matches = VIDEO_DATABASE.filter(function(video) {
-      return video.title.toLowerCase().indexOf(lowerQuery) !== -1;
-    });
-    
-    matches.forEach(function(video) {
-      page.appendItem(video.url, "video", {
-        title: video.title,
-        description: "Matched: '" + query + "'"
-      });
-    });
-    
-    if (matches.length === 0) {
-      page.appendPassiveItem("label", { 
-        title: "No matches for '" + query + "'" 
-      });
-    }
-  };
-  
-  // Initial content
-  page.appendPassiveItem("label", { 
-    title: "Type to search within this page. Try: 'animation', 'sci-fi', 'car'" 
-  });
-  page.loading = false;
+// Search box on your own page: an item of type "search" opens <url><query>
+require('movian/service').create("Example Search", "example:browse", "video", true);
+
+new page.Route("example:browse$", function(p) {
+  p.type = "directory";
+  p.metadata.title = "Search the samples";
+  p.appendItem("example:search:", "search", { title: "Type a title" });
+  p.loading = false;
+});
+
+new page.Route("example:search:(.+)$", function(p, query) {
+  p.type = "directory";
+  p.metadata.title = "Search: " + query;
+  var q = query.toLowerCase();
+  VIDEO_DATABASE.filter(function(v) { return v.title.toLowerCase().indexOf(q) !== -1; })
+    .forEach(function(v) { p.appendItem(v.url, "video", { title: v.title }); });
+  p.loading = false;
 });
