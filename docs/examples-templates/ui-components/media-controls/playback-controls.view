@@ -16,17 +16,6 @@
  *   PlaybackControls();
  */
 
-// Helper macro is declared before the controls that use it.
-#define formatTime(seconds) {
-  var h = int(seconds / 3600);
-  var m = int((seconds % 3600) / 60);
-  var s = int(seconds % 60);
-
-  return h > 0
-    ? fmt("%d:%02d:%02d", h, m, s)
-    : fmt("%d:%02d", m, s);
-}
-
 #define PlayButton(MEDIA) {
   widget(container_z, {
     width: 3em;
@@ -43,9 +32,9 @@
     
     // Icon
     widget(icon, {
-      source: select(MEDIA.canPause, 
-                     "skin://icons/ic_pause_48px.svg",
-                     "skin://icons/ic_play_arrow_48px.svg");
+      source: translate(MEDIA.playstatus,
+                        "skin://icons/ic_play_arrow_48px.svg",
+                        "pause", "skin://icons/ic_pause_48px.svg");
       color: 1;
     });
   });
@@ -81,7 +70,7 @@
     spacing: 0.5em;
     
     widget(label, {
-      caption: formatTime(MEDIA.currenttime);
+      caption: value2duration(MEDIA.currenttime);
       size: 0.9em;
       alpha: 0.8;
     });
@@ -93,7 +82,7 @@
     });
     
     widget(label, {
-      caption: formatTime(MEDIA.metadata.duration);
+      caption: value2duration(MEDIA.metadata.duration);
       size: 0.9em;
       alpha: 0.8;
     });
@@ -110,7 +99,7 @@
       width: 3em;
       height: 2em;
       focusable: true;
-      onEvent(activate, deliverEvent(MEDIA.eventSink, "VolumeMuteToggle"));
+      onEvent(activate, event("VolumeMuteToggle"));
       
       widget(label, {
         caption: select($core.audio.mastermute, "Unmute", "Mute");
@@ -142,7 +131,7 @@
     width: 2.5em;
     height: 2.5em;
     focusable: true;
-    onEvent(activate, deliverEvent(MEDIA.eventSink, "FullscreenToggle"));
+      onEvent(activate, deliverEvent($ui.eventSink, "FullscreenToggle"));
     
     widget(icon, {
       source: "skin://icons/ic_fullscreen_48px.svg";
@@ -199,7 +188,7 @@ Integration contract
 --------------------
 - Pass a current media property root, normally `$self.media`.
 - `PlaybackControls()` defaults its argument to `$self.media`.
-- The media root must expose `eventSink` and `canPause`.
+- The media root must expose `eventSink` and `playstatus`.
 - The media root must expose `currenttime` and `metadata.duration`.
 - `currenttime` and `metadata.duration` are measured in seconds.
 - The seek slider binds directly to `MEDIA.currenttime`.
@@ -213,8 +202,8 @@ Integration contract
 - The time formatter uses fixed, nonzero modulo divisors.
 - `PlayButton` dispatches the core `PlayPause` action.
 - The action goes through the media object's `eventSink`.
-- `PauseButton` uses the same play/pause action.
-- The current `canPause` property selects the button icon.
+- `PlayButton` uses the current `playstatus` property to choose its icon.
+- `VolumeControl` sends the global mute-toggle action.
 - `FullscreenButton` dispatches `FullscreenToggle`.
 - This template does not assume a fullscreen state property.
 - `VolumeControl` changes the global audio master volume.
