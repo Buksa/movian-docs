@@ -10,6 +10,7 @@ var sqlite = require('movian/sqlite');
 var store = require('movian/store');
 var settings = require('movian/settings');
 var page = require('movian/page');
+var service = require('movian/service');
 
 // Initialize SQLite
 var db = new sqlite.DB("watch_history");
@@ -35,8 +36,9 @@ s.createAction("show_history", "Show Watch History", function() {
   db.query("SELECT * FROM history ORDER BY watched_at DESC LIMIT 10");
   
   console.log("Recent watches:");
-  while (db.step()) {
-    console.log(db.row.title + " at " + new Date(db.row.watched_at * 1000));
+  var row;
+  while ((row = db.step())) {
+    console.log(row.title + " at " + new Date(row.watched_at * 1000));
   }
 });
 
@@ -56,17 +58,23 @@ new page.Route("example:storage:", function(page) {
   page.metadata.title = "Storage Demo";
   
   // Show from key-value store
-  page.appendPassiveItem("label", { 
-    title: "Username: " + (prefs.username || "not set") 
+  page.appendPassiveItem("label", null, {
+    title: "Username: " + (prefs.username || "not set")
   });
-  
+
+  // Keep one example row so the database query has visible data.
+  db.query("INSERT OR REPLACE INTO history (url, title, watched_at) VALUES (?, ?, ?)",
+           "example:storage:", "Storage Demo page", Math.floor(Date.now() / 1000));
+
   // Count from SQLite
   db.query("SELECT COUNT(*) as cnt FROM history");
-  var count = db.step() ? db.row.cnt : 0;
-  
-  page.appendPassiveItem("label", { 
-    title: "Watched videos: " + count 
+  var row = db.step();
+  var count = row ? row.cnt : 0;
+
+  page.appendPassiveItem("label", null, {
+    title: "Watched videos: " + count
   });
   
   page.loading = false;
 });
+service.create("Storage Demo", "example:storage:", "other", true);
