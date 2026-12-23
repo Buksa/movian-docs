@@ -74,7 +74,7 @@ plugins:
               "System Requirements": "Системные требования"
               "Linux Installation": "Установка на Linux"
               "macOS Installation": "Установка на macOS"
-              "Windows (WSL2)": "Windows (WSL2)"
+              "Windows": "Windows"
               "Cross-Platform Builds": "Сборка для разных платформ"
               "Build System": "Система сборки"
               "Troubleshooting": "Устранение неполадок"
@@ -246,7 +246,7 @@ nav:
     - System Requirements: installation/requirements.md
     - Linux Installation: installation/linux.md
     - macOS Installation: installation/macos.md
-    - Windows (WSL2): installation/windows.md
+    - Windows: installation/windows.md
     - Cross-Platform Builds: installation/cross-platform.md
     - Build System: installation/build-system.md
     - Troubleshooting: installation/troubleshooting.md

@@ -177,9 +177,9 @@ arch -x86_64 ./configure
 arch -x86_64 make -j$(sysctl -n hw.ncpu)
 ```
 
-### Windows Issues (MinGW/MSYS2)
+### Windows Issues
 
-There is no native Windows build. Use WSL2 and follow the Linux instructions.
+There is no native Windows build of Movian. On Windows use Movian Go or WSL2, see [Windows](windows.md).
 
 ## Build Configuration Issues
 

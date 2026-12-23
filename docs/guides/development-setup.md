@@ -30,7 +30,7 @@ sudo apt-get install -y git build-essential \
 
 #### Windows
 
-There is no native Windows build. Use WSL2 and follow the Linux instructions.
+There is no native Windows build of Movian. On Windows use Movian Go or WSL2, see [Windows](../installation/windows.md).
 
 #### macOS
 

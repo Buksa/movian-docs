@@ -24,7 +24,7 @@ Movian's build scripts select platform-specific tools and libraries. They do not
 |----------|-------------|--------|-------|
 | **Linux** | Target compiler | Build script present | `configure.linux` |
 | **macOS** | Host compiler | Build script present | `configure.osx` ignores `--arch`; target flag is 10.8 |
-| **Windows** | — | ❌ No native build | Use WSL2 and the Linux build |
+| **Windows** | — | ❌ No native build | Use [Movian Go or WSL2](windows.md) |
 | **Android** | ARMv7, x86 | Build script present | API 16 minimum; API 26 target |
 | **Raspberry Pi** | 32-bit ARM | Cross-build script | VideoCore libraries come from the sysroot |
 | **PlayStation 3** | PowerPC | Experimental | PSL1GHT toolchain |
@@ -249,7 +249,7 @@ is passed.
 
 ### Windows
 
-There is no native Windows build. Use WSL2 and follow the Linux instructions.
+There is no native Windows build of Movian. On Windows use Movian Go or WSL2, see [Windows](windows.md).
 
 ### Android
 
