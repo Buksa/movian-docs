@@ -4,7 +4,7 @@
 
 The `universe.view` file serves as the **root configuration and entry point** for Movian's skin system. It establishes the global UI state, defines system-wide variables, configures event handlers, and creates the main application container structure. This file is the foundation upon which all other view files build.
 
-**Location**: `glwskins/flat/universe.view`
+**Entry file**: `universe.view`, loaded as the root view for a skin.
 
 **Key Responsibilities**:
 - Initialize global UI variables and configuration
@@ -74,13 +74,13 @@ delta($ui.disableScreensaver, $core.stpp.remoteControlled);
 
 ### Dynamic State Variables
 
-The following variables are toggled by event handlers:
+These UI variables are toggled by global event handlers:
 
 - **`$ui.sysinfo`**: System information overlay visibility
 - **`$ui.mediainfo`**: Media information overlay visibility
 - **`$ui.logwindow`**: Debug log window visibility
-- **`$ui.screensaverActive`**: Screensaver active state
-- **`$ui.underscan_changes`**: Overscan adjustment UI visibility
+
+Movian itself sets **`$ui.screensaverActive`** and **`$ui.underscan_changes`**. The latter is a counter incremented when overscan settings change.
 
 ### Calculated Layout Variables
 
@@ -103,23 +103,7 @@ $ui.color3 = "#c2ddff";  // Light blue (highlights, borders)
 
 ### Color Usage Patterns
 
-**Primary Color (`$ui.color1`)**:
-- Main UI accents and highlights
-- Progress bars and sliders (primary fill)
-- Active state indicators
-- Brand color for key elements
-
-**Secondary Color (`$ui.color2`)**:
-- Gradient endpoints with `$ui.color1`
-- Darker variants for depth
-- Secondary UI elements
-- Hover states
-
-**Tertiary Color (`$ui.color3`)**:
-- Borders and outlines
-- Subtle highlights
-- Light accents
-- Text highlights
+In the Flat skin, `$ui.color1` and `$ui.color2` color the volume bar, and `$ui.color3` colors its border. Other uses are up to your skin.
 
 ### Color Application Examples
 
@@ -214,7 +198,7 @@ onEvent(eventName, {
 
 ## Global Style System
 
-Global styles define reusable visual properties that can be applied to widgets throughout the skin. Styles are defined once and automatically applied based on widget context.
+Global styles define reusable visual properties. A style applies only to a widget that names it with the `style` attribute.
 
 ### Page Container Style
 
@@ -227,11 +211,11 @@ style(PageContainer, {
 **Property**: `alpha` (opacity)  
 **Logic**: 
 - Base opacity: 1.0 (fully opaque)
-- Reduction: Up to 0.9 based on layer depth
-- Smoothing: `iir()` function with speed 4 for smooth transitions
-- Clamping: Layer value clamped between 0 and 1
+- When the layer number is nonzero, the style fades toward 10% opacity
+- Smoothing: `iir()` function with speed 4
+- Clamping: the layer number is limited to 0 or 1
 
-**Effect**: Pages deeper in the navigation stack become progressively more transparent, creating a depth effect
+**Effect**: Content under a higher render layer (for example, behind a popup) fades to 10% opacity.
 
 ### Navigation Text Styles
 
@@ -264,17 +248,15 @@ style(NavSelectedTextSecondary, {
 
 ### Style Application
 
-Styles are automatically applied to widgets based on their type or explicit style assignment:
+Name the style on each widget that should use it:
 
 ```view
-// Automatic application by widget type
 widget(container_y, {
-  // PageContainer style applied if widget is a page container
+  style: "PageContainer";
 });
 
-// Explicit style application
 widget(label, {
-  style: NavSelectedText;
+  style: "NavSelectedText";
   caption: $self.title;
 });
 ```
@@ -285,7 +267,7 @@ The `universe.view` file integrates with multiple core Movian systems through va
 
 ### System Integration Variables Reference
 
-Movian exposes several namespaces for system integration. These variables provide read-only access to core system state and enable skins to respond to system changes dynamically.
+Movian exposes namespaces for system state and event handling. Check each property before writing to it; not every core value is a read-only state field.
 
 #### Navigation System (`$nav.*`)
 
@@ -377,16 +359,14 @@ The media system provides information about currently playing media.
 **`$core.media.current.type`**  
 **Type**: String  
 **Description**: Type of currently playing media  
-**Values**: `"tracks"`, `"radio"`, `"video"`, `""` (nothing playing)  
-**Usage**: Load media-specific UI components (playdecks)  
+**Flat playdeck types**: `"tracks"` and `"radio"`. Video controls are in `pages/video.view`.
 **Example**:
 ```view
 widget(loader, {
   autohide: true;
   source: translate($core.media.current.type, "",
     "tracks", "playdecks/" + $ui.orientation + "/tracks.view",
-    "radio",  "playdecks/" + $ui.orientation + "/radio.view",
-    "video",  "playdecks/" + $ui.orientation + "/video.view"
+    "radio",  "playdecks/" + $ui.orientation + "/radio.view"
   );
 });
 ```
@@ -426,9 +406,10 @@ $ui.showTopIcons = $ui.pointerVisible || $ui.touch;
 **Usage**: Adapt UI for touch interaction, show touch-specific controls  
 **Example**:
 ```view
-widget(button, {
-  width: select($ui.touch, 3em, 2em);   // Larger touch targets
+widget(container_z, {
+  width: select($ui.touch, 3em, 2em);
   height: select($ui.touch, 3em, 2em);
+  focusable: true;
 });
 ```
 
@@ -552,10 +533,10 @@ cloner($core.notifications.nodes, container_z, {
 ```view
 cloner($core.clipboard.copyprogress, container_z, {
   // Progress bar UI
-  bar({
+  widget(bar, {
     fill: $self.completed / $self.total;
   });
-  label({
+  widget(label, {
     caption: fmt(_("Copying %d files"), $self.files);
   });
 });
@@ -613,12 +594,13 @@ container_z (root)
 │   │   │   └── loader (osk.view) - conditional
 │   │   └── container_y (bottom area)
 │   │       ├── loader (playdeck) - media-specific
-│   │       ├── cloner($core.notifications) - notifications
+│   │       ├── cloner($core.notifications.nodes) - notifications
 │   │       └── cloner($core.clipboard.copyprogress) - copy progress
 │   └── container_z (overscan adjustment UI)
 ├── container_y (audio indicators)
-│   ├── container_z (mute indicator)
-│   └── container_z (volume bar)
+│   └── container_z (height: 1.3em)
+│       ├── container_x (mute indicator)
+│       └── container_x (volume bar)
 ├── underscan (info overlays)
 │   ├── loader (mediainfo.view) - conditional
 │   └── loader (sysinfo.view) - conditional
@@ -628,7 +610,7 @@ container_z (root)
 ### Layer Architecture
 
 **Z-Order Layers** (bottom to top):
-1. **Background Layer**: Static background (`background.view`)
+1. **Background Layer**: Content-aware backdrop and screensaver loader (`background.view`)
 2. **Loading Layer**: Loading indicator (z-offset: -999)
 3. **Content Layer**: Main application pages and navigation
 4. **Popup Layer**: Modal dialogs and popups
@@ -678,9 +660,9 @@ alpha: iir($nav.currentpage.model.loading, 8);
 ```
 
 **Parameters**:
-- First: Source value (0 or 1)
-- Second: Speed (higher = slower transition)
-- Third (optional): Absolute mode
+- First: Source value
+- Second: Interpolation divisor (higher = slower transition)
+- Third (optional): A true value rises immediately and falls smoothly
 
 **Effect**: Smooth fade-in/out instead of instant changes
 
@@ -711,29 +693,28 @@ delta($ui.universeBottomHeight, getHeight());
 ```view
 widget(container_y, {
   expediteSubscriptions: true;
-  // Content that needs fast updates
+  // Content that needs higher-priority property updates
 });
 ```
 
-**Purpose**: Optimize data binding performance  
-**Usage**: Apply to containers with frequently updating content  
-**Benefit**: Reduced latency for real-time updates
+**Purpose**: Requests higher-priority property updates; performance effect is not measured here.  
+**Usage**: Apply only where higher-priority updates are needed.
 
 ## Best Practices
 
 ### Variable Naming Conventions
 
 - **`$ui.*`**: User interface state and configuration
-- **`$core.*`**: Core system state (read-only from skin)
+- **`$core.*`**: Core system values; check each property's write and event-sink contract
 - **`$nav.*`**: Navigation system state
 - **`$self.*`**: Current widget/item context
 
 ### Performance Optimization
 
-1. **Use IIR filters** for smooth animations instead of instant changes
-2. **Apply `expediteSubscriptions`** to frequently updating containers
-3. **Use `autohide`** on conditional loaders to prevent unnecessary rendering
-4. **Clamp values** before applying IIR to prevent overflow
+1. **Use IIR filters** when smooth animations are desired.
+2. **Use `expediteSubscriptions`** only when higher-priority updates are needed; performance impact is not measured.
+3. **Use `autohide`** on conditional loaders to avoid displaying an empty loader.
+4. **Clamp values** to the intended range when a bounded value is required; this does not prevent every overflow.
 
 ### Maintainability
 
@@ -753,9 +734,7 @@ widget(container_y, {
 
 ### Theme System Integration
 
-The `universe.view` works in conjunction with `theme.view`:
-- `universe.view`: Global state, structure, system integration
-- `theme.view`: Reusable macros, visual components, styling helpers
+The `universe.view` defines global state and structure. Import `theme.view` in each view that uses its macros; imports do not automatically propagate to loaded views.
 
 ### Page System Integration
 
@@ -764,22 +743,29 @@ Pages are loaded dynamically based on navigation:
 source: "skin://pages/" + $self.model.type + ".view"
 ```
 
-**Page Types**: `directory`, `video`, `audio`, `settings`, `search`, etc.
+**Page Types**: `directory`, `video`, `settings`, `searchresults`, `album`, `grid`, `list`, `home`, `image`, and others present in a skin.
 
 ### Playdeck System Integration
 
-Media-specific UI loaded based on content type and orientation:
+The Flat skin loads playdecks only for `tracks` and `radio`; video controls live in `pages/video.view`:
+
 ```view
-source: "playdecks/" + $ui.orientation + "/" + $mediaType + ".view"
+widget(loader, {
+  autohide: true;
+  source: translate($core.media.current.type, "",
+    "tracks", "playdecks/" + $ui.orientation + "/tracks.view",
+    "radio",  "playdecks/" + $ui.orientation + "/radio.view"
+  );
+});
 ```
 
 ## Debugging and Development
 
 ### Enabling Debug Overlays
 
-**System Info**: Press designated key to toggle `$ui.sysinfo`  
-**Media Stats**: Press designated key to toggle `$ui.mediainfo`  
-**Log Window**: Press designated key to toggle `$ui.logwindow`
+**System Info**: Press F6 to toggle `$ui.sysinfo`  
+**Media Stats**: Press F2 to toggle `$ui.mediainfo`  
+**Log Window**: Press F4 to toggle `$ui.logwindow`
 
 ### Variable Inspection
 
@@ -792,17 +778,7 @@ widget(label, {
 
 ### Layout Debugging
 
-Enable overscan adjustment UI:
-```view
-$ui.underscan_changes = true;  // Shows border adjustment guides
-```
-
-## Version Compatibility
-
-**Verified Version**: Movian 4.8+  
-**Source File**: `movian/glwskins/flat/universe.view`  
-**Last Updated**: 2024-11-06  
-**Accuracy Status**: 🟢 Verified from source code
+Overscan guides appear for five seconds when the overscan setting changes. There is no skin variable to force them.
 
 ## See Also
 
