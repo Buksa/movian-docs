@@ -91,7 +91,8 @@
     // Menu items
     widget(list_y, {
       navWrap: true;
-      
+
+      // Placeholder URLs: replace them with your own routes (only page:home and settings: exist in the core).
       SidebarMenuItem("skin://icons/ic_home_48px.svg", "Home", 
                       navOpen("page:home"));
       
@@ -106,10 +107,10 @@
       SidebarMenuItem("skin://icons/ic_videocam_48px.svg", "Videos", 
                       navOpen("page:videos"));
       
-      SidebarMenuItem("skin://icons/ic_music_note_48px.svg", "Music", 
+      SidebarMenuItem("skin://icons/ic_audiotrack_48px.svg", "Music", 
                       navOpen("page:music"));
       
-      SidebarMenuItem("skin://icons/ic_photo_48px.svg", "Photos", 
+      SidebarMenuItem("skin://icons/ic_album_48px.svg", "Photos", 
                       navOpen("page:photos"));
       
       SidebarSeparator("Settings");
