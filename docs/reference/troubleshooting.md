@@ -258,7 +258,7 @@ service.create('My Plugin', url, 'video', true, null);
 new page.Route(url, function(page) {
   page.type = 'directory';
   page.metadata.title = 'My Plugin';
-  page.appendPassiveItem('label', { title: 'Loaded' });
+  page.appendPassiveItem('label', null, { title: 'Loaded' });
   page.loading = false;
 });
 ```
