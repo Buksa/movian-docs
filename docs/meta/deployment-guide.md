@@ -23,29 +23,35 @@ This guide covers the complete deployment process for the Movian Architecture Do
 Before deploying the documentation, ensure you have:
 
 - **Git repository** on GitHub
-- **Python 3.8+** installed locally
-- **MkDocs** and dependencies installed
-- **Write access** to the repository
-- **GitHub Pages** enabled for the repository
+- **Python 3.11**
+- **Node.js 22 or later**
+- **Make**
+- **Git** and access to a fork for opening a pull request
+- **GitHub Pages** configured to use GitHub Actions
 
 ### Local Environment Setup
 
 ```bash
 # Clone the repository
-git clone https://github.com/username/movian-docs.git
+git clone https://github.com/Buksa/movian-docs.git
 cd movian-docs
 
-# Install Python dependencies
-pip install -r requirements.txt
+# Install the pinned Python dependencies
+python3 -m pip install -r requirements.txt
 
-# Install Node.js dependencies (for validation tools)
-npm install
-
-# Verify installation
-mkdocs --version
-python --version
+# Verify the tools used by the project checks
+python3 --version
 node --version
+make --version
 ```
+
+Before preparing a deployment change, run the same checks used by the workflow:
+
+```bash
+make test
+```
+
+To inspect local rendering while editing, run `make dev`; it serves the site locally and does not publish it.
 
 ### Configuration Files
 
@@ -53,33 +59,15 @@ Ensure these files are properly configured:
 
 #### `mkdocs.yml`
 
-```yaml
-site_name: Movian Architecture Documentation
-site_url: https://username.github.io/movian-docs/
-repo_url: https://github.com/username/movian-docs
-
-theme:
-  name: material
-  # ... theme configuration ...
-
-plugins:
-  - search
-  # ... other plugins ...
-
-# ... rest of configuration ...
-```
-
-**Important**: Update `site_url` and `repo_url` with your actual repository information.
+Use the repository's root `mkdocs.yml`. It configures the site URL as `https://buksa.github.io/movian-docs/`, the repository URL as `https://github.com/Buksa/movian-docs`, and enables the `i18n` and `search` plugins. Do not replace it with a shortened configuration when building this site.
 
 #### `requirements.txt`
 
 ```
-mkdocs>=1.5.0
-mkdocs-material>=9.0.0
-markdown>=3.4.0
-pymdown-extensions>=10.0.0
-pygments>=2.13.0
-pyyaml>=6.0
+mkdocs==1.6.1
+mkdocs-material==9.8.3
+mkdocs-static-i18n==1.3.1
+pymdown-extensions==14.0.1
 ```
 
 ---
@@ -99,7 +87,7 @@ Ensure these workflow files exist in `.github/workflows/`:
 
 #### `deploy-docs.yml`
 
-This workflow automatically deploys documentation on push to master:
+The authoritative workflow is [`.github/workflows/deploy-docs.yml`](https://github.com/Buksa/movian-docs/blob/master/.github/workflows/deploy-docs.yml). The configuration below is the current deployment process:
 
 ```yaml
 name: Deploy Documentation to GitHub Pages
@@ -108,14 +96,14 @@ on:
   push:
     branches:
       - master
-      - main
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
+# Allow only one concurrent deployment
 concurrency:
   group: "pages"
   cancel-in-progress: false
@@ -123,26 +111,32 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/master'
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: 'pip'
-      
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Install dependencies
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
-      
-      - name: Build documentation
-        run: mkdocs build --verbose
-      
+
+      - name: Build and validate documentation
+        run: make test
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -151,9 +145,11 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
@@ -163,22 +159,19 @@ jobs:
 ### Step 3: Initial Deployment
 
 ```bash
-# Ensure you're on master branch
-git checkout master
+# Push a feature branch, open a pull request, and merge after review.
+git push -u origin my-branch
 
-# Push to trigger deployment
-git push origin master
-
-# Monitor deployment
-# Visit: https://github.com/username/movian-docs/actions
+# Monitor validation and deployment runs
+# Visit: https://github.com/Buksa/movian-docs/actions
 ```
 
 ### Step 4: Verify Deployment
 
-After 2-5 minutes, visit your documentation site:
+After the deployment workflow completes, visit:
 
 ```
-https://username.github.io/movian-docs/
+https://buksa.github.io/movian-docs/
 ```
 
 ---
@@ -193,7 +186,7 @@ Every push to the `master` branch triggers automatic deployment:
 graph LR
     A[Push to master] --> B[GitHub Actions Triggered]
     B --> C[Install Dependencies]
-    C --> D[Build Documentation]
+    C --> D[make test: build, i18n check, plugin fixtures]
     D --> E{Build Success?}
     E -->|Yes| F[Deploy to GitHub Pages]
     E -->|No| G[Fail and Notify]
@@ -204,9 +197,8 @@ graph LR
 
 Deployment is triggered by:
 
-1. **Push to master**: Automatic deployment
-2. **Manual trigger**: Via GitHub Actions UI
-3. **Tag creation**: Optional versioned deployment
+1. **Push to master**: The published site is rebuilt from `master`.
+2. **Manual trigger**: Start the workflow from GitHub Actions on `master`.
 
 ### Monitoring Deployments
 
@@ -230,11 +222,7 @@ To view detailed logs:
 
 ### Deployment Notifications
 
-Configure notifications for deployment status:
-
-1. Go to **Settings** → **Notifications**
-2. Enable **Actions** notifications
-3. Choose notification method (email, web, mobile)
+GitHub Actions notifications follow each person's GitHub account notification preferences. Check those preferences if you need to receive workflow status updates; repository Pages settings do not configure personal notifications.
 
 ---
 
@@ -242,161 +230,171 @@ Configure notifications for deployment status:
 
 ### Semantic Versioning
 
-The documentation follows semantic versioning:
+The Pages workflow publishes one current documentation site from `master`. It does not create a versioned site for each release or tag. The Git history identifies the exact source revision behind a change; use a commit hash when a reproducible historical reference is needed.
 
-```
-v<major>.<minor>.<patch>
-```
+The published site is a rolling view of `master`, not a promise that every URL will remain tied to one release. When a report concerns older wording, identify the commit or pull request rather than describing it only as “version 1.1”.
 
-**Examples:**
-- `v1.0.0`: Initial release
-- `v1.1.0`: New section added (minor update)
-- `v1.1.1`: Bug fix or correction (patch)
-- `v2.0.0`: Major restructure (major update)
+The project does not define a semantic-versioning scheme for the published documentation. Do not label a site release `v1.1.0` or imply that tags select a documentation version unless a separate release process is established.
+
+For a useful revision reference, include the pull request or commit that changed the page. A date can help readers understand when text changed, but it is not a version selector and does not pin the public site to that content.
 
 ### Creating Releases
 
+The workflow has no tag trigger. A tag or GitHub Release does not publish a separate version of the documentation. Use the pull-request and `master` workflow for site changes.
+
 #### Step 1: Prepare Release
 
-```bash
-# Ensure all changes are committed
-git status
+For a documentation change, update `CHANGELOG.md` when the change is notable, run `make test`, and submit the change through a pull request. The Pages workflow publishes only after the change reaches `master`.
 
-# Update CHANGELOG.md with release notes
-# Edit CHANGELOG.md
+Keep the change description focused on what readers will see. Name changed pages, note any URL-preserving correction, and distinguish source-checked behavior from a live-tested example. Do not promise a release date or separate versioned site.
 
-# Commit changelog
-git add CHANGELOG.md
-git commit -m "docs: prepare release v1.1.0"
-```
+Before a change is merged, confirm the final page text is included in the reviewed diff. A successful local build checks the documentation site, language consistency, and offline plugin fixtures; it does not validate Movian runtime behavior.
+
+Keep deployment notes and code examples in the same reviewed change as the page they describe. If a change updates a command, path or workflow name, search the rest of the guide for old copies before it is merged.
 
 #### Step 2: Create Tag
 
-```bash
-# Create annotated tag
-git tag -a v1.1.0 -m "Release v1.1.0: OSD System Documentation
+Do not create a tag to deploy the documentation. If a maintainer uses a Git tag for a source snapshot, it identifies source history only; it does not create a version selector or alter the published Pages site.
 
-Added:
-- Complete OSD system documentation
-- Media player integration guide
-- Focus control system documentation
+A tag name such as `v1.1.0` has no special meaning to `deploy-docs.yml`. The workflow is triggered by a push to `master` or by a manual workflow dispatch, and the build job runs only when the selected ref is `master`.
 
-Changed:
-- Enhanced theming documentation
+When a tag is used for a separate source release, make its purpose clear in the release notes. Do not tell readers that the tag provides an archived documentation website unless that site has actually been configured and deployed.
 
-Fixed:
-- Corrected attribute references"
-
-# Push tag to remote
-git push origin v1.1.0
-```
+Readers should be able to distinguish a source snapshot from the site they see at the public Pages URL. Link to the tagged source only for the former; use the live URL for the latter.
 
 #### Step 3: Create GitHub Release
 
-1. Navigate to **Releases** → **Draft a new release**
-2. Select tag: `v1.1.0`
-3. Release title: `Movian Documentation v1.1.0`
-4. Description: Copy from CHANGELOG.md
-5. Attach assets if needed (PDF exports, etc.)
-6. Click **Publish release**
+A GitHub Release is not part of the Pages deployment path. Keep release notes distinct from the live site and identify a source commit when the notes refer to historical documentation.
+
+A release entry can link readers to the current documentation URL, but it should not imply that the URL renders the text from the release commit. The live Pages artifact is produced by the workflow from `master`.
+
+If a source release needs documentation notes, refer to the relevant change in `CHANGELOG.md` and include the source commit or pull request. This lets readers distinguish the current site from historical source without inventing versioned Pages URLs.
+
+Do not copy the current site's content into a release note and present it as a snapshot of an earlier commit. If a release must preserve that wording, link to the matching source revision and describe it as source, not a rendered deployment.
 
 ### Version-Specific Deployments
 
-For maintaining multiple documentation versions:
+The site is built from `master`; there is no separate Pages deployment for older revisions. The workflow's `push` trigger watches `master`, and its build job is restricted to that ref. Workflow dispatch is also available on `master`.
 
-#### Using Mike (Version Manager)
+The public site therefore presents one current version at `https://buksa.github.io/movian-docs/`. Do not construct URLs such as `/1.0/` or `/latest/` and claim they are published versions; the workflow uploads the single `./site` artifact.
+
+The source commit can still be inspected without changing the live site. Use that distinction when reviewing an older correction, comparing a page before and after a pull request, or explaining why current rendered text differs from an older source copy.
+
+#### Historical Source Revisions
+
+To inspect the text of a page at a specific commit, use Git history rather than publishing another site. First locate changes to the page:
 
 ```bash
-# Install mike
-pip install mike
-
-# Deploy version 1.0
-mike deploy 1.0 latest --update-aliases
-
-# Deploy version 1.1
-mike deploy 1.1 latest --update-aliases
-
-# Set default version
-mike set-default latest
-
-# List versions
-mike list
-
-# Serve locally with versions
-mike serve
+git log --oneline -- docs/path/to/page.md
 ```
+
+Then read the exact version from the commit:
+
+```bash
+git show <commit-hash>:docs/path/to/page.md
+```
+
+Use a commit hash in review notes or issue reports when the exact wording matters. This keeps the reference tied to the source tree without implying that Pages serves that revision.
+
+A historical source file is not a complete rendered website. Its links and navigation may rely on the surrounding tree at the same commit, so inspect related files from that revision when an older page is being reviewed.
+
+For a larger comparison, first identify the relevant commit, then compare the changed paths against the current tree. Do not use the current site's navigation as evidence that a historical page was published in the same structure.
 
 #### Update `mkdocs.yml` for Versioning
 
-```yaml
-extra:
-  version:
-    provider: mike
-    default: latest
-```
+The current configuration has no version provider, and the deployment workflow does not publish version directories. Adding a version selector alone would not make historical content available; a separate, reviewed workflow and publishing design would be required. Keep the current single-site behavior unless that design is changed.
 
----
+The project requirements do not include Mike, and the Pages workflow uploads `./site` as one artifact. A `provider: mike` setting or a local `mike deploy` command would not change those workflow inputs.
+
+A future versioned-site design would need to specify how versions are generated, kept available, linked and tested, and how existing URLs continue to work. Until such a design is approved and implemented, use Git history for older text and the current Pages URL for the live site.
+
+That work would also need a clear source of truth for each version and a test that each generated site is reachable at its intended path. Adding a UI control or changing only `mkdocs.yml` would not provide those guarantees.
 
 ## Manual Deployment
 
 ### When to Deploy Manually
 
-- **Testing**: Verify changes before automatic deployment
-- **Emergency**: Quick fix deployment
-- **Rollback**: Revert to previous version
-- **Branch Testing**: Deploy from non-master branch
+- **Workflow rerun**: Use GitHub Actions when a deployment run needs to be repeated after the source on `master` is ready.
+- **Branch testing**: Validate a branch locally and through its pull request; the Pages workflow does not publish feature branches.
+- **Emergency correction**: Make the correction on a short-lived branch, run the project checks, and submit a pull request. Do not bypass review by pushing directly to `master`.
+- **Rollback**: Revert the change on a branch and merge the reviewed pull request; the resulting `master` update triggers a new deployment.
+
+A manual run is for rebuilding the current `master` site, not for publishing unreviewed work. Validate the proposed changes locally before they are merged, then use the normal review path so the deployed commit is visible in Git history.
 
 ### Manual Deployment Commands
 
-#### Deploy from Local Machine
+There is no supported local upload command for this site. `mkdocs gh-deploy` writes to a `gh-pages` branch, while GitHub Pages is configured to deploy the artifact produced by the Actions workflow. Do not use `gh-deploy`, `mike deploy`, or a force-push as a substitute for the workflow.
 
-```bash
-# Build and deploy in one command
-mkdocs gh-deploy
+The local commands below build or preview files on your machine; they do not upload anything to Pages. Publishing happens when the workflow deploys its uploaded artifact after a change reaches `master`.
 
-# Deploy with custom commit message
-mkdocs gh-deploy -m "Manual deployment: emergency fix"
+#### Run the Workflow from GitHub Actions
 
-# Deploy from specific branch
-git checkout feature/test-branch
-mkdocs gh-deploy --force
+1. Open the repository's **Actions** tab.
+2. Select **Deploy Documentation to GitHub Pages**.
+3. Choose **Run workflow** and select `master`.
+4. Start the run and inspect its build and deploy jobs.
+5. Confirm the run succeeds before checking the public site.
 
-# Deploy to custom branch
-mkdocs gh-deploy -b gh-pages-test
-```
+A workflow dispatch on a non-`master` ref does not publish the site: the build job is restricted to `refs/heads/master`. If the run is still executing, wait for both the build and deploy jobs to finish before checking the Pages URL.
+
+Before dispatching a rerun, confirm that the `master` branch contains the intended fix. The workflow does not take the files from a separate feature branch and merge them for you.
+
+Do not dispatch the workflow as a substitute for review. Use it only to rebuild the already-reviewed `master` content or to retry a deployment after its failure cause has been addressed.
+
+The build job installs the pinned Python requirements and Node.js 22, then runs `make test`. That command performs a strict MkDocs build, the language checks and the offline plugin fixtures. If any build step fails, the deploy job does not receive a successful artifact.
+
+After validation, the workflow uploads `./site` and deploys it through GitHub Pages. Its permissions are limited to reading repository contents and writing the Pages artifact and deployment identity; it does not push a generated site commit to `gh-pages`.
+
+#### Read a Workflow Result
+
+Open the run summary and confirm the **build** job succeeded before considering the deployment complete. A green build alone is not enough if the deploy job is still running or failed.
+
+If the build job fails, open its logs and find the first failing step. Check out the same branch locally, run `make test`, and correct the reported source or documentation error before requesting another workflow run.
+
+If the deploy job fails after a successful build, inspect the deploy job logs and the Pages environment status in that run. Do not fix the problem by pushing generated files to another branch; this workflow publishes the uploaded artifact.
+
+A rerun uses the source revision selected for that run. Confirm the run is for `master` and the intended commit before using **Re-run jobs** or dispatching the workflow again.
 
 #### Deploy Specific Version
 
+The Pages site does not deploy tags or older commits as separate versions. To review a historical file without publishing it, use the GitHub source view for the relevant commit or run:
+
 ```bash
-# Checkout specific tag
-git checkout v1.0.0
-
-# Deploy with version identifier
-mkdocs gh-deploy -m "Deploy version 1.0.0"
-
-# Return to master
-git checkout master
+git show <commit-hash>:docs/path/to/page.md
 ```
+
+If old documentation must become the current site again, make a reviewed change on a branch and merge it to `master`; do not deploy from a detached tag. The merge triggers a new build of the current site rather than creating a second version.
+
+To restore a file from a prior commit, review the source diff first and bring only the intended content forward. Reverting an entire commit may also undo unrelated documentation changes that were included with it.
 
 ### Manual Deployment Workflow
 
+The project workflow has two supported ways to publish the current site: merge a reviewed change to `master`, or manually dispatch the workflow on `master` to rerun that deployment. A local `mkdocs build` or preview is not a publishing action.
+
+The branch push in the example below only creates a remote review branch. It does not publish the site. Open the pull request in GitHub and wait for the review and merge to `master` before expecting the public Pages content to change.
+
 ```bash
-# 1. Ensure clean working directory
-git status
+# 1. Validate the proposed change locally
+make test
 
-# 2. Build locally to test
-mkdocs build --clean
+# 2. Preview the site at http://127.0.0.1:8000
+make dev
 
-# 3. Serve locally for verification
-mkdocs serve
-# Visit http://127.0.0.1:8000
+# 3. Create and push a short-lived branch, then open a pull request
+git switch -c docs/my-change
+git push -u origin docs/my-change
 
-# 4. Deploy to GitHub Pages
-mkdocs gh-deploy
+# 4. Review and merge the pull request to master.
+# The push to master starts the Pages workflow.
 
-# 5. Verify deployment
-# Visit https://username.github.io/movian-docs/
+# 5. Inspect "Deploy Documentation to GitHub Pages" in Actions.
+# Confirm both build and deploy jobs succeeded.
+
+# 6. Visit the published site:
+# https://buksa.github.io/movian-docs/
 ```
+
+Afterward, check the page you changed as well as the home page. A successful deployment does not prove that every example behaves correctly in Movian; it confirms that the workflow built and deployed the site artifact.
 
 ---
 
@@ -408,41 +406,43 @@ After deployment, run automated checks:
 
 ```bash
 # Check site accessibility
-curl -I https://username.github.io/movian-docs/
+curl -I https://buksa.github.io/movian-docs/
 
 # Check specific pages
-curl -I https://username.github.io/movian-docs/plugins/api/core-api/
+curl -I https://buksa.github.io/movian-docs/plugins/api/core-api/
 
-# Run link checker
-make test-links
+# Validate the documentation locally
+make test
 
 # Verify search functionality
-curl https://username.github.io/movian-docs/search/search_index.json
+curl https://buksa.github.io/movian-docs/search/search_index.json
 ```
+
+`curl -I` checks the HTTP response headers; it does not confirm that the page contains the intended rendered text. Open the changed page in a browser and inspect its heading and corrected content.
+
+The search-index request checks that the generated index is reachable. It does not test the search interface, so enter a representative query in the published site's search control as a separate check.
+
+For a quick check of a specific page, use its public URL and confirm the expected heading or corrected text is present. If the site still shows older content, first confirm that the successful workflow run deployed the intended `master` commit, then reload without the browser cache.
 
 ### Manual Verification Checklist
 
 - [ ] **Homepage loads**: Main page displays correctly
 - [ ] **Navigation works**: All menu items accessible
 - [ ] **Search functions**: Search returns relevant results
-- [ ] **Links work**: Internal and external links functional
+- [ ] **Links work**: Internal links resolve in the strict MkDocs build
 - [ ] **Images display**: All images and diagrams visible
 - [ ] **Code highlighting**: Syntax highlighting applied
 - [ ] **Mobile responsive**: Site works on mobile devices
 - [ ] **Dark mode**: Theme switching works
 - [ ] **Mermaid diagrams**: Diagrams render correctly
+- [ ] **Changed page**: The deployed page contains the expected heading and updated text
+- [ ] **Workflow commit**: The successful Actions run corresponds to the merged `master` change
 
 ### Performance Verification
 
 ```bash
-# Check page load times
-curl -w "@curl-format.txt" -o /dev/null -s https://username.github.io/movian-docs/
-
-# curl-format.txt content:
-# time_namelookup:  %{time_namelookup}\n
-# time_connect:  %{time_connect}\n
-# time_starttransfer:  %{time_starttransfer}\n
-# time_total:  %{time_total}\n
+# Measure one request, if timing matters
+curl -o /dev/null -sS -w 'Total: %{time_total}s\n' https://buksa.github.io/movian-docs/
 ```
 
 ### Accessibility Verification
@@ -467,18 +467,13 @@ curl -w "@curl-format.txt" -o /dev/null -s https://username.github.io/movian-doc
 **Solutions:**
 
 ```bash
-# Check mkdocs.yml syntax
-python -c "import yaml; yaml.safe_load(open('mkdocs.yml'))"
-
-# Verify all files referenced in nav exist
-mkdocs build --verbose
-
-# Check for Markdown syntax errors
-find docs -name "*.md" -exec python -m markdown {} \; > /dev/null
-
-# Test build locally
-mkdocs build --clean
+# Run the same strict build and offline checks used by the workflow
+make test
 ```
+
+Read the first failing command in the terminal output or workflow log. The build step runs a strict MkDocs build, then the language checks and offline plugin fixtures; fixing only a warning elsewhere will not make a failing command pass.
+
+If the failure is in a page example, check the example against its stated source and runtime requirements. The MkDocs build does not launch Movian or execute plugin code inside the player.
 
 #### Issue: Site Not Updating
 
@@ -495,16 +490,14 @@ mkdocs build --clean
 # Check GitHub Pages settings
 # Settings → Pages → Source should be "GitHub Actions"
 
-# Verify gh-pages branch updated
-git fetch origin
-git log origin/gh-pages
-
-# Force rebuild
-mkdocs gh-deploy --force
-
-# Check deployment timestamp
-curl -I https://username.github.io/movian-docs/ | grep -i last-modified
+# Open the latest "Deploy Documentation to GitHub Pages" run in Actions.
+# If necessary, choose "Run workflow" on master and inspect the result.
+curl -I https://buksa.github.io/movian-docs/
 ```
+
+Check the Actions run's branch and commit before assuming the latest change was deployed. A successful run for an earlier `master` commit does not contain a later commit that has not yet reached `master`.
+
+If the latest intended run has a failed deploy job, inspect that job before dispatching another run. Rerunning the same failing source without addressing the cause usually repeats the failure.
 
 #### Issue: 404 Errors
 
@@ -529,8 +522,10 @@ grep -r "old-path" docs/
 
 # Rebuild with clean slate
 rm -rf site/
-mkdocs build
+make test
 ```
+
+Compare the missing page path against the navigation and links in `mkdocs.yml`, then rerun the strict build. The build reports unresolved internal links and missing navigation files before the workflow uploads the site.
 
 #### Issue: Search Not Working
 
@@ -556,6 +551,8 @@ ls site/search/search_index.json
 # Clear browser cache and retry
 ```
 
+Confirm the public search index responds at `https://buksa.github.io/movian-docs/search/search_index.json`. If it is available but search results remain empty, inspect the browser console and confirm the page being searched has reached the public site.
+
 #### Issue: Mermaid Diagrams Not Rendering
 
 **Symptoms:**
@@ -579,8 +576,10 @@ markdown_extensions:
 # Use Mermaid Live Editor: https://mermaid.live/
 
 # Rebuild documentation
-mkdocs build --clean
+make build
 ```
+
+The local build confirms that MkDocs processes the configured `mermaid` fence; it does not verify that a deployed browser renders every diagram. Check the published page in a browser if diagram rendering is the reported symptom.
 
 #### Issue: Slow Build Times
 
@@ -601,57 +600,37 @@ mkdocs build --clean
 # Disable unnecessary plugins in mkdocs.yml
 
 # Use incremental builds locally
-mkdocs serve  # Watches for changes
+make dev  # Watches for changes
 ```
+
+The workflow caches pip dependencies. A slow local preview and a slow Actions build can have different causes; use the build log to identify which step takes time before changing configuration.
 
 ### Rollback Procedures
 
 #### Rollback to Previous Commit
 
-```bash
-# Identify last good commit
-git log --oneline
-
-# Revert to specific commit
-git revert <commit-hash>
-
-# Push revert
-git push origin master
-
-# Automatic redeployment with reverted changes
-```
+1. Identify the bad change and the last known-good state with `git log --oneline`.
+2. Create a short-lived branch for the correction.
+3. Revert the bad commit on that branch:
+   ```bash
+   git revert <commit-hash>
+   ```
+4. Run `make test` and resolve any conflicts or validation failures.
+5. Push the branch and open a pull request:
+   ```bash
+   git push -u origin revert-bad-change
+   ```
+6. After review and merge to `master`, the Pages workflow deploys the reverted content.
 
 #### Rollback to Previous Tag
 
-```bash
-# List available tags
-git tag -l
+Tags do not publish separate Pages versions. If a source tag points to the revision whose text needs restoring, use that revision to identify the content, then make the correction through the reviewed revert procedure above. Do not deploy the tag directly.
 
-# Checkout previous tag
-git checkout v1.0.0
-
-# Force deploy
-mkdocs gh-deploy --force
-
-# Return to master
-git checkout master
-```
+Use `git show <commit-hash>:docs/path/to/page.md` to inspect the tagged source before preparing the correction. Review the diff carefully so the rollback changes only the intended page content.
 
 #### Emergency Rollback
 
-```bash
-# Checkout gh-pages branch
-git checkout gh-pages
-
-# Reset to previous commit
-git reset --hard HEAD~1
-
-# Force push
-git push origin gh-pages --force
-
-# Return to master
-git checkout master
-```
+For an urgent correction, use the same branch, validation and pull-request process, and clearly describe the user-visible impact in the pull request. After the fix is merged to `master`, monitor the Pages workflow and rerun it on `master` if the deployment run needs another attempt. Do not push directly to `master` or rewrite a Pages branch.
 
 ### Getting Help
 
@@ -671,31 +650,31 @@ If issues persist:
 
 Before deploying significant changes:
 
-- [ ] Test build locally: `mkdocs build`
-- [ ] Serve locally: `mkdocs serve`
-- [ ] Run validation: `make test`
-- [ ] Check links: `make test-links`
-- [ ] Review changes: `git diff`
-- [ ] Update CHANGELOG.md
-- [ ] Create descriptive commit message
+- [ ] Test build locally: `make test`
+- [ ] Preview locally: `make dev`
+- [ ] Review the proposed changes: `git diff`
+- [ ] Review the final diff before opening a pull request
+- [ ] Update `CHANGELOG.md` when the documentation change is notable
+- [ ] Create a descriptive commit message
+- [ ] Open a pull request and include the pages changed
+- [ ] Confirm the merged `master` run succeeds
 
 ### Deployment Timing
 
-- **Major updates**: Deploy during low-traffic periods
-- **Emergency fixes**: Deploy immediately
-- **Regular updates**: Deploy during business hours for monitoring
+- **Major updates**: Follow the same reviewed merge and workflow process as other changes
+- **Urgent fixes**: Use a short-lived branch and explain the impact in the pull request
+- **Routine updates**: Check the workflow result after the merge
 
 ### Monitoring
 
-- **Set up alerts**: Configure GitHub Actions notifications
-- **Check logs**: Review deployment logs regularly
-- **Monitor analytics**: Track page views and search queries
-- **User feedback**: Monitor issues and discussions
+- **Notifications**: Check your personal GitHub notification preferences if workflow alerts are needed
+- **Run status**: Review the build and deploy jobs in the Actions run
+- **User feedback**: Review reported problems in the repository's issue tracker
 
 ### Security
 
 - **Permissions**: Limit write access to repository
-- **Branch protection**: Require reviews for master branch
+- **Changes**: Submit a reviewed pull request to `master`; the deployment workflow runs after merge
 - **Secrets**: Never commit sensitive information
 - **Dependencies**: Keep dependencies updated
 
@@ -707,40 +686,28 @@ Before deploying significant changes:
 
 ```bash
 # Local development
-mkdocs serve                    # Start dev server
-mkdocs build                    # Build static site
-mkdocs build --clean            # Clean build
+make dev                         # Serve the site locally
+make build                       # Strict MkDocs build
 
-# Deployment
-mkdocs gh-deploy                # Deploy to GitHub Pages
-git push origin master          # Trigger auto-deployment
+# Validation
+make test                        # Strict build, i18n check, offline plugin tests
 
-# Version management
-git tag -a v1.1.0 -m "Release"  # Create tag
-git push origin v1.1.0          # Push tag
-mike deploy 1.1 latest          # Deploy with mike
+# Publishing
+git push -u origin my-branch     # Push the branch, then open a pull request
+# Merging the reviewed pull request to master triggers the Pages workflow
 
 # Verification
-curl -I https://site.url/       # Check accessibility
-make test-links                 # Validate links
-make test                       # Run all tests
-
-# Troubleshooting
-mkdocs build --verbose          # Verbose build
-git log origin/gh-pages         # Check gh-pages history
-mkdocs gh-deploy --force        # Force deployment
+curl -I https://buksa.github.io/movian-docs/  # Check site accessibility
 ```
 
 ### Useful Links
 
-- **Repository**: https://github.com/username/movian-docs
-- **Documentation Site**: https://username.github.io/movian-docs/
-- **GitHub Actions**: https://github.com/username/movian-docs/actions
+- **Repository**: https://github.com/Buksa/movian-docs
+- **Documentation Site**: https://buksa.github.io/movian-docs/
+- **GitHub Actions**: https://github.com/Buksa/movian-docs/actions
 - **MkDocs**: https://www.mkdocs.org/
 - **Material Theme**: https://squidfunk.github.io/mkdocs-material/
-- **Mike (Versioning)**: https://github.com/jimporter/mike
 
 ---
 
-*Last Updated: 2024-11-08*
-*Version: 1.0.0*
+*The published site reflects the current `master` deployment.*
