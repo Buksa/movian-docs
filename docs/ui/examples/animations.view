@@ -15,6 +15,7 @@ widget(list_y, {
     
     // IIR filter for smooth transitions
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -87,6 +88,7 @@ widget(list_y, {
     
     // Alpha (opacity) animations
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -157,6 +159,7 @@ widget(list_y, {
     
     // Color transitions
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -209,13 +212,13 @@ widget(list_y, {
                 width: 8em;
                 
                 widget(quad, {
-                    color: "#FF6600";
+                    color: "#663300";
                 });
                 
                 widget(label, {
                     caption: "Brightness";
                     align: center;
-                    color: 0.5 + 0.5 * iir(isNavFocused(), 8);
+                    color: 0.75 + 0.25 * iir(isNavFocused(), 8);
                 });
             });
         });
@@ -229,6 +232,7 @@ widget(list_y, {
     
     // Scale animations
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -303,6 +307,7 @@ widget(list_y, {
     
     // Combined animations
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -388,6 +393,7 @@ widget(list_y, {
     
     // Hover and press states
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -460,6 +466,7 @@ widget(list_y, {
     
     // Conditional visibility
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -543,6 +550,7 @@ widget(list_y, {
     
     // Loading/progress indicators
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -619,6 +627,7 @@ widget(list_y, {
     
     // Border animations
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
