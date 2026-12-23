@@ -4,6 +4,8 @@ lang: ru
 
 # Руководство разработчика по внедрению режима "Гармошка"
 
+Примеры кода ниже — фрагменты для маршрута плагина, если не сказано иное.
+
 ## 1. Быстрый старт
 
 **Что такое "Гармошка":** "Гармошка" (accordion) - это UI паттерн, который позволяет скрывать/показывать контент по клику на заголовок. В Movian это реализуется через динамическое добавление/удаление элементов с использованием `moveBefore()` для правильного позиционирования.
@@ -13,33 +15,38 @@ lang: ru
 function appendExpandableSection(page, title, data, itemFormatter) {
     var expanded = false;
     var children = [];
-    
+
     var header = page.appendAction(title + ' (развернуть)', function () {
         expanded = !expanded;
-        
+
         if (expanded) {
-            // Добавить элементы
+            // Позиция: перед пунктом, который идёт сразу за заголовком
+            var all = page.getItems();
+            var pos = all.indexOf(header);
+            var next = (pos !== -1 && pos + 1 < all.length) ? all[pos + 1] : null;
+
             data.forEach(function (d) {
                 var info = itemFormatter(d);
                 var it = page.appendItem(info.url, info.type || 'video', {
                     title: info.title,
                     icon: info.icon
                 });
+                if (next) it.moveBefore(next);
                 children.push(it);
             });
-            
+
             header.root.metadata.title = title + ' (свернуть)';
             header.root.subtype = 'play_arrow';
         } else {
-            // Удалить элементы
-            children.forEach(function (it) { 
-                try { it.destroy(); } catch (e) { } 
-            });
+            children.forEach(function (it) { it.destroy(); });
             children = [];
             header.root.metadata.title = title + ' (развернуть)';
             header.root.subtype = 'list';
         }
     }, 'list');
+
+    // appendAction() не добавляет пункт в page.items — без этой строки getItems() его не увидит
+    page.items.push(header);
 }
 ```
 
@@ -49,7 +56,6 @@ function appendExpandableSection(page, title, data, itemFormatter) {
 
 ### 2.1 Простая гармошка (appendExpandableSection)
 **Использование:** Независимые секции (актеры, режиссеры, поиск)
-**Источник:** `browse.js:292-321`
 
 **Преимущества:**
 - Простая реализация
@@ -58,7 +64,6 @@ function appendExpandableSection(page, title, data, itemFormatter) {
 
 ### 2.2 Сложная гармошка (toggleSeason)
 **Использование:** Сезоны сериалов (только один раскрыт)
-**Источник:** `seasonRenderer.js:41-96`
 
 **Преимущества:**
 - Эксклюзивное раскрытие
@@ -71,6 +76,8 @@ function appendExpandableSection(page, title, data, itemFormatter) {
 
 ### 3.1 Базовая структура
 ```javascript
+var ui = require('./utils/ui-helpers'); // файл из раздела 5.1
+
 function appendExpandableSection(page, title, data, itemFormatter) {
     var expanded = false;
     var children = [];
@@ -120,9 +127,7 @@ function appendExpandableSection(page, title, data, itemFormatter) {
     
     function collapseSection() {
         // Безопасно удаляем элементы
-        children.forEach(function (it) { 
-            try { it.destroy(); } catch (e) { } 
-        });
+        children.forEach(function (it) { it.destroy(); });
         children = [];
         
         // Обновляем заголовок
@@ -148,7 +153,7 @@ appendExpandableSection(page, 'Актеры', actors, function (actor) {
 appendExpandableSection(page, 'Поиск', searchOptions, function (option) {
     return {
         title: option.title,
-        icon: 'search-icon',
+        icon: Plugin.path + 'search.png',
         url: option.url,
         type: 'directory'
     };
@@ -173,6 +178,8 @@ function initAccordionState(page, data) {
 
 ### 4.2 Инициализация гармошки
 ```javascript
+var ui = require('./utils/ui-helpers'); // файл из раздела 5.1
+
 function renderAccordion(page, data) {
     var state = page._accordionState;
     state.headerItems = [];
@@ -246,9 +253,7 @@ function collapseSection(page) {
     var state = page._accordionState;
     
     // Безопасно удаляем все элементы контента
-    state.contentItems.forEach(function (it) { 
-        try { it.destroy(); } catch (e) { } 
-    });
+    state.contentItems.forEach(function (it) { it.destroy(); });
     state.contentItems = [];
 }
 
@@ -277,7 +282,7 @@ function updateHeaders(page) {
 
 ### 5.1 Безопасное создание действий
 ```javascript
-// utils/ui-helpers.js:39-45
+// utils/ui-helpers.js
 exports.appendAction = function (page, title, func, subtype) {
     var item = page.appendAction(title, func, subtype);
     if (page.items && page.items.indexOf(item) === -1) {
@@ -287,14 +292,12 @@ exports.appendAction = function (page, title, func, subtype) {
 };
 ```
 
-### 5.2 Безопасное удаление элементов
+`page.appendAction()` сам не добавляет пункт в `page.items`, поэтому без этой функции `page.getItems()` не найдёт заголовок.
+
+### 5.2 Удаление элементов
 ```javascript
-function safeDestroy(items) {
-    items.forEach(function (it) { 
-        try { it.destroy(); } catch (e) { 
-            // Игнорировать ошибки при удалении
-        } 
-    });
+function destroyItems(items) {
+    items.forEach(function (it) { it.destroy(); });
 }
 ```
 
@@ -322,12 +325,10 @@ if (nextItem) {
 }
 ```
 
-**2. Безопасно удаляйте элементы**
+**2. Удаляйте элементы и очищайте массив**
 ```javascript
-// ✅ ПРАВИЛЬНО
-children.forEach(function (it) { 
-    try { it.destroy(); } catch (e) { } 
-});
+children.forEach(function (it) { it.destroy(); });
+children = [];
 ```
 
 **3. Обновляйте визуальное состояние**
@@ -347,19 +348,18 @@ data.forEach(function (d) {
 });
 ```
 
-**2. НЕ забывайте обрабатывать ошибки**
-```javascript
-// ❌ НЕПРАВИЛЬНО
-children.forEach(function (it) { 
-    it.destroy();  // Может вызвать ошибку
-});
-```
+**2. НЕ обновляйте заголовок без удаления пунктов**
+
+`destroy()` исключений не бросает (повторный вызов тоже), поэтому `try/catch` вокруг него не обязателен.
 
 **3. НЕ храните ссылки на уничтоженные элементы**
 ```javascript
-// ❌ НЕПРАВИЛЬНО
-children = [];  // Хранит мертвые ссылки
-// Нужно сначала уничтожить, потом очистить массив
+// ❌ НЕПРАВИЛЬНО: пункты уничтожены, но массив не очищен и растёт при каждом раскрытии
+children.forEach(function (it) { it.destroy(); });
+
+// ✅ ПРАВИЛЬНО
+children.forEach(function (it) { it.destroy(); });
+children = [];
 ```
 
 ---
@@ -372,8 +372,8 @@ children = [];  // Хранит мертвые ссылки
 function cleanupAccordion(page) {
     var state = page._accordionState;
     if (state) {
-        safeDestroy(state.contentItems);
-        safeDestroy(state.headerItems);
+        destroyItems(state.contentItems);
+        destroyItems(state.headerItems);
         state.headerItems = [];
         state.contentItems = [];
         state.expandedIndex = -1;
@@ -386,14 +386,21 @@ function cleanupAccordion(page) {
 function expandSection(page, index) {
     var state = page._accordionState;
     var section = state.currentData.sections[index];
-    
-    // Загружаем данные только при раскрытии
-    if (!section.loadedData) {
-        section.loadedData = loadSectionData(section.id);
+
+    // Загружаем данные только при первом раскрытии
+    if (!section.items) {
+        section.items = loadSectionData(section.id); // ваша функция: массив {url, title, icon, type}
     }
-    
-    // Рендерим загруженные данные
-    renderSectionContent(page, section.loadedData);
+
+    var all = page.getItems();
+    var pos = all.indexOf(state.headerItems[index]);
+    var next = (pos !== -1 && pos + 1 < all.length) ? all[pos + 1] : null;
+
+    section.items.forEach(function (d) {
+        var item = page.appendItem(d.url, d.type || 'video', { title: d.title, icon: d.icon });
+        if (next) item.moveBefore(next);
+        state.contentItems.push(item);
+    });
 }
 ```
 
@@ -411,11 +418,15 @@ function saveAccordionState(page) {
 
 function restoreAccordionState(page) {
     var saved = page._savedState;
-    if (saved && (Date.now() - saved.timestamp < 300000)) { // 5 минут
+    if (saved && saved.expandedIndex !== -1 &&
+        saved.expandedIndex !== page._accordionState.expandedIndex &&
+        (Date.now() - saved.timestamp < 300000)) { // 5 минут
         toggleSection(page, saved.expandedIndex);
     }
 }
 ```
+
+Состояние живёт только пока существует объект `page` (например, при перерисовке той же страницы). Для сохранения между открытиями используйте постоянное хранилище, например `var store = require('movian/store').create('accordion');`.
 
 ---
 
@@ -442,15 +453,15 @@ createAccordionMenu(page, [
     {
         title: 'Фильмы',
         items: [
-            { title: 'Новинки', url: 'movies:new', icon: 'new' },
-            { title: 'Популярные', url: 'movies:popular', icon: 'popular' }
+            { title: 'Новинки', url: 'movies:new', icon: Plugin.path + 'new.png' },
+            { title: 'Популярные', url: 'movies:popular', icon: Plugin.path + 'popular.png' }
         ]
     },
     {
         title: 'Сериалы',
         items: [
-            { title: 'Новинки', url: 'series:new', icon: 'new' },
-            { title: 'Популярные', url: 'series:popular', icon: 'popular' }
+            { title: 'Новинки', url: 'series:new', icon: Plugin.path + 'new.png' },
+            { title: 'Популярные', url: 'series:popular', icon: Plugin.path + 'popular.png' }
         ]
     }
 ]);
@@ -467,7 +478,7 @@ function createSeasonAccordion(page, seriesData) {
                 items: season.episodes.map(function (episode) {
                     return {
                         title: 'Эпизод ' + episode.number + ': ' + episode.title,
-                        url: 'play:' + series.id + ':' + season.number + ':' + episode.number,
+                        url: 'play:' + seriesData.id + ':' + season.number + ':' + episode.number,
                         icon: episode.still,
                         type: 'video',
                         description: episode.overview
@@ -482,6 +493,7 @@ function createSeasonAccordion(page, seriesData) {
 
 // Использование
 createSeasonAccordion(page, {
+    id: 'show1',
     seasons: [
         {
             id: 'season1',
@@ -504,8 +516,8 @@ createSeasonAccordion(page, {
 **Проблема:** Элементы добавляются не в том месте
 **Решение:** Проверьте логику `moveBefore()` и позицию `nextItem`
 
-**Проблема:** Ошибки при удалении элементов
-**Решение:** Используйте try-catch вокруг `destroy()`
+**Проблема:** После сворачивания пункты остаются на странице
+**Решение:** Проверьте, что каждый `appendItem()` сохраняет результат в массив, из которого потом вызывается `destroy()`
 
 **Проблема:** Память не освобождается
 **Решение:** Очищайте массивы после уничтожения элементов
@@ -524,29 +536,22 @@ function debugAccordionState(page) {
 function validateAccordion(page) {
     var state = page._accordionState;
     if (!state) return false;
-    
-    // Проверяем целостность ссылок
-    var validHeaders = state.headerItems.filter(function (h) {
-        return h && h.root;
-    });
-    
-    var validContent = state.contentItems.filter(function (c) {
-        return c && c.root;
-    });
-    
-    return validHeaders.length === state.headerItems.length &&
-           validContent.length === state.contentItems.length;
+
+    // destroy() убирает пункт из page.items, поэтому живой пункт виден в getItems()
+    var live = page.getItems();
+    function alive(it) { return live.indexOf(it) !== -1; }
+
+    return state.headerItems.every(alive) && state.contentItems.every(alive);
 }
 ```
 
 ---
-
 ## Ключевые моменты
 
-- **Позиционирование:** Всегда используйте `moveBefore()` для правильной вставки
-- **Безопасность:** Оборачивайте `destroy()` в try-catch
-- **Состояние:** Для сложных гармошек используйте глобальное состояние страницы
+- **Позиционирование:** После заголовка вставляйте пункты с помощью `moveBefore()`
+- **Удаление:** Уничтожайте пункты при сворачивании и очищайте их массив
+- **Состояние:** Для сложных гармошек храните текущий индекс в объекте `page`
 - **Визуальная обратная связь:** Обновляйте заголовки и иконки при переключении
 - **Память:** Очищайте ссылки на уничтоженные элементы
 
-**Готово к использованию в любых Movian плагинах.**
+Заголовки-действия отображаются шаблоном списка `glwskins/flat/items/list/action.view`; для сетки в Flat Skin нет шаблона для действий.
