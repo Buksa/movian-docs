@@ -11,6 +11,8 @@ Example of integrating with HTTP JSON APIs.
 
 - JSON-shaped mock data
 - Error handling
+- Popular renders three sample items from the local data set.
+- Searching for `Big` returns Big Buck Bunny from that same data set.
 
 ## Usage
 
