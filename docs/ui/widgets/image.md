@@ -22,7 +22,6 @@ The image uses the size allocated by its parent and draws the texture within tha
 
 **Properties:**
 - **source**: Image URL or file path
-- **aspect**: Force specific aspect ratio
 - **angle**: Rotation angle in degrees
 - **saturation**: Wash toward white (0 = unchanged, 1 = white)
 - **alpha**: Opacity (0.0 to 1.0)
@@ -31,8 +30,8 @@ The image uses the size allocated by its parent and draws the texture within tha
 **Example:**
 ```view
 widget(image, {
-  source: "skin://poster.jpg";
-  aspect: 0.667;
+  source: "dataroot://res/svg/Movie.svg";
+  aspectConstraint: true;
   align: center;
 });
 ```
@@ -158,20 +157,9 @@ widget(image, { source: "dataroot://res/icons/icon.png"; });
 
 ### aspect
 
-Forces a specific aspect ratio for the image.
+The `aspect` attribute has no visible effect on image widgets in Movian 6: the requested ratio is passed to the texture loader and never used. To derive widget width from the loaded picture, use `aspectConstraint: true`.
 
-```view
-widget(image, {
-  source: "skin://photo.jpg";
-  aspect: 1.777; // 16:9 aspect ratio
-});
-```
-
-**Type:** Float (width/height ratio)  
-**Behavior:** Image scales to maintain specified aspect  
-**Constraint:** Does not constrain widget width by itself; enable `aspectConstraint: true` to derive width from the loaded texture ratio.
-
-**Source:** `glw_image_set_float`, `glw_image_update_constraints`
+**Source:** `glw_image_tex_load`, `glw_texture_loader.c`
 
 ### angle
 
@@ -268,8 +256,7 @@ widget(backdrop, {
 - Center stretches in both directions
 
 **Mode Flags:**
-- `bevelLeft`, `bevelRight` - Enable horizontal border bevels
-- `bevelTop`, `bevelBottom` - Enable vertical border bevels
+- `bevelLeft`, `bevelRight`, `bevelTop`, `bevelBottom` - Accepted, but have no visible effect in Movian 6
 - `borderOnly` - Render only borders, not center
 
 **Source:** `image_set_int16_4`, `mod_image_flags`
@@ -471,8 +458,8 @@ No image-loading or rendering benchmarks are included here. The source shows tex
 
 ```view
 widget(image, {
-  source: "skin://movie-poster.jpg";
-  aspect: 0.667;
+  source: "dataroot://res/svg/Movie.svg";
+  aspectConstraint: true;
   align: center;
   shadow: true;
 });
@@ -512,7 +499,6 @@ widget(backdrop, {
 widget(image, {
   source: "skin://avatar.jpg";
   cornerRadius: 50;
-  aspect: 1.0;
   align: center;
 });
 ```
@@ -549,7 +535,7 @@ widget(repeatedimage, {
 
 ### Image Stretched/Distorted
 
-- Use `aspect` for a requested texture aspect ratio or `aspectConstraint: true` to constrain widget width
+- Use `aspectConstraint: true` to derive widget width from the picture's ratio (`aspect` has no effect)
 - Check parent container constraints
 - Verify `align` settings
 
