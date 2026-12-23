@@ -2,26 +2,13 @@
 
 ## Overview
 
-This guide helps you migrate existing Movian plugins from the legacy API v1 to the modern API v2. The migration typically takes 1-4 hours for a standard plugin and provides significant benefits in performance, maintainability, and access to modern features.
+This guide explains how to replace the legacy API v1 `showtime`/`plugin` wrapper with explicit module dependencies in API v2. The time needed depends on how much of the wrapper a plugin uses.
 
 ## Why Migrate?
 
-### Benefits of API v2
-
-- ✅ **Better Performance**: No emulation layer overhead
-- ✅ **Modern ECMAScript**: Full ES5 support + extensions
-- ✅ **Module System**: Clean, organized code with `require()`
-- ✅ **Better Debugging**: Clearer stack traces and error messages
-- ✅ **New Features**: Access to APIs not available in v1
-- ✅ **Future-Proof**: Active development and support
-- ✅ **Best Practices**: Follows modern JavaScript patterns
-
-### API v1 Limitations
-
-- ⚠️ **Deprecated**: No new features added
-- ⚠️ **Performance**: Emulation layer adds overhead
-- ⚠️ **Global Pollution**: All APIs in global scope
-- ⚠️ **Limited Features**: Cannot access new API v2 capabilities
+- API v1 is the legacy interface: `res/ecmascript/legacy/api-v1.js` defines `showtime` and `plugin` on top of the same modules. New code should not depend on it.
+- With API v2 every dependency is visible in a `require()` line.
+- What does **not** change: the JavaScript engine (Duktape 1.8, ES5.1 in both versions — no `let`/`const`, arrow functions, template literals, `Promise`, or `class`), the set of native and `movian/*` modules, and `Page`/`Item` behaviour.
 
 ## Quick Start
 
@@ -30,7 +17,7 @@ This guide helps you migrate existing Movian plugins from the legacy API v1 to t
 For a basic plugin, you need to:
 
 1. Update `plugin.json` apiversion field
-2. Convert `require()` statements to use module paths
+2. Add `require()` calls for the modules you use
 3. Replace `showtime.*` calls with module methods
 4. Replace `plugin.*` calls with module methods
 
@@ -45,7 +32,7 @@ For a basic plugin, you need to:
 
 // main.js
 var response = showtime.httpGet(url);
-plugin.createService("My Service", "myservice:", "video", true);
+plugin.createService("My Service", "myservice:start", "video", true);
 ```
 
 **After (API v2)**:
@@ -60,7 +47,7 @@ var http = require('movian/http');
 var service = require('movian/service');
 
 var response = http.request(url);
-service.create("My Service", "myservice:", "video", true);
+service.create("My Service", "myservice:start", "video", true);
 ```
 
 ## Step-by-Step Migration
@@ -74,6 +61,7 @@ Change the `apiversion` field from `1` to `2`:
   "id": "my-plugin",
   "version": "1.0",
   "type": "ecmascript",
+  "file": "main.js",
   "apiversion": 2,
   "title": "My Plugin"
 }
@@ -101,7 +89,7 @@ var fs = require('native/fs');
 
 Replace all `showtime.*` and `plugin.*` calls with module equivalents.
 
-See [Breaking Changes](#breaking-changes) section for complete mapping.
+See [Breaking Changes](#breaking-changes) and [Remaining wrapper members](#remaining-wrapper-members) for the migration mapping.
 
 ### Step 4: Update Plugin Metadata Access
 
@@ -131,7 +119,7 @@ var pluginId = Plugin.id;
 
 ### 1. Module System
 
-The biggest change is the introduction of CommonJS modules.
+The main change is replacing legacy global wrappers with explicit module imports.
 
 **API v1** (Global objects):
 ```javascript
@@ -202,7 +190,7 @@ http.request(url, {
   if (err) {
     console.log("Error:", err);
   } else {
-    console.log("Response:", response);
+    console.log("Response:", response.toString());
   }
 });
 ```
@@ -239,7 +227,7 @@ service.create(
 ```javascript
 plugin.addURI("myservice:start", function(page) {
   page.type = "directory";
-  page.contents = "items";
+  page.loading = false;
   page.metadata.title = "My Service";
 });
 ```
@@ -250,7 +238,7 @@ var page = require('movian/page');
 
 new page.Route("myservice:start", function(page) {
   page.type = "directory";
-  page.contents = "items";
+  page.loading = false;
   page.metadata.title = "My Service";
 });
 ```
@@ -495,10 +483,11 @@ page.metadata.title = rt;
 
 **API v2**:
 ```javascript
-var prop = require('movian/prop');
+// Inside a Route callback; page is the callback argument.
+function RichText(s) { this.str = s.toString(); }
+RichText.prototype.toRichString = function() { return this.str; };
 
-var rt = new prop.RichText("Hello <b>World</b>");
-page.metadata.title = rt;
+page.metadata.title = new RichText("Hello <b>World</b>");
 ```
 
 ### 17. Item Hooks
@@ -539,10 +528,25 @@ plugin.addSubtitleProvider(function(req) {
 var subtitle = require('native/subtitle');
 
 subtitle.addProvider(function(root, query, basescore, autosel) {
-  subtitle.addItem(root, url, title, language, format, source,
-                   basescore + score, autosel);
+  // query holds what v1 exposed on req
+  subtitle.addItem(root, 'http://example.com/movie.srt', 'Movie', 'eng',
+                   'srt', 'My source', basescore, autosel);
 }, Plugin.id, Plugin.id);
 ```
+
+### 19. Remaining wrapper members
+
+| API v1 | API v2 |
+|---|---|
+| `showtime.sleep(sec)` | `Core.sleep(sec)` |
+| `showtime.xmlrpc(url, method, …)` | `require('movian/xmlrpc')` |
+| `showtime.probe(url)` | `require('native/io').probe(url)` |
+| `showtime.systemIpAddress()` | `require('native/misc').systemIpAddress()` |
+| `showtime.getSubtitleLanguages()` | `require('native/subtitle').getLanguages()` |
+| `plugin.selectView(…)` | `require('native/misc').selectView(…)` |
+| `plugin.addHTTPAuth(regex, fn)` | `require('native/io').httpInspectorCreate(regex, fn)` |
+| `plugin.properties` | `require('movian/prop').global.plugin[Plugin.id]` |
+| `plugin.config` | a plain object of your own |
 
 ## Complete API Mapping Reference
 
@@ -585,9 +589,9 @@ new page.Route("myplugin:start", function(page) {
 ```javascript
 (function(plugin) {
   var settings = plugin.createSettings("My Plugin", plugin.path + "icon.png");
-  var username = settings.createString("username", "Username", "");
+  var username = settings.createString("username", "Username", "", function(v) {});
   
-  var service = plugin.createService("My Service", "myservice:", "video", true);
+  var service = plugin.createService("My Service", "myservice:start", "video", true);
   
   plugin.addURI("myservice:start", function(page) {
     showtime.print("Username: " + username.value);
@@ -602,9 +606,9 @@ var service = require('movian/service');
 var page = require('movian/page');
 
 var s = new settings.globalSettings(Plugin.id, "My Plugin", Plugin.path + "icon.png");
-var username = s.createString("username", "Username", "");
+var username = s.createString("username", "Username", "", function(v) {});
 
-service.create("My Service", "myservice:", "video", true);
+service.create("My Service", "myservice:start", "video", true);
 
 new page.Route("myservice:start", function(page) {
   console.log("Username:", username.value);
@@ -659,8 +663,9 @@ new page.Searcher("My Search", Plugin.path + "icon.png", function(page, query) {
   var store = plugin.createStore("favorites");
   
   plugin.addURI("myplugin:add", function(page) {
-    store.favorites = store.favorites || [];
-    store.favorites.push({id: 123, title: "Item"});
+    var favorites = (store.favorites || []).slice(0);
+    favorites.push({id: 123, title: "Item"});
+    store.favorites = favorites;
   });
   
   plugin.addURI("myplugin:list", function(page) {
@@ -680,8 +685,9 @@ var page = require('movian/page');
 var s = store.create("favorites");
 
 new page.Route("myplugin:add", function(page) {
-  s.favorites = s.favorites || [];
-  s.favorites.push({id: 123, title: "Item"});
+  var favorites = (s.favorites || []).slice(0);
+  favorites.push({id: 123, title: "Item"});
+  s.favorites = favorites;
 });
 
 new page.Route("myplugin:list", function(page) {
@@ -761,16 +767,11 @@ Use this checklist to ensure complete migration:
 
 ### Common Issues
 
-#### Issue: "require is not defined"
+#### Issue: `Can't find module X`
 
-**Cause**: Forgot to update `apiversion` in plugin.json
+**Cause**: Wrong module name.
 
-**Solution**:
-```json
-{
-  "apiversion": 2
-}
-```
+**Solution**: Public modules are `movian/…`, native modules are `native/…`, and your own files are loaded relative to the plugin folder with paths such as `require('./lib/util')`.
 
 #### Issue: "showtime is not defined"
 
@@ -843,7 +844,6 @@ var response = http.request(url, {
 ### Basic Functionality Test
 
 ```javascript
-var http = require('movian/http');
 var service = require('movian/service');
 var page = require('movian/page');
 
@@ -856,13 +856,7 @@ new page.Route("test:start", function(page) {
   console.log("Page opened");
   page.type = "directory";
   page.metadata.title = "Test Page";
-  
-  try {
-    var response = http.request("https://httpbin.org/get");
-    console.log("HTTP test passed");
-  } catch(e) {
-    console.error("HTTP test failed:", e);
-  }
+  page.loading = false;
 });
 ```
 
@@ -907,35 +901,7 @@ for (var name in tests) {
 
 ## Performance Considerations
 
-### API v2 Performance Benefits
-
-- **No emulation overhead**: Direct module calls
-- **Better memory usage**: Modules loaded on demand
-- **Faster startup**: No global object construction
-- **Optimized runtime**: Native Duktape performance
-
-### Benchmarking
-
-**API v1** (with emulation):
-```javascript
-var start = Date.now();
-for (var i = 0; i < 1000; i++) {
-  showtime.httpGet(url);  // Goes through emulation layer
-}
-var time = Date.now() - start;
-```
-
-**API v2** (native):
-```javascript
-var http = require('movian/http');
-var start = Date.now();
-for (var i = 0; i < 1000; i++) {
-  http.request(url);  // Direct call
-}
-var time = Date.now() - start;
-```
-
-Typical improvement: **10-30% faster** for API-heavy operations.
+The v1 wrapper forwards calls to the same modules, so do not expect a measurable speed-up of requests or page building. What v2 saves is compiling and running `api-v1.js` once at plugin load. With debugging enabled for the plugin the core logs that cost (`API v1 emulation: Compile:…ms Exec:…ms`).
 
 ## Best Practices for API v2
 
@@ -961,7 +927,7 @@ function fetchData(endpoint) {
 }
 
 // Main logic
-service.create("My Service", "myservice:", "video", true);
+service.create("My Service", "myservice:start", "video", true);
 ```
 
 ### 2. Error Handling
@@ -1003,6 +969,7 @@ http.request(url, {}, function(err, response) {
 
 ```javascript
 var settings = require('movian/settings');
+var popup = require('native/popup');
 
 var config = new settings.globalSettings(
   Plugin.id,
@@ -1034,16 +1001,8 @@ function makeRequest() {
 
 ## Source References
 
-- **API v1 Emulation**: `movian/res/ecmascript/legacy/api-v1.js`
-- **API Version Constants**: `movian/src/ecmascript/ecmascript.h:227`
-- **Runtime Implementation**: `movian/src/ecmascript/ecmascript.c`
-
----
-
-**Status**: ✅ Ready for Use  
-**Last Updated**: 2025-11-08  
-**Movian Version**: 4.8+  
-**Accuracy**: 🟢 Verified from source code and testing
+- **API version selection**: `movian/src/plugins.c` (`apiversion`, default 1) and `movian/src/ecmascript/ecmascript.c` (`ecmascript_plugin_load`)
+- **API v1 wrapper**: `movian/res/ecmascript/legacy/api-v1.js`
 
 ## Need Help?
 
@@ -1055,4 +1014,4 @@ If you encounter issues during migration:
 4. Check Movian logs for error messages
 5. Test with minimal code first, then add complexity
 
-**Migration typically takes 1-4 hours and provides significant long-term benefits!**
+The time needed for migration depends on how much of the `showtime` and `plugin` APIs the plugin uses.
