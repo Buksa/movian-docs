@@ -48,7 +48,7 @@ Data presentation patterns:
 - Vertical scrollable lists (`list_y`)
 - Horizontal scrollable lists (`list_x`)
 - Dynamic content with cloner
-- Grid layouts using nested containers and the registered `array` widget
+- Grid layouts using nested containers
 - Scrollbar indicators
 - Focusable list items
 - Data binding with `$self`
