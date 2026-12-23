@@ -128,32 +128,82 @@ Standalone view file examples demonstrating UI concepts.
 
 ## Skin Examples
 
-Two teaching examples: a standalone minimal skin and an advanced overlay on Flat.
+Two teaching examples: a standalone minimal skin and a focused advanced overlay on Flat. The trees below match the files currently checked into each directory.
 
 ### Minimal Skin
 
 **Location**: `docs/ui/theming/examples/minimal-skin/`
 
-**Structure**: The directory contains `universe.view`, background and loading views, home/directory/settings/video/fallback pages, typed list rows, popup views, and a README. It does not contain `theme.view`.
+**Structure**: a standalone entry point, page views, typed list rows, and popup views. It has no `theme.view`.
+
+```text
+minimal-skin/
+├── README.md
+├── background.view
+├── items/list/action.view
+├── items/list/bool.view
+├── items/list/default.view
+├── items/list/multiopt.view
+├── items/list/separator.view
+├── items/list/string.view
+├── loading.view
+├── pages/directory.view
+├── pages/home.view
+├── pages/settings.view
+├── pages/unknown.view
+├── pages/video.view
+├── popups/auth.view
+├── popups/filepicker.view
+├── popups/message.view
+├── popups/resume.view
+├── popups/textDialog.view
+├── popups/unknown.view
+└── universe.view
+```
+
+- `universe.view` routes page and popup types and loads the background, loading view, audio line, and notifications.
+- `pages/video.view` keeps a short control strip at the top so bottom-positioned subtitles remain visible.
+- `items/list/` contains action, boolean, fallback, choice, separator, and string rows.
+- `popups/` handles authentication, file selection, messages, resume, text dialogs, and unknown popup types.
 
 **Features**:
-- Standalone entry point and simple page routing
-- Typed directory and settings rows
-- Basic dialogs and focus feedback
-- No on-screen keyboard or full OSD
+- Standalone entry point and dynamic page/popup routing
+- Typed directory and settings rows with fallback handling
+- Basic dialogs and visible remote-focus feedback
+- No on-screen keyboard or full video OSD
 
 ### Advanced Skin
 
 **Location**: `docs/ui/theming/examples/advanced-skin/`
 
-**Structure**: The directory contains only overrides and additions: `advanced.view`, `background.view`, `components/sidebar.view`, `osd/osd_main.view`, `pages/home.view`, `pages/directory.view`, `playdecks/landscape/tracks.view`, two popup views, and a README. Flat supplies the rest.
+**Structure**: only overrides and additions; Flat supplies all other files.
+
+```text
+advanced-skin/
+├── README.md
+├── advanced.view
+├── background.view
+├── components/sidebar.view
+├── osd/osd_main.view
+├── pages/directory.view
+├── pages/home.view
+├── playdecks/landscape/tracks.view
+├── popups/auth.view
+└── popups/message.view
+```
+
+- `advanced.view` imports Flat's theme and defines the header, focus, and sidebar-action macros.
+- `components/sidebar.view` provides navigation, information, and log actions.
+- `osd/osd_main.view` overrides the video OSD main menu; track and settings pages remain Flat's.
+- `playdecks/landscape/tracks.view` overrides the landscape audio-track deck only.
+- The two popup files override authentication and message; other popup types remain Flat's.
 
 **Features**:
 - A small header, focus, and sidebar-action macro set
-- An OSD main-menu overlay that reuses Flat pages
-- An audio-track playdeck override
+- A custom OSD main menu that reuses Flat pages and actions
+- An audio-track playdeck override; video playback UI remains Flat's
 - Authentication and message popup overrides
-- Not a complete standalone skin or complete OSD
+- Not a complete standalone skin or a complete OSD
 
 ---
 

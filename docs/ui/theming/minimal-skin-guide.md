@@ -400,11 +400,11 @@ The command above copies the complete example, including its page, row, and popu
 
 ### 3. Activate Skin
 
-F5 reloads the UI after a view edit. For a clean run, start Movian with `--skin "$PWD/my-skin"` again.
+In C Movian, F5 reloads the UI after a view edit. This key mapping is source-verified for C Movian; if the platform does not deliver F5, restart Movian with the same `--skin` path.
 
 ### 4. Debugging
 
-**Read the log:** Press F4 to open the log window. If the screen is empty, start with the first `GLW ... Error` line; it identifies a view file and line. Fix that error before changing unrelated layout. To print a container's layout while debugging, add `debug: true;` to that container and inspect the Movian console output.
+**Read the log:** This standalone skin does not load Flat's `log.view` and has no Log Window, so F4 does nothing here. For C Movian, start with `movian -d --skin "$PWD/my-skin"` and inspect `<cache-path>/log/movian-0.log`; the `-d` flag and path are C Movian behavior. Remote-only users can temporarily switch to Flat or the advanced overlay, open its sidebar or video OSD menu, and choose **Log Window**. Those menu routes are not present in minimal-skin. If the screen is empty, start with the first `GLW ... Error` line; it identifies a view file and line. Fix that error before changing unrelated layout. To print a container's layout while debugging, add `debug: true;` to that container and inspect the C Movian console output.
 
 **Common issues:**
 - **Syntax errors**: Check for missing braces, semicolons
@@ -532,9 +532,9 @@ The minimal skin has no on-screen keyboard. In a remote-only session, Activate f
 From the repository root, copy the example to a new directory and start Movian with that directory as the `--skin` path. Then:
 
 1. Change one color in `universe.view` or one caption in the page you are testing.
-2. Press F5 to reload the UI.
+2. In C Movian, press F5 to reload the UI. On other platforms, use the runtime's UI-reload control if available or restart Movian with the same `--skin` path.
 3. Look at that same page and compare it with the previous result.
-4. If it is blank, press F4 and copy the first `GLW ... Error` line. The file and line in that message are more useful than a screenshot alone.
+4. If it is blank, copy the first `GLW ... Error` line from the C Movian log at `<cache-path>/log/movian-0.log`. Minimal-skin cannot open that log in a popup; on a remote-only setup, temporarily switch to Flat or the advanced overlay and choose **Log Window** from its sidebar or video OSD menu.
 5. Fix the named source file, reload, and check the same action again.
 
 If asking an AI for help, provide the exact error line, the full path of the view that failed, and a small surrounding code block. Do not ask it to invent an API call from the error text alone; compare the call with a working view in this example or with the Flat source.
@@ -575,9 +575,9 @@ Use a remote control and check the screen, not only the syntax checker:
 3. Open Settings and change a boolean or choice; confirm the displayed value changes.
 4. Open a message and use both OK and Cancel; check that each closes the popup.
 5. Open a text dialog and note that this example has no on-screen keyboard.
-6. Start video and check that the image remains visible behind the low control strip.
+6. Start video with subtitles and check that the video image and subtitle remain visible below the top-aligned control strip.
 7. Press Back from a nested page and confirm that navigation returns to the previous page.
-8. Open F4 and scan for `GLW ... Error` after visiting the routes.
+8. In C Movian, inspect `<cache-path>/log/movian-0.log` for `GLW ... Error` after visiting the routes. The minimal skin has no F4 log window; remote-only users can use Flat or advanced-skin's **Log Window** menu action.
 
 `mdev check views` checks syntax only. It does not prove that a loader selected the intended file, that a control has visible focus, or that the response returned to Movian.
 ## Keep the two examples separate
@@ -590,7 +590,7 @@ For a quick decision:
 
 - Use the minimal example when you want a small folder you can start directly with `--skin`.
 - Use the advanced example when you want to replace selected parts of Flat without rebuilding its entire universe.
-- In either case, open the F4 log after a screen fails to load. A missing `skin://` path and an unsupported widget expression are different errors; fix the exact one reported.
+- If a screen fails to load in minimal-skin, inspect the C Movian log at `<cache-path>/log/movian-0.log`; this skin has no F4 log view. On a remote-only setup, switch to Flat or advanced-skin, open the sidebar or video OSD menu, and choose **Log Window**. A missing `skin://` path and an unsupported widget expression are different errors; fix the exact one reported.
 ## Compare a reference view before adding code
 
 A directory listing does not prove a view is reachable. Start at `universe.view`, follow its `source:` path, and check the exact file selected from the page or popup type. A file can pass `mdev check views` and still never be loaded.

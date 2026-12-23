@@ -13,7 +13,8 @@ widget(container_z, {
   });
 
   widget(container_y, {
-    align: bottom;
+    // Keep controls above bottom-positioned subtitle overlays.
+    align: top;
     widget(container_z, {
       height: 6em;
       widget(quad, { color: 0; alpha: 0.72; });
