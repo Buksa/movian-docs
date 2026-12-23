@@ -211,6 +211,14 @@ void es_dump_err_ex(duk_context *ctx, const char *native_func,
 }
 ```
 
+### Plugin Record After a Script Error
+
+Manifest or entry-file load failures return an error to the plugin manager.
+
+A syntax or runtime exception is logged; `ecmascript_plugin_load` still returns success after the exception path, so the plugin remains listed as loaded.
+
+Resources registered before the exception remain until explicit destruction or context unload; there is no automatic retry.
+
 ### Recovery Mechanisms
 
 1. **Graceful Degradation**: Core Movian functionality continues
