@@ -2,8 +2,8 @@
 $view.page = 0;
 
 widget(deck, {
-  onEvent(back, { $view.page = 0; });
-  onEvent(cancel, { $view.page = 0; });
+  onEvent(back, { $view.page = 0; }, $view.page);
+  onEvent(cancel, { $view.page = 0; }, $view.page);
 
   widget(container_z, {
     height: 2.5em;

@@ -1,0 +1,14 @@
+// Show the error text supplied by the failed navigation request.
+widget(container_y, {
+  align: center;
+  spacing: 1em;
+  widget(label, { align: center; caption: _("Unable to open resource"); });
+  widget(label, { align: center; maxlines: 10; caption: $self.model.error; });
+  widget(container_z, {
+    height: 2.5em;
+    focusable: true;
+    onEvent(activate, event("Back"));
+    widget(quad, { color: $ui.color1; alpha: select(isNavFocused(), 0.65, 0.1); });
+    widget(label, { caption: _("Back"); align: center; });
+  });
+});

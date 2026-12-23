@@ -90,6 +90,36 @@ widget(popup, {
         });
       });
 
+      widget(container_y, {
+        hidden: $self.disableDomain;
+        spacing: 0.25em;
+        widget(label, { caption: _("Domain"); color: 1; });
+        widget(container_z, {
+          height: 2.5em;
+          widget(quad, { color: "#142c48"; alpha: 0.9; });
+          AdvancedFocus();
+          widget(text, {
+            id: "domain";
+            description: _("Domain");
+            focusable: true;
+            padding: [0.5em, 0.75em];
+            bind($self.domain);
+            onEvent(enter, deliverEvent($self.eventSink, "Ok"), $self.domain);
+          });
+        });
+      });
+      widget(container_z, {
+        hidden: !$self.canRemember;
+        height: 2.5em;
+        focusable: true;
+        onEvent(activate, { toggle($self.rememberMe); });
+        AdvancedFocus();
+        widget(label, {
+          padding: [0.5em, 0.75em];
+          caption: _("Remember me") + ": " + select($self.rememberMe, _("On"), _("Off"));
+          color: 1;
+        });
+      });
       widget(container_x, {
         align: center;
         spacing: 1em;

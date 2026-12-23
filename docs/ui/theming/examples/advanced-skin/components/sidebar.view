@@ -44,7 +44,8 @@ widget(container_x, {
     AdvancedSidebarAction(_("Playback controls"),
                   "skin://icons/ic_play_arrow_48px.svg",
                   { focus("audio-playpause"); },
-                  $core.media.current.type != "tracks");
+                  $core.media.current.type != "tracks" ||
+                  $ui.orientation != "landscape");
 
     // Settings
     AdvancedSidebarAction(_("Settings"),

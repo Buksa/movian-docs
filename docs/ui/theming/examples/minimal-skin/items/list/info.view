@@ -1,0 +1,5 @@
+// Informational settings expose their description rather than a missing title.
+widget(label, {
+  maxlines: 10;
+  caption: $self.description;
+});

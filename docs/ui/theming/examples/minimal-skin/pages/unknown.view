@@ -1,5 +1,5 @@
 // Keep an unfamiliar page visible and give it a clear way back.
-onEvent(back, { navOpen("page:home"); });
+onEvent(back, navOpen("page:home"));
 
 widget(container_y, {
   align: center;

@@ -7,6 +7,12 @@ $ui.color3 = "#c2ddff";
 widget(container_z, {
   widget(loader, { source: "background.view"; });
 
+  // Keep loading outside the focus-owning page/popup layer.
+  widget(loader, {
+    hidden: !$nav.currentpage.model.loading;
+    source: "loading.view";
+  });
+
   widget(layer, {
     filterConstraintY: true;
     widget(playfield, {
@@ -16,11 +22,6 @@ widget(container_z, {
         alt: "skin://pages/unknown.view";
         source: "skin://pages/" + $self.model.type + ".view";
       });
-    });
-
-    widget(loader, {
-      hidden: !$nav.currentpage.model.loading;
-      source: "loading.view";
     });
 
     // Keep popups above pages so they own focus until answered.

@@ -46,7 +46,8 @@ widget(layer, {
     alpha: 0.5;
   });
   widget(loader, {
-    hidden: !$clone.showSidebar;
-    source: "skin://components/sidebar.view";
-  });
+  hidden: !$clone.showSidebar;
+  alpha: iir($clone.showSidebar, 20);
+  source: "skin://components/sidebar.view";
+});
 });

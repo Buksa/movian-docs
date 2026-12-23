@@ -19,6 +19,7 @@ widget(popup, {
             height: 2.5em;
             focusable: true;
             onEvent(activate, navOpen($self.url));
+            onEvent(right, navOpen($self.url, void, void, void, "descend"), $self.dir);
             widget(quad, {
               color: $ui.color1;
               alpha: select(isNavFocused(), 0.65, 0.1);

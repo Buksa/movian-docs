@@ -1,4 +1,7 @@
-// The video widget owns playback; the button and remote share PlayPause.
+// Close the page when playback stops and expose media loading to universe.view.
+$self.close = $self.media.playstatus == "stop";
+$self.model.loading = $self.media.loading;
+
 onEvent(back, { $self.close = true; });
 
 widget(container_z, {

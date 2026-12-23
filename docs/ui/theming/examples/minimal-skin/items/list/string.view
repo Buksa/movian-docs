@@ -17,6 +17,9 @@ widget(container_y, {
     widget(text, {
       id: "setting-text";
       description: $self.metadata.title ?? _("Text");
+      password: $self.password;
+      fileRequest: $self.fileRequest;
+      dirRequest: $self.dirRequest;
       focusable: true;
       bind($self.value);
     });
