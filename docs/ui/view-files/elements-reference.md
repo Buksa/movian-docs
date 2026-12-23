@@ -185,7 +185,7 @@ widget(label, {
 - `alpha` - Transparency
 - `aspectConstraint` - Maintain aspect ratio
 - `fixedSize` - Don't scale image
-- `bevelLeft/Right/Top/Bottom` - Bevel edges
+- `bevelLeft/Right/Top/Bottom` - Accepted, but have no visible effect in Movian 6
 
 **Example**:
 ```view
@@ -379,7 +379,7 @@ widget(array, {
 
 #### array
 
-`array` arranges child widgets in rows and columns. Set `childTilesX` and/or `childTilesY` and use `Xspacing` / `Yspacing` for grid spacing.
+`array` arranges child widgets in rows and columns. Set `childTilesX`, optionally with `childTilesY` (ignored on its own), and use `Xspacing` / `Yspacing` for grid spacing.
 
 #### deck
 
