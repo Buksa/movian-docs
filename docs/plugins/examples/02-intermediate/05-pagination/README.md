@@ -11,6 +11,7 @@ Example of paginated content loading.
 
 - Page navigation
 - Loading more items while scrolling (`asyncPaginator`)
+- The route can fill the initial view and append further batches as scrolling reaches the end.
 
 ## Usage
 
