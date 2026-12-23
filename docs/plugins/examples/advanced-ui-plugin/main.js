@@ -1,15 +1,9 @@
 /**
- * Advanced UI Plugin Example for Movian
- * 
- * Demonstrates advanced UI patterns and custom interface elements including:
- * - Custom view files and layouts
- * - Advanced UI components and widgets
- * - Animation and transition effects
- * - Interactive elements and event handling
- * - Custom themes and styling
- * - Property binding and data flow
- * 
- * Compatible with Movian 5.0+
+ * Advanced UI Plugin Example for Movian API v2.
+ *
+ * Demonstrates routes, settings, movian/store, properties, and item lists.
+ * Component, layout, animation, and interaction rows are placeholders.
+ * No custom GLW view files or animation handlers are included.
  */
 
 // Import required Movian modules
@@ -26,41 +20,39 @@ var PLUGIN_PREFIX = 'advanced-ui-plugin';
 var storage = store.create('advanced-ui-plugin-data');
 
 // Create main service entry
-service.create("Advanced UI Demo", PLUGIN_PREFIX + ":start", "other", true, "logo.png");
+service.create("Advanced UI Demo", PLUGIN_PREFIX + ":start", "other", true, Plugin.path + "logo.svg");
+
+// Create property nodes before settings callbacks can call updateTheme.
+var uiState = {
+    selectedItem: prop.createRoot(),
+    themeData: prop.createRoot()
+};
 
 // Plugin settings for UI customization
-settings.globalSettings(PLUGIN_PREFIX, "Advanced UI Plugin", "logo.png", "UI Customization");
+settings.globalSettings(Plugin.id, "Advanced UI Plugin", Plugin.path + "logo.svg", "UI Customization");
 
 settings.createDivider("Theme Options");
 
 settings.createMultiOpt("theme", "UI Theme", [
-    ["default", "Default Theme"],
+    ["default", "Default Theme", true],
     ["dark", "Dark Theme"],
     ["light", "Light Theme"],
     ["custom", "Custom Theme"]
-], "default", function(value) {
+], function(value) {
     console.log("Theme changed to: " + value);
     storage.theme = value;
+    updateTheme();
 });
 
-settings.createBool("enableAnimations", "Enable Animations", true, function(value) {
-    console.log("Animations " + (value ? "enabled" : "disabled"));
-    storage.animationsEnabled = value;
-});
-
-settings.createBool("enableTransitions", "Enable Transitions", true, function(value) {
-    console.log("Transitions " + (value ? "enabled" : "disabled"));
-    storage.transitionsEnabled = value;
-});
 
 settings.createDivider("Layout Options");
 
 settings.createMultiOpt("layoutStyle", "Layout Style", [
-    ["grid", "Grid Layout"],
+    ["grid", "Grid Layout", true],
     ["list", "List Layout"],
     ["card", "Card Layout"],
     ["mosaic", "Mosaic Layout"]
-], "grid", function(value) {
+], function(value) {
     console.log("Layout style: " + value);
     storage.layoutStyle = value;
 });
@@ -75,18 +67,9 @@ settings.createBool("showItemDetails", "Show Item Details", true, function(value
     storage.showItemDetails = value;
 });
 
-// Global properties for UI state management
-var uiState = {
-    currentView: prop.createRoot(),
-    selectedItem: prop.createRoot(),
-    animationState: prop.createRoot(),
-    themeData: prop.createRoot()
-};
 
 // Initialize UI state
-uiState.currentView.value = "main";
 uiState.selectedItem.value = null;
-uiState.animationState.value = "idle";
 uiState.themeData.value = {
     primaryColor: "#0066cc",
     secondaryColor: "#cc6600", 
@@ -139,119 +122,216 @@ function updateTheme() {
 }
 
 // Animation helpers
-function createFadeAnimation(element, duration, fromAlpha, toAlpha) {
-    if (!storage.animationsEnabled) return;
-    
-    return {
-        type: "fade",
-        element: element,
-        duration: duration || 500,
-        from: fromAlpha || 0,
-        to: toAlpha || 1
-    };
-}
-
-function createSlideAnimation(element, duration, direction) {
-    if (!storage.animationsEnabled) return;
-    
-    return {
-        type: "slide",
-        element: element,
-        duration: duration || 300,
-        direction: direction || "left"
-    };
-}
-
 // Custom UI components data
 var demoItems = [
     {
         id: 1,
-        title: "Interactive Card Demo",
-        description: "Demonstrates interactive card components with hover effects and animations",
+        title: "Card Names",
+        description: "Placeholder record displayed by the active skin's list view.",
         type: "demo",
         category: "Interactive",
         rating: 4.5,
         year: 2024,
-        thumbnail: "https://via.placeholder.com/300x200/0066cc/ffffff?text=Card+Demo",
+        thumbnail: "dataroot://res/svg/List.svg",
         metadata: {
             duration: "5 min",
             difficulty: "Intermediate",
-            features: ["Hover Effects", "Animations", "Click Handlers"]
+            features: ["Hover effect name", "Animation name", "Click-handler name"]
         }
     },
     {
         id: 2,
-        title: "Advanced List View",
-        description: "Shows advanced list layouts with custom item renderers and sorting",
+        title: "List Names",
+        description: "Placeholder record displayed by the active skin's list view.",
         type: "demo",
         category: "Layout",
         rating: 4.8,
         year: 2024,
-        thumbnail: "https://via.placeholder.com/300x200/cc6600/ffffff?text=List+Demo",
+        thumbnail: "dataroot://res/svg/List.svg",
         metadata: {
             duration: "3 min",
             difficulty: "Advanced",
-            features: ["Custom Renderers", "Sorting", "Filtering"]
+            features: ["Renderer name", "Sorting name", "Filtering name"]
         }
     },
     {
         id: 3,
-        title: "Animation Showcase",
-        description: "Comprehensive animation examples including transitions and effects",
+        title: "Animation Names",
+        description: "Placeholder record displayed by the active skin's list view.",
         type: "demo",
         category: "Animation",
         rating: 4.7,
         year: 2024,
-        thumbnail: "https://via.placeholder.com/300x200/00cc66/ffffff?text=Animation",
+        thumbnail: "dataroot://res/svg/Play.svg",
         metadata: {
             duration: "7 min",
             difficulty: "Advanced",
-            features: ["Transitions", "Keyframes", "Easing"]
+            features: ["Transition name", "Keyframe name", "Easing name"]
         }
     },
     {
         id: 4,
-        title: "Custom Controls",
-        description: "Custom UI controls including sliders, toggles, and input fields",
+        title: "Control Names",
+        description: "Placeholder record displayed by the active skin's list view.",
         type: "demo",
         category: "Controls",
         rating: 4.6,
         year: 2024,
-        thumbnail: "https://via.placeholder.com/300x200/cc0066/ffffff?text=Controls",
+        thumbnail: "dataroot://res/svg/Command.svg",
         metadata: {
             duration: "4 min",
             difficulty: "Intermediate",
-            features: ["Sliders", "Toggles", "Input Fields"]
+            features: ["Slider name", "Toggle name", "Field name"]
         }
     },
     {
         id: 5,
-        title: "Data Visualization",
-        description: "Charts, graphs, and data visualization components",
+        title: "Visualization Names",
+        description: "Placeholder record displayed by the active skin's list view.",
         type: "demo",
         category: "Visualization",
         rating: 4.9,
         year: 2024,
-        thumbnail: "https://via.placeholder.com/300x200/6600cc/ffffff?text=Charts",
+        thumbnail: "dataroot://res/svg/Script.svg",
         metadata: {
             duration: "6 min",
             difficulty: "Advanced",
-            features: ["Charts", "Graphs", "Real-time Data"]
+            features: ["Chart name", "Graph name", "Data label"]
         }
     },
     {
         id: 6,
-        title: "Responsive Layout",
-        description: "Responsive design patterns that adapt to different screen sizes",
+        title: "Layout Names",
+        description: "Placeholder record displayed by the active skin's list view.",
         type: "demo",
         category: "Layout",
         rating: 4.4,
         year: 2024,
-        thumbnail: "https://via.placeholder.com/300x200/cc6666/ffffff?text=Responsive",
+        thumbnail: "dataroot://res/svg/List.svg",
         metadata: {
             duration: "5 min",
             difficulty: "Intermediate",
-            features: ["Responsive", "Adaptive", "Breakpoints"]
+            features: ["Responsive name", "Adaptive name", "Breakpoint name"]
+        }
+    },
+    {
+        id: 7,
+        title: "Navigation Examples",
+        description: "Placeholder record displayed by the active skin's list view.",
+        type: "demo",
+        category: "Navigation",
+        rating: 4.2,
+        year: 2024,
+        thumbnail: "dataroot://res/svg/NavRight.svg",
+        metadata: {
+            duration: "2 min",
+            difficulty: "Basic",
+            features: ["Menu names", "Route names", "No handlers"]
+        }
+    },
+    {
+        id: 8,
+        title: "Media Examples",
+        description: "Placeholder record displayed by the active skin's list view.",
+        type: "demo",
+        category: "Media",
+        rating: 4.3,
+        year: 2024,
+        thumbnail: "dataroot://res/svg/Movie.svg",
+        metadata: {
+            duration: "3 min",
+            difficulty: "Basic",
+            features: ["Player names", "Image names", "No controls"]
+        }
+    },
+    {
+        id: 9,
+        title: "Data Examples",
+        description: "Placeholder record displayed by the active skin's list view.",
+        type: "demo",
+        category: "Data",
+        rating: 4.6,
+        year: 2024,
+        thumbnail: "dataroot://res/svg/Script.svg",
+        metadata: {
+            duration: "4 min",
+            difficulty: "Intermediate",
+            features: ["Chart names", "Table names", "No rendering"]
+        }
+    },
+    {
+        id: 10,
+        title: "Button Names",
+        description: "Placeholder record displayed by the active skin's list view.",
+        type: "demo",
+        category: "Components",
+        rating: 4.1,
+        year: 2024,
+        thumbnail: "dataroot://res/svg/Command.svg",
+        metadata: {
+            duration: "2 min",
+            difficulty: "Basic",
+            features: ["Button names", "No controls", "Passive rows"]
+        }
+    },
+    {
+        id: 11,
+        title: "Card Names",
+        description: "Placeholder record displayed by the active skin's list view.",
+        type: "demo",
+        category: "Components",
+        rating: 4.4,
+        year: 2024,
+        thumbnail: "dataroot://res/svg/List.svg",
+        metadata: {
+            duration: "3 min",
+            difficulty: "Intermediate",
+            features: ["Card names", "No widgets", "Passive rows"]
+        }
+    },
+    {
+        id: 12,
+        title: "Theme Data Examples",
+        description: "Placeholder record displayed by the active skin's list view.",
+        type: "demo",
+        category: "Theme",
+        rating: 4.5,
+        year: 2024,
+        thumbnail: "dataroot://res/svg/Settings.svg",
+        metadata: {
+            duration: "3 min",
+            difficulty: "Intermediate",
+            features: ["Color strings", "Stored selection", "No skin styling"]
+        }
+    },
+    {
+        id: 13,
+        title: "Form Names",
+        description: "Placeholder record displayed by the active skin's list view.",
+        type: "demo",
+        category: "Interactions",
+        rating: 4.0,
+        year: 2024,
+        thumbnail: "dataroot://res/svg/Command.svg",
+        metadata: {
+            duration: "2 min",
+            difficulty: "Basic",
+            features: ["Field labels", "No handlers", "Passive rows"]
+        }
+    },
+    {
+        id: 14,
+        title: "List Names",
+        description: "Placeholder record displayed by the active skin's list view.",
+        type: "demo",
+        category: "Components",
+        rating: 4.3,
+        year: 2024,
+        thumbnail: "dataroot://res/svg/List.svg",
+        metadata: {
+            duration: "3 min",
+            difficulty: "Basic",
+            features: ["List names", "No custom renderer", "Passive rows"]
         }
     }
 ];
@@ -260,14 +340,9 @@ var demoItems = [
 new page.Route(PLUGIN_PREFIX + ':start', function(page) {
     page.type = "directory";
     page.metadata.title = "Advanced UI Demo";
-    page.metadata.logo = "logo.png";
+    page.metadata.icon = Plugin.path + "logo.svg";
     
-    // Set custom view file if available
-    try {
-        page.metadata.glwview = Plugin.path + "views/main.view";
-    } catch (e) {
-        console.log("Custom view not available, using default");
-    }
+    // No custom .view is included; let the active skin render the item list.
     
     // Update theme
     updateTheme();
@@ -275,14 +350,13 @@ new page.Route(PLUGIN_PREFIX + ':start', function(page) {
     // Bind UI state properties to page
     page.metadata.uiState = uiState;
     page.metadata.theme = uiState.themeData.value;
-    page.metadata.animationsEnabled = storage.animationsEnabled;
     page.metadata.layoutStyle = storage.layoutStyle || "grid";
     
     // Navigation sections
     page.appendItem(PLUGIN_PREFIX + ":components", "directory", {
-        title: "🧩 UI Components",
-        description: "Explore various UI components and widgets",
-        icon: "dataroot://resources/svg/Grid.svg",
+        title: "🧩 UI Component Entries",
+        description: "Placeholder rows; no custom component views are included.",
+        icon: "dataroot://res/svg/List.svg",
         metadata: {
             section: "components",
             color: uiState.themeData.value.primaryColor
@@ -290,9 +364,9 @@ new page.Route(PLUGIN_PREFIX + ':start', function(page) {
     });
     
     page.appendItem(PLUGIN_PREFIX + ":layouts", "directory", {
-        title: "📐 Layout Examples",
-        description: "Different layout patterns and responsive designs",
-        icon: "dataroot://resources/svg/Layout.svg",
+        title: "📐 Layout Entries",
+        description: "Sample item rows rendered by the active skin's directory view.",
+        icon: "dataroot://res/svg/List.svg",
         metadata: {
             section: "layouts",
             color: uiState.themeData.value.secondaryColor
@@ -300,9 +374,9 @@ new page.Route(PLUGIN_PREFIX + ':start', function(page) {
     });
     
     page.appendItem(PLUGIN_PREFIX + ":animations", "directory", {
-        title: "✨ Animations",
-        description: "Animation and transition demonstrations",
-        icon: "dataroot://resources/svg/Animation.svg",
+        title: "✨ Animation Placeholders",
+        description: "Names only; this plugin does not run animations.",
+        icon: "dataroot://res/svg/Play.svg",
         metadata: {
             section: "animations",
             color: uiState.themeData.value.accentColor
@@ -310,9 +384,9 @@ new page.Route(PLUGIN_PREFIX + ':start', function(page) {
     });
     
     page.appendItem(PLUGIN_PREFIX + ":interactive", "directory", {
-        title: "🎮 Interactive Elements",
-        description: "Interactive components and event handling",
-        icon: "dataroot://resources/svg/Touch.svg",
+        title: "🎮 Interaction Placeholders",
+        description: "Names only; no interaction handlers are registered.",
+        icon: "dataroot://res/svg/Command.svg",
         metadata: {
             section: "interactive",
             color: "#e74c3c"
@@ -320,9 +394,9 @@ new page.Route(PLUGIN_PREFIX + ':start', function(page) {
     });
     
     page.appendItem(PLUGIN_PREFIX + ":themes", "directory", {
-        title: "🎨 Theme Gallery",
-        description: "Theme customization and styling examples",
-        icon: "dataroot://resources/svg/Palette.svg",
+        title: "🎨 Theme Data",
+        description: "Stored theme color values, not skin styling.",
+        icon: "dataroot://res/svg/Settings.svg",
         metadata: {
             section: "themes",
             color: "#9b59b6"
@@ -330,9 +404,9 @@ new page.Route(PLUGIN_PREFIX + ':start', function(page) {
     });
     
     page.appendItem(PLUGIN_PREFIX + ":showcase", "directory", {
-        title: "🏆 Showcase",
-        description: "Complete examples combining multiple UI concepts",
-        icon: "dataroot://resources/svg/Star.svg",
+        title: "🏆 Sample Items",
+        description: "Sample metadata records shown in the active skin's list view.",
+        icon: "dataroot://res/svg/Star.svg",
         metadata: {
             section: "showcase",
             color: "#f39c12"
@@ -347,49 +421,45 @@ new page.Route(PLUGIN_PREFIX + ':components', function(page) {
     page.type = "directory";
     page.metadata.title = "UI Components";
     
-    try {
-        page.metadata.glwview = Plugin.path + "views/components.view";
-    } catch (e) {
-        console.log("Components view not available");
-    }
+    // No component .view files are included.
     
     // Component categories
     var components = [
         {
             name: "Buttons & Controls",
-            description: "Various button styles and interactive controls",
+            description: "Placeholder names shown as passive list rows.",
             route: PLUGIN_PREFIX + ":components:buttons",
-            icon: "dataroot://resources/svg/Button.svg"
+            icon: "dataroot://res/svg/Command.svg"
         },
         {
             name: "Cards & Panels",
-            description: "Card layouts and information panels",
+            description: "Placeholder names shown as passive list rows.",
             route: PLUGIN_PREFIX + ":components:cards",
-            icon: "dataroot://resources/svg/Card.svg"
+            icon: "dataroot://res/svg/List.svg"
         },
         {
             name: "Lists & Grids",
-            description: "Advanced list and grid components",
+            description: "Placeholder names shown as passive list rows.",
             route: PLUGIN_PREFIX + ":components:lists",
-            icon: "dataroot://resources/svg/List.svg"
+            icon: "dataroot://res/svg/List.svg"
         },
         {
             name: "Navigation",
-            description: "Navigation components and breadcrumbs",
+            description: "Placeholder names shown as passive list rows.",
             route: PLUGIN_PREFIX + ":components:navigation",
-            icon: "dataroot://resources/svg/Navigation.svg"
+            icon: "dataroot://res/svg/NavRight.svg"
         },
         {
             name: "Media Elements",
-            description: "Video players, image galleries, and media controls",
+            description: "Placeholder names shown as passive list rows.",
             route: PLUGIN_PREFIX + ":components:media",
-            icon: "dataroot://resources/svg/Media.svg"
+            icon: "dataroot://res/svg/Movie.svg"
         },
         {
             name: "Data Display",
-            description: "Charts, tables, and data visualization",
+            description: "Placeholder names shown as passive list rows.",
             route: PLUGIN_PREFIX + ":components:data",
-            icon: "dataroot://resources/svg/Chart.svg"
+            icon: "dataroot://res/svg/Script.svg"
         }
     ];
     
@@ -413,34 +483,30 @@ new page.Route(PLUGIN_PREFIX + ':layouts', function(page) {
     page.type = "directory";
     page.metadata.title = "Layout Examples";
     
-    try {
-        page.metadata.glwview = Plugin.path + "views/layouts.view";
-    } catch (e) {
-        console.log("Layouts view not available");
-    }
+    // No layout .view files are included.
     
     var layouts = [
         {
             name: "Grid Layouts",
-            description: "Responsive grid systems and masonry layouts",
+            description: "Placeholder item names; the active skin renders this list.",
             items: 12,
             style: "grid"
         },
         {
             name: "Flexbox Layouts", 
-            description: "Flexible box layouts with dynamic sizing",
+            description: "Placeholder item names; the active skin renders this list.",
             items: 8,
             style: "flex"
         },
         {
             name: "Card Layouts",
-            description: "Card-based layouts with various arrangements",
+            description: "Placeholder item names; the active skin renders this list.",
             items: 15,
             style: "cards"
         },
         {
             name: "List Layouts",
-            description: "Advanced list layouts with custom renderers",
+            description: "Placeholder item names; the active skin renders this list.",
             items: 20,
             style: "list"
         }
@@ -450,7 +516,7 @@ new page.Route(PLUGIN_PREFIX + ':layouts', function(page) {
         page.appendItem(PLUGIN_PREFIX + ":layout:" + layout.style, "directory", {
             title: layout.name,
             description: layout.description + " (" + layout.items + " items)",
-            icon: "dataroot://resources/svg/Layout.svg",
+            icon: "dataroot://res/svg/List.svg",
             metadata: {
                 layoutStyle: layout.style,
                 itemCount: layout.items,
@@ -467,50 +533,37 @@ new page.Route(PLUGIN_PREFIX + ':animations', function(page) {
     page.type = "directory";
     page.metadata.title = "Animations & Transitions";
     
-    if (!storage.animationsEnabled) {
-        page.appendItem("", "info", {
-            title: "Animations Disabled",
-            description: "Enable animations in plugin settings to see examples"
-        });
-    }
-    
     var animations = [
         {
             name: "Fade Transitions",
-            description: "Smooth fade in/out effects",
+            description: "Placeholder name; no fade runs.",
             type: "fade"
         },
         {
             name: "Slide Animations",
-            description: "Sliding transitions and movements",
+            description: "Placeholder name; no sliding transition runs.",
             type: "slide"
         },
         {
             name: "Scale Effects",
-            description: "Zoom and scale transformations",
+            description: "Placeholder name; no scaling runs.",
             type: "scale"
         },
         {
             name: "Rotation Effects",
-            description: "Rotation and spin animations",
+            description: "Placeholder name; no rotation runs.",
             type: "rotate"
         },
         {
             name: "Complex Sequences",
-            description: "Multi-step animation sequences",
+            description: "Placeholder name; no sequence runs.",
             type: "sequence"
         }
     ];
     
     animations.forEach(function(animation) {
-        page.appendItem(PLUGIN_PREFIX + ":animation:" + animation.type, "directory", {
-            title: animation.name,
-            description: animation.description,
-            icon: "dataroot://resources/svg/Animation.svg",
-            metadata: {
-                animationType: animation.type,
-                enabled: storage.animationsEnabled
-            }
+        page.appendPassiveItem("label", null, {
+            title: animation.name + " — " + animation.description
         });
     });
     
@@ -526,39 +579,34 @@ new page.Route(PLUGIN_PREFIX + ':interactive', function(page) {
     var interactiveItems = [
         {
             title: "Button Interactions",
-            description: "Various button states and click handlers",
+            description: "Placeholder name; no button action is registered.",
             type: "buttons"
         },
         {
             title: "Form Controls",
-            description: "Input fields, sliders, and form elements",
+            description: "Placeholder name; no form controls are included.",
             type: "forms"
         },
         {
             title: "Drag & Drop",
-            description: "Draggable elements and drop zones",
+            description: "Placeholder name; no drag-and-drop handler is registered.",
             type: "dragdrop"
         },
         {
             title: "Gesture Handling",
-            description: "Touch gestures and multi-touch support",
+            description: "Placeholder name; no gesture handler is registered.",
             type: "gestures"
         },
         {
             title: "Keyboard Navigation",
-            description: "Keyboard shortcuts and focus management",
+            description: "Placeholder name; no keyboard handler is registered.",
             type: "keyboard"
         }
     ];
     
     interactiveItems.forEach(function(item) {
-        page.appendItem(PLUGIN_PREFIX + ":interactive:" + item.type, "directory", {
-            title: item.title,
-            description: item.description,
-            icon: "dataroot://resources/svg/Touch.svg",
-            metadata: {
-                interactionType: item.type
-            }
+        page.appendPassiveItem("label", null, {
+            title: item.title + " — " + item.description
         });
     });
     
@@ -578,8 +626,8 @@ new page.Route(PLUGIN_PREFIX + ':themes', function(page) {
         
         page.appendItem(PLUGIN_PREFIX + ":theme:" + themeName, "directory", {
             title: themeName.charAt(0).toUpperCase() + themeName.slice(1) + " Theme" + (isActive ? " (Active)" : ""),
-            description: "Preview and apply the " + themeName + " theme",
-            icon: "dataroot://resources/svg/Palette.svg",
+            description: "Open stored color values for " + themeName + "; apply changes the stored selection only.",
+            icon: "dataroot://res/svg/Settings.svg",
             metadata: {
                 theme: themeData,
                 themeName: themeName,
@@ -596,11 +644,7 @@ new page.Route(PLUGIN_PREFIX + ':showcase', function(page) {
     page.type = "directory";
     page.metadata.title = "UI Showcase";
     
-    try {
-        page.metadata.glwview = Plugin.path + "views/showcase.view";
-    } catch (e) {
-        console.log("Showcase view not available");
-    }
+    // No showcase .view file is included.
     
     // Use the demo items with enhanced presentation
     demoItems.forEach(function(item) {
@@ -626,8 +670,8 @@ new page.Route(PLUGIN_PREFIX + ':showcase', function(page) {
 });
 
 // Individual demo item pages
-new page.Route(PLUGIN_PREFIX + ':demo:(\\d+)', function(page, itemId) {
-    var item = demoItems.find(function(i) { return i.id == itemId; });
+new page.Route(PLUGIN_PREFIX + ':demo:(\\d+)$', function(page, itemId) {
+    var item = demoItems.filter(function(i) { return i.id == itemId; })[0];
     
     if (!item) {
         page.error("Demo item not found");
@@ -638,11 +682,7 @@ new page.Route(PLUGIN_PREFIX + ':demo:(\\d+)', function(page, itemId) {
     page.metadata.title = item.title;
     page.metadata.icon = item.thumbnail;
     
-    try {
-        page.metadata.glwview = Plugin.path + "views/demo-item.view";
-    } catch (e) {
-        console.log("Demo item view not available");
-    }
+    // No demo-item .view file is included.
     
     // Set selected item in UI state
     uiState.selectedItem.value = item;
@@ -652,50 +692,19 @@ new page.Route(PLUGIN_PREFIX + ':demo:(\\d+)', function(page, itemId) {
         title: "Demo Information"
     });
     
-    page.appendItem("", "info", {
-        title: "Category: " + item.category,
-        description: "Rating: " + item.rating + "/5 | Duration: " + item.metadata.duration + " | Difficulty: " + item.metadata.difficulty
+    page.appendPassiveItem("label", null, {
+        title: "Category: " + item.category + " — Rating: " + item.rating + "/5 — Duration: " + item.metadata.duration + " — Difficulty: " + item.metadata.difficulty
     });
     
-    page.appendItem("", "info", {
-        title: "Features",
-        description: item.metadata.features.join(", ")
+    page.appendPassiveItem("label", null, {
+        title: "Description fields: " + item.metadata.features.join(", ")
     });
     
-    // Interactive elements based on demo type
     page.appendItem("", "separator", {
-        title: "Interactive Demo"
+        title: "Placeholder Entries"
     });
-    
-    if (item.category === "Interactive") {
-        page.appendItem(PLUGIN_PREFIX + ":demo:" + itemId + ":interact", "directory", {
-            title: "🎮 Try Interactive Features",
-            description: "Experience the interactive elements",
-            icon: "dataroot://resources/svg/Touch.svg"
-        });
-    }
-    
-    if (item.category === "Animation") {
-        page.appendItem(PLUGIN_PREFIX + ":demo:" + itemId + ":animate", "directory", {
-            title: "✨ View Animations",
-            description: "See the animation effects in action",
-            icon: "dataroot://resources/svg/Animation.svg"
-        });
-    }
-    
-    if (item.category === "Layout") {
-        page.appendItem(PLUGIN_PREFIX + ":demo:" + itemId + ":layout", "directory", {
-            title: "📐 Explore Layout",
-            description: "Examine the layout structure",
-            icon: "dataroot://resources/svg/Layout.svg"
-        });
-    }
-    
-    // Source code view (simulated)
-    page.appendItem(PLUGIN_PREFIX + ":demo:" + itemId + ":source", "directory", {
-        title: "📄 View Source",
-        description: "Examine the implementation code",
-        icon: "dataroot://resources/svg/Code.svg"
+    page.appendPassiveItem("label", null, {
+        title: "No interaction, animation, layout, or source subroute is implemented."
     });
     
     page.loading = false;
@@ -706,30 +715,17 @@ new page.Route(PLUGIN_PREFIX + ':layout:(.*)', function(page, layoutType) {
     page.type = "directory";
     page.metadata.title = layoutType.charAt(0).toUpperCase() + layoutType.slice(1) + " Layout";
     
-    try {
-        page.metadata.glwview = Plugin.path + "views/layout-" + layoutType + ".view";
-    } catch (e) {
-        console.log("Layout view not available for: " + layoutType);
-    }
+    // No custom layout .view files are included.
     
     // Generate items based on layout type
     var itemCount = layoutType === "list" ? 20 : layoutType === "cards" ? 15 : 12;
     
     for (var i = 1; i <= itemCount; i++) {
         var itemTitle = layoutType.charAt(0).toUpperCase() + layoutType.slice(1) + " Item " + i;
-        var itemDesc = "This is a demo item for the " + layoutType + " layout style";
+        var itemDesc = "Placeholder row under the " + layoutType + " layout name.";
         
-        page.appendItem("", "directory", {
-            title: itemTitle,
-            description: itemDesc,
-            icon: "https://via.placeholder.com/200x150/" + 
-                  ["0066cc", "cc6600", "00cc66", "cc0066", "6600cc"][i % 5] + 
-                  "/ffffff?text=Item+" + i,
-            metadata: {
-                layoutType: layoutType,
-                itemIndex: i,
-                theme: uiState.themeData.value
-            }
+        page.appendPassiveItem("label", null, {
+            title: itemTitle + " — " + itemDesc
         });
     }
     
@@ -746,33 +742,23 @@ new page.Route(PLUGIN_PREFIX + ':theme:(.*)', function(page, themeName) {
     // Temporarily apply theme for preview
     page.metadata.theme = themeData;
     
-    try {
-        page.metadata.glwview = Plugin.path + "views/theme-preview.view";
-    } catch (e) {
-        console.log("Theme preview view not available");
-    }
+    // No theme-preview .view file is included.
     
     // Theme information
     page.appendItem("", "separator", {
         title: "Theme Colors"
     });
     
-    page.appendItem("", "info", {
-        title: "Primary Color",
-        description: themeData.primaryColor,
-        metadata: { color: themeData.primaryColor }
+    page.appendPassiveItem("label", null, {
+        title: "Primary Color: " + themeData.primaryColor
     });
     
-    page.appendItem("", "info", {
-        title: "Secondary Color", 
-        description: themeData.secondaryColor,
-        metadata: { color: themeData.secondaryColor }
+    page.appendPassiveItem("label", null, {
+        title: "Secondary Color: " + themeData.secondaryColor
     });
     
-    page.appendItem("", "info", {
-        title: "Accent Color",
-        description: themeData.accentColor,
-        metadata: { color: themeData.accentColor }
+    page.appendPassiveItem("label", null, {
+        title: "Accent Color: " + themeData.accentColor
     });
     
     // Sample content with theme applied
@@ -781,24 +767,16 @@ new page.Route(PLUGIN_PREFIX + ':theme:(.*)', function(page, themeName) {
     });
     
     for (var i = 1; i <= 6; i++) {
-        page.appendItem("", "directory", {
-            title: "Sample Item " + i,
-            description: "This item demonstrates the " + themeName + " theme styling",
-            icon: "https://via.placeholder.com/150x150/" + 
-                  themeData.primaryColor.substring(1) + "/" + 
-                  themeData.textColor.substring(1) + "?text=" + i,
-            metadata: {
-                theme: themeData,
-                sampleItem: true
-            }
+        page.appendPassiveItem("label", null, {
+            title: "Sample Item " + i + " — theme " + themeName
         });
     }
     
     // Apply theme action
     page.appendItem(PLUGIN_PREFIX + ":apply-theme:" + themeName, "directory", {
-        title: "✓ Apply This Theme",
-        description: "Set " + themeName + " as the active theme",
-        icon: "dataroot://resources/svg/Check.svg"
+        title: "Select This Theme",
+        description: "Change the stored setting to " + themeName + "; it does not style the active skin.",
+        icon: "dataroot://res/svg/Check.svg"
     });
     
     page.loading = false;
@@ -806,22 +784,24 @@ new page.Route(PLUGIN_PREFIX + ':theme:(.*)', function(page, themeName) {
 
 // Apply theme route
 new page.Route(PLUGIN_PREFIX + ':apply-theme:(.*)', function(page, themeName) {
-    // Update settings (this would normally trigger the settings callback)
-    storage.theme = themeName;
-    updateTheme();
+    // Select the option so the settings callback updates the stored theme data.
+    if (!(themeName in settings.nodes.theme.options)) {
+        page.error("Theme not found");
+        return;
+    }
+    prop.select(settings.nodes.theme.options[themeName]);
     
     page.type = "directory";
     page.metadata.title = "Theme Applied";
     
-    page.appendItem("", "info", {
-        title: "✓ Theme Applied Successfully",
-        description: "The " + themeName + " theme is now active"
+    page.appendPassiveItem("label", null, {
+        title: "Stored theme selection: " + themeName
     });
     
     page.appendItem(PLUGIN_PREFIX + ":themes", "directory", {
         title: "← Back to Theme Gallery",
         description: "Return to theme selection",
-        icon: "dataroot://resources/svg/Back.svg"
+        icon: "dataroot://res/svg/ArrowLeft.svg"
     });
     
     page.loading = false;
@@ -832,25 +812,14 @@ new page.Route(PLUGIN_PREFIX + ':components:(.*)', function(page, componentType)
     page.type = "directory";
     page.metadata.title = componentType.charAt(0).toUpperCase() + componentType.slice(1) + " Components";
     
-    try {
-        page.metadata.glwview = Plugin.path + "views/component-" + componentType + ".view";
-    } catch (e) {
-        console.log("Component view not available for: " + componentType);
-    }
+    // No component-detail .view files are included.
     
     // Generate component examples based on type
     var examples = getComponentExamples(componentType);
     
     examples.forEach(function(example, index) {
-        page.appendItem(PLUGIN_PREFIX + ":component:" + componentType + ":" + index, "directory", {
-            title: example.title,
-            description: example.description,
-            icon: example.icon || "dataroot://resources/svg/Component.svg",
-            metadata: {
-                componentType: componentType,
-                example: example,
-                theme: uiState.themeData.value
-            }
+        page.appendPassiveItem("label", null, {
+            title: example.title + " — " + example.description
         });
     });
     
@@ -861,40 +830,40 @@ new page.Route(PLUGIN_PREFIX + ':components:(.*)', function(page, componentType)
 function getComponentExamples(componentType) {
     var examples = {
         buttons: [
-            { title: "Primary Button", description: "Standard primary action button" },
-            { title: "Secondary Button", description: "Secondary action button" },
-            { title: "Icon Button", description: "Button with icon and text" },
-            { title: "Toggle Button", description: "Button with on/off states" }
+            { title: "Primary Button", description: "Placeholder name; no button widget is included." },
+            { title: "Secondary Button", description: "Placeholder name; no button widget is included." },
+            { title: "Icon Button", description: "Placeholder name; no button widget is included." },
+            { title: "Toggle Button", description: "Placeholder name; no button widget is included." }
         ],
         cards: [
-            { title: "Basic Card", description: "Simple card with title and content" },
-            { title: "Media Card", description: "Card with image and metadata" },
-            { title: "Interactive Card", description: "Card with hover and click effects" },
-            { title: "Expandable Card", description: "Card that expands to show more content" }
+            { title: "Basic Card", description: "Placeholder name; no card widget is included." },
+            { title: "Media Card", description: "Placeholder name; no card widget is included." },
+            { title: "Interactive Card", description: "Placeholder name; no interaction is included." },
+            { title: "Expandable Card", description: "Placeholder name; no card widget is included." }
         ],
         lists: [
-            { title: "Simple List", description: "Basic list with text items" },
-            { title: "Rich List", description: "List with images and metadata" },
-            { title: "Grouped List", description: "List with section headers" },
-            { title: "Virtual List", description: "Efficiently rendered large list" }
+            { title: "Simple List", description: "Placeholder name; no custom list is included." },
+            { title: "Rich List", description: "Placeholder name; no custom list is included." },
+            { title: "Grouped List", description: "Placeholder name; no custom list is included." },
+            { title: "Virtual List", description: "Placeholder name; no custom list is included." }
         ],
         navigation: [
-            { title: "Tab Navigation", description: "Horizontal tab navigation" },
-            { title: "Breadcrumbs", description: "Hierarchical navigation path" },
-            { title: "Sidebar Menu", description: "Collapsible sidebar navigation" },
-            { title: "Pagination", description: "Page navigation controls" }
+            { title: "Tab Navigation", description: "Placeholder name; no tabs are included." },
+            { title: "Breadcrumbs", description: "Placeholder name; no breadcrumb widget is included." },
+            { title: "Sidebar Menu", description: "Placeholder name; no sidebar widget is included." },
+            { title: "Pagination", description: "Placeholder name; no pagination control is included." }
         ],
         media: [
-            { title: "Video Player", description: "Custom video player controls" },
-            { title: "Image Gallery", description: "Scrollable image gallery" },
-            { title: "Audio Player", description: "Audio playback controls" },
-            { title: "Media Carousel", description: "Rotating media carousel" }
+            { title: "Video Player", description: "Placeholder name; no player widget is included." },
+            { title: "Image Gallery", description: "Placeholder name; no gallery is included." },
+            { title: "Audio Player", description: "Placeholder name; no player widget is included." },
+            { title: "Media Carousel", description: "Placeholder name; no carousel is included." }
         ],
         data: [
-            { title: "Bar Chart", description: "Vertical bar chart visualization" },
-            { title: "Line Graph", description: "Time series line graph" },
-            { title: "Pie Chart", description: "Circular pie chart" },
-            { title: "Data Table", description: "Sortable data table" }
+            { title: "Bar Chart", description: "Placeholder name; no chart is rendered." },
+            { title: "Line Graph", description: "Placeholder name; no graph is rendered." },
+            { title: "Pie Chart", description: "Placeholder name; no chart is rendered." },
+            { title: "Data Table", description: "Placeholder name; no table is rendered." }
         ]
     };
     
@@ -902,16 +871,12 @@ function getComponentExamples(componentType) {
 }
 
 // Property subscriptions for reactive UI updates
-prop.subscribe(uiState.themeData, function(type, value) {
-    if (type === 'set') {
-        console.log("Theme data updated:", JSON.stringify(value));
-    }
+prop.subscribe(uiState.themeData, function(type) {
+    console.log("Theme data property event: " + type);
 });
 
-prop.subscribe(uiState.selectedItem, function(type, value) {
-    if (type === 'set' && value) {
-        console.log("Selected item:", value.title);
-    }
+prop.subscribe(uiState.selectedItem, function(type) {
+    console.log("Selected item property event: " + type);
 });
 
 // Plugin initialization
@@ -919,8 +884,6 @@ console.log("Advanced UI Plugin loaded successfully!");
 
 // Initialize default values
 if (storage.theme === undefined) storage.theme = "default";
-if (storage.animationsEnabled === undefined) storage.animationsEnabled = true;
-if (storage.transitionsEnabled === undefined) storage.transitionsEnabled = true;
 if (storage.layoutStyle === undefined) storage.layoutStyle = "grid";
 if (storage.itemSpacing === undefined) storage.itemSpacing = 10;
 if (storage.showItemDetails === undefined) storage.showItemDetails = true;
@@ -929,5 +892,4 @@ if (storage.showItemDetails === undefined) storage.showItemDetails = true;
 updateTheme();
 
 console.log("UI State initialized with theme:", storage.theme);
-console.log("Animations enabled:", storage.animationsEnabled);
 console.log("Layout style:", storage.layoutStyle);
