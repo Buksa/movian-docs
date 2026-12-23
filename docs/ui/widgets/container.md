@@ -182,11 +182,11 @@ widget(container_x, {
 
 ### Aspect Ratio Constraints
 
-Children can request space based on aspect ratios.
+An image with `aspectConstraint: true` requests width in proportion to its picture.
 
 ```view
 widget(container_x, {
-  widget(image, { aspect: 1.777; });  // 16:9 aspect ratio
+  widget(image, { source: "dataroot://res/svg/Movie.svg"; aspectConstraint: true; });
 });
 ```
 
