@@ -8,7 +8,7 @@
  * 
  * Principles: YAGNI - only what we need
  * 
- * NOTE: Uses real public domain sample videos that work for testing
+ * NOTE: the sample videos are openly licensed (Creative Commons) Blender films; the hosting URLs are external and may stop working.
  */
 
 var page = require('movian/page');
