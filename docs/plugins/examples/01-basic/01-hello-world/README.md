@@ -11,6 +11,8 @@ Basic plugin example demonstrating Movian API v2 fundamentals.
 
 - Service registration
 - Basic routing
+- Home page service opens the example route.
+- The route renders the passive label "Your first Movian plugin works!".
 
 ## Usage
 
