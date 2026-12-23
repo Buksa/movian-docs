@@ -26,6 +26,8 @@ skin/
 └── popups/           # Modal dialogs
 ```
 
+`theme.view` is not loaded automatically. Every view that uses its macros starts with `#import "skin://theme.view"`.
+
 ## Global Configuration
 
 ### Universe.view
@@ -51,22 +53,26 @@ onEvent(back, { $ui.logwindow = false; }, $ui.logwindow);
 ### Theme.view
 
 ```view
-#define ListItemBevel() { \
-    widget(quad, { \
-        color: 0; \
-        alpha: 0.3; \
-    }); \
+#define ListItemBevel() {
+    widget(quad, {
+        color: 0;
+        alpha: 0.3;
+    });
 }
 
-#define ListItemHighlight() { \
-    alpha: 0.1 * isHovered() + 0.2 * isNavFocused(); \
+#define ListItemHighlight() {
+  widget(quad, {
+    fhpSpill: true;
+    additive: true;
+    alpha: 0.1 * isHovered() + 0.2 * isNavFocused();
+  });
 }
 
-#define PageHeader(TITLE) { \
-    widget(label, { \
-        caption: TITLE; \
-        size: 2em; \
-    }); \
+#define PageHeader(TITLE) {
+    widget(label, {
+        caption: TITLE;
+        size: 2em;
+    });
 }
 ```
 
