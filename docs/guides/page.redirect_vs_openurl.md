@@ -422,7 +422,7 @@ if (loginSuccess) {
 ```javascript
 // Не авторизован
 if (!isLoggedIn()) {
-  page.redirect("myapp:login"); // ✅
+  page.redirect("myapp:login?return=myapp:home"); // ✅
   return;
 }
 

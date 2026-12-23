@@ -444,6 +444,7 @@ new page.Route(PLUGIN_PREFIX + ':trending', function(page) {
                 return {
                     id: baseItem.id,
                     title: baseItem.title,
+                    description: utils.sanitizeText(comment.body),
                     type: isMovie ? 'movie' : 'show',
                     trendingRank: index + 1
                 };

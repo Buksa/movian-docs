@@ -96,9 +96,8 @@ movian -p /path/to/my-first-plugin
 ### Method 2: ZIP Package
 
 ```bash
-# Create the ZIP file from the folder above the plugin
-cd ..
-zip -r my-first-plugin.zip my-first-plugin/
+# Run inside the plugin folder: plugin.json must be at the top level of the ZIP
+zip -r ../my-first-plugin.zip .
 
 # Open the ZIP in Movian: browse to the file and select it, or
 movian file:///absolute/path/my-first-plugin.zip

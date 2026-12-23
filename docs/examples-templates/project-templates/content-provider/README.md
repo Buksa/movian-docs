@@ -81,7 +81,7 @@ settings.createBool("enableCache", "Enable Caching", true, function(v) {
   config.enableCache = !!v;
 });
 settings.createMultiOpt("quality", "Video Quality", [
-  ["720p", "720p"], ["1080p", "1080p", true], ["4K", "4K"]
+  ["480p", "480p"], ["720p", "720p"], ["1080p", "1080p", true], ["4K", "4K"]
 ], function(v) { config.quality = v; });
 ```
 `itemsPerPage` controls category page size, `enableCache` toggles the in-memory response cache, and `quality` is passed to `api.getStreamUrl()` when item details do not contain a direct stream URL.

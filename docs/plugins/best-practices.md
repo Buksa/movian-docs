@@ -278,7 +278,7 @@ function cleanupOldCache() {
 
 ### Return Cached Data the Same Way as Network Data
 
-Calling the callback with `setTimeout(fn, 0)` keeps cached and network answers on the same code path. Some plugins need this to keep pagination going; the exact cause has not been established from the source.
+Calling the callback with `setTimeout(fn, 0)` keeps cached and network answers on the same code path. It also helps pagination: if the first answer arrives before the list is on screen, the first `haveMore(true)` is lost. A zero delay may be too short; see the [Performance guide](../guides/performance.md).
 
 ```javascript
 // ⚠️ This cache callback is synchronous, unlike the network callback

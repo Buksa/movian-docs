@@ -742,6 +742,7 @@ var HttpClient = {
         run();
     }
 };
+```
 
 #### Compress Request/Response Data
 
@@ -1003,9 +1004,12 @@ Movian views have no `$ui.platform` value, so a skin cannot identify a TV or set
 These values describe the view, not the device category. A desktop window and a television can have the same aspect ratio.
 
 ```view
-cloner($core.services.stable, container_z, {
+array({
   childTilesX: $ui.aspect > 1 ? 5 : 2;
   childTilesY: 4;
+  cloner($core.services.stable, container_z, {
+    // item widgets
+  });
 });
 ```
 
@@ -1230,7 +1234,7 @@ var searchTimeout = null;
 
 function handleSearchInput(query) {
     if (searchTimeout) {
-        clearTimeout(searchTimeout);
+        if (searchTimeout) clearTimeout(searchTimeout);
     }
     
     searchTimeout = setTimeout(function() {

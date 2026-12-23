@@ -538,7 +538,7 @@ var descriptor = JSON.parse(Plugin.manifest);
 
 **API v1**:
 ```javascript
-var rt = { toRichString: function() { return html; } };
+var rt = new showtime.RichText(html);
 ```
 
 **API v2**:

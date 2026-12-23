@@ -13,7 +13,7 @@
  * 
  * Usage:
  *   #import "components/scrollable-list.view"
- *   ScrollableList($data.items);
+ *   ScrollableList($self.model.nodes);
  */
 
 // ScrollableList expects Movian item nodes supplied by a page-model property.

@@ -96,7 +96,7 @@ var http = require('movian/http');
 
 http.request(url, {
   method: 'GET',
-  headers: config.HEADERS, // Для кэша оставьте только User-Agent
+  headers: config.HEADERS, // с cacheTime ответ кэшируется при любых заголовках: не задавайте cacheTime для запросов с Authorization
   caching: true,           // ✅ Запросить встроенный кэш для GET без тела
   cacheTime: 300            // секунды (5 минут)
 }, function(error, response) {
@@ -175,7 +175,7 @@ function createCatalogLoader(config) {
       // ✅ HTTP запрос с встроенным кэшем Movian
       http.request(requestUrl, {
         method: 'GET',
-        headers: config.HEADERS, // Для кэша оставьте только User-Agent
+        headers: config.HEADERS, // с cacheTime ответ кэшируется при любых заголовках: не задавайте cacheTime для запросов с Authorization
         caching: true,
         cacheTime: config.CACHE.DURATION // секунды
       }, function(error, response) {

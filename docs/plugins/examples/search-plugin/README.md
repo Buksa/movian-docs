@@ -288,7 +288,7 @@ The default delay is 300 milliseconds.
 var searchTimeout;
 
 function debouncedSearch(query, callback, delay) {
-    clearTimeout(searchTimeout);
+    if (searchTimeout) clearTimeout(searchTimeout);
     searchTimeout = setTimeout(function() {
         performSearch(query, {}, callback);
     }, delay || 300);

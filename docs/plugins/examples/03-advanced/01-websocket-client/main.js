@@ -2,7 +2,7 @@
  * WebSocket Client Example
  * 
  * Real-time communication with WebSocket server.
- * Uses the movian/websocket wrapper; wss:// requires an OpenSSL-enabled build.
+ * Uses the websocket wrapper; wss:// requires an OpenSSL-enabled build.
  */
 
 var page = require('movian/page');

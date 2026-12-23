@@ -213,7 +213,7 @@ void es_dump_err_ex(duk_context *ctx, const char *native_func,
 
 ### Plugin Record After a Script Error
 
-Manifest or entry-file load failures return an error to the plugin manager.
+Manifest errors are returned to the plugin manager. A missing or broken entry file is only written to the log; the plugin still shows as loaded.
 
 A syntax or runtime exception is logged; `ecmascript_plugin_load` still returns success after the exception path, so the plugin remains listed as loaded.
 
