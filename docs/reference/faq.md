@@ -1122,7 +1122,7 @@ The source tree does not specify a minimum macOS version.
 
 ### Windows
 
-The source tree has no Windows port: `configure` supports Linux and macOS, with separate scripts for Android, Raspberry Pi, PlayStation 3, NaCl and sunxi.
+The source tree has no Windows port: `configure` supports Linux and macOS, with separate scripts for Android, Raspberry Pi, PlayStation 3, NaCl and sunxi. On Windows use Movian Go or WSL2, see [Windows](../installation/windows.md).
 
 ### Android: SDK and NDK
 

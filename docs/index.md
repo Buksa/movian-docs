@@ -111,6 +111,7 @@ Complete guides for building Movian from source on all supported platforms.
 - **[Requirements](installation/requirements.md)** - System dependencies and prerequisites
 - **[Linux Build Guide](installation/linux.md)** - Ubuntu, Debian, Fedora, and other distributions
 - **[macOS Build Guide](installation/macos.md)** - Xcode setup and dependency management
+- **[Windows](installation/windows.md)** - Movian Go or WSL2
 - **[Cross-Platform Builds](installation/cross-platform.md)** - Android, PS3, and Raspberry Pi
 - **[Troubleshooting](installation/troubleshooting.md)** - Common build issues and solutions
 

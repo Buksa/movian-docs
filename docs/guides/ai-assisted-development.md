@@ -149,7 +149,7 @@ var page = require('movian/page');
 var service = require('movian/service');
 
 // Создать сервис.
-service.create("Example Videos", "example:start", "video", true, 
+service.create("Example Videos", "example:start", "video", true,
                Plugin.path + "icon.png");
 
 // Главная страница с категориями.
@@ -242,7 +242,7 @@ new page.Route("example:category:(.*)", function(page, category) {
 // Добавить в main.js после импорта movian/page.
 var page = require('movian/page');
 
-new page.Searcher("Example Videos", Plugin.path + "icon.png", 
+new page.Searcher("Example Videos", Plugin.path + "icon.png",
   function(page, query) {
     page.type = "directory";
     page.metadata.title = "Search: " + query;
@@ -492,7 +492,7 @@ new page.Route("example:video:(.*)", function(page, id) {
 });
 ```
 ````
- 
+
 **Решение (фрагмент `main.js` с импортом `movian/page`):**
 
 ```javascript
@@ -807,7 +807,7 @@ new page.Searcher("Example Videos", Plugin.path + "icon.png",
     page.metadata.title = "Search: " + query;
     
     try {
-      var response = http.request("http://api.example.com/search?q=" + 
+      var response = http.request("http://api.example.com/search?q=" +
                                   encodeURIComponent(query));
       var data = JSON.parse(response.toString());
       

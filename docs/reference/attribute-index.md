@@ -418,29 +418,29 @@ padding: [1em, 1em, 1em, 1em];
 
 **Weight-Based** (flex layout):
 ```view
-weight: 1.0;  // Takes proportional space 
+weight: 1.0;  // Takes proportional space
 ```
 
 ### Positioning & Transform
 
 **Translation** (move):
 ```view
-translation: [10, 20, 0];  // x, y, z offset 
+translation: [10, 20, 0];  // x, y, z offset
 ```
 
 **Scaling** (resize):
 ```view
-scaling: [1.5, 1.5, 1.0];  // x, y, z scale 
+scaling: [1.5, 1.5, 1.0];  // x, y, z scale
 ```
 
 **Rotation** (rotate):
 ```view
-rotation: [45, 0, 0, 1];  // angle, x-axis, y-axis, z-axis 
+rotation: [45, 0, 0, 1];  // angle, x-axis, y-axis, z-axis
 ```
 
 **Z-Order**:
 ```view
-zoffset: 10;  // Higher: in front 
+zoffset: 10;  // Higher: in front
 ```
 
 ### Alignment & Spacing
@@ -452,49 +452,49 @@ align: left;  // Also center, right, top, bottom, topLeft, topRight, bottomLeft,
 
 **Spacing**:
 ```view
-spacing: 10;         // General spacing 
-Xspacing: 15;        // Horizontal spacing 
-Yspacing: 10;        // Vertical spacing 
+spacing: 10;         // General spacing
+Xspacing: 15;        // Horizontal spacing
+Yspacing: 10;        // Vertical spacing
 ```
 
 **Padding** (internal):
 ```view
-padding: [10, 10, 10, 10];  // left, top, right, bottom 
+padding: [10, 10, 10, 10];  // left, top, right, bottom
 ```
 
 **Margin** (external):
 ```view
-margin: [5, 5, 5, 5];  // left, top, right, bottom 
+margin: [5, 5, 5, 5];  // left, top, right, bottom
 ```
 
 ### Colors & Transparency
 
 **Colors**:
 ```view
-color: "#FF0000";              // Hex format 
-color: [1.0, 0.0, 0.0];       // RGB float 
-color: 0.5;                    // Grayscale (broadcast) 
+color: "#FF0000";              // Hex format
+color: [1.0, 0.0, 0.0];       // RGB float
+color: 0.5;                    // Grayscale (broadcast)
 ```
 
 **Transparency**:
 ```view
-alpha: 0.8;                    // Widget + children 
-alphaSelf: 0.5;                // Widget only 
-bgalpha: 0.3;                  // Background only 
+alpha: 0.8;                    // Widget + children
+alphaSelf: 0.5;                // Widget only
+bgalpha: 0.3;                  // Background only
 ```
 
 **Gradients**:
 ```view
-color1: "#FF0000";             // Start color 
-color2: "#0000FF";             // End color 
+color1: "#FF0000";             // Start color
+color2: "#0000FF";             // End color
 ```
 
 ### Visual Effects
 
 **Blur**:
 ```view
-blur: 5.0;                     // Blur amount 
-blurFallOff: 0.5;              // Blur gradient 
+blur: 5.0;                     // Blur amount
+blurFallOff: 0.5;              // Blur gradient
 ```
 
 **Saturation**:
@@ -504,21 +504,21 @@ saturation: 0.5;                // 0: unchanged, 1: white
 
 **Corner Rounding**:
 ```view
-cornerRadius: 10;              // Rounded corners 
+cornerRadius: 10;              // Rounded corners
 ```
 
 **Alpha Effects**:
 ```view
-alphaFallOff: 0.5;             // Alpha gradient 
-alphaEdges: 0.2;               // Edge alpha 
+alphaFallOff: 0.5;             // Alpha gradient
+alphaEdges: 0.2;               // Edge alpha
 ```
 
 ### Animation & Timing
 
 **Duration**:
 ```view
-time: 0.3;                     // Animation duration (seconds) 
-transitionTime: 0.5;           // Transition duration 
+time: 0.3;                     // Animation duration (seconds)
+transitionTime: 0.5;           // Transition duration
 ```
 
 **Effects**:
