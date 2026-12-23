@@ -1,138 +1,137 @@
 # Final Validation and Quality Assurance Checklist
 
-**Document Version:** 1.0  
-**Last Updated:** 2025-11-08  
-**Status:** Active Validation
+Use this checklist for a specific documentation change or review; it is not a report of project-wide coverage.
+Run `make test` after the final edit and record source checks and live behavior separately.
 
 ## Overview
 
-This checklist provides a comprehensive framework for validating the completeness, accuracy, and quality of the Movian documentation project. It ensures all requirements are met and the documentation is ready for publication.
+Use these steps to inspect the pages touched by a change, identify gaps, and decide what evidence is needed before publishing.
 
 ## Validation Categories
 
 ### 1. Requirements Completeness
 
 #### Requirement 1: Architecture Documentation
-- [x] Clear overview of Movian's purpose and capabilities
-- [x] Comprehensive architecture diagram showing major components
-- [x] Explanation of C/C++ and ECMAScript interaction
-- [x] Application lifecycle documentation (startup to plugin loading)
-- [x] Technical terms defined in glossary
-- [x] Quick Start guide for common tasks
-- [x] Links to source code for major components
+- [ ] Clear overview of Movian's purpose and capabilities
+- [ ] Comprehensive architecture diagram showing major components
+- [ ] Explanation of C/C++ and ECMAScript interaction
+- [ ] Application lifecycle documentation (startup to plugin loading)
+- [ ] Technical terms defined in glossary
+- [ ] Quick Start guide for common tasks
+- [ ] Links to source code for major components
 
-**Status:** ✅ Complete  
-**Evidence:** `docs/architecture/overview.md`, `docs/architecture/lifecycle.md`, `docs/architecture/components.md`, `docs/reference/glossary.md`
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Evidence to record:** Relevant architecture pages, source revision, and the result of the review.
 
 #### Requirement 2: Plugin System Documentation
-- [x] Complete plugin architecture documentation
-- [x] plugin.json manifest structure with all fields
-- [x] All ECMAScript modules documented
-- [x] Code examples from real plugins
-- [x] Plugin registration and lifecycle management
-- [x] HTTP request handling and network APIs
-- [x] Content parsing (HTML, XML, JSON)
-- [x] XML and XMLRPC modules documented
-- [x] Non-standard API naming conventions identified
-- [x] Comparison between built-in and enhanced modules
-- [x] Settings and configuration management
+- [ ] Complete plugin architecture documentation
+- [ ] plugin.json manifest structure with all fields
+- [ ] All ECMAScript modules documented
+- [ ] Code examples from real plugins
+- [ ] Plugin registration and lifecycle management
+- [ ] HTTP request handling and network APIs
+- [ ] Content parsing (HTML, XML, JSON)
+- [ ] XML and XMLRPC modules documented
+- [ ] Non-standard API naming conventions identified
+- [ ] Comparison between built-in and enhanced modules
+- [ ] Settings and configuration management
 
-**Status:** ✅ Complete  
-**Evidence:** `docs/plugins/` directory with architecture, API references, examples, and best practices
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Evidence to record:** Plugin pages checked, relevant source revision, and any API or example gaps.
 
 #### Requirement 3: UI System Documentation
-- [x] GLW rendering engine architecture
-- [x] View files syntax and component system
-- [x] Skin directory structure examples (flat skin analysis)
-- [x] Available UI widgets and properties
-- [x] Relationship between skins and themes (theme.view)
-- [x] View file preprocessing and include system
-- [x] Expression syntax and variable system
-- [x] Layout debugging techniques
-- [x] OSD system and media player components
-- [x] Modular skin architecture with component categories
-- [x] Macro system (all macros from theme.view)
-- [x] Global configuration architecture (universe.view)
-- [x] Skin entry point and component loading
-- [x] Event handling and system integration
-- [x] Style system and global variables
-- [x] Navigation and page management
-- [x] Popup and notification system integration
+- [ ] GLW rendering engine architecture
+- [ ] View files syntax and component system
+- [ ] Skin directory structure examples (flat skin analysis)
+- [ ] Available UI widgets and properties
+- [ ] Relationship between skins and themes (theme.view)
+- [ ] View file preprocessing and include system
+- [ ] Expression syntax and variable system
+- [ ] Layout debugging techniques
+- [ ] OSD system and media player components
+- [ ] Modular skin architecture with component categories
+- [ ] Macro system (all macros from theme.view)
+- [ ] Global configuration architecture (universe.view)
+- [ ] Skin entry point and component loading
+- [ ] Event handling and system integration
+- [ ] Style system and global variables
+- [ ] Navigation and page management
+- [ ] Popup and notification system integration
 
-**Status:** ✅ Complete  
-**Evidence:** `docs/ui/` directory with GLW architecture, view files, theming, widgets, and OSD documentation
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Evidence to record:** UI pages and source files inspected; distinguish parser checks from live rendering.
 
 #### Requirement 4: Core Development Documentation
-- [x] Complete directory structure with explanations
-- [x] Build system and platform-specific configurations
-- [x] Key entry points in C/C++ codebase
-- [x] Major subsystems (media, networking, database)
-- [x] Dependency management and external libraries
-- [x] Media playback pipeline
-- [x] Plugin loading and sandboxing mechanisms
+- [ ] Complete directory structure with explanations
+- [ ] Build system and platform-specific configurations
+- [ ] Key entry points in C/C++ codebase
+- [ ] Major subsystems (media, networking, database)
+- [ ] Dependency management and external libraries
+- [ ] Media playback pipeline
+- [ ] Plugin loading and sandboxing mechanisms
 
-**Status:** ✅ Complete  
-**Evidence:** `docs/architecture/`, `docs/installation/build-system.md`
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Evidence to record:** Build and architecture pages compared with the current source and supported platforms.
 
 #### Requirement 5: Documentation Maintainability
-- [x] Consistent formatting and structure
-- [x] References to actual source files and examples
-- [x] Clear navigation between related topics
-- [x] Diagrams using Mermaid format
-- [x] Logical sections with cross-references
+- [ ] Consistent formatting and structure
+- [ ] References to actual source files and examples
+- [ ] Clear navigation between related topics
+- [ ] Diagrams using Mermaid format
+- [ ] Logical sections with cross-references
 
-**Status:** ✅ Complete  
-**Evidence:** `docs/meta/documentation-standards.md`, consistent structure across all docs
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Evidence to record:** Pages compared for shared terminology, links, and formatting.
 
 #### Requirement 6: Installation Instructions
-- [x] Step-by-step instructions for Windows, Linux, macOS
-- [x] All system dependencies and required versions
-- [x] Troubleshooting guidance for common build issues
-- [x] Development environment setup (IDE, debugging tools)
-- [x] Testing procedures for installation verification
+- [ ] Step-by-step instructions cover the supported Linux and macOS builds
+- [ ] System dependencies and required versions match the current build configuration
+- [ ] Troubleshooting guidance names reproducible build failures and supported remedies
+- [ ] Development and debugging setup applies to the named platform
+- [ ] Installation checks describe what the command or result proves
 
-**Status:** ✅ Complete  
-**Evidence:** `docs/installation/` directory with platform-specific guides
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Evidence to record:** Supported platform guides and the source or build instructions checked.
 
 #### Requirement 7: Complete API Reference
-- [x] Every public API method with complete signatures
-- [x] Parameter types and return values
-- [x] Working code examples for each API
-- [x] Error handling and exception cases
-- [x] Deprecated/experimental API warnings
+- [ ] Compare APIs in scope with the named source revision and record uncovered names
+- [ ] Check documented parameter types and return values against implementation
+- [ ] Label code examples with the evidence actually collected
+- [ ] Review error behavior and edge cases supported by source
+- [ ] Include release or deprecation claims only when source evidence supports them
 
-**Status:** ✅ Complete  
-**Evidence:** `docs/plugins/api/`, `docs/reference/api-index.md`
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Evidence to record:** API pages, source paths and revisions checked, plus known coverage gaps.
 
 #### Requirement 8: Working Examples
-- [x] At least 5 complete plugin examples
-- [x] Examples ranging from simple to complex
-- [x] At least 3 complete skin and theme examples
-- [x] Best practices and common patterns
-- [x] Anti-patterns and practices to avoid
+- [ ] Review plugin examples at their documented complexity levels
+- [ ] Confirm each manifest uses the supported API version and required files
+- [ ] Confirm each route or item link has a matching handler
+- [ ] Review skin and theme examples for valid GLW syntax
+- [ ] Explain source-backed patterns and known limitations
 
-**Status:** ✅ Complete  
-**Evidence:** `docs/plugins/examples/` (5 plugins), `docs/ui/theming/examples/` (2 skins), `docs/ui/examples/` (6 view files)
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Evidence to record:** Example paths reviewed, syntax/runtime checks performed, and any missing coverage.
 
 #### Requirement 9: Source Code Accuracy
-- [x] Technical details based on actual source code analysis
-- [x] References to specific source files and line numbers
-- [x] Distinction between verified facts and assumptions
-- [x] Version information for documented features
-- [x] Platform-specific differences and limitations noted
+- [ ] Technical details based on actual source code analysis
+- [ ] References to specific source files and line numbers
+- [ ] Distinction between verified facts and assumptions
+- [ ] Version information for documented features
+- [ ] Platform-specific differences and limitations noted
 
-**Status:** ✅ Complete  
-**Evidence:** `docs/ui/source-analysis/` directory, `docs/meta/source-references.md`, `docs/meta/accuracy-tracking.md`
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Evidence to record:** Source paths, commit identifiers, and the claims those references support.
 
 #### Requirement 10: Documentation Quality
-- [x] Clear, concise language throughout
-- [x] Diagrams for complex concepts
-- [x] Both reference and tutorial content
-- [x] Searchable and well-indexed
-- [x] Consistent naming conventions
+- [ ] Clear, concise language throughout
+- [ ] Diagrams for complex concepts
+- [ ] Both reference and tutorial content
+- [ ] Searchable and well-indexed
+- [ ] Consistent naming conventions
 
-**Status:** ✅ Complete  
-**Evidence:** MkDocs configuration with search, consistent structure, extensive diagrams
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Evidence to record:** Build result and the pages or rendered features reviewed.
 
 ### 2. Technical Validation
 
@@ -143,7 +142,7 @@ This checklist provides a comprehensive framework for validating the completenes
 - [ ] All JSON examples parse correctly
 - [ ] All shell commands are safe and correct
 
-**Validation Method:** Run `node tools/test-examples.js`
+**Validation:** Run `make test` for the strict build, language checks, and offline plugin fixtures; check plugin runtime behavior separately when needed.
 
 #### Source References
 - [ ] All file paths point to existing files
@@ -151,7 +150,7 @@ This checklist provides a comprehensive framework for validating the completenes
 - [ ] All source references are current
 - [ ] Version compatibility noted
 
-**Validation Method:** Run `node tools/validate-references.js`
+**Validation:** Open each named source file at the cited commit and confirm that the path and line range support the claim.
 
 #### Links and Cross-References
 - [ ] All internal links resolve correctly
@@ -160,7 +159,7 @@ This checklist provides a comprehensive framework for validating the completenes
 - [ ] No orphaned documentation files
 - [ ] External links are valid (optional check)
 
-**Validation Method:** Run `node docs/tests/link-validator.js`
+**Validation:** Run `make test` for internal links; inspect external links separately. Cross-references need not be bidirectional.
 
 #### Plugin Integration
 - [ ] All plugin manifests are valid
@@ -171,7 +170,7 @@ This checklist provides a comprehensive framework for validating the completenes
 - [ ] Route handling is implemented
 - [ ] Error handling is present
 
-**Validation Method:** Run `node docs/tests/plugin-integration-tests.js`
+**Validation:** `make test` runs offline Node fixtures, not plugins inside Movian. Use `mdev check js` for syntax and an isolated player session for runtime claims.
 
 #### View File Syntax
 - [ ] All view files use documented syntax
@@ -180,7 +179,7 @@ This checklist provides a comprehensive framework for validating the completenes
 - [ ] Preprocessor directives work
 - [ ] Macro usage is correct
 
-**Validation Method:** Run `node docs/tests/view-syntax-validator.js`
+**Validation:** `mdev check views` checks parsing; it does not prove that a view renders correctly in a running skin.
 
 #### Macro System
 - [ ] All macro definitions are valid
@@ -188,7 +187,7 @@ This checklist provides a comprehensive framework for validating the completenes
 - [ ] Macro invocations are correct
 - [ ] Category organization is logical
 
-**Validation Method:** Run `node docs/tests/macro-validator.js`
+**Validation:** No macro-specific validator is configured. Check macro definitions and references in source, then use `mdev check views` for parsing.
 
 #### Skin Structure
 - [ ] Required files present (universe.view, theme.view)
@@ -196,165 +195,164 @@ This checklist provides a comprehensive framework for validating the completenes
 - [ ] Complexity level is appropriate
 - [ ] Documentation is complete
 
-**Validation Method:** Run `node docs/tests/skin-structure-validator.js`
+**Validation:** Inspect the files and structure referenced by the page; `make test` does not validate every skin. The template fixture checks the skin generator.
 
 ### 3. Content Completeness
 
 #### Documentation Sections
-- [x] Architecture documentation complete
-- [x] Installation guides for all platforms
-- [x] Plugin development guide complete
-- [x] UI/theming documentation complete
-- [x] API reference complete
-- [x] Examples and templates provided
-- [x] Troubleshooting guides available
-- [x] FAQ documented
-- [x] Glossary comprehensive
+- [ ] Review architecture and installation pages for the platforms in scope
+- [ ] Review plugin development pages against their source revision
+- [ ] Review UI and theming pages for parser/runtime distinctions
+- [ ] Review API pages for source-backed signatures and examples
+- [ ] Review examples and templates for complete setup or a fragment label
+- [ ] Review troubleshooting guidance for accurate symptoms and remedies
+- [ ] Review FAQ answers and their evidence
+- [ ] Review glossary terms and internal links
+- [ ] Record omissions rather than claiming whole-section completion
 
-**Status:** ✅ Complete
+**Review rule:** Mark an item complete only after checking its evidence.
 
-#### Coverage Metrics
-- [x] All major subsystems documented
-- [x] All public APIs documented
-- [x] All view elements documented
-- [x] All widgets documented
-- [x] All macros documented
-- [x] All OSD components documented
+#### Coverage Review
+- [ ] List the major subsystems touched by the change
+- [ ] Compare API names in scope with their source modules
+- [ ] Compare view elements in scope with parser or registration source
+- [ ] Compare widget guidance with the relevant GLW sources
+- [ ] Compare macro references with actual definitions and call sites
+- [ ] Record OSD topics and any gaps found in the changed pages
 
-**Status:** ✅ Complete
+**Review rule:** Mark an item complete only after checking its evidence.
 
 ### 4. Usability Testing
 
 #### Target Audience: Plugin Developers
-- [ ] Can understand plugin architecture in < 30 minutes
-- [ ] Can create basic plugin in < 2 hours
-- [ ] Can find API documentation easily
-- [ ] Examples are clear and helpful
-- [ ] Troubleshooting guide is effective
+- [ ] Ask a plugin developer to locate the service, route and manifest guidance needed for a small task
+- [ ] Ask them to use the API reference and examples without relying on unstated setup
+- [ ] Record unclear steps and missing links from the task walkthrough
+- [ ] Check whether troubleshooting guidance addresses the observed failure
 
-**Testing Method:** User testing with sample developers (manual)
+**Review method:** Walk through a representative plugin task and record the participant's steps and questions.
 
 #### Target Audience: UI Designers
-- [ ] Can understand view file syntax in < 30 minutes
-- [ ] Can create basic layout in < 1 hour
-- [ ] Can customize existing skin in < 2 hours
-- [ ] Widget documentation is clear
-- [ ] Macro system is understandable
+- [ ] Ask a UI designer to locate view syntax, widget and skin guidance for a concrete change
+- [ ] Ask them to make or explain a small layout edit using the cited examples
+- [ ] Record unclear syntax, missing prerequisites and unsupported assumptions
+- [ ] Check that macro guidance points to real definitions and use sites
 
-**Testing Method:** User testing with sample designers (manual)
+**Review method:** Walk through a representative view-file task and record the participant's steps and questions.
 
 #### Target Audience: Core Developers
-- [ ] Can understand architecture in < 1 hour
-- [ ] Can locate relevant source code easily
-- [ ] Build instructions work correctly
-- [ ] Subsystem documentation is accurate
+- [ ] Ask a core developer to trace one documented subsystem from its page to source
+- [ ] Check that the named source paths and commit identify the implementation
+- [ ] Follow the documented build instructions for a supported platform
+- [ ] Record source or build details that need correction
 
-**Testing Method:** User testing with C/C++ developers (manual)
+**Review method:** Walk through a representative source-navigation task and record the participant's steps and questions.
 
-### 5. Quality Metrics
+### 5. Quality Review
 
-#### Accuracy Metrics
-- Target: 100% of code examples tested and working
-- Current: To be measured
-- Method: Automated testing
+#### Accuracy Review
 
-#### Completeness Metrics
-- Target: 100% coverage of major subsystems
-- Current: 100% (all phases complete)
-- Method: Requirements checklist
+- Check every source-dependent claim against the cited commit.
+- Mark what was syntax-checked, run offline, or observed in Movian.
+- Do not turn a parser result into a runtime claim.
 
-#### Maintainability Metrics
-- Target: Documentation updates within 1 hour per section
-- Current: To be measured during maintenance
-- Method: Time tracking
+#### Coverage Review
 
-#### Consistency Metrics
-- [x] Consistent file naming conventions
-- [x] Consistent heading structure
-- [x] Consistent code formatting
-- [x] Consistent terminology (via glossary)
-- [x] Consistent diagram style (Mermaid)
+- List the pages and topics touched by the change.
+- Compare their claims with relevant source and existing reference pages.
+- Record unresolved omissions; do not use a percentage as evidence of coverage.
 
-**Status:** ✅ Complete
+#### Maintainability Review
+
+- Check that examples and commands have complete context or are labelled as fragments.
+- Confirm that a future reader can find the source path and exact commit.
+- Use `CHANGELOG.md` for notable user-visible documentation changes.
+
+#### Consistency Review
+- [ ] Consistent file naming conventions
+- [ ] Consistent heading structure
+- [ ] Consistent code formatting
+- [ ] Consistent terminology (via glossary)
+- [ ] Consistent diagram style (Mermaid)
+
+**Review rule:** Mark an item complete only after checking its evidence.
 
 ### 6. Publication Readiness
 
 #### Build System
-- [x] MkDocs configuration complete
-- [x] Site builds without errors
-- [x] Search functionality works
-- [x] Navigation is logical
-- [x] Theme is appropriate
+- [ ] Check `mkdocs.yml` site URL, language configuration, plugins and navigation paths
+- [ ] Run `make test` after the final edit and resolve any strict-build or offline-test failures
+- [ ] Search the generated site and inspect navigation after relevant changes
+- [ ] Inspect the rendered page when a visual or interactive surface changed
+- [ ] Record the run result and any runtime behavior not exercised
 
-**Status:** ✅ Complete  
-**Evidence:** `mkdocs.yml`, `site/` directory
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Review record:** `make test` output and the page or rendered surface inspected.
 
 #### Deployment
-- [x] Deployment guide created
-- [x] GitHub Pages setup documented
-- [x] Release process defined
-- [x] Version control in place
+- [ ] Confirm `.github/workflows/deploy-docs.yml` publishes from `master`
+- [ ] Confirm the workflow runs `make test` and uploads the generated `site/` artifact
+- [ ] Confirm GitHub Pages uses the Actions deployment
+- [ ] Do not infer a release or versioned-site process from Git tags
 
-**Status:** ✅ Complete  
-**Evidence:** `docs/meta/deployment-guide.md`, `docs/meta/deployment-checklist.md`
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Review record:** Workflow source and the relevant deployment run.
 
 #### Maintenance
-- [x] Update procedures documented
-- [x] Validation scripts in place
-- [x] Contribution guidelines available
-- [x] Issue tracking process defined
+- [ ] Check update instructions against the current branch and review process
+- [ ] Check documented validation commands against `Makefile` and workflows
+- [ ] Review contribution instructions for valid commands and links
+- [ ] Point readers to the repository issue tracker for documentation problems
 
-**Status:** ✅ Complete  
-**Evidence:** `docs/meta/update-procedures.md`, `CONTRIBUTING.md`
+**Review rule:** Mark an item complete only after checking its evidence.  
+**Review record:** Relevant procedure pages, `Makefile`, and workflow files.
 
 ## Validation Execution Plan
 
-### Phase 1: Automated Testing (Day 1)
-1. Run all validation scripts
-2. Fix any identified issues
-3. Re-run validation until all pass
-4. Document results
+### Phase 1: Automated Testing
+1. Run `make test` after the final edit.
+2. Fix any reported build, language or offline-fixture failures.
+3. Re-run `make test` after the fix.
+4. Record the command and its result, including the checks it covers.
+5. Do not claim that this validates Movian runtime behavior.
 
-### Phase 2: Manual Review (Day 1-2)
-1. Review all documentation sections
-2. Check for consistency and clarity
-3. Verify diagrams and examples
-4. Test navigation and search
+### Phase 2: Manual Review
+1. Review the changed pages and their directly linked references.
+2. Check terminology, source citations and local links.
+3. Check diagram syntax and describe what each diagram represents.
+4. Inspect examples for complete setup, valid APIs and stated limitations.
+5. Check rendered navigation or search in the site when that surface changed.
 
-### Phase 3: Usability Testing (Day 2-3)
-1. Recruit test users from target audiences
-2. Conduct guided testing sessions
-3. Collect feedback
-4. Make improvements based on feedback
+### Phase 3: Usability Review
+1. Choose a task that matches the intended audience.
+2. Ask a representative reader to follow the relevant instructions.
+3. Record where the reader hesitates or needs unstated information.
+4. Update the instructions and repeat the task after the final edit.
 
-### Phase 4: Final Verification (Day 3)
-1. Re-run all automated tests
-2. Verify all checklist items
-3. Generate final validation report
-4. Sign off on documentation quality
+### Phase 4: Final Verification
+1. Re-run `make test` after all edits.
+2. Confirm the final diff contains the reviewed text and preserves page URLs.
+3. Check each cited source path and commit.
+4. State any untested runtime behavior in the change report.
 
 ## Validation Results
 
+Use this record for the current change; do not leave a status template that implies checks ran:
+
 ### Automated Test Results
-- **File References:** Pending
-- **Links:** Pending
-- **Cross-References:** Pending
-- **Plugin Integration:** Pending
-- **View Syntax:** Pending
-- **Macros:** Pending
-- **Skin Structure:** Pending
+- **Command:** ____________________
+- **Result:** ____________________
+- **Scope and limits:** ____________________
 
 ### Manual Review Results
-- **Architecture:** Pending
-- **Plugins:** Pending
-- **UI/Theming:** Pending
-- **Installation:** Pending
-- **Reference:** Pending
+- **Pages and source revisions checked:** ____________________
+- **Internal and external links:** ____________________
+- **Findings that remain:** ____________________
 
-### Usability Test Results
-- **Plugin Developers:** Pending
-- **UI Designers:** Pending
-- **Core Developers:** Pending
+### Usability Review Results
+- **Audience and task:** ____________________
+- **Observed questions or obstacles:** ____________________
+- **Changes made after review:** ____________________
 
 ## Sign-Off
 
@@ -382,17 +380,15 @@ This checklist provides a comprehensive framework for validating the completenes
 
 After validation is complete:
 
-1. Address any identified issues
-2. Update documentation as needed
-3. Re-validate changed sections
-4. Prepare for publication
-5. Deploy to production
-6. Announce release
-7. Monitor for feedback
-8. Plan maintenance schedule
+1. Address identified issues in the relevant pages.
+2. Run `make test` after the final edit.
+3. Recheck source references against the cited Movian commit.
+4. Open a pull request with a concise description and checks run.
+5. Merge through the reviewed `master` workflow.
+6. Confirm the GitHub Pages deployment workflow succeeds.
+7. Inspect the published URL for the changed content.
+8. Track reader-reported issues in the repository issue tracker.
 
 ---
 
-**Validation Status:** 🔄 In Progress  
-**Target Completion:** 2025-11-10  
-**Last Updated:** 2025-11-08
+The Pages deployment is defined in `.github/workflows/deploy-docs.yml` and publishes from `master`.
