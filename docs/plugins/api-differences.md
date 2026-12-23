@@ -737,4 +737,3 @@ These API v1 methods have no direct API v2 equivalent or are handled differently
 - **Runtime Implementation**: `src/ecmascript/ecmascript.c`
 
 ---
- 
