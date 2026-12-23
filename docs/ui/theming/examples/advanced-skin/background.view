@@ -1,8 +1,8 @@
-// Fade the backdrop over full-window video and keep Flat's screensaver view.
+// Hide the backdrop during full-window video and the screensaver, as Flat does.
 widget(container_z, {
   widget(quad, {
     color: "#253d60";
-    alpha: iir(1 - $ui.fullwindow, 4);
+    alpha: iir(1 - ($ui.fullwindow || $ui.screensaverActive), 4);
   });
   widget(loader, {
     source: select(iir($ui.screensaverActive, 4) < 0.01,

@@ -181,23 +181,25 @@ new page.Route("recipe:directory", function(page) {
 });
 ```
 
-This uses the existing `directory` page type and opens the matching skin view. The `Home` item opens Movian's built-in Home route. In `pages/directory.view`, add or replace the page header and list with this widget:
+This uses the existing `directory` page type and opens the matching skin view. The `Home` item opens Movian's built-in Home route.
+
+To change how such pages look, open `pages/directory.view` and find this line:
 
 ```view
-widget(container_y, {
-  AdvancedHeader($self.model.metadata.title ?? _("Directory"));
-  widget(list_y, {
-    id: "dirlist";
-    focusable: true;
-    cloner($self.model.nodes, loader, {
-      alt: "skin://items/list/default.view";
-      source: "skin://items/list/" + $self.type + ".view";
-    });
-  });
+AdvancedHeader($self.model.metadata.title ?? _("Directory"));
+```
+
+Add this block directly below it:
+
+```view
+widget(label, {
+  padding: [1em, 0.25em];
+  caption: "Shown by my skin";
+  color: $ui.color1;
 });
 ```
 
-Opening `recipe:directory` shows the title `Recipe directory` and an item row from Flat's list views. To undo the page customization, restore the original `pages/directory.view`; to remove the plugin route as well, delete its `page.Route()` registration.
+Restart Movian and open `recipe:directory`. You see the title `Recipe directory`, the blue line `Shown by my skin` under it, and the `Home` row. The menu button, the scroll bar, and the search field (on pages that have one) stay. The line appears on every page of type `directory`, not only on yours. To undo the change, delete the block; to remove the route, delete the `page.Route()` registration.
 
 A new `pages/<type>.view` file does not create a route by itself. The core or a plugin must open a page whose model type matches that filename.
 
@@ -433,4 +435,3 @@ The paths are repository-relative. A generated directory can have a different ou
 For an immediate result, change the header, focus, and background colors in [Changing Colors](#changing-colors). For a title-only change, edit the caption passed to `AdvancedHeader()` in `pages/home.view`.
 
 In C Movian, start with `movian -d --skin "$PWD/my-skin"` and read `<cache-path>/log/movian-0.log` if the screen is blank. The overlay can also open Flat's Log Window from the sidebar. After fixing an error, revisit the same route and input that exposed it.
-
