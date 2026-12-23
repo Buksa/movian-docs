@@ -15,6 +15,7 @@ widget(list_y, {
     
     // Horizontal container example
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -52,6 +53,7 @@ widget(list_y, {
     
     // Vertical container example
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -61,7 +63,9 @@ widget(list_y, {
         });
         
         widget(container_x, {
+            height: 8em;
             widget(container_y, {
+                focusable: true;
                 spacing: 0.5em;
                 width: 10em;
 
@@ -91,6 +95,7 @@ widget(list_y, {
     
     // Z-axis container example (layering)
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -136,6 +141,7 @@ widget(list_y, {
     
     // Nested containers example
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -145,6 +151,7 @@ widget(list_y, {
         });
         
         widget(container_y, {
+            focusable: true;
             spacing: 1em;
             
             // Row 1
@@ -221,6 +228,7 @@ widget(list_y, {
     
     // Container with alignment
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -230,6 +238,7 @@ widget(list_y, {
         });
         
         widget(container_y, {
+            focusable: true;
             spacing: 1em;
             
             // Left aligned
@@ -284,6 +293,7 @@ widget(list_y, {
     
     // Container with spacing and padding
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -303,6 +313,7 @@ widget(list_y, {
                 
                 // Container with padding
                 widget(container_y, {
+                    focusable: true;
                     padding: 1em;
                     spacing: 0.5em;
 
