@@ -5,23 +5,42 @@
  * that fetches content from external APIs and presents it in Movian.
  */
 
-(function(plugin) {
+(function() {
   'use strict';
+
+  var page = require('movian/page');
+  var service = require('movian/service');
+  var settings = require('movian/settings');
+  var descriptor = JSON.parse(Plugin.manifest);
 
   var PREFIX = "contentprovider";
   var PLUGIN_NAME = "Content Provider";
-  var logo = plugin.path + "logo.png";
+  var logo = Plugin.path + "logo.png";
 
   // Load modules
   var api = require('./api');
-  var parser = require('./parser');
+
+  // Settings
+  var config = api.config;
+  settings.globalSettings(Plugin.id, PLUGIN_NAME, logo, descriptor.synopsis);
+  settings.createString("apiKey", "API Key", "", function(v) { config.apiKey = v; });
+  settings.createInt("itemsPerPage", "Items Per Page", 20, 10, 100, 10, "", function(v) { config.itemsPerPage = v; });
+  settings.createBool("enableCache", "Enable Caching", true, function(v) { config.enableCache = v; });
+  settings.createMultiOpt("quality", "Preferred Quality", [
+    ["480p", "480p"], ["720p", "720p"], ["1080p", "1080p", true], ["4K", "4K"]
+  ], function(v) { config.quality = v; });
 
   // Service registration
   service.create(PLUGIN_NAME, PREFIX + ":start", "video", true, logo);
 
-  // Register search functionality
-  searcher.create(PLUGIN_NAME, logo, function(page, query) {
-    page.redirect(PREFIX + ":search:" + encodeURIComponent(query));
+  // Contribute one entry to Movian's global search page
+  new page.Searcher(PLUGIN_NAME, logo, function(page, query) {
+    page.appendItem(PREFIX + ":search:" + encodeURIComponent(query), "directory", {
+      title: "Search \"" + query + "\" in " + PLUGIN_NAME,
+      icon: logo
+    });
+    page.entries = 1;
+    page.loading = false;
   });
 
   /**
@@ -29,7 +48,6 @@
    */
   new page.Route(PREFIX + ":start$", function(page) {
     page.type = "directory";
-    page.contents = "items";
     page.metadata.title = PLUGIN_NAME;
     page.metadata.icon = logo;
 
@@ -59,7 +77,6 @@
    */
   new page.Route(PREFIX + ":category:(.*)$", function(page, categoryId) {
     page.type = "directory";
-    page.contents = "items";
     page.metadata.title = getCategoryTitle(categoryId);
     page.loading = true;
 
@@ -78,7 +95,6 @@
    */
   new page.Route(PREFIX + ":category:(.*):(\\d+)$", function(page, categoryId, pageNum) {
     page.type = "directory";
-    page.contents = "items";
     page.metadata.title = getCategoryTitle(categoryId) + " - Page " + pageNum;
     page.loading = true;
 
@@ -97,24 +113,24 @@
    */
   new page.Route(PREFIX + ":search:(.*)$", function(page, query) {
     page.type = "directory";
-    page.contents = "items";
-    page.metadata.title = "Search: " + decodeURIComponent(query);
+    try { query = decodeURIComponent(query); } catch (e) {}
+    page.metadata.title = "Search: " + query;
     page.loading = true;
 
     if (!query) {
-      page.appendPassiveItem("bodytext", null, {
-        bodytext: "Enter a search term to find content."
+      page.appendPassiveItem("label", null, {
+        title: "Enter a search term to find content."
       });
       page.loading = false;
       return;
     }
 
     try {
-      var results = api.search(decodeURIComponent(query));
+      var results = api.search(query);
       
       if (results.length === 0) {
-        page.appendPassiveItem("bodytext", null, {
-          bodytext: "No results found for: " + decodeURIComponent(query)
+        page.appendPassiveItem("label", null, {
+          title: "No results found for: " + query
         });
       } else {
         results.forEach(function(item) {
@@ -134,7 +150,6 @@
    */
   new page.Route(PREFIX + ":item:(.*)$", function(page, itemId) {
     page.type = "directory";
-    page.contents = "items";
     page.loading = true;
 
     try {
@@ -144,8 +159,8 @@
       page.metadata.icon = item.thumbnail;
       
       // Add item information
-      page.appendPassiveItem("bodytext", null, {
-        bodytext: item.description || "No description available."
+      page.appendPassiveItem("label", null, {
+        title: item.description || "No description available."
       });
 
       // Add metadata
@@ -161,9 +176,10 @@
         });
       }
 
-      // Add play button
-      if (item.videoUrl) {
-        page.appendItem(item.videoUrl, "video", {
+      // Use the API's preferred-quality stream when details contain no direct URL.
+      var streamUrl = item.videoUrl || api.getStreamUrl(itemId);
+      if (streamUrl) {
+        page.appendItem(streamUrl, "video", {
           title: "▶ Play",
           icon: item.thumbnail
         });
@@ -191,12 +207,12 @@
    * Load category content with pagination
    */
   function loadCategoryContent(page, categoryId, pageNum) {
-    var itemsPerPage = store.itemsPerPage || 20;
+    var itemsPerPage = config.itemsPerPage || 20;
     var items = api.getCategoryItems(categoryId, pageNum, itemsPerPage);
 
     if (items.length === 0 && pageNum === 1) {
-      page.appendPassiveItem("bodytext", null, {
-        bodytext: "No content available in this category."
+      page.appendPassiveItem("label", null, {
+        title: "No content available in this category."
       });
       return;
     }
@@ -264,8 +280,8 @@
   }
 
   // Plugin initialization
-  console.log(PLUGIN_NAME + " v" + plugin.getDescriptor().version + " loaded");
-  console.log("Settings - Items per page:", store.itemsPerPage || 20);
-  console.log("Settings - Cache enabled:", store.enableCache !== false);
+  console.log(PLUGIN_NAME + " v" + descriptor.version + " loaded");
+  console.log("Settings - Items per page:", config.itemsPerPage || 20);
+  console.log("Settings - Cache enabled:", config.enableCache !== false);
 
-})(this);
+})();

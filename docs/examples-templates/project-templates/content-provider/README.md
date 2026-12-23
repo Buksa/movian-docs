@@ -1,14 +1,13 @@
 # Content Provider Template
 
-!!! warning "This template does not load yet"
-    Its manifest asks for API v1 while the code uses API v2 calls without `require`. Start from the [tested template](../../../ai-handbook/examples/content-provider/README.md) until it is corrected.
+This API v2 template loads with `movian -p`; replace the `https://api.example.com/v1` placeholder with an endpoint that returns the documented JSON shapes before opening content routes.
 
 A complete template for creating media content provider plugins. This template demonstrates how to fetch content from external APIs, parse responses, and present media items in Movian.
 
 ## Features
 
 - ✅ HTTP API integration
-- ✅ JSON/HTML parsing
+- ✅ JSON response parsing through `api.js` and item normalization through `parser.js`; its HTML helpers are unused
 - ✅ Media item presentation
 - ✅ Search functionality
 - ✅ Pagination support
@@ -24,7 +23,7 @@ content-provider/
 ├── main.js             # Main plugin logic
 ├── api.js              # API client module
 ├── parser.js           # Content parsing module
-├── logo.png            # Plugin icon
+├── logo.png            # Not included; add one or remove "icon" from plugin.json
 └── README.md           # This file
 ```
 
@@ -48,58 +47,57 @@ This template is perfect for:
 2. **Configure API**:
    Edit `api.js` with your API endpoint:
    ```javascript
-   var API_BASE = "https://api.example.com";
+   var API_BASE = "https://api.example.com/v1";
    ```
 
 3. **Update plugin.json**:
-   - Change plugin ID and name
-   - Add API key setting if needed
+   - Change the plugin ID, title, synopsis, and other manifest details.
+   - Settings are created in `main.js`, not declared in `plugin.json`.
 
 4. **Implement parser**:
    Edit `parser.js` to parse your API responses
 
 5. **Test**:
    ```bash
-   cp -r ~/my-content-plugin/ ~/.movian/plugins/
+   movian -p ~/my-content-plugin
    ```
+   The service appears on the home screen; press Shift+F5 after editing.
 
 ## Configuration
 
 ### API Settings
 
-Add to `plugin.json`:
-```json
-{
-  "settings": [
-    {
-      "id": "apiKey",
-      "title": "API Key",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "id": "quality",
-      "title": "Video Quality",
-      "type": "multiopt",
-      "options": ["720p", "1080p", "4K"],
-      "defaultValue": "1080p"
-    }
-  ]
-}
+In `main.js`, after requiring `api`, create settings in the plugin's global settings group:
+```javascript
+var settings = require('movian/settings');
+var api = require('./api');
+var config = api.config;
+settings.globalSettings(Plugin.id, "Content Provider", Plugin.path + "logo.png", "Media content provider");
+settings.createString("apiKey", "API Key", "", function(v) { config.apiKey = v; });
+settings.createInt("itemsPerPage", "Items Per Page", 20, 10, 100, 10, "", function(v) {
+  config.itemsPerPage = v;
+});
+settings.createBool("enableCache", "Enable Caching", true, function(v) {
+  config.enableCache = v;
+});
+settings.createMultiOpt("quality", "Video Quality", [
+  ["720p", "720p"], ["1080p", "1080p", true], ["4K", "4K"]
+], function(v) { config.quality = v; });
 ```
+`itemsPerPage` controls category page size, `enableCache` toggles the in-memory response cache, and `quality` is passed to `api.getStreamUrl()` when item details do not contain a direct stream URL.
 
 ### Custom Categories
 
-In `main.js`, modify categories:
-```javascript
-var CATEGORIES = [
-  { id: "trending", title: "Trending" },
-  { id: "new", title: "New Releases" },
-  { id: "popular", title: "Most Popular" }
-];
-```
+In `main.js`, edit the `categories` array inside the `:start` route and add matching titles in `getCategoryTitle()`.
 
 ## API Integration
+The examples below are fragments for the existing route and API helpers; fill in the marked placeholders before using them.
+
+The snippets below assume these API v2 modules are required once in `main.js`:
+```javascript
+var http = require('movian/http');
+var html = require('movian/html');
+```
 
 ### Making Requests
 
@@ -219,24 +217,24 @@ function setCachedData(key, data) {
 
 ### Search Implementation
 
+The following is a fragment of `main.js`; it uses the existing `api` and `addMediaItem` helpers.
+
 ```javascript
 new page.Route(PREFIX + ":search:(.*)$", function(page, query) {
   page.type = "directory";
-  page.contents = "items";
+  try { query = decodeURIComponent(query); } catch (e) {}
   page.metadata.title = "Search: " + query;
-  
-  var url = API_BASE + "/search?q=" + encodeURIComponent(query);
-  var response = http.request(url);
-  var results = JSON.parse(response.toString());
-  
-  results.forEach(function(item) {
-    page.appendItem(/* ... */);
-  });
+  var results = api.search(query);
+  results.forEach(function(item) { addMediaItem(page, item); });
+  page.loading = false;
 });
 
-// Register search
-searcher.create(PLUGIN_NAME, logo, function(page, query) {
-  page.redirect(PREFIX + ":search:" + query);
+new page.Searcher(PLUGIN_NAME, logo, function(page, query) {
+  page.appendItem(PREFIX + ":search:" + encodeURIComponent(query), "directory", {
+    title: "Search " + query
+  });
+  page.entries = 1;
+  page.loading = false;
 });
 ```
 
@@ -245,14 +243,10 @@ searcher.create(PLUGIN_NAME, logo, function(page, query) {
 ```javascript
 function safeRequest(url) {
   try {
-    var response = http.request(url, {
-      timeout: 30000
-    });
-    
-    if (response.statuscode !== 200) {
+    var response = http.request(url, { noFail: true });
+    if (response.statuscode >= 400) {
       throw new Error("HTTP " + response.statuscode);
     }
-    
     return response;
   } catch(e) {
     console.error("Request failed:", e.message);
@@ -291,7 +285,7 @@ function safeRequest(url) {
 2. **Caching**: Cache API responses
 3. **Pagination**: Don't load all items at once
 4. **Thumbnails**: Use appropriate image sizes
-5. **Timeouts**: Set reasonable HTTP timeouts
+5. **Timeouts**: `http.request` has no timeout option.
 
 ## Troubleshooting
 
