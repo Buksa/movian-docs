@@ -1,13 +1,10 @@
 /**
  * Search Plugin Example for Movian
  * 
- * Demonstrates advanced search functionality including:
- * - Multi-source search aggregation
- * - Search history and suggestions
- * - Result filtering and sorting
- * - Search performance optimization
- * 
- * Compatible with Movian 5.0+
+ * Demonstrates callback-based search functionality including:
+ * - Callback-based multi-source aggregation
+ * - Persistent search history and prefix suggestions
+ * - Result sorting by configured criteria
  */
 
 // Import required Movian modules
@@ -19,6 +16,7 @@ var store = require('movian/store');
 
 // Plugin configuration
 var PLUGIN_PREFIX = 'search-plugin';
+var config = {};
 
 // Initialize persistent storage
 var storage = store.create('search-plugin-data');
@@ -27,48 +25,55 @@ var storage = store.create('search-plugin-data');
 service.create("Advanced Search", PLUGIN_PREFIX + ":start", "other", true, Plugin.path + "logo.png");
 
 // Plugin settings
-settings.globalSettings(PLUGIN_PREFIX, "Search Plugin", Plugin.path + "logo.png", "Search Configuration");
+settings.globalSettings(Plugin.id, "Search Plugin", Plugin.path + "logo.png", "Search Configuration");
 
 settings.createDivider("Search Sources");
 
 settings.createBool("enableMovies", "Search Movies", true, function(value) {
+    config.enableMovies = value;
     console.log("Movie search " + (value ? "enabled" : "disabled"));
 });
 
 settings.createBool("enableTVShows", "Search TV Shows", true, function(value) {
+    config.enableTVShows = value;
     console.log("TV show search " + (value ? "enabled" : "disabled"));
 });
 
 settings.createBool("enableMusic", "Search Music", false, function(value) {
+    config.enableMusic = value;
     console.log("Music search " + (value ? "enabled" : "disabled"));
 });
 
 settings.createDivider("Search Behavior");
 
 settings.createInt("maxResults", "Max Results Per Source", 20, 5, 100, 5, "", function(value) {
+    config.maxResults = value;
     console.log("Max results per source: " + value);
 });
 
 settings.createBool("enableHistory", "Save Search History", true, function(value) {
+    config.enableHistory = value;
     console.log("Search history " + (value ? "enabled" : "disabled"));
 });
 
 settings.createBool("enableSuggestions", "Show Search Suggestions", true, function(value) {
+    config.enableSuggestions = value;
     console.log("Search suggestions " + (value ? "enabled" : "disabled"));
 });
 
 settings.createString("defaultSort", "Default Sort Order", "relevance", function(value) {
+    config.defaultSort = value;
     console.log("Default sort order: " + value);
 });
 
 // Search history management
 function getSearchHistory() {
-    if (!settings.enableHistory) return [];
+    if (!config.enableHistory) return [];
     return storage.searchHistory || [];
 }
 
 function addToSearchHistory(query) {
-    if (!settings.enableHistory || !query.trim()) return;
+    if (!config.enableHistory || !query.trim()) return;
     
     var history = getSearchHistory();
     
@@ -91,7 +96,8 @@ function addToSearchHistory(query) {
 }
 
 function getSearchSuggestions(partial) {
-    if (!settings.enableSuggestions || !partial) return [];
+    if (!config.enableSuggestions) return [];
+    partial = partial || "";
     
     var history = getSearchHistory();
     var suggestions = [];
@@ -124,7 +130,7 @@ function getSearchSuggestions(partial) {
 var searchSources = {
     movies: {
         name: "Movies",
-        enabled: function() { return settings.enableMovies; },
+        enabled: function() { return config.enableMovies; },
         search: function(query, options, callback) {
             // Simulate movie search API with callback
             setTimeout(function() {
@@ -161,7 +167,7 @@ var searchSources = {
     
     tvshows: {
         name: "TV Shows",
-        enabled: function() { return settings.enableTVShows; },
+        enabled: function() { return config.enableTVShows; },
         search: function(query, options, callback) {
             setTimeout(function() {
                 try {
@@ -196,7 +202,7 @@ var searchSources = {
     
     music: {
         name: "Music",
-        enabled: function() { return settings.enableMusic; },
+        enabled: function() { return config.enableMusic; },
         search: function(query, options, callback) {
             setTimeout(function() {
                 try {
@@ -233,8 +239,8 @@ var searchSources = {
 // Search aggregation and sorting with callbacks
 function performSearch(query, options, callback) {
     options = options || {};
-    var maxResults = options.maxResults || settings.maxResults || 20;
-    var sortBy = options.sortBy || settings.defaultSort || 'relevance';
+    var maxResults = options.maxResults || config.maxResults || 20;
+    var sortBy = options.sortBy || config.defaultSort || 'relevance';
     
     console.log("Performing search for: '" + query + "'");
     
@@ -308,20 +314,20 @@ function performSearch(query, options, callback) {
 new page.Route(PLUGIN_PREFIX + ':start', function(page) {
     page.type = "directory";
     page.metadata.title = "Advanced Search";
-    page.metadata.logo = Plugin.path + "logo.png";
+    page.metadata.icon = Plugin.path + "logo.png";
     
     // Quick search options
     page.appendItem(PLUGIN_PREFIX + ":search", "directory", {
         title: "🔍 New Search",
         description: "Start a new search",
-        icon: "dataroot://resources/svg/Search.svg"
+        icon: "dataroot://res/svg/Search.svg"
     });
     
     // Search history
-    if (settings.enableHistory) {
+    if (config.enableHistory) {
         var history = getSearchHistory();
         if (history.length > 0) {
-            page.appendItem("", "separator", {
+            page.appendPassiveItem("separator", null, {
                 title: "Recent Searches"
             });
             
@@ -329,14 +335,14 @@ new page.Route(PLUGIN_PREFIX + ':start', function(page) {
                 page.appendItem(PLUGIN_PREFIX + ":results:" + encodeURIComponent(item.query), "directory", {
                     title: item.query,
                     description: "Search performed " + new Date(item.timestamp).toLocaleDateString(),
-                    icon: "dataroot://resources/svg/History.svg"
+                    icon: "dataroot://res/svg/Load.svg"
                 });
             });
         }
     }
     
     // Popular searches
-    page.appendItem("", "separator", {
+    page.appendPassiveItem("separator", null, {
         title: "Popular Searches"
     });
     
@@ -345,15 +351,15 @@ new page.Route(PLUGIN_PREFIX + ':start', function(page) {
         page.appendItem(PLUGIN_PREFIX + ":results:" + encodeURIComponent(term), "directory", {
             title: term.charAt(0).toUpperCase() + term.slice(1),
             description: "Browse " + term + " content",
-            icon: "dataroot://resources/svg/Star.svg"
+            icon: "dataroot://res/svg/Star.svg"
         });
     });
     
     // Advanced search options
     page.appendItem(PLUGIN_PREFIX + ":advanced", "directory", {
         title: "⚙️ Advanced Search",
-        description: "Search with filters and options",
-        icon: "dataroot://resources/svg/Settings.svg"
+        description: "Search by source or sort the results",
+        icon: "dataroot://res/svg/Settings.svg"
     });
     
     page.loading = false;
@@ -363,12 +369,13 @@ new page.Route(PLUGIN_PREFIX + ':start', function(page) {
 new page.Route(PLUGIN_PREFIX + ':search', function(page) {
     page.type = "directory";
     page.metadata.title = "Search";
+    page.appendItem(PLUGIN_PREFIX + ":results:", "search", { title: "Search" });
     
     // Search suggestions based on history
-    if (settings.enableSuggestions) {
+    if (config.enableSuggestions) {
         var suggestions = getSearchSuggestions("");
         if (suggestions.length > 0) {
-            page.appendItem("", "separator", {
+            page.appendPassiveItem("separator", null, {
                 title: "Search Suggestions"
             });
             
@@ -376,38 +383,38 @@ new page.Route(PLUGIN_PREFIX + ':search', function(page) {
                 page.appendItem(PLUGIN_PREFIX + ":results:" + encodeURIComponent(suggestion), "directory", {
                     title: suggestion,
                     description: "Search for '" + suggestion + "'",
-                    icon: "dataroot://resources/svg/Lightbulb.svg"
+                    icon: "dataroot://res/svg/Info.svg"
                 });
             });
         }
     }
     
     // Search by category
-    page.appendItem("", "separator", {
+    page.appendPassiveItem("separator", null, {
         title: "Search by Category"
     });
     
-    if (settings.enableMovies) {
+    if (config.enableMovies) {
         page.appendItem(PLUGIN_PREFIX + ":category:movies", "directory", {
             title: "Movies",
             description: "Search movies only",
-            icon: "dataroot://resources/svg/Movie.svg"
+            icon: "dataroot://res/svg/Movie.svg"
         });
     }
     
-    if (settings.enableTVShows) {
+    if (config.enableTVShows) {
         page.appendItem(PLUGIN_PREFIX + ":category:tvshows", "directory", {
             title: "TV Shows",
             description: "Search TV shows only",
-            icon: "dataroot://resources/svg/TV.svg"
+            icon: "dataroot://res/svg/Display.svg"
         });
     }
     
-    if (settings.enableMusic) {
+    if (config.enableMusic) {
         page.appendItem(PLUGIN_PREFIX + ":category:music", "directory", {
             title: "Music",
             description: "Search music only",
-            icon: "dataroot://resources/svg/Music.svg"
+            icon: "dataroot://res/svg/Music.svg"
         });
     }
     
@@ -416,7 +423,8 @@ new page.Route(PLUGIN_PREFIX + ':search', function(page) {
 
 // Search results page
 new page.Route(PLUGIN_PREFIX + ':results:(.*)', function(page, encodedQuery) {
-    var query = decodeURIComponent(encodedQuery);
+    var query;
+    try { query = decodeURIComponent(encodedQuery); } catch (e) { query = encodedQuery; }
     page.type = "directory";
     page.metadata.title = "Search: " + query;
     
@@ -441,9 +449,8 @@ new page.Route(PLUGIN_PREFIX + ':results:(.*)', function(page, encodedQuery) {
         }
         
         if (results.length === 0) {
-            page.appendItem("", "info", {
-                title: "No Results Found",
-                description: "Try different search terms or check your search settings"
+            page.appendPassiveItem("label", null, {
+                title: "No Results Found — try different search terms or check your search settings"
             });
             return;
         }
@@ -462,7 +469,7 @@ new page.Route(PLUGIN_PREFIX + ':results:(.*)', function(page, encodedQuery) {
             var sourceResults = groupedResults[sourceId];
             var sourceName = searchSources[sourceId].name;
             
-            page.appendItem("", "separator", {
+            page.appendPassiveItem("separator", null, {
                 title: sourceName + " (" + sourceResults.length + " results)"
             });
             
@@ -476,10 +483,15 @@ new page.Route(PLUGIN_PREFIX + ':results:(.*)', function(page, encodedQuery) {
                 if (result.artist) description += " by " + result.artist;
                 if (result.seasons) description += " • " + result.seasons + " seasons";
                 
-                page.appendItem(result.url || "", itemType, {
+                if (!result.url) {
+                    page.appendPassiveItem("label", null, { title: result.title });
+                    return;
+                }
+
+                page.appendItem(result.url, itemType, {
                     title: result.title,
                     description: description,
-                    icon: result.poster || "dataroot://resources/svg/Movie.svg",
+                    icon: result.poster || "dataroot://res/svg/Movie.svg",
                     year: result.year,
                     rating: result.rating ? parseFloat(result.rating) * 10 : undefined,
                     genre: result.genre,
@@ -491,33 +503,34 @@ new page.Route(PLUGIN_PREFIX + ':results:(.*)', function(page, encodedQuery) {
         }
         
         // Add search refinement options
-        page.appendItem("", "separator", {
+        page.appendPassiveItem("separator", null, {
             title: "Refine Search"
         });
         
         page.appendItem(PLUGIN_PREFIX + ":results:" + encodedQuery + ":sort:year", "directory", {
             title: "Sort by Year",
             description: "Re-sort results by release year",
-            icon: "dataroot://resources/svg/Calendar.svg"
+            icon: "dataroot://res/svg/List.svg"
         });
         
         page.appendItem(PLUGIN_PREFIX + ":results:" + encodedQuery + ":sort:rating", "directory", {
             title: "Sort by Rating",
             description: "Re-sort results by rating",
-            icon: "dataroot://resources/svg/Star.svg"
+            icon: "dataroot://res/svg/Star.svg"
         });
         
         page.appendItem(PLUGIN_PREFIX + ":results:" + encodedQuery + ":sort:title", "directory", {
             title: "Sort Alphabetically",
             description: "Re-sort results by title",
-            icon: "dataroot://resources/svg/Sort.svg"
+            icon: "dataroot://res/svg/List.svg"
         });
     });
 });
 
 // Sorted search results
 new page.Route(PLUGIN_PREFIX + ':results:(.*):sort:(.*)', function(page, encodedQuery, sortBy) {
-    var query = decodeURIComponent(encodedQuery);
+    var query;
+    try { query = decodeURIComponent(encodedQuery); } catch (e) { query = encodedQuery; }
     page.type = "directory";
     page.metadata.title = "Search: " + query + " (sorted by " + sortBy + ")";
     
@@ -532,9 +545,8 @@ new page.Route(PLUGIN_PREFIX + ':results:(.*):sort:(.*)', function(page, encoded
         }
         
         if (results.length === 0) {
-            page.appendItem("", "info", {
-                title: "No Results Found",
-                description: "Try different search terms"
+            page.appendPassiveItem("label", null, {
+                title: "No Results Found — try different search terms"
             });
             return;
         }
@@ -548,10 +560,15 @@ new page.Route(PLUGIN_PREFIX + ':results:(.*):sort:(.*)', function(page, encoded
             if (result.rating) description += " ★ " + result.rating;
             if (result.artist) description += " by " + result.artist;
             
-            page.appendItem(result.url || "", itemType, {
+            if (!result.url) {
+                page.appendPassiveItem("label", null, { title: result.title });
+                return;
+            }
+
+            page.appendItem(result.url, itemType, {
                 title: result.title,
                 description: description,
-                icon: result.poster || "dataroot://resources/svg/Movie.svg",
+                icon: result.poster || "dataroot://res/svg/Movie.svg",
                 year: result.year,
                 rating: result.rating ? parseFloat(result.rating) * 10 : undefined,
                 genre: result.genre
@@ -563,7 +580,7 @@ new page.Route(PLUGIN_PREFIX + ':results:(.*):sort:(.*)', function(page, encoded
 // Category-specific search
 new page.Route(PLUGIN_PREFIX + ':category:(.*)', function(page, category) {
     page.type = "directory";
-    page.metadata.title = "Search " + searchSources[category].name;
+    page.metadata.title = "Search " + (searchSources[category] || { name: category }).name;
     
     // Show popular terms for this category
     var categoryTerms = {
@@ -577,7 +594,7 @@ new page.Route(PLUGIN_PREFIX + ':category:(.*)', function(page, category) {
         page.appendItem(PLUGIN_PREFIX + ":category:" + category + ":" + encodeURIComponent(term), "directory", {
             title: term,
             description: "Search for " + term,
-            icon: "dataroot://resources/svg/Search.svg"
+            icon: "dataroot://res/svg/Search.svg"
         });
     });
     
@@ -586,19 +603,21 @@ new page.Route(PLUGIN_PREFIX + ':category:(.*)', function(page, category) {
 
 // Category search results
 new page.Route(PLUGIN_PREFIX + ':category:(.*):(.*)', function(page, category, encodedQuery) {
-    var query = decodeURIComponent(encodedQuery);
+    var query;
+    try { query = decodeURIComponent(encodedQuery); } catch (e) { query = encodedQuery; }
     page.type = "directory";
-    page.metadata.title = searchSources[category].name + ": " + query;
-    
-    page.loading = true;
-    
+
     var source = searchSources[category];
     if (!source || !source.enabled()) {
+        page.metadata.title = "Search: " + query;
         page.error("Search source not available");
         return;
     }
+
+    page.metadata.title = source.name + ": " + query;
+    page.loading = true;
     
-    source.search(query, { maxResults: settings.maxResults || 20 }, function(err, results) {
+    source.search(query, { maxResults: config.maxResults || 20 }, function(err, results) {
         page.loading = false;
         
         if (err) {
@@ -607,9 +626,8 @@ new page.Route(PLUGIN_PREFIX + ':category:(.*):(.*)', function(page, category, e
         }
         
         if (results.length === 0) {
-            page.appendItem("", "info", {
-                title: "No Results Found",
-                description: "No " + source.name.toLowerCase() + " found for '" + query + "'"
+            page.appendPassiveItem("label", null, {
+                title: "No " + source.name.toLowerCase() + " results for '" + query + "'"
             });
             return;
         }
@@ -618,10 +636,15 @@ new page.Route(PLUGIN_PREFIX + ':category:(.*):(.*)', function(page, category, e
             var itemType = result.type === 'music' ? 'audio' : 
                           result.type === 'movie' ? 'video' : 'directory';
             
-            page.appendItem(result.url || "", itemType, {
+            if (!result.url) {
+                page.appendPassiveItem("label", null, { title: result.title });
+                return;
+            }
+
+            page.appendItem(result.url, itemType, {
                 title: result.title,
                 description: result.description,
-                icon: result.poster || "dataroot://resources/svg/Movie.svg",
+                icon: result.poster || "dataroot://res/svg/Movie.svg",
                 year: result.year,
                 rating: result.rating ? parseFloat(result.rating) * 10 : undefined,
                 genre: result.genre
@@ -635,13 +658,12 @@ new page.Route(PLUGIN_PREFIX + ':advanced', function(page) {
     page.type = "directory";
     page.metadata.title = "Advanced Search";
     
-    page.appendItem("", "info", {
-        title: "Advanced Search Options",
-        description: "Configure search sources and behavior in plugin settings"
+    page.appendPassiveItem("label", null, {
+        title: "Advanced Search Options: configure search sources and behavior in plugin settings"
     });
     
     // Search source status
-    page.appendItem("", "separator", {
+    page.appendPassiveItem("separator", null, {
         title: "Search Sources"
     });
     
@@ -649,9 +671,9 @@ new page.Route(PLUGIN_PREFIX + ':advanced', function(page) {
         var source = searchSources[sourceId];
         var status = source.enabled() ? "✓ Enabled" : "✗ Disabled";
         
-        page.appendItem("", "info", {
-            title: source.name + ": " + status,
-            description: source.enabled() ? "This source will be included in searches" : "Enable in settings to include this source"
+        page.appendPassiveItem("label", null, {
+            title: source.name + ": " + status + ". " +
+                   (source.enabled() ? "Included in searches" : "Enable it in settings to include it")
         });
     }
     
