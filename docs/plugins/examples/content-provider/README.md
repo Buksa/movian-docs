@@ -1,110 +1,115 @@
 # Content Provider Plugin Example
 
-A comprehensive example demonstrating how to create a professional-grade media content provider plugin for Movian using external APIs. This example incorporates patterns and best practices from successful real-world plugins like anilibria.tv and trakt.
+An example media content provider for Movian. It uses an API placeholder, callback-configured settings, an in-memory cache, pagination, and search.
 
 ## Overview
 
 This plugin showcases advanced content provider patterns including:
 
-- **HTTP API Integration**: Robust API communication with retry logic and comprehensive error handling
-- **Advanced Caching System**: LRU cache with memory management and automatic cleanup
-- **Error Handling**: Multi-layered error handling with user-friendly messages and fallback strategies
-- **Async Loading**: Dynamic content loading with pagination and performance optimization
-- **Media Metadata**: Rich metadata handling for movies and TV shows with validation
-- **Search Functionality**: Advanced search with relevance scoring and result caching
-- **Settings Management**: Comprehensive plugin configuration with validation
-- **Performance Monitoring**: Built-in performance tracking and optimization
-- **Memory Management**: Proper resource cleanup and memory leak prevention
+- **HTTP API Integration**: Synchronous `http.request` calls against the placeholder `https://api.example.com`
+- **Caching**: An in-memory LRU cache with a fixed five-minute lifetime and 100-entry limit
+- **Error Handling**: Route errors and user-facing messages for authentication, rate limits, and invalid JSON
+- **Pagination**: A simulated asynchronous “Popular Content” page and a second page for movies
+- **Media Metadata**: Movie and TV-show metadata generated from API-shaped sample data
+- **Search**: Search across `/posts` and `/albums`, with relevance sorting and cached results
+- **Settings**: API key, cache toggle, and page size, stored in callback-populated variables
+- **Initialization Timing**: Logs elapsed time from plugin startup to the end of initialization
+- **Resource Cleanup**: Movian releases the plugin's routes, services, and timers on unload
 
 ## Features Demonstrated
 
 ### 🌐 Advanced HTTP API Integration
-- RESTful API requests with proper headers and gzip encoding
-- Automatic retry logic with exponential backoff for transient failures
-- JSON response parsing with comprehensive validation
-- Authentication token handling (Bearer tokens) with secure storage
-- Request timeout and multi-layered error handling
-- Response status code validation with specific user-friendly error messages
-- URL building with query parameters and proper encoding
-- HTTP Inspector setup for consistent request headers
-- Network-level error detection and recovery
+- JSON requests use the `Accept` header and request compression
+- Up to three attempts for transport failures and HTTP 5xx responses; `Core.sleep` waits in seconds
+- HTTP status failures are checked after `noFail: true` returns the response
+- An optional Bearer token is read from the API Key setting and stored as ordinary plugin settings
+- `http.request` has no timeout option; requests without a callback block
+- HTTP 401 and 429 errors receive specific messages; other failures use a general message
+- URL query parameters are encoded by `utils.buildUrl`
+- Requests are made directly with `http.request`; there is no HTTP Inspector hook in this example
+- Transport exceptions are caught and retried before a route displays an error
 
 ### 💾 Advanced Caching System
 - LRU (Least Recently Used) cache implementation with automatic eviction
-- Configurable cache duration and size limits via settings
-- Cache key management with collision prevention
-- Performance optimization for repeated requests
-- Automatic cache cleanup to prevent memory leaks
-- Cache hit/miss tracking for performance monitoring
-- Memory-efficient storage with timestamp and access tracking
+- Fixed five-minute cache lifetime and 100-entry limit; only the enable/disable toggle is configurable
+- Route-specific cache keys
+- Cached values are reused while they are younger than five minutes
+- Expired entries are deleted when read; a timer also removes expired entries
+- Initialization logs the configured limits; it does not track cache hit/miss totals
+- Entries store data, timestamp, and last-access time for LRU eviction
 
 ### 📺 Media Content Management
 - Movie and TV show categorization
 - Rich metadata handling (year, rating, genre, duration, etc.)
-- Poster image integration with placeholder URLs
-- Episode and season management for TV shows
-- Video URL handling for playback
-- Content transformation and sanitization
+- Poster and backdrop values are generated as sample URLs; their availability is not guaranteed
+- TV-show metadata includes season and episode counts; the detail route displays sample episodes
+- Movie and episode items use a sample video URL; its availability is not guaranteed
+- Content is transformed from API-shaped objects; `sanitizeText` converts to a string and truncates to 500 characters
 
 ### 🔍 Search and Discovery
-- Content search functionality with filtering
-- Search result processing and display
-- Search suggestions for better UX
-- Query parameter encoding/decoding
-- Trending content section
+- Search filters sample posts and albums by title/body text and sorts matches by relevance
+- Search results open movie or TV-show detail routes
+- The landing page and empty-result page include fixed suggested queries
+- Search terms are URI-encoded when building routes and decoded with a fallback
+- Trending items are generated from comment-shaped API data
 
 ### ⚡ Performance Features
-- Asynchronous content loading with proper state management
-- Pagination with `asyncPaginator` for large datasets
-- Configurable items per page (5-100 range)
-- Loading state management and error recovery
-- Utility functions for common operations
+- The “Popular Content” route uses a timer and `asyncPaginator`; its data is generated locally
+- The movie page links to a route that loads the next slice from `/posts`
+- The page-size setting accepts values from 5 to 100
+- Routes set `loading` to false after successful loading and report failures through page errors
+- Utility functions format values, build URLs, and copy selected object properties
 
 ### 🛠️ Professional Code Organization
 - Modular utility functions for maximum reusability
 - Centralized content transformation with validation
 - Consistent error handling patterns across all routes
 - Plugin manifest integration with proper metadata
-- Settings-driven configuration with type validation
-- Separation of concerns between data, presentation, and logic layers
-- Comprehensive logging and debugging support
+- Settings callbacks populate the `config` object; only the integer setting has a numeric range
+- Data transformation and page presentation are separated into helper functions and routes
+- Logs report startup, settings changes, request activity, and initialization elapsed time
 
 ## Architectural Patterns Demonstrated
 
 ### 🏗️ Plugin Architecture Best Practices
 
-This example demonstrates several key architectural patterns used in successful Movian plugins:
+This example demonstrates the architecture patterns used by this plugin:
 
 #### 1. **Centralized Configuration Management**
 ```javascript
 // All configuration in one place
 var PLUGIN_PREFIX = 'content-provider';
-var API_BASE_URL = 'https://jsonplaceholder.typicode.com';
+var API_BASE_URL = 'https://api.example.com'; // placeholder; use an API with the documented response shapes
 var CACHE_DURATION = 5 * 60 * 1000;
 var MAX_CACHE_ENTRIES = 100;
 ```
 
-#### 2. **HTTP Inspector Pattern** (from anilibria.tv)
+#### 2. **HTTP Request Options**
 ```javascript
-// Consistent headers for all requests
-io.httpInspectorCreate('.*jsonplaceholder.*', function(ctrl) {
-    ctrl.setHeader('Accept-Encoding', 'gzip');
-    ctrl.setHeader('User-Agent', 'Movian Content Provider Plugin 1.0');
-    ctrl.setHeader('Accept', 'application/json');
-});
+// Request options are set directly in makeRequest() through movian/http.
+var requestOptions = {
+    noFail: true,
+    compression: true,
+    headers: { 'Accept': 'application/json' }
+};
 ```
 
-#### 3. **Retry Logic with Exponential Backoff**
+#### 3. **Bounded Retry Logic**
 ```javascript
-// Robust network error handling
-function attemptRequest(attempt) {
-    // ... request logic ...
-    if (error && attempt < maxRetries) {
-        setTimeout(function() {
-            return attemptRequest(attempt + 1);
-        }, retryDelay);
-        retryDelay *= 2; // Exponential backoff
+// Fragment: makeRequest() below uses this synchronous retry loop.
+for (var attempt = 1; ; attempt++) {
+    var response = null;
+    var failure = null;
+    try {
+        response = http.request(url, requestOptions);
+    } catch (error) {
+        failure = error;
     }
+    if (response && response.statuscode < 500) break;
+    if (attempt >= maxRetries) {
+        throw failure || new Error("HTTP error: " + response.statuscode);
+    }
+    Core.sleep(attempt); // seconds
 }
 ```
 
@@ -112,47 +117,68 @@ function attemptRequest(attempt) {
 ```javascript
 // Memory-efficient caching with automatic cleanup
 function setCachedData(key, data) {
+    var cacheKeys = Object.keys(cache);
     if (cacheKeys.length >= MAX_CACHE_ENTRIES) {
-        var oldestKey = findOldestEntry();
+        var oldestKey = cacheKeys.reduce(function(oldest, current) {
+            return cache[current].lastAccess < cache[oldest].lastAccess ? current : oldest;
+        });
         delete cache[oldestKey];
     }
-    cache[key] = { data, timestamp: now, lastAccess: now };
+    var now = Date.now();
+    cache[key] = { data: data, timestamp: now, lastAccess: now };
 }
 ```
 
 #### 5. **Content Validation Pipeline**
 ```javascript
-// Validate all external data before use
-movies = posts.map(transformToMovie)
-    .filter(movie => movie && validateContent(movie, 'movie'));
+// Fragment: posts and validateContent() are supplied by the surrounding route.
+movies = posts.map(function(post) {
+    try {
+        return transformToMovie(post);
+    } catch (error) {
+        return null;
+    }
+}).filter(function(movie) {
+    return movie && validateContent(movie, 'movie');
+});
 ```
 
 #### 6. **Centralized Error Handling**
 ```javascript
-// Consistent error handling across all routes
+// Fragment matching main.js: the two recognized HTTP statuses get specific text.
 function handlePageError(page, error, context) {
-    console.error("Error in " + context + ": " + error.message);
-    var userMessage = getUserFriendlyMessage(error);
+    console.error("Error in " + (context || "unknown context") + ": " + error.message);
+    var userMessage = "An error occurred";
+    if (error.message.indexOf('HTTP error: 401') !== -1) {
+        userMessage = "Authentication failed. Please check your API key.";
+    } else if (error.message.indexOf('HTTP error: 429') !== -1) {
+        userMessage = "Too many requests. Please wait a moment and try again.";
+    }
     page.error(userMessage);
+    page.loading = false;
 }
 ```
 
-### 🎯 Real-World Plugin Patterns
+### 🎯 Plugin Patterns
 
 #### Pattern 1: **Service Registration** (Standard Pattern)
 ```javascript
 // Create main service entry point
-service.create(plugin.title, PLUGIN_PREFIX + ":start", "video", true, "logo.png");
+service.create(plugin.title, PLUGIN_PREFIX + ":start", "video", true, Plugin.path + "logo.png");
 ```
 
-#### Pattern 2: **Settings Management** (Best Practice)
+#### Pattern 2: **Settings Management**
 ```javascript
-// Comprehensive settings with validation
+// Fragment: these callbacks initialize the configuration used by the routes.
+var config = {};
 settings.createString("apiKey", "API Key", "", function(value) {
-    // Validate and store API key
+    config.apiKey = value;
 });
 settings.createBool("enableCache", "Enable Caching", true, function(value) {
-    // Handle cache toggle
+    config.enableCache = value;
+});
+settings.createInt("itemsPerPage", "Items Per Page", 20, 5, 100, 5, "", function(value) {
+    config.itemsPerPage = value;
 });
 ```
 
@@ -167,18 +193,20 @@ PLUGIN_PREFIX + ':search:query'    // Search results
 
 #### Pattern 4: **Async Pagination** (Performance Pattern)
 ```javascript
-// Efficient content loading
-page.asyncPaginator = function() {
-    loadMoreContent();
-    page.haveMore(hasMoreContent);
-};
+// Fragment: loadMoreContent appends items before reporting whether more remain.
+page.asyncPaginator = loadMoreContent;
+loadMoreContent();
 ```
 
 #### Pattern 5: **Search Integration** (User Experience)
 ```javascript
 // Global search integration
-page.Searcher(plugin.title, "logo.png", function(page, query) {
-    page.redirect(PLUGIN_PREFIX + ':search:' + encodeURIComponent(query));
+new page.Searcher(plugin.title, Plugin.path + "logo.png", function(page, query) {
+    page.appendItem(PLUGIN_PREFIX + ':search:' + encodeURIComponent(query), "directory", {
+        title: 'Search "' + query + '" in ' + plugin.title
+    });
+    page.entries = 1;
+    page.loading = false;
 });
 ```
 
@@ -188,31 +216,30 @@ page.Searcher(plugin.title, "logo.png", function(page, query) {
 content-provider/
 ├── plugin.json          # Plugin manifest
 ├── main.js              # Main implementation
-├── logo.png             # Plugin icon (optional)
+├── logo.png             # Empty placeholder; replace with a valid image if desired
 └── README.md            # This documentation
 ```
 
 ## Installation
 
-1. Copy the `content-provider` directory to your Movian plugins folder
-2. (Optional) Add a `logo.png` file (64x64 pixels recommended) for the plugin icon
-3. Restart Movian or reload plugins
-4. The plugin will appear as "Content Provider" in the main menu
+Run the example as a plugin using its folder:
 
-**Plugin Directory Location:**
-- **Linux**: `~/.hts/movian/plugins/`
-- **Windows**: `%APPDATA%\HTS\Movian\plugins\`
-- **macOS**: `~/Library/Application Support/Movian/plugins/`
+```sh
+movian -p /path/to/content-provider
+```
+
+“Content Provider Plugin Example” appears on the home page. The repository's `logo.png` is an empty placeholder; no usable image is included.
+
 
 ## Configuration
 
 The plugin includes several configurable settings:
 
-- **API Key**: Authentication token for external APIs
+- **API Key**: Optional Bearer token stored as a normal plugin setting (not encrypted by this example)
 - **Enable Caching**: Toggle caching on/off for performance
 - **Items Per Page**: Number of items to load per page (5-100)
 
-Access settings through: Settings → Plugins → Content Provider Plugin
+Access settings through: Settings → Applications and installed plugins → Content Provider Plugin Example.
 
 ## Code Architecture
 
@@ -250,7 +277,14 @@ var utils = {
     
     sanitizeText: function(text) {
         if (!text) return '';
-        return text.replace(/[<>]/g, '').substring(0, 500);
+        return String(text).substring(0, 500);
+    },
+
+    extend: function(target, source) {
+        for (var key in source) {
+            if (source.hasOwnProperty(key)) target[key] = source[key];
+        }
+        return target;
     }
 };
 ```
@@ -259,47 +293,47 @@ var utils = {
 
 ```javascript
 function makeRequest(url, options) {
-    try {
-        var requestOptions = {
-            timeout: 30000,
-            headers: {
-                'User-Agent': 'Movian Content Provider Plugin 1.0',
-                'Accept': 'application/json',
-                'Accept-Encoding': 'gzip'
-            }
-        };
-        
-        if (settings.apiKey && settings.apiKey.trim()) {
-            requestOptions.headers['Authorization'] = 'Bearer ' + settings.apiKey.trim();
-        }
-        
-        var response = http.request(url, requestOptions);
-        
-        if (response.statuscode >= 200 && response.statuscode < 300) {
-            var responseText = response.toString();
-            if (!responseText || responseText.trim() === '') {
-                throw new Error("Empty response from server");
-            }
-            return JSON.parse(responseText);
-        } else {
-            var errorMsg = "HTTP " + response.statuscode;
-            if (response.statuscode === 401) {
-                errorMsg += ": Authentication failed. Check your API key.";
-            } else if (response.statuscode === 403) {
-                errorMsg += ": Access forbidden. Check your permissions.";
-            } else if (response.statuscode === 429) {
-                errorMsg += ": Rate limit exceeded. Please try again later.";
-            } else if (response.statuscode >= 500) {
-                errorMsg += ": Server error. Please try again later.";
-            }
-            throw new Error(errorMsg);
-        }
-    } catch (error) {
-        if (error.message.indexOf('JSON') !== -1) {
-            throw new Error("Invalid response format from server");
-        }
-        throw error;
+    var maxRetries = 3;
+    var requestOptions = {
+        noFail: true,
+        compression: true,
+        headers: { 'Accept': 'application/json' }
+    };
+
+    if (config.apiKey && config.apiKey.trim()) {
+        requestOptions.headers['Authorization'] = 'Bearer ' + config.apiKey.trim();
     }
+    if (options) {
+        var headers = utils.extend(requestOptions.headers, options.headers || {});
+        utils.extend(requestOptions, options);
+        requestOptions.headers = headers;
+    }
+
+    for (var attempt = 1; ; attempt++) {
+        var response = null;
+        var failure = null;
+        try {
+            response = http.request(url, requestOptions);
+        } catch (e) {
+            failure = e;
+        }
+
+        if (response && response.statuscode < 500) break;
+        if (attempt >= maxRetries) {
+            throw failure || new Error("HTTP error: " + response.statuscode);
+        }
+        Core.sleep(attempt); // seconds
+    }
+
+    if (response.statuscode >= 400) {
+        throw new Error("HTTP error: " + response.statuscode);
+    }
+
+    var responseText = response.toString();
+    if (!responseText || responseText.trim() === '') {
+        throw new Error("Empty response from server");
+    }
+    return JSON.parse(responseText);
 }
 ```
 
@@ -315,7 +349,7 @@ function transformToMovie(post) {
         rating: (7.0 + (post.id % 30) / 10).toFixed(1),
         genre: ["Action", "Drama", "Comedy", "Thriller", "Sci-Fi"][post.id % 5],
         poster: "https://via.placeholder.com/300x450/0066cc/ffffff?text=Movie+" + post.id,
-        duration: 90 + (post.id % 60)
+        duration: 90 + (post.id % 60) // Generated in minutes; video metadata uses seconds
     };
 }
 ```
@@ -326,23 +360,24 @@ function transformToMovie(post) {
 var cache = {};
 var CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
+// Fragment: config is populated by the settings callbacks shown above.
 function getCachedData(key) {
-    if (!settings.enableCache) return null;
-    
+    if (!config.enableCache) return null;
+
     var cached = cache[key];
     if (cached && (Date.now() - cached.timestamp) < CACHE_DURATION) {
+        cached.lastAccess = Date.now();
         return cached.data;
     }
+    if (cached) delete cache[key];
     return null;
 }
 
+// Fragment: main.js evicts the oldest lastAccess entry before this insertion.
 function setCachedData(key, data) {
-    if (!settings.enableCache) return;
-    
-    cache[key] = {
-        data: data,
-        timestamp: Date.now()
-    };
+    if (!config.enableCache) return;
+    var now = Date.now();
+    cache[key] = { data: data, timestamp: now, lastAccess: now };
 }
 ```
 
@@ -350,29 +385,34 @@ function setCachedData(key, data) {
 
 ```javascript
 new page.Route(PLUGIN_PREFIX + ':popular', function(page) {
+    page.type = "directory";
+    page.metadata.title = "Popular Content";
     var offset = 0;
-    var itemsPerPage = settings.itemsPerPage || 20;
-    
+    var itemsPerPage = config.itemsPerPage || 20;
+
     function loadMoreContent() {
         setTimeout(function() {
             if (offset >= 100) {
                 page.haveMore(false);
                 return;
             }
-            
-            // Load content batch
+
+            var startId = offset + 1;
+            var endId = Math.min(offset + itemsPerPage, 100);
             for (var i = startId; i <= endId; i++) {
-                page.appendItem(route, itemType, {
-                    title: "Content Item " + i,
-                    // ... metadata
+                var isMovie = i % 2 === 0;
+                var route = isMovie ? PLUGIN_PREFIX + ":movie:" + i :
+                                      PLUGIN_PREFIX + ":show:" + i;
+                page.appendItem(route, isMovie ? "video" : "directory", {
+                    title: (isMovie ? "Popular Movie " : "Popular Show ") + i
                 });
             }
-            
+
             offset = endId;
             page.haveMore(offset < 100);
         }, 1500);
     }
-    
+
     page.asyncPaginator = loadMoreContent;
     loadMoreContent();
 });
@@ -412,14 +452,17 @@ new page.Route(PLUGIN_PREFIX + ':trending', function(page) {
             setCachedData(cacheKey, trendingItems);
         }
         
-        // Display trending items with ranking
+        // The route and item type are selected from each transformed item.
         trendingItems.forEach(function(item) {
-            page.appendItem(route, itemType, {
+            var route = item.type === 'movie' ?
+                PLUGIN_PREFIX + ":movie:" + item.id :
+                PLUGIN_PREFIX + ":show:" + item.id;
+            page.appendItem(route, item.type === 'movie' ? "video" : "directory", {
                 title: "#" + item.trendingRank + " " + item.title,
-                // ... other metadata
+                description: item.description.substring(0, 100) + "..."
             });
         });
-        
+
         page.loading = false;
     } catch (error) {
         page.error("Failed to load trending content: " + error.message);
@@ -435,14 +478,14 @@ To integrate with a real API service, modify the request helper:
 
 ```javascript
 // Example: TMDB API Integration
-var TMDB_API_KEY = settings.apiKey;
 var TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+// Fragment inside the plugin: config.apiKey comes from the settings callback.
 
 function fetchMovies(page) {
     var url = TMDB_BASE_URL + '/movie/popular';
     return makeRequest(url, {
         args: {
-            api_key: TMDB_API_KEY,
+            api_key: config.apiKey,
             page: page || 1
         }
     });
@@ -452,7 +495,7 @@ function fetchMovieDetails(movieId) {
     var url = TMDB_BASE_URL + '/movie/' + movieId;
     return makeRequest(url, {
         args: {
-            api_key: TMDB_API_KEY,
+            api_key: config.apiKey,
             append_to_response: 'credits,videos'
         }
     });
@@ -468,9 +511,9 @@ function transformMovie(apiMovie) {
     return {
         title: apiMovie.title,
         description: apiMovie.overview,
-        year: parseInt(apiMovie.release_date.split('-')[0]),
-        rating: apiMovie.vote_average * 10, // Convert to 0-100 scale
-        genre: apiMovie.genres.map(g => g.name).join(', '),
+        year: parseInt(apiMovie.release_date.split('-')[0], 10),
+        rating: apiMovie.vote_average * 10, // Convert to Movian's 0-100 scale
+        genre: apiMovie.genres.map(function(g) { return g.name; }).join(', '),
         poster: 'https://image.tmdb.org/t/p/w500' + apiMovie.poster_path,
         backdrop: 'https://image.tmdb.org/t/p/w1280' + apiMovie.backdrop_path
     };
@@ -482,15 +525,14 @@ function transformMovie(apiMovie) {
 ### Network Error Handling
 
 ```javascript
+// Fragment: url, page, and makeRequest() come from the surrounding route.
 try {
     var data = makeRequest(url);
     // Process data
 } catch (error) {
-    if (error.message.indexOf('timeout') !== -1) {
-        page.error("Request timed out. Please check your connection.");
-    } else if (error.message.indexOf('HTTP 401') !== -1) {
+    if (error.message.indexOf('HTTP error: 401') !== -1) {
         page.error("Authentication failed. Please check your API key.");
-    } else if (error.message.indexOf('HTTP 429') !== -1) {
+    } else if (error.message.indexOf('HTTP error: 429') !== -1) {
         page.error("Rate limit exceeded. Please try again later.");
     } else {
         page.error("Failed to load content: " + error.message);
@@ -498,18 +540,9 @@ try {
 }
 ```
 
-### Graceful Degradation
+### Cache Expiration and Network Errors
 
-```javascript
-// Fallback to cached data on network failure
-var cachedData = getCachedData(cacheKey);
-if (cachedData) {
-    console.log("Using cached data due to network error");
-    displayContent(cachedData);
-} else {
-    page.error("No cached data available. Please check your connection.");
-}
-```
+`getCachedData` deletes expired values before returning. The routes in this example do not retain a stale copy as a network-error fallback; they report the request failure with `page.error`.
 
 ## Performance Optimization
 
@@ -520,22 +553,28 @@ if (cachedData) {
 var BATCH_SIZE = 20;
 var currentBatch = 0;
 
+// Fragment: fetchBatch(), displayBatch(), and page are supplied by surrounding code.
 function loadBatch() {
     var start = currentBatch * BATCH_SIZE;
     var end = start + BATCH_SIZE;
-    
-    // Only fetch if not cached
     var cacheKey = 'batch_' + currentBatch;
     var cached = getCachedData(cacheKey);
-    
+
     if (cached) {
         displayBatch(cached);
-    } else {
-        fetchBatch(start, end).then(function(data) {
-            setCachedData(cacheKey, data);
-            displayBatch(data);
-        });
+        currentBatch++;
+        return;
     }
+
+    fetchBatch(start, end, function(error, data) {
+        if (error) {
+            page.error(error.message);
+            return;
+        }
+        setCachedData(cacheKey, data);
+        displayBatch(data);
+        currentBatch++;
+    });
 }
 ```
 
@@ -585,19 +624,17 @@ function validateMovieData(movie) {
 var TEST_MODE = false; // Set to true for testing
 
 if (TEST_MODE) {
-    // Use mock data instead of real API
-    function makeRequest(url, options) {
+    // Fragment: getMockData is supplied by the local test fixture.
+    makeRequest = function(url, options) {
         return getMockData(url);
-    }
+    };
 }
 ```
 
 ## Compatibility
 
-- **Movian Version**: 5.0+
 - **API Version**: 2 (ECMAScript)
-- **Network**: Requires internet connection for content fetching
-- **Platforms**: All supported Movian platforms
+- **Network**: Configure a service that returns the JSON shapes used by these routes.
 
 ## Common Issues and Solutions
 
@@ -607,14 +644,14 @@ if (TEST_MODE) {
 - Ensure proper header format for authentication
 
 ### Caching Issues
-- Clear cache by disabling and re-enabling caching in settings
-- Check cache key uniqueness to avoid conflicts
-- Monitor memory usage with large cache sizes
+- Reload the plugin with Shift+F5 to clear its in-memory cache
+- The cache uses fixed route-specific keys, a five-minute lifetime, and a 100-entry limit
+- The cache toggle does not clear existing entries
 
-### Network Timeouts
-- Increase timeout values for slow connections
-- Implement retry logic for failed requests
-- Add connection status checking
+### Network Requests
+- `http.request` has no timeout option, and a request without a callback blocks
+- The helper retries transport failures and HTTP 5xx responses up to three times
+- Check Movian's log for request and route errors
 
 ## Common Pitfalls and Anti-Patterns
 
@@ -646,9 +683,13 @@ function processBatch(items, callback) {
 // BAD: Unlimited cache growth
 cache[key] = data; // Never cleaned up
 
-// GOOD: Bounded cache with cleanup
-if (Object.keys(cache).length >= MAX_ENTRIES) {
-    cleanOldestEntries();
+// GOOD: The main.js cache tracks lastAccess and evicts its oldest entry.
+var cacheKeys = Object.keys(cache);
+if (cacheKeys.length >= MAX_CACHE_ENTRIES) {
+    var oldestKey = cacheKeys.reduce(function(oldest, current) {
+        return cache[current].lastAccess < cache[oldest].lastAccess ? current : oldest;
+    });
+    delete cache[oldestKey];
 }
 ```
 
@@ -710,12 +751,12 @@ page.appendItem(movie.url, "video", {
 - Check that all files are in the correct directory structure
 - Verify `plugin.json` syntax is valid JSON
 - Check Movian logs for JavaScript errors
-- Ensure Movian version supports ECMAScript API version 2
+- Confirm `plugin.json` declares ECMAScript API version 2 and inspect Movian's log for load errors
 - Verify all required modules are available
 
 ### Network Issues
 - Verify internet connection is working
-- Check if the demo API (jsonplaceholder.typicode.com) is accessible
+- Replace `https://api.example.com` with a service that returns the documented response shapes
 - Look for firewall or proxy blocking requests
 - Check Movian's network settings
 
@@ -726,7 +767,7 @@ page.appendItem(movie.url, "video", {
 - Monitor network request frequency
 
 ### Content Not Displaying
-- Check browser developer tools for API response format
+- Inspect the response format using the API service's own tools; Movian is not a browser
 - Verify content transformation functions handle edge cases
 - Look for missing or malformed metadata fields
 - Test with different content types (movies vs TV shows)
@@ -735,7 +776,7 @@ page.appendItem(movie.url, "video", {
 
 #### Development Tips
 - Enable debug logging: `console.log()` statements appear in Movian logs
-- Use `TEST_MODE` flag to switch to mock data during development
+- Replace `makeRequest` with a test stub only in a local development copy
 - Test error conditions by temporarily breaking API URLs
 - Validate JSON responses before parsing
 - Monitor memory usage during development
@@ -752,7 +793,7 @@ page.appendItem(movie.url, "video", {
 - [ ] Cache improves performance on repeated requests
 
 **Error Handling Testing:**
-- [ ] Network timeouts are handled gracefully
+- [ ] Transport and HTTP failures are handled with the helper's retry limit
 - [ ] Invalid API responses don't crash the plugin
 - [ ] Authentication failures show appropriate messages
 - [ ] Rate limiting is handled properly
@@ -772,29 +813,7 @@ page.appendItem(movie.url, "video", {
 
 #### Validation Tools
 
-```javascript
-// Example validation function for testing
-function validatePluginHealth() {
-    var issues = [];
-    
-    // Check cache size
-    if (Object.keys(cache).length > MAX_CACHE_ENTRIES * 1.1) {
-        issues.push("Cache size exceeds limit");
-    }
-    
-    // Check for memory leaks
-    if (typeof gc === 'function') {
-        var beforeGC = process.memoryUsage().heapUsed;
-        gc();
-        var afterGC = process.memoryUsage().heapUsed;
-        if (beforeGC - afterGC > 10 * 1024 * 1024) { // 10MB
-            issues.push("Potential memory leak detected");
-        }
-    }
-    
-    return issues;
-}
-```
+The plugin runs inside Movian's ECMAScript runtime, not Node.js. Inspect Movian's log and the page state to diagnose a cache or route issue; `process.memoryUsage()` and `gc()` are not part of this example's runtime API.
 
 ## Related Documentation
 
