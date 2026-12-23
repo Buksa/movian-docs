@@ -21,7 +21,7 @@ exports.parseMediaItems = function(data) {
       title: item.title || item.name || "Untitled",
       description: item.description || item.synopsis || "",
       thumbnail: item.thumbnail || item.poster || item.image,
-      videoUrl: item.video_url || item.stream_url,
+      videoUrl: item.videoUrl || item.video_url || item.stream_url,
       duration: parseDuration(item.duration),
       year: parseInt(item.year) || null,
       rating: parseFloat(item.rating) || null,
