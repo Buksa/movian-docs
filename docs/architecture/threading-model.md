@@ -4,11 +4,11 @@ This document describes Movian's threading architecture, synchronization primiti
 
 ## Overview
 
-Movian uses a multi-threaded architecture to handle concurrent operations efficiently:
+Movian uses multiple threads for UI work, media decoding, network I/O, and background tasks:
 
-- **Main Thread**: UI rendering, event processing, and coordination
-- **Worker Threads**: Media decoding, network I/O, and background tasks
-- **Service Threads**: Plugin execution, database operations, and file I/O
+- **UI thread**: GLW input, layout, rendering, and the UI property courier
+- **Worker threads**: media decoding, network I/O, and deferred tasks
+- **Plugin code**: runs on whichever core thread invokes it, under a per-plugin context lock
 
 Understanding the threading model is essential for:
 - Writing thread-safe plugins
@@ -36,177 +36,153 @@ graph TB
     
     M[Worker Pool] --> N[File I/O]
     M --> O[Database]
-    M --> P[Plugin Tasks]
+    M --> P[Deferred tasks]
     
-    Q[Service Threads] --> R[UPnP Discovery]
+    Q[Background Threads] --> R[UPnP Discovery]
     Q --> S[Metadata Fetch]
     Q --> T[Background Sync]
 ```
+
+### Core Callback Threads
+
+The UI loop is not the callback thread for every subsystem. Core work is
+distributed across named workers:
+
+| Thread | Work |
+| --- | --- |
+| `swinst` | Load installed plugins and check repository/application upgrades |
+| `navopen` | Open a page and run its route or backend handler |
+| `estimer` | Run JavaScript timer callbacks |
+| `propdispatch` | Deliver property notifications |
+| UI thread | Run the GLW loop and its own property courier |
 
 ### Main Thread
 
 **Responsibilities**:
 - OpenGL rendering and UI updates
 - Event processing and dispatch
-- Property system updates
-- Plugin lifecycle management
 - User input handling
 
 **Characteristics**:
 - Single-threaded for UI consistency
 - Event-driven architecture
 - Must not block for long operations
-- Runs at display refresh rate (typically 60 Hz)
+- Rendering cadence depends on the platform and its display synchronization
 
-**Source Reference**: `src/main.c`, `src/ui/glw/glw.c`
+**Source Reference**: `src/arch/linux/linux_main.c`, `src/ui/glw/glw_x11.c`
+
+On Linux, the main thread runs the GLW loop. Plugin JavaScript is instead
+invoked on core threads such as `swinst`, `navopen`, and `estimer`; property
+notifications are delivered by `propdispatch` workers or a subscription's
+courier.
 
 ### Media Threads
 
-**Video Decode Thread**:
-```c
-// Dedicated thread for video decoding
-static void *video_decoder_thread(void *arg) {
-    media_pipe_t *mp = arg;
-    
-    while (mp->mp_video_decoder_running) {
-        media_buf_t *mb = get_next_video_packet(mp);
-        if (mb == NULL) {
-            continue;
-        }
-        
-        // Decode video frame
-        decode_video_frame(mp, mb);
-        
-        // Queue decoded frame for display
-        queue_video_frame(mp, mb);
-    }
-    
-    return NULL;
-}
-```
+The video decoder runs in `vd_thread()` (`src/video/video_decoder.c`) and the audio
+decoder in `audio_decode_thread()` (`src/audio2/audio.c`). Each consumes packets
+from the media pipe queues (`src/media/media_queue.c`) and waits on the queue
+condition when it cannot proceed.
 
-**Audio Decode Thread**:
-```c
-// Dedicated thread for audio decoding
-static void *audio_decoder_thread(void *arg) {
-    media_pipe_t *mp = arg;
-    
-    while (mp->mp_audio_decoder_running) {
-        media_buf_t *mb = get_next_audio_packet(mp);
-        if (mb == NULL) {
-            continue;
-        }
-        
-        // Decode audio samples
-        decode_audio_samples(mp, mb);
-        
-        // Queue decoded audio for playback
-        queue_audio_samples(mp, mb);
-    }
-    
-    return NULL;
-}
-```
+The video decoder selects control, auxiliary, and data buffers from its queues.
+It holds the media-pipe mutex while examining queue state and waits on
+`mq_avail` when paused or when required packets are not available. The audio
+decoder also reads its control and data queues under the media-pipe mutex; it
+waits when there is not enough output data or the queue is empty.
 
-**Source Reference**: `src/media/media_pipe.c`
+The decoder threads coordinate through each media pipe's mutex and condition
+variables; they are not a single shared HTTP-style worker pool. The video thread
+processes decoder control messages as well as packet data. The audio thread
+accounts for output-buffer availability and pauses queue consumption when its
+output is blocked.
+Video decoder state and buffers are managed by the video decoder thread, while
+audio queue state is handled by `audio_decode_thread()`. The queue condition
+variable coordinates producers and consumers; packet ownership remains with the
+media pipe rather than a shared atomic reference count.
+Video and audio decoder threads are created for playback and consume separate
+queues; they do not share one decoder queue. Queue operations use the media-pipe
+mutex, and the condition variable wakes a decoder when new work or control data
+arrives.
 
-### Network Threads
+### Network Requests
 
-**HTTP Request Thread Pool**:
-```c
-typedef struct http_thread_pool {
-    hts_thread_t *threads;
-    int num_threads;
-    hts_mutex_t mutex;
-    hts_cond_t cond;
-    TAILQ_HEAD(, http_request) pending_requests;
-} http_thread_pool_t;
+There is no HTTP thread pool. The core HTTP implementation runs on its caller's
+thread (`src/fileaccess/fa_http.c`). In plugin JavaScript, `http.request()`
+without a callback blocks the current JavaScript invocation; with a callback,
+`es_io.c` submits the request to the shared task pool.
 
-// Worker thread processes HTTP requests
-static void *http_worker_thread(void *arg) {
-    http_thread_pool_t *pool = arg;
-    
-    while (1) {
-        hts_mutex_lock(&pool->mutex);
-        
-        // Wait for request
-        while (TAILQ_EMPTY(&pool->pending_requests)) {
-            hts_cond_wait(&pool->cond, &pool->mutex);
-        }
-        
-        // Get request
-        http_request_t *req = TAILQ_FIRST(&pool->pending_requests);
-        TAILQ_REMOVE(&pool->pending_requests, req, link);
-        
-        hts_mutex_unlock(&pool->mutex);
-        
-        // Process request (outside lock)
-        process_http_request(req);
-    }
-    
-    return NULL;
-}
-```
+The asynchronous path registers the callback with the plugin context and lets a
+task thread perform the request. The synchronous path suspends the context lock
+around native network I/O and resumes it before returning to JavaScript.
 
-**Source Reference**: `src/networking/http_client.c`
+A callback-based request is still associated with the plugin that created it.
+The task worker performs network I/O; JavaScript callback execution is
+serialized by that plugin's context mutex. This lets unrelated plugins run
+independently without making one plugin's callbacks concurrent.
 
 ### Worker Thread Pool
 
-**Generic Task Queue**:
-```c
-typedef struct task_queue {
-    hts_mutex_t mutex;
-    hts_cond_t cond;
-    TAILQ_HEAD(, task) tasks;
-    int num_workers;
-    int shutdown;
-} task_queue_t;
+Movian's task API is declared in `src/task.h`:
 
-// Submit task to worker pool
-void task_queue_submit(task_queue_t *tq, void (*func)(void *), void *arg) {
-    task_t *task = mymalloc(sizeof(task_t));
-    task->func = func;
-    task->arg = arg;
-    
-    hts_mutex_lock(&tq->mutex);
-    TAILQ_INSERT_TAIL(&tq->tasks, task, link);
-    hts_cond_signal(&tq->cond);
-    hts_mutex_unlock(&tq->mutex);
+```c
+#include "task.h"
+#include <stdlib.h>
+#include <string.h>
+
+/* Fragment: replace process_url() with the work required by the caller. */
+static void
+my_job(void *opaque)
+{
+  char *url = opaque;
+  process_url(url);
+  free(url);
 }
 
-// Worker thread processes tasks
-static void *worker_thread(void *arg) {
-    task_queue_t *tq = arg;
-    
-    while (1) {
-        hts_mutex_lock(&tq->mutex);
-        
-        while (TAILQ_EMPTY(&tq->tasks) && !tq->shutdown) {
-            hts_cond_wait(&tq->cond, &tq->mutex);
-        }
-        
-        if (tq->shutdown) {
-            hts_mutex_unlock(&tq->mutex);
-            break;
-        }
-        
-        task_t *task = TAILQ_FIRST(&tq->tasks);
-        TAILQ_REMOVE(&tq->tasks, task, link);
-        
-        hts_mutex_unlock(&tq->mutex);
-        
-        // Execute task
-        task->func(task->arg);
-        myfree(task);
-    }
-    
-    return NULL;
+static void
+schedule_job(const char *url)
+{
+  task_run(my_job, strdup(url));
 }
 ```
 
-**Source Reference**: `src/task.c`
+`task_run()` enqueues a job on the shared task pool. The pool grows on demand
+to at most 16 threads and keeps at most two idle threads. A task group runs its
+jobs one at a time in submission order:
+
+```c
+task_group_t *group = task_group_create();
+task_run_in_group(my_job, strdup(url1), group);
+task_run_in_group(my_job, strdup(url2), group);
+task_group_destroy(group);  // releases the caller's reference; queued work remains
+```
+
+This is a fragment: `url1` and `url2` are inputs owned by the caller. Destroying
+the group drops the caller's reference; it does not wait for queued work. Tasks
+keep the group alive until its queue is empty. The scheduler puts a group back
+at the tail when it has more work, so other active groups get a turn.
+
+Ungrouped jobs can run on any available task thread. A task group guarantees
+serial execution only within that group; different groups can progress on
+different workers. `task_group_destroy()` is a reference release, not a join.
 
 ## Synchronization Primitives
+
+### Thread Creation
+
+Thread entry points have the signature `void *fn(void *opaque)`. Movian exposes
+detached and joinable thread creation; both take a name, entry point, argument,
+and priority. Detached threads have no handle to join. Joinable threads return a
+handle that the owner must join before its storage goes out of scope.
+
+```c
+// Fragment: worker_main() and work_data are defined by the caller.
+hts_thread_t worker;
+hts_thread_create_joinable("worker", &worker, worker_main, work_data,
+                           THREAD_PRIO_BGTASK);
+hts_thread_join(&worker);
+```
+
+Use the joinable form only when the caller needs to wait for completion. The
+thread argument's lifetime must cover the worker's use of it.
 
 ### Mutexes
 
@@ -232,6 +208,10 @@ hts_mutex_unlock(&mutex);
 // Destroy mutex
 hts_mutex_destroy(&mutex);
 ```
+`hts_mutex_trylock()` returns nonzero when the lock is busy and zero when it
+acquires the lock. The caller must unlock it after a successful acquisition.
+There is no timed mutex-lock API; use a condition-variable timed wait when a
+wait needs a timeout.
 
 **Recursive Mutex**:
 ```c
@@ -260,7 +240,7 @@ int ready = 0;
 
 // Initialize
 hts_mutex_init(&mutex);
-hts_cond_init(&cond);
+hts_cond_init(&cond, &mutex);
 
 // Waiting thread
 hts_mutex_lock(&mutex);
@@ -283,12 +263,30 @@ hts_mutex_unlock(&mutex);
 // Wait with timeout
 int timeout_ms = 1000;
 int result = hts_cond_wait_timeout(&cond, &mutex, timeout_ms);
-if (result == ETIMEDOUT) {
+if (result) {
     // Timeout occurred
 }
 ```
 
+`hts_cond_wait_timeout()` returns `1` when the wait times out and `0` otherwise.
+The condition variable is initialized with its associated mutex.
+
+```c
+// Fragment: cond, mutex, and ready belong to shared state.
+int timed_out = 0;
+hts_mutex_lock(&mutex);
+while(!ready && !timed_out)
+  timed_out = hts_cond_wait_timeout(&cond, &mutex, 1000);
+hts_mutex_unlock(&mutex);
+```
+The predicate is checked again after a wakeup; the timeout value is in
+milliseconds.
+
 **Source Reference**: `src/arch/threads.h`
+
+Wait in a loop that rechecks the protected predicate after every wakeup. A
+signal means the condition may have changed; it does not guarantee that the
+predicate is true when the waiter reacquires the mutex.
 
 ### Atomic Operations
 
@@ -302,58 +300,30 @@ atomic_t counter;
 // Initialize
 atomic_set(&counter, 0);
 
-// Atomic increment (returns new value)
-int new_val = atomic_inc(&counter);
+// atomic_inc() returns void
+atomic_inc(&counter);
 
-// Atomic decrement (returns new value)
-int new_val = atomic_dec(&counter);
+// atomic_dec() returns the new value
+int after_dec = atomic_dec(&counter);
 
-// Atomic add
-atomic_add(&counter, 5);
-
-// Atomic compare-and-swap
-int old_val = 10;
-int new_val = 20;
-if (atomic_cas(&counter, old_val, new_val)) {
-    // Successfully swapped
-}
+// Atomic add returns the new value
+int after_add = atomic_add_and_fetch(&counter, 5);
 
 // Atomic read
 int value = atomic_get(&counter);
 ```
 
-**Atomic Pointer Operations**:
-```c
-// Atomic pointer swap
-void *old_ptr = atomic_ptr_cas(&ptr_var, old_value, new_value);
-```
+`atomic_inc()` returns no value; `atomic_dec()` returns the new counter value.
+`atomic_add_and_fetch()` also returns the new value. The header provides no
+compare-and-swap or atomic-pointer operation.
 
 **Source Reference**: `src/arch/atomic.h`
 
+
+
 ### Read-Write Locks
 
-**RW Lock Operations**:
-```c
-hts_rwlock_t rwlock;
-
-// Initialize
-hts_rwlock_init(&rwlock);
-
-// Read lock (multiple readers allowed)
-hts_rwlock_rdlock(&rwlock);
-// Read data...
-hts_rwlock_unlock(&rwlock);
-
-// Write lock (exclusive access)
-hts_rwlock_wrlock(&rwlock);
-// Modify data...
-hts_rwlock_unlock(&rwlock);
-
-// Destroy
-hts_rwlock_destroy(&rwlock);
-```
-
-**Source Reference**: `src/arch/threads.h`
+Movian has no read-write lock wrapper. Protect shared data with `hts_mutex_t`.
 
 ## Thread-Safe Data Structures
 
@@ -376,10 +346,18 @@ prop_subscribe(0, PROP_TAG_CALLBACK, callback_func, arg,
 
 **Internal Locking**:
 - All property operations are internally synchronized
-- Callbacks are dispatched on the main thread
+- Callbacks run on a property dispatch thread, or on the courier named by the subscription
 - No external locking required for basic operations
 
-**Source Reference**: `src/prop/prop.c`
+**Source Reference**: `src/prop/prop_core.c`
+
+Subscriptions receive notifications through a courier or a property dispatch
+thread. `PROP_SUB_EXPEDITE` requests priority delivery; ordinary property
+updates are queued rather than run inline in the setter.
+
+Subscriptions can select a courier or dispatch group; the default delivery
+path uses property dispatch workers. A callback may therefore run on a
+different thread from the code that changed the property.
 
 ### Event Queue
 
@@ -389,71 +367,65 @@ Events are thread-safe and can be dispatched from any thread:
 // Create event (any thread)
 event_t *e = event_create_action(ACTION_ACTIVATE);
 
-// Dispatch to main thread
+// Route the event to the global or navigator event sink
 event_dispatch(e);
-
-// Event will be processed on main thread
+// Subscribers receive it on their own courier or dispatch thread
 ```
+
+`event_dispatch()` routes every event to the global event sink and routes
+navigation actions and URL-open events to the current navigator's event sink.
+It does not post work to a main-thread callback queue.
+
+The global sink is notified for all events. Navigation actions and `EVENT_OPENURL`
+are also sent to `global.navigators.current.eventSink`; playback actions route
+to the media event sink. Subscribers process notifications on their own
+courier or dispatch thread, not necessarily on the thread that called
+`event_dispatch()`.
 
 **Source Reference**: `src/event.c`
 
 ### Media Buffers
 
-Media buffers use reference counting with atomic operations:
+A `media_buf_t` has one owner and no reference count. It is allocated for a media
+pipe and freed to it: `media_buf_alloc_locked()` / `media_buf_alloc_unlocked()`
+and `media_buf_free_locked()` / `media_buf_free_unlocked()` (`src/media/media_buf.h`).
 
-```c
-// Allocate buffer (any thread)
-media_buf_t *mb = media_buf_alloc();
+Allocation and release are tied to the owning media pipe. Use the locked form
+when the pipe mutex is held and the unlocked form when it is not; a buffer is
+not shared by incrementing a reference count.
 
-// Share buffer (atomic ref count)
-media_buf_ref_inc(mb);
-
-// Release buffer (atomic ref count)
-media_buf_ref_dec(mb);  // Freed when refcount reaches 0
-```
-
-**Source Reference**: `src/media/media_buf.c`
+The locked and unlocked APIs describe the caller's mutex state; they are not
+reference-counting variants.
 
 ## Thread Communication Patterns
 
-### Message Passing
+### Background Tasks
 
-**Async Task Pattern**:
+To run a function on a worker thread, use the task API (`src/task.h`):
+
 ```c
-typedef struct async_task {
-    void (*func)(void *arg);
-    void *arg;
-    void (*completion)(void *result, void *opaque);
-    void *opaque;
-} async_task_t;
+#include "task.h"
+#include <stdlib.h>
+#include <string.h>
 
-// Submit task to worker thread
-void async_execute(void (*func)(void *), void *arg,
-                   void (*completion)(void *, void *), void *opaque) {
-    async_task_t *task = mymalloc(sizeof(async_task_t));
-    task->func = func;
-    task->arg = arg;
-    task->completion = completion;
-    task->opaque = opaque;
-    
-    task_queue_submit(worker_queue, async_task_runner, task);
+/* Fragment: replace the body with the background work for your application. */
+static void
+do_work(void *opaque)
+{
+  char *url = opaque;
+  /* ... */
+  free(url);
 }
 
-// Worker thread executes task
-static void async_task_runner(void *arg) {
-    async_task_t *task = arg;
-    
-    // Execute task
-    task->func(task->arg);
-    
-    // Dispatch completion to main thread
-    if (task->completion) {
-        dispatch_to_main_thread(task->completion, task->arg, task->opaque);
-    }
-    
-    myfree(task);
+static void
+schedule_work(const char *url)
+{
+  task_run(do_work, strdup(url));
 }
 ```
+
+Results are delivered back through properties: subscribers receive the change
+on their own dispatch thread or courier.
 
 ### Producer-Consumer
 
@@ -505,152 +477,74 @@ item_t *pc_queue_get(pc_queue_t *q) {
 }
 ```
 
-### Callback Dispatch
 
-**Main Thread Callback**:
-```c
-// Schedule callback on main thread
-void dispatch_to_main_thread(void (*callback)(void *), void *arg) {
-    callback_task_t *task = mymalloc(sizeof(callback_task_t));
-    task->callback = callback;
-    task->arg = arg;
-    
-    hts_mutex_lock(&main_thread_queue_mutex);
-    TAILQ_INSERT_TAIL(&main_thread_queue, task, link);
-    hts_mutex_unlock(&main_thread_queue_mutex);
-    
-    // Wake main thread event loop
-    wake_main_thread();
-}
-
-// Main thread processes callbacks
-void process_main_thread_callbacks(void) {
-    hts_mutex_lock(&main_thread_queue_mutex);
-    
-    while (!TAILQ_EMPTY(&main_thread_queue)) {
-        callback_task_t *task = TAILQ_FIRST(&main_thread_queue);
-        TAILQ_REMOVE(&main_thread_queue, task, link);
-        hts_mutex_unlock(&main_thread_queue_mutex);
-        
-        // Execute callback
-        task->callback(task->arg);
-        myfree(task);
-        
-        hts_mutex_lock(&main_thread_queue_mutex);
-    }
-    
-    hts_mutex_unlock(&main_thread_queue_mutex);
-}
-```
-
-## Plugin Threading
 
 ### ECMAScript Thread Safety
 
-**Plugin Execution Context**:
-- Each plugin runs in its own ECMAScript context
-- Contexts are not thread-safe
-- All plugin code executes on dedicated plugin threads
-- Never call plugin code from multiple threads
+Each plugin has its own ECMAScript context, protected by one lock
+(`src/ecmascript/ecmascript.c`). Core threads acquire that lock before running
+plugin JavaScript, so two callbacks from one plugin do not run simultaneously.
+The lock serializes callbacks; it does not guarantee their completion order.
 
-**Safe Plugin Patterns**:
+The following route-handler fragment uses ES5 syntax and demonstrates an
+asynchronous HTTP callback:
+
 ```javascript
-// Plugin code runs on plugin thread
-exports.start = function(page) {
-    // This runs on plugin thread
-    
-    // HTTP requests spawn worker threads internally
-    var response = http.request('https://api.example.com/data');
-    
-    // Property updates are thread-safe
-    page.metadata.title = "New Title";
-    
-    // Event dispatch is thread-safe
-    page.appendItem('video', 'Video Title', {url: 'http://...'});
-};
+var page = require('movian/page');
+var http = require('movian/http');
+
+new page.Route('example:list', function(page) {
+  page.type = 'directory';
+  page.loading = true;
+
+  http.request('https://api.example.com/data', {}, function(err, res) {
+    page.loading = false;
+    if (err) {
+      page.error(String(err));
+      return;
+    }
+    page.appendItem('http://example.com/video.mp4', 'video', {
+      title: res.toString()
+    });
+  });
+});
 ```
 
-**Unsafe Patterns**:
-```javascript
-// WRONG: Don't share mutable state between callbacks
-var shared_state = {};
+### Callback Thread Behavior
 
-exports.start = function(page) {
-    // Callback 1
-    http.request('url1', {}, function(error, response) {
-        shared_state.data1 = response;  // Race condition!
-    });
-    
-    // Callback 2
-    http.request('url2', {}, function(error, response) {
-        shared_state.data2 = response;  // Race condition!
-    });
-};
-```
-
-**Source Reference**: `src/ecmascript/ecmascript.c`
+Page routes run on `navopen`, timer callbacks on `estimer`, and property
+notifications on the courier or dispatch thread selected by the subscription.
+Each enters the plugin's context lock before running JavaScript. The context
+lock is per plugin, so callbacks from different plugins do not serialize on
+the same lock.
 
 ### Plugin Best Practices
 
-✅ **Use property system for shared state**
-```javascript
-// Properties are thread-safe
-page.metadata.loading = true;
-http.request(url, {}, function(error, response) {
-    page.metadata.loading = false;
-    page.metadata.data = response;
-});
-```
+- Use a `page.Route` handler for plugin navigation; Movian does not call an
+  `exports.start` function.
+- Use an HTTP callback for non-blocking requests. Without a callback, the current
+  JavaScript invocation blocks while the native request runs.
+- JavaScript variables can be shared between callbacks of the same plugin, but
+  asynchronous completion order is not fixed. Associate each result with its
+  request rather than relying on launch order.
 
-✅ **Use callbacks for async operations**
-```javascript
-// Callbacks are serialized on plugin thread
-http.request(url, {}, function(error, response) {
-    // Safe to access plugin state here
-    processResponse(response);
-});
-```
+For independent HTTP requests, keep a request identifier with each callback
+result. A serialized callback still may complete after a later request, so
+serialization prevents concurrent mutation but does not establish request
+ordering.
 
-❌ **Don't use global mutable state**
-```javascript
-// WRONG: Global state is not thread-safe
-var global_cache = {};
-
-function fetchData(id) {
-    if (global_cache[id]) {
-        return global_cache[id];  // Race condition!
-    }
-    // ...
-}
-```
+Each plugin context has a lock, but `es_context_suspend()` releases it while a
+synchronous HTTP request is in native code. Another callback can run during
+that wait; shared JavaScript state is serialized again when execution resumes.
 
 ## Deadlock Prevention
 
 ### Lock Ordering
 
-**Establish Global Lock Order**:
-```c
-// Always acquire locks in this order:
-// 1. Global locks
-// 2. Subsystem locks
-// 3. Object locks
+**Lock Ordering**:
 
-// CORRECT: Consistent order
-hts_mutex_lock(&global_lock);
-hts_mutex_lock(&subsystem_lock);
-// Critical section
-hts_mutex_unlock(&subsystem_lock);
-hts_mutex_unlock(&global_lock);
-
-// WRONG: Inconsistent order causes deadlock
-// Thread 1:
-hts_mutex_lock(&lock_a);
-hts_mutex_lock(&lock_b);  // Deadlock if thread 2 has lock_b
-
-// Thread 2:
-hts_mutex_lock(&lock_b);
-hts_mutex_lock(&lock_a);  // Deadlock if thread 1 has lock_a
-```
+The source does not define one global lock order. Keep the order already used by
+the code you change.
 
 ### Try-Lock Pattern
 
@@ -737,9 +631,9 @@ int num_threads = sysconf(_SC_NPROCESSORS_ONLN);
 // I/O-bound tasks: num_threads = 2 * num_cores
 int num_threads = 2 * sysconf(_SC_NPROCESSORS_ONLN);
 
-// Create thread pool
+// Fragment: threads, pool, and worker_thread are declared by the caller.
 for (int i = 0; i < num_threads; i++) {
-    hts_thread_create(&threads[i], worker_thread, pool);
+    hts_thread_create_joinable("worker", &threads[i], worker_thread, pool, THREAD_PRIO_BGTASK);
 }
 ```
 
@@ -783,53 +677,36 @@ struct {
 
 **Helgrind (Valgrind)**:
 ```bash
-# Detect race conditions
-valgrind --tool=helgrind ./movian
-
-# Detect deadlocks
-valgrind --tool=drd ./movian
+valgrind --tool=helgrind ./build.linux/movian   # races and lock-order problems
+valgrind --tool=drd ./build.linux/movian        # data races
 ```
 
 **Thread Sanitizer (TSan)**:
 ```bash
 # Compile with TSan
-./configure --enable-tsan
-make
+./configure --sanitize=thread
+make -j$(nproc)
 
 # Run with TSan
-./movian
+./build.linux/movian
 ```
 
 ### Common Issues
 
 **Race Condition Detection**:
 ```c
-// Add assertions to detect races
-#ifdef DEBUG
-#define ASSERT_LOCKED(mutex) \
-    assert(hts_mutex_is_locked(mutex))
-#else
-#define ASSERT_LOCKED(mutex)
-#endif
-
+// Fragment: data_mutex is declared by the caller.
 void modify_shared_data(void) {
-    ASSERT_LOCKED(&data_mutex);
+    hts_mutex_assert(&data_mutex);
     // Modify data
 }
 ```
 
 **Deadlock Detection**:
-```c
-// Enable deadlock detection in debug builds
-#ifdef DEBUG
-void hts_mutex_lock_debug(hts_mutex_t *mutex, const char *file, int line) {
-    if (!hts_mutex_trylock_timeout(mutex, 5000)) {
-        fprintf(stderr, "Potential deadlock at %s:%d\n", file, line);
-        abort();
-    }
-}
-#define hts_mutex_lock(m) hts_mutex_lock_debug(m, __FILE__, __LINE__)
-#endif
+
+```bash
+valgrind --tool=helgrind ./build.linux/movian
+gdb -p <pid> -batch -ex 'thread apply all bt'   # where is every thread waiting?
 ```
 
 ## See Also
