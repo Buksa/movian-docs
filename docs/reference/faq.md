@@ -145,6 +145,7 @@ new page.Route(route, function(page) {
   page.type = 'directory';
   page.metadata.title = 'My Plugin';
   page.appendPassiveItem('label', null, { title: 'It works' });
+  page.loading = false;
 });
 ```
 
@@ -163,6 +164,7 @@ var route = Plugin.id + ':catalog';
 new page.Route(route, function(page) {
   page.type = 'directory';
   page.metadata.title = 'Catalog';
+  page.loading = false;
 });
 ```
 
@@ -512,6 +514,7 @@ new page.Route(Plugin.id + ':start', function(page) {
   page.type = 'directory';
   page.metadata.title = 'My Plugin';
   page.appendPassiveItem('label', null, { title: 'It works' });
+  page.loading = false;
 });
 ```
 
@@ -539,6 +542,7 @@ new page.Route(Plugin.id + ':category:(.*)', function(page, category) {
       icon: item.thumbnail
     });
   });
+  page.loading = false;
 });
 
 // Video playback
@@ -549,6 +553,7 @@ new page.Route(Plugin.id + ':video:(.*)', function(page, videoId) {
       url: getVideoUrl(videoId)
     }]
   });
+  page.loading = false;
 });
 ```
 
@@ -575,6 +580,7 @@ new page.Route(url, function(page) {
   page.appendAction('Refresh', function() {
     console.log('Refresh activated');
   });
+  page.loading = false;
 });
 ```
 
@@ -611,12 +617,13 @@ new page.Route(Plugin.id + ':videos', function(page) {
   page.appendItem('https://example.com/video.mp4', 'video', {
     title: 'Example video'
   });
+  page.loading = false;
 });
 ```
 
 The example URL is a placeholder; replace it with a media URL that the player can open.
 
-`appendItem()` takes its metadata as the third argument. A `video` item can use a direct media URL or a `videoparams:` URL containing a `sources` array. `appendAction()` is useful for commands such as refresh or playback controls; its callback runs when the item is activated.
+`appendItem()` takes its metadata as the third argument. A `video` item can use a direct media URL or a `videoparams:` URL containing a `sources` array. `appendAction()` is useful for commands such as refresh or playback controls; its callback runs when the item is activated. The stock skin does not send `Activate` to `page.onEvent` or `item.onEvent`; use `page.appendAction(title, callback)` for a plugin menu action.
 
 ---
 
@@ -1210,6 +1217,8 @@ new page.Route(Plugin.id + ":category:(.*)", function(page, category) {
     offset += limit;
     return items.length > 0;  // Return true if more items available
   };
+  page.paginator();
+  page.loading = false;
 });
 ```
 
@@ -1326,6 +1335,7 @@ new page.Route(Plugin.id + ':item:(.*)', function(page, id) {
   page.type = 'directory';
   page.metadata.title = id;
   page.appendPassiveItem('label', null, { title: fetchItem(id) });
+  page.loading = false;
 });
 ```
 
@@ -1485,7 +1495,7 @@ widget(container_x, {
 });
 ```
 
-Use `onEvent(back, { ... })` for a back action. The handler executes in the view expression context; use `$view.*` for view-local state and `$self.*` for the current page or item.
+Use `onEvent(back, { ... })` for a back action. These are GLW widget handlers, not plugin `Page` or `Item` callbacks. The handler executes in the view expression context; use `$view.*` for view-local state and `$self.*` for the current page or item.
 
 ### What is the GLW rendering pipeline?
 
