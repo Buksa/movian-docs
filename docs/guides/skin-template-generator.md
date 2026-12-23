@@ -425,9 +425,9 @@ The examples are the source of truth, so customize the example files rather than
 
 ### Integration with Build Systems
 
-Use the generator in automated workflows:
+The documentation repository has no `package.json`. In your own project, if you keep `tools/generate-skin-template.js` and `docs/ui/theming/examples/` at the expected paths, add this to `package.json`:
 
-```javascript
+```json
 {
   "scripts": {
     "generate-skin": "node tools/generate-skin-template.js"
@@ -435,7 +435,7 @@ Use the generator in automated workflows:
 }
 ```
 
-Run the script with npm's argument separator:
+In that project, run the script with npm's argument separator:
 ```bash
 npm run generate-skin -- my-skin --type=minimal
 ```
@@ -528,7 +528,7 @@ The generated root is `<output-parent>/<skin-name>`. The `README.md` at that roo
 Start Movian with the generated path itself:
 
 ```bash
-movian --skin \"$PWD/generated-skins/my-skin\"
+movian --skin "$PWD/generated-skins/my-skin"
 ```
 
 A custom `--skin` path does not appear in Movian's built-in Settings skin list. If Movian starts with Flat, verify that `universe.view` exists at the root of the path passed to `--skin`.
