@@ -19,18 +19,18 @@ Quick reference materials for Movian development.
 ### Plugin [APIs](glossary.md#api-application-programming-interface)
 | [API](glossary.md#api-application-programming-interface) | Purpose | Documentation |
 |-----|---------|---------------|
-| `http` | Network requests | [HTTP API](../plugins/api/http-api.md) |
-| `page` | UI pages | [Page API](../plugins/api/page-api.md) |
-| `store` | Data storage | [Storage API](../plugins/api/storage-api.md) |
-| `sqlite` | Database | [SQLite API](../plugins/api/sqlite-api.md) |
+| `movian/http` | Network requests | [HTTP API](../plugins/api/http-api.md) |
+| `movian/page` | UI pages | [Page API](../plugins/api/page-api.md) |
+| `movian/store` | Data storage | [Storage API](../plugins/api/storage-api.md) |
+| `movian/sqlite` | Database | [SQLite API](../plugins/api/sqlite-api.md) |
 
 ### View File Elements
 | Element | Purpose | Documentation |
 |---------|---------|---------------|
-| `container` | Layout container | [Container Widgets](../ui/widgets/container.md) |
-| `text` | Text display | [Text Widgets](../ui/widgets/text.md) |
+| `container_x`, `container_y`, `container_z` | Layout containers | [Container Widgets](../ui/widgets/container.md) |
+| `label` | Text display | [Text Widgets](../ui/widgets/text.md) |
 | `image` | Image display | [Image Widgets](../ui/widgets/image.md) |
-| `list` | Scrollable lists | [List Widgets](../ui/widgets/list.md) |
+| `list_x`, `list_y` | Scrollable lists | [List Widgets](../ui/widgets/list.md) |
 
 ### Common File Locations
 | Type | Location | Purpose |
