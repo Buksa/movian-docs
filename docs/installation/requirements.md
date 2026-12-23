@@ -1,217 +1,226 @@
 # System Requirements and Dependencies
 
-This document provides comprehensive information about the system requirements, dependencies, and prerequisites needed to build and run Movian on various platforms.
+This document describes source-backed build inputs and platform targets for Movian.
 
 ## Overview
 
-Movian is a cross-platform media player that requires specific system resources, build tools, and runtime libraries. Requirements vary significantly between platforms and build configurations.
+Movian's build scripts select platform-specific tools and libraries. They do not define universal CPU, memory, disk, or display thresholds.
 
 ## Minimum System Requirements
 
 ### Hardware Requirements
 
-| Component | Minimum | Recommended | Notes |
-|-----------|---------|-------------|-------|
-| **CPU** | x86/x86_64, ARM | Multi-core x86_64 | ARM support varies by platform |
-| **RAM** | 512 MB | 2 GB+ | More for HD/4K content |
-| **Storage** | 2 GB free | 5 GB+ free | For build process and dependencies |
-| **GPU** | OpenGL 2.0+ | OpenGL 3.0+ | Hardware acceleration recommended |
-| **Display** | 800x600 | 1920x1080+ | Higher resolution for better experience |
+| Component | Source-backed fact | Notes |
+|-----------|--------------------|-------|
+| **CPU** | Decoder workload depends on codec and resolution | FFmpeg 4.4 is bundled under `ext/libav` |
+| **RAM** | No fixed target-independent threshold | Playback and build targets use different resources |
+| **Storage** | Build outputs depend on selected targets | The source tree includes bundled dependencies |
+| **GPU** | GLW needs shader-capable graphics | Linux uses OpenGL; Android and iOS use OpenGL ES |
+| **Display** | Output is platform-specific | The configure scripts define no fixed resolution |
 
 ### Platform Support Matrix
 
 | Platform | Architecture | Status | Notes |
 |----------|-------------|--------|-------|
-| **Linux** | x86_64, ARM | ✅ Fully Supported | Primary development platform |
-| **macOS** | x86_64, ARM64 | ✅ Fully Supported | macOS 10.12+ required |
-| **Windows** | x86_64 | ⚠️ Experimental | Cross-compilation or MinGW |
-| **Android** | ARM, ARM64 | ✅ Supported | Android 5.0+ (API 21+) |
-| **Raspberry Pi** | ARM | ✅ Supported | Pi 2+ recommended |
-| **PlayStation 3** | PowerPC | ⚠️ Experimental | Homebrew environment |
-| **iOS** | ARM64 | ⚠️ Experimental | Requires jailbreak |
+| **Linux** | Target compiler | Build script present | `configure.linux` |
+| **macOS** | Host compiler | Build script present | `configure.osx` ignores `--arch`; target flag is 10.8 |
+| **Windows** | — | ❌ No native build | Use WSL2 and the Linux build |
+| **Android** | ARMv7, x86 | Build script present | API 16 minimum; API 26 target |
+| **Raspberry Pi** | 32-bit ARM | Cross-build script | VideoCore libraries come from the sysroot |
+| **PlayStation 3** | PowerPC | Experimental | PSL1GHT toolchain |
+| **iOS / tvOS** | ARM | Experimental | Built with Xcode; deployment targets 8.3 / 9.0 |
 
 ## Build Dependencies
 
 ### Core Build Tools
 
-All platforms require these fundamental build tools:
+The build toolset varies by target:
 
 #### Compiler Requirements
 
-| Tool | Minimum Version | Recommended | Purpose |
-|------|----------------|-------------|---------|
-| **GCC** | 4.8+ | 9.0+ | C/C++ compiler (Linux) |
-| **Clang** | 3.5+ | 11.0+ | C/C++ compiler (macOS) |
-| **Make** | 3.81+ | 4.0+ | Build automation |
-| **pkg-config** | 0.25+ | Latest | Dependency management |
-| **Git** | 2.0+ | Latest | Source code management |
+| Tool | Requirement in the source | Purpose |
+|------|---------------------------|---------|
+| **GCC or Clang** | Linux code is compiled as `gnu99` | C compiler |
+| **GNU Make** | Required by the build | Build automation |
+| **pkg-config** | Used by Linux configure | Locates system libraries |
+| **Git** | Used to obtain source and submodules | Source management |
+| **CMake** | Used to build bundled `libsmb2` on Linux | External dependency build |
 
 **Compiler Feature Requirements:**
-- C99 standard support
-- C++11 standard support (for some components)
-- POSIX thread support
-- Inline assembly support (optional, for optimizations)
+- C code uses `gnu99`; the project does not require C++11.
+- Linux x86 builds disable FFmpeg's x86 assembly flags.
+- Platform configure scripts select target-specific compiler settings.
 
 #### Build System Tools
 
-```bash
-# Required tools
-- GNU Make or compatible
-- Shell (bash, sh)
-- Standard UNIX utilities (sed, awk, grep)
-- pkg-config for library detection
-```
+The build scripts use GNU Make, shell utilities (`sed`, `awk`, and `grep`),
+and Git. Linux configure uses pkg-config and CMake; macOS configure does not
+require pkg-config.
 
 ### Required Libraries
 
-These libraries are mandatory for building Movian:
+Linux uses the listed system libraries; other targets may use system frameworks or bundled libraries.
 
 #### Graphics and UI Libraries
 
-| Library | Minimum Version | Purpose | Package Names |
-|---------|----------------|---------|---------------|
-| **FreeType** | 2.4.0+ | Font rendering | `libfreetype6-dev` (Debian)<br>`freetype-devel` (Fedora) |
-| **Fontconfig** | 2.8.0+ | Font configuration | `libfontconfig1-dev` (Debian)<br>`fontconfig-devel` (Fedora) |
-| **OpenGL** | 2.0+ | 3D graphics | `libgl1-mesa-dev` (Debian)<br>`mesa-libGL-devel` (Fedora) |
-| **X11** | 1.4+ | Window system (Linux) | `libx11-dev` (Debian)<br>`libX11-devel` (Fedora) |
-| **Xext** | 1.3+ | X11 extensions | `libxext-dev` (Debian)<br>`libXext-devel` (Fedora) |
+| Library | Purpose | Linux development package examples |
+|---------|---------|------------------------------------|
+| **FreeType** | Font rendering | `libfreetype6-dev` / `freetype-devel` |
+| **Fontconfig** | Font configuration | `libfontconfig1-dev` / `fontconfig-devel` |
+| **OpenGL** | 3D graphics | `libgl1-mesa-dev` / `mesa-libGL-devel` |
+| **X11** | Window system | `libx11-dev` / `libX11-devel` |
+| **Xext** | X11 extensions | `libxext-dev` / `libXext-devel` |
 
 #### Audio Libraries
 
-| Library | Minimum Version | Purpose | Package Names |
-|---------|----------------|---------|---------------|
-| **ALSA** | 1.0.20+ | Audio output (Linux) | `libasound2-dev` (Debian)<br>`alsa-lib-devel` (Fedora) |
-| **PulseAudio** | 0.9.21+ | Audio server | `libpulse-dev` (Debian)<br>`pulseaudio-libs-devel` (Fedora) |
+| Library | Linux configuration | Purpose | Package names when enabled |
+|---------|--------------------|---------|----------------------------|
+| **PulseAudio** | Enabled by default | Audio output unless `--disable-libpulse` | `libpulse-dev` / `pulseaudio-libs-devel` |
 
 #### System Libraries
 
-| Library | Minimum Version | Purpose | Package Names |
-|---------|----------------|---------|---------------|
-| **SQLite** | 3.7.0+ | Database | `libsqlite3-dev` (Debian)<br>`sqlite-devel` (Fedora) |
-| **OpenSSL** | 1.0.0+ | Cryptography/TLS | `libssl-dev` (Debian)<br>`openssl-devel` (Fedora) |
-| **zlib** | 1.2.3+ | Compression | `zlib1g-dev` (Debian)<br>`zlib-devel` (Fedora) |
-| **pthread** | POSIX | Threading | Usually included with libc |
+| Library | Purpose | Linux configuration | Package examples |
+|---------|---------|---------------------|------------------|
+| **SQLite** | Database | System library | `libsqlite3-dev` / `sqlite-devel` |
+| **OpenSSL** | Cryptography/TLS | System library by default | `libssl-dev` / `openssl-devel` |
+| **zlib** | Compression | Used by the build | `zlib1g-dev` / `zlib-devel` |
+| **pthread** | Threading | POSIX threads | Included with libc |
+
+### Linux Configure Checks
+
+The Linux configure script probes system libraries by pkg-config module:
+
+| Feature | Module |
+|---------|--------|
+| SQLite | `sqlite3` |
+| FreeType | `freetype2` |
+| Fontconfig | `fontconfig` |
+| X11 | `x11` |
+| X extensions | `xext` |
+| PulseAudio | `libpulse` |
+| Avahi discovery | `avahi-client` |
+| Screensaver control | `xscrnsaver` |
+| X video mode switching | `xxf86vm` |
+| VDPAU | `vdpau` |
+
+CMake separately builds bundled `libsmb2`.
+
+### Components Built from the Source Tree
+
+| Component | Source path | Build behavior |
+|-----------|-------------|----------------|
+| FFmpeg | `ext/libav` | Bundled version 4.4 |
+| SMB2 | `ext/libsmb2` | Built with CMake on Linux |
+| RTMP | `ext/rtmpdump` | Bundled protocol implementation |
+| DVD | `ext/dvd` | Bundled reading/navigation source |
+| PolarSSL | `ext/polarssl` | Used on macOS, Android, and PS3 |
+| FreeType | platform-specific | Linux uses system FreeType; macOS builds 2.4.9 |
+
+Initialize the source submodules with `git submodule update --init` before
+configuring; this provides bundled FFmpeg, libsmb2, RTMP, and DVD components.
+Separate system copies of these bundled components are not needed by the
+default builds; configure selects host or bundled dependencies per target.
 
 ### Optional Libraries
 
-These libraries enable additional features but are not strictly required:
+On Linux, Avahi, VDPAU, libXss, libXxf86vm and Fontconfig are enabled by
+default. If a library is missing, configure stops; install it or pass the
+matching `--disable-…` option (`--disable-avahi`, `--disable-vdpau`,
+`--disable-libxss`, `--disable-libxxf86vm`, or `--disable-libfontconfig`).
 
 #### Enhanced Features
 
-| Library | Purpose | Impact if Missing | Package Names |
-|---------|---------|-------------------|---------------|
-| **GTK+ 2** | File dialogs, UI integration | No native dialogs | `libgtk2.0-dev` (Debian)<br>`gtk2-devel` (Fedora) |
-| **WebKit** | Web browsing features | No web content | `libwebkitgtk-dev` (Debian)<br>`webkit2gtk3-devel` (Fedora) |
-| **Avahi** | Network service discovery | No auto-discovery | `libavahi-client-dev` (Debian)<br>`avahi-devel` (Fedora) |
-| **libcurl** | HTTP client | Limited networking | `libcurl4-openssl-dev` (Debian)<br>`libcurl-devel` (Fedora) |
+| Feature | Configure behavior | Details |
+|---------|--------------------|---------|
+| **WebKit** | Only with `--enable-webpopup` (off by default) | Requires the platform WebKit dependency |
+| **Avahi** | Enabled by default on Linux | `--disable-avahi` |
+| **LIRC** | Enabled by default; no client library needed | Movian reads the `lircd` socket |
+| **ALSA** | Optional; `--enable-libasound` replaces PulseAudio | `libasound2-dev` / `alsa-lib-devel` |
+| **librtmp** | Bundled in `ext/rtmpdump` | No system package needed |
 
-#### Video Acceleration
+#### Video Acceleration and Display
 
-| Library | Purpose | Impact if Missing | Package Names |
-|---------|---------|-------------------|---------------|
-| **VDPAU** | NVIDIA video acceleration | No HW decode (NVIDIA) | `libvdpau-dev` (Debian)<br>`libvdpau-devel` (Fedora) |
-| **VA-API** | Intel/AMD video acceleration | No HW decode (Intel/AMD) | `libva-dev` (Debian)<br>`libva-devel` (Fedora) |
-| **libXv** | X Video extension | Software video only | `libxv-dev` (Debian)<br>`libXv-devel` (Fedora) |
-
-#### Additional Features
-
-| Library | Purpose | Impact if Missing | Package Names |
-|---------|---------|-------------------|---------------|
-| **libXss** | Screen saver control | No screensaver inhibit | `libxss-dev` (Debian)<br>`libXScrnSaver-devel` (Fedora) |
-| **libXxf86vm** | Video mode switching | No resolution change | `libxxf86vm-dev` (Debian)<br>`libXxf86vm-devel` (Fedora) |
-| **LIRC** | IR remote control | No remote support | `liblircclient-dev` (Debian)<br>`lirc-devel` (Fedora) |
-| **librtmp** | RTMP streaming | No RTMP support | `librtmp-dev` (Debian)<br>`librtmp-devel` (Fedora) |
+| Feature | Configure behavior | Details |
+|---------|--------------------|---------|
+| **VDPAU** | Enabled by default on Linux | `--disable-vdpau` |
+| **libXss** | Enabled by default on Linux | `--disable-libxss` |
+| **libXxf86vm** | Enabled by default on Linux | `--disable-libxxf86vm` |
 
 ### Build-Time Tools
 
 | Tool | Purpose | Required | Package Names |
 |------|---------|----------|---------------|
-| **yasm** | Assembly optimizer | Recommended | `yasm` (all distros) |
-| **nasm** | Alternative assembler | Optional | `nasm` (all distros) |
-| **ccache** | Compiler cache | Optional | `ccache` (all distros) |
-| **distcc** | Distributed compilation | Optional | `distcc` (all distros) |
+| **yasm** | Assembler | Not used on x86 Linux; used by macOS build | `yasm` |
+| **ccache** | Compiler cache | Optional | `ccache` |
+| **distcc** | Distributed compilation | Optional | `distcc` |
 
 ## Platform-Specific Requirements
+
+### Build Inputs by Target
+
+| Target | Host-side inputs |
+|--------|------------------|
+| Linux | GCC/Clang, GNU Make, pkg-config, CMake, and the Linux system packages below |
+| macOS | Xcode/Command Line Tools and yasm; configure fetches bundled FreeType |
+| Android | NDK with GCC 4.9, SDK platform 26, build-tools 27.0.3, and JDK 8 |
+| Raspberry Pi | 32-bit ARM cross-toolchain and a sysroot with Broadcom VideoCore libraries |
+| PlayStation 3 | PSL1GHT toolchain |
+| iOS / tvOS | Xcode project and platform SDK |
 
 ### Linux
 
 #### Debian/Ubuntu
 
-**Minimum Versions:**
-- Ubuntu 16.04 LTS or later
-- Debian 9 (Stretch) or later
-
-**Complete Dependency Installation:**
 ```bash
-sudo apt-get update
-sudo apt-get install -y \
-    git build-essential pkg-config \
-    libfreetype6-dev libfontconfig1-dev \
-    libxext-dev libgl1-mesa-dev \
-    libasound2-dev libpulse-dev \
-    libgtk2.0-dev libxss-dev \
-    libxxf86vm-dev libxv-dev libvdpau-dev \
-    yasm libssl-dev curl \
-    libwebkitgtk-dev libsqlite3-dev \
-    libavahi-client-dev
+sudo apt-get install -y git build-essential pkg-config cmake curl \
+    libsqlite3-dev libfreetype6-dev libfontconfig1-dev libx11-dev libxext-dev \
+    libgl1-mesa-dev libpulse-dev libssl-dev libavahi-client-dev libxss-dev \
+    libxxf86vm-dev libvdpau-dev
 ```
 
-**Disk Space Requirements:**
-- Source code: ~200 MB
-- Build artifacts: ~500 MB
-- Dependencies: ~300 MB
-- **Total:** ~1 GB minimum
+This list covers Linux configure's default system-library checks and the
+CMake-built `libsmb2` dependency.
+
+**Build storage depends on:**
+- The checked-out source and initialized submodules
+- The selected platform and target architecture
+- Generated executables and optional distribution packages
+- Submodule sources included in the checkout
+- Any external toolchain, sysroot, or SDK installed for cross-builds
+- Separate target builds can create additional output directories and distribution packages
 
 #### Fedora/CentOS/RHEL
 
-**Minimum Versions:**
-- Fedora 30+
-- CentOS 8+ / RHEL 8+
-- CentOS 7 / RHEL 7 (with devtoolset-8)
-
-**Complete Dependency Installation:**
 ```bash
-sudo dnf install -y \
-    git gcc gcc-c++ make pkg-config \
-    freetype-devel fontconfig-devel \
-    libXext-devel mesa-libGL-devel \
-    alsa-lib-devel pulseaudio-libs-devel \
-    gtk2-devel libXScrnSaver-devel \
-    libXxf86vm-devel libXv-devel \
-    libvdpau-devel yasm openssl-devel \
-    curl-devel webkitgtk3-devel \
-    sqlite-devel avahi-devel
+sudo dnf install -y git gcc gcc-c++ make pkgconf-pkg-config cmake curl \
+    sqlite-devel freetype-devel fontconfig-devel libX11-devel libXext-devel \
+    mesa-libGL-devel pulseaudio-libs-devel openssl-devel avahi-devel \
+    libXScrnSaver-devel libXxf86vm-devel libvdpau-devel
 ```
 
-**CentOS 7 Special Requirements:**
-```bash
-# Install newer GCC toolchain
-sudo yum install -y centos-release-scl
-sudo yum install -y devtoolset-8-gcc devtoolset-8-gcc-c++
-scl enable devtoolset-8 bash
-```
+CentOS 7 uses `yum` with the same package list. This set includes compiler and
+build tools, graphics, audio, TLS, service discovery, screensaver, and VDPAU
+development packages.
 
 #### Arch Linux
 
-**Complete Dependency Installation:**
 ```bash
-sudo pacman -S --needed \
-    git base-devel pkg-config \
-    freetype2 fontconfig libxext \
-    mesa alsa-lib pulseaudio gtk2 \
-    libxss libxxf86vm libxv libvdpau \
-    yasm openssl curl webkit2gtk \
-    sqlite avahi
+sudo pacman -S --needed git base-devel cmake curl sqlite freetype2 fontconfig \
+    libx11 libxext mesa libpulse openssl avahi libxss libxxf86vm libvdpau
 ```
+
+The Arch package set provides the same Linux configure dependencies as the
+Debian and Fedora lists above.
 
 ### macOS
 
-**Minimum Version:** macOS 10.12 (Sierra)  
-**Recommended:** macOS 11.0 (Big Sur) or later
+`configure.osx` uses Xcode or the Command Line Tools. Its compiler flags set
+`-mmacosx-version-min=10.8`; this is not a declaration of a supported host
+macOS version.
 
 **Required Tools:**
-- Xcode 9.0+ (or Xcode Command Line Tools)
-- Homebrew package manager
+- Xcode or Xcode Command Line Tools
+- Homebrew only if installing yasm
 
 **Xcode Installation:**
 ```bash
@@ -223,142 +232,81 @@ xcode-select --install
 sudo xcodebuild -license accept
 ```
 
-**Homebrew Dependencies:**
+**Build Dependency:**
 ```bash
-# Install Homebrew if not present
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
-# Install dependencies
-brew install \
-    pkg-config freetype fontconfig \
-    yasm openssl@1.1 sqlite
+brew install yasm
 ```
 
-**Disk Space Requirements:**
-- Xcode: ~10 GB
-- Homebrew dependencies: ~500 MB
-- Build artifacts: ~300 MB
-- **Total:** ~11 GB
+The build uses bundled PolarSSL, FFmpeg and librtmp; configure downloads and
+builds FreeType 2.4.9. System OpenSSL is only needed when `--enable-openssl`
+is passed.
+
+**Build storage depends on:**
+- The installed Xcode version and SDKs
+- The selected target and generated `build.osx` output
+- `make dist` output under `build.osx/dist` and the ZIP archive
+- An optional DMG created from the distribution app
 
 ### Windows
 
-**Build Methods:**
-1. **Cross-compilation from Linux** (Recommended)
-2. **MinGW-w64 on Windows**
-3. **MSYS2 environment**
-
-#### Cross-Compilation (Linux → Windows)
-
-**Host Requirements:**
-- Linux system with MinGW-w64 toolchain
-- 2 GB free disk space
-
-**Toolchain Installation (Ubuntu/Debian):**
-```bash
-sudo apt-get install -y \
-    mingw-w64 gcc-mingw-w64 g++-mingw-w64 \
-    binutils-mingw-w64 wine
-```
-
-#### Native Windows Build (MSYS2)
-
-**Minimum Version:** Windows 7 SP1 or later  
-**Recommended:** Windows 10 or later
-
-**MSYS2 Installation:**
-1. Download MSYS2 from https://www.msys2.org/
-2. Install to `C:\msys64`
-3. Update package database:
-```bash
-pacman -Syu
-```
-
-**Dependencies:**
-```bash
-pacman -S --needed \
-    base-devel mingw-w64-x86_64-toolchain \
-    mingw-w64-x86_64-pkg-config \
-    mingw-w64-x86_64-freetype \
-    mingw-w64-x86_64-fontconfig \
-    mingw-w64-x86_64-sqlite3 \
-    mingw-w64-x86_64-openssl \
-    git yasm
-```
+There is no native Windows build. Use WSL2 and follow the Linux instructions.
 
 ### Android
 
-**Minimum Version:** Android 5.0 (Lollipop, API 21)  
-**Recommended:** Android 8.0+ (Oreo, API 26+)
+**Minimum Version:** Android 4.1 (API 16); target SDK 26
 
 **Build Requirements:**
-- Android NDK r21+ (r23+ recommended)
-- Android SDK with API 21+ platform
-- Java JDK 8 or 11
+- Android NDK r17 or older with the GCC 4.9 toolchain
+- Android SDK platform `android-26`, build-tools `27.0.3`
+- Java JDK 8 with `JAVA_HOME` set
 - Linux or macOS host system
 
-**NDK Installation:**
+**NDK and SDK paths:**
 ```bash
-# Download NDK
-wget https://dl.google.com/android/repository/android-ndk-r23c-linux.zip
-unzip android-ndk-r23c-linux.zip
-export ANDROID_NDK_ROOT=$PWD/android-ndk-r23c
+export ANDROID_HOME=/path/to/android-sdk
+export NDK=/path/to/android-ndk
+./configure.android --kind=api16_armv7 --ndk="$NDK"
 ```
 
-**Disk Space Requirements:**
-- Android NDK: ~1 GB
-- Android SDK: ~2 GB
-- Build artifacts: ~500 MB
-- **Total:** ~3.5 GB
+Build kinds are `api16_armv7` and `api16_x86`; configure targets API 26.
+Storage use depends on installed SDK components and build outputs, including
+the selected API platform, build-tools package, and NDK toolchain. The ARMv7
+and x86 build kinds can produce separate outputs.
 
 ### Raspberry Pi
 
-**Supported Models:**
-- Raspberry Pi 2 Model B or later
-- Raspberry Pi 3 Model B/B+ (Recommended)
-- Raspberry Pi 4 Model B (Best performance)
+Movian for Raspberry Pi is cross-compiled as 32-bit ARM against Broadcom
+VideoCore libraries in the sysroot. This configure script has no 64-bit build.
 
-**OS Requirements:**
-- Raspberry Pi OS (formerly Raspbian) Buster or later
-- 64-bit OS recommended for Pi 3/4
-
-**Memory Requirements:**
-- Minimum: 1 GB RAM
-- Recommended: 2 GB+ RAM
-- Swap space: 1 GB+ for compilation
-
-**Dependencies:**
 ```bash
-sudo apt-get update
-sudo apt-get install -y \
-    git build-essential pkg-config \
-    libfreetype6-dev libfontconfig1-dev \
-    libgles2-mesa-dev libegl1-mesa-dev \
-    libasound2-dev libpulse-dev \
-    libsqlite3-dev libssl-dev \
-    yasm
+./configure.rpi \
+    --toolchain=/path/to/bin/arm-linux-gnueabihf- \
+    --sysroot=/path/to/sysroot
+make -j$(nproc) squashfs
 ```
+The SquashFS output is produced by the project make target after configuration.
 
 ## Runtime Requirements
 
 ### System Resources
 
-**During Playback:**
-- CPU: 10-50% (varies by codec and resolution)
-- RAM: 100-500 MB (varies by content)
-- GPU: Hardware acceleration recommended for HD+
+Playback load depends on the media codec, resolution, selected decoder, and
+available hardware acceleration. The project defines no universal CPU or RAM
+threshold for playback.
 
 **Codec Support:**
-- H.264/AVC: Universal support
-- H.265/HEVC: Requires hardware support or powerful CPU
-- VP9: Requires hardware support or powerful CPU
-- Audio: AAC, MP3, FLAC, Vorbis, Opus
+- Decoding uses bundled FFmpeg 4.4 from `ext/libav`.
+- Available codecs and hardware decoders depend on the target build.
+- Linux VDPAU support is enabled by default when its development library is present.
+- Audio decoding is provided by the bundled FFmpeg build.
 
 ### Network Requirements
 
 **For Streaming:**
-- Bandwidth: 5 Mbps+ for HD, 25 Mbps+ for 4K
-- Latency: <100ms for smooth streaming
-- Protocols: HTTP, HTTPS, RTSP, RTMP
+- Protocols: HTTP, HTTPS, HLS, RTMP, SMB, FTP, BitTorrent.
+- Buffering depends on the stream bitrate, server behavior, and network conditions.
+- The project does not impose a minimum network bandwidth or latency.
+- Plugin providers may need internet access and DNS resolution.
 
 **For Plugin Functionality:**
 - Internet connection for content providers
@@ -367,36 +315,36 @@ sudo apt-get install -y \
 
 ### Display Requirements
 
-**Supported Outputs:**
-- HDMI (preferred)
-- DisplayPort
-- DVI
-- VGA (with adapter)
+| Target | Rendering path |
+|--------|----------------|
+| Linux | GLW with OpenGL shader support |
+| macOS | Xcode application and platform graphics frameworks |
+| Android | OpenGL ES through the Android project |
+| iOS / tvOS | OpenGL ES through the Xcode project |
 
-**Resolution Support:**
-- Minimum: 800x600
-- Maximum: 4K (3840x2160) with capable hardware
-- Aspect ratios: 4:3, 16:9, 16:10, 21:9
+Display connectors and supported resolutions depend on the device and operating system; no single connector or resolution is required across platforms.
 
 ## Dependency Version Matrix
 
-### Critical Version Combinations
+### Source-Defined Platform Settings
 
-| Component | Ubuntu 20.04 | Fedora 34 | macOS 11 | Notes |
-|-----------|-------------|-----------|----------|-------|
-| GCC/Clang | 9.3.0 | 11.0.0 | 12.0.0 | Minimum C99 support |
-| FreeType | 2.10.1 | 2.10.4 | 2.11.0 | Font rendering |
-| OpenGL | 3.0 | 3.3 | 4.1 | Hardware acceleration |
-| SQLite | 3.31.1 | 3.34.1 | 3.36.0 | Database |
-| OpenSSL | 1.1.1f | 1.1.1k | 1.1.1l | TLS/crypto |
+| Component | Source setting |
+|-----------|----------------|
+| Linux C language | `gnu99` |
+| Linux system discovery | pkg-config modules listed above |
+| Bundled FFmpeg | Version 4.4 in `ext/libav` |
+| Android NDK | GCC 4.9 toolchain; r17 or older |
+| Android SDK | API 16 minimum; API 26 target; build-tools 27.0.3 |
+| iOS / tvOS | Deployment targets 8.3 / 9.0 |
+| macOS | Compiler flag `-mmacosx-version-min=10.8` |
 
 ### Known Incompatibilities
 
-**Avoid These Combinations:**
-- GCC < 4.8 (missing C99 features)
-- FreeType < 2.4.0 (API incompatibilities)
-- OpenSSL 3.0.0-3.0.3 (known bugs, use 3.0.4+)
-- SQLite < 3.7.0 (missing features)
+- An Android NDK without the GCC 4.9 toolchain does not match `configure.android`.
+- Linux configure enables several system features by default and stops if their libraries are missing.
+- `configure.osx` accepts `--arch` but ignores it; the output follows the host compiler.
+- Static linking is not a supported configure option.
+- WebKit popup support is built only with `--enable-webpopup`.
 
 ## Verification Commands
 
@@ -456,40 +404,27 @@ sudo apt-get install pkg-config
 export PKG_CONFIG_PATH=/usr/lib/pkgconfig:/usr/local/lib/pkgconfig
 
 # Fedora
-sudo dnf install pkg-config
+sudo dnf install pkgconf-pkg-config
 ```
 
 #### Library Version Conflicts
 
-**Problem:** Multiple versions installed
+**Problem:** pkg-config selects a different FreeType installation than intended
 
 **Solution:**
 ```bash
-# Check installed versions
-dpkg -l | grep libfreetype  # Debian/Ubuntu
-rpm -qa | grep freetype     # Fedora/RHEL
+# Check the selected version
+pkg-config --modversion freetype2
 
-# Remove old versions
-sudo apt-get remove libfreetype6-dev  # Debian/Ubuntu
-sudo dnf remove freetype-devel        # Fedora
+# Point pkg-config at the desired installation
+PKG_CONFIG_PATH=/opt/freetype/lib/pkgconfig ./configure
 ```
 
-#### Compiler Too Old
+#### Compiler Does Not Support gnu99
 
-**Problem:** GCC < 4.8 or Clang < 3.5
+**Problem:** The selected compiler rejects GNU C99 language mode.
 
-**Solution:**
-```bash
-# Ubuntu: Install newer GCC
-sudo add-apt-repository ppa:ubuntu-toolchain-r/test
-sudo apt-get update
-sudo apt-get install gcc-9 g++-9
-
-# CentOS 7: Use devtoolset
-sudo yum install centos-release-scl
-sudo yum install devtoolset-8
-scl enable devtoolset-8 bash
-```
+**Solution:** Use GCC or Clang with `gnu99` support; the Linux Makefile selects that language mode.
 
 #### OpenGL Not Found
 
@@ -498,10 +433,10 @@ scl enable devtoolset-8 bash
 **Solution:**
 ```bash
 # Debian/Ubuntu
-sudo apt-get install libgl1-mesa-dev mesa-common-dev
+sudo apt-get install -y libgl1-mesa-dev
 
 # Fedora
-sudo dnf install mesa-libGL-devel
+sudo dnf install -y mesa-libGL-devel
 
 # Verify
 pkg-config --modversion gl
@@ -517,22 +452,18 @@ sudo xcodebuild -license accept
 
 #### macOS: OpenSSL Not Found
 
-```bash
-# Install OpenSSL via Homebrew
-brew install openssl@1.1
-
-# Set PKG_CONFIG_PATH
-export PKG_CONFIG_PATH="/usr/local/opt/openssl@1.1/lib/pkgconfig:$PKG_CONFIG_PATH"
-```
+OpenSSL headers are not needed: `configure.osx` uses bundled PolarSSL.
+If `--enable-openssl` is passed, install OpenSSL under
+`/usr/local/opt/openssl`, the path used by `configure.osx`.
 
 #### Linux: Missing X11 Development Files
 
 ```bash
 # Debian/Ubuntu
-sudo apt-get install xorg-dev
+sudo apt-get install -y libx11-dev libxext-dev
 
 # Fedora
-sudo dnf groupinstall "X Software Development"
+sudo dnf install -y libX11-devel libXext-devel
 ```
 
 ## Next Steps
@@ -541,7 +472,7 @@ After verifying all requirements are met:
 
 1. **[Linux Installation Guide](linux.md)** - Build on Linux
 2. **[macOS Installation Guide](macos.md)** - Build on macOS
-3. **[Windows Installation Guide](windows.md)** - Build on Windows
+3. **[Windows Guide](windows.md)** - Run Movian Go on Windows; use WSL2 for Linux source builds
 4. **[Cross-Platform Guide](cross-platform.md)** - Android, Raspberry Pi, etc.
 5. **[Troubleshooting Guide](troubleshooting.md)** - Common build issues
 
@@ -554,6 +485,4 @@ After verifying all requirements are met:
 
 ---
 
-**Last Updated:** 2025-11-08  
-**Movian Version:** 4.8+  
-**Accuracy Status:** 🟢 Verified from source code analysis
+**Checked against:** Buksa/movian `movian6` 08cbfc5fd source.
