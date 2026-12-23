@@ -5,44 +5,30 @@ A collection of ready-to-use UI components for Movian view files. These componen
 ## Component Categories
 
 ### Navigation Components
-- **Sidebar Menu**: Vertical navigation with icons
-- **Tab Bar**: Horizontal tab navigation
-- **Breadcrumbs**: Hierarchical navigation trail
-- **Pagination**: Page number navigation
+- **Sidebar Menu**: Vertical icon-and-label navigation with focus highlighting; non-core destinations are placeholders.
 
 ### Media Controls
-- **Play/Pause Button**: Toggle playback control
-- **Seek Bar**: Video/audio progress bar
-- **Volume Control**: Volume slider with mute
-- **Playback Speed**: Speed adjustment control
+- **Play/Pause Button**: Sends the `PlayPause` event to the media event sink
+- **Seek Bar**: Binds to the media current time and uses its duration as the range
+- **Time Display**: Shows elapsed and total media time
+- **Volume Control**: Toggles global mute and binds a slider to master volume
+- **Fullscreen Button**: Sends the global `FullscreenToggle` event
 
 ### Lists and Grids
-- **Scrollable List**: Vertical list with items
-- **Grid Layout**: Multi-column grid
-- **Carousel**: Horizontal scrolling items
-- **Infinite Scroll**: Auto-loading list
+- **Scrollable List**: The example passes `$self.model.nodes`; each row shows node metadata and opens its URL
 
 ### Forms and Inputs
-- **Text Input**: Single-line text field
-- **Text Area**: Multi-line text input
-- **Button**: Clickable button with states
-- **Checkbox**: Toggle checkbox
-- **Radio Group**: Single selection group
-- **Slider**: Numeric value slider
-- **Dropdown**: Selection dropdown
+- **Buttons**: Primary, secondary, text, icon, toggle, and loading buttons, with optional disabled states
+- The loading button shows a spinner and cannot be focused while the caller's `IS_LOADING` value is true.
 
 ### Dialogs and Popups
 - **Alert Dialog**: Simple message dialog
 - **Confirmation Dialog**: Yes/No confirmation
 - **Input Dialog**: Text input prompt
 - **Loading Overlay**: Loading indicator
-- **Toast Notification**: Temporary message
+- **Toast Notification**: Visibility-controlled message
 
-### Animations
-- **Fade In/Out**: Opacity transitions
-- **Slide In/Out**: Position transitions
-- **Scale**: Size transitions
-- **Rotate**: Rotation animations
+Dialog macros draw GLW overlays inside the current page, not native popup windows. `AlertDialog` and `ConfirmDialog` run caller-supplied button actions; `LoadingOverlay` is hidden when its visibility value is false. `InputDialog` starts with an empty field bound to `$view.dialogText`; its caller-provided submit action can read that property. `ToastNotification` stays visible while its `VISIBLE` argument is true and does not dismiss itself.
 
 ## Usage
 
@@ -56,15 +42,18 @@ A collection of ready-to-use UI components for Movian view files. These componen
 
 ### Import as Macro
 
-1. Copy component to your skin directory
-2. Import in your view file:
+1. Copy the component file into a `components/` directory next to the view that imports it (for a skin page, for example, `pages/components/`).
+2. Delete the top-level standalone usage block at the end of the copied file before importing it; otherwise that example is rendered too.
+3. Import in your view file:
    ```view
-   #import "components/sidebar.view"
+   #import "components/sidebar-menu.view"
    ```
-3. Use the macro:
+4. Use the macro:
    ```view
    SidebarMenu();
    ```
+
+The sidebar's Search, Favorites, Videos, Music, and Photos URLs are placeholders; only `page:home` and `settings:` exist as core routes.
 
 ### Customize Component
 
@@ -90,22 +79,20 @@ Most components accept parameters:
 }
 
 // Usage
-CustomButton("Click Me", navOpen("page:url"), "#4192ff");
+CustomButton("Click Me", { trace("button", "clicked"); }, "#4192ff");
 ```
 
 ## Component Structure
 
-Each component includes:
-
-- **Standalone `.view` file**: Ready to use
-- **Macro version**: For reusability
-- **Documentation**: Usage examples
-- **Customization guide**: Parameter options
+- Each `.view` file defines GLW macros and ends with a standalone usage example.
+- The example is a top-level widget; remove that final block before importing the file, or it will render alongside your view.
+- Macro arguments and event actions are supplied by the caller as shown in each file's definitions.
 
 ## Best Practices
 
 ### Performance
 - Use `iir()` for smooth animations
+- Pass GLW item collections through properties rather than array literals.
 - Implement lazy loading for lists
 - Cache static content
 - Minimize widget nesting
@@ -205,15 +192,16 @@ Each component includes:
 
 ## Testing Components
 
-1. **Create test view file**:
+1. **Create a test view file** after copying `button-components.view` to `pages/components/button-components.view` and deleting its top-level standalone usage block:
    ```view
-   #import "skin://theme.view"
+   #import "components/button-components.view"
    
    widget(container_y, {
-     // Test your component here
-     SimpleButton("Test Button", { console.log("Clicked!"); });
+     PrimaryButton("Test Button", { trace("button", "clicked"); });
    });
    ```
+
+The test action writes a `button` trace to Movian's debug log when activated.
 
 2. **Load in Movian**:
    - Add to your skin

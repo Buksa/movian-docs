@@ -4,28 +4,38 @@ Complete reference for all Movian command-line options and debug flags.
 
 ## Overview
 
-Movian supports a comprehensive set of command-line options for controlling application behavior, debugging, and development. These options are parsed in `src/main.c` during application startup.
+Movian supports command-line options for application behavior, debugging,
+and development. `src/main.c` parses the options during application
+startup.
 
 ## Basic Usage
 
+From the repository root, run the normal Linux build as:
+
 ```bash
-movian [options] [<url>]
+./build.linux/movian [options] [<url>]
 ```
 
-Where `<url>` is any supported URL type (e.g., `file:///path/to/media`, `http://...`, plugin URLs).
+Where `<url>` is any supported URL type, such as
+`file:///path/to/media`, `http://...`, or a plugin URL. Put the URL last.
+Parsing stops at the first unrecognised argument: it becomes the URL, and
+later arguments are ignored. Values for options must immediately follow the
+option that consumes them. `-h`/`--help` prints available options; there is no
+`--version`.
 
 ## General Options
 
-### Help and Version
+### Help
 
 #### `-h, --help`
 Display help text with all available options and exit.
 
 ```bash
-movian --help
+./build.linux/movian --help
 ```
 
-**Output**: Shows version, copyright, and complete list of command-line options.
+**Output**: Shows the version, copyright, and the complete list of
+command-line options.
 
 ### Debug and Logging
 
@@ -57,14 +67,14 @@ movian --libav-log
 
 **Source**: `gconf.libavlog = 1`
 
-#### `-L <ip:host>`
-Send log messages to remote host.
+#### `-L <ip[:port]>`
+Also send log messages to a UDP log receiver. The value must be an IPv4
+address; an optional port follows a colon (default 4000). This sends a copy
+of each log record; it does not replace the local log.
 
 ```bash
-movian -L 192.168.1.100:9000
+./build.linux/movian -L 192.0.2.10:4000
 ```
-
-**Effect**: Redirects log output to remote syslog server or log collector.
 
 #### `--syslog`
 Send log messages to system syslog.
@@ -73,28 +83,27 @@ Send log messages to system syslog.
 movian --syslog
 ```
 
-**Effect**: 
-- Integrates with system logging (syslog on Linux/macOS)
-- Useful for production deployments
-- Logs appear in `/var/log/syslog` or system journal
+**Effect**: Sends trace output through the host system's syslog service.
+The exact destination depends on the host's syslog configuration.
 
 **Source**: `gconf.trace_to_syslog = 1`
+
+#### Combining log options
+
+`-d` sets the general trace level, `--libav-log` enables FFmpeg messages,
+`-L` sends an additional UDP copy, and `--syslog` forwards traces through the
+host logger. These options are independent and can be combined.
 
 ### UI Options
 
 #### `--no-ui`
-Start without user interface (headless mode).
+macOS only: do not create the user interface. Ignored on Linux, where the
+window still opens. On macOS this skips GLWUI construction but keeps the
+application event loop running. It is not a Linux background/server mode.
 
 ```bash
-movian --no-ui
+./build.linux/movian --no-ui
 ```
-
-**Effect**:
-- Runs Movian without GUI
-- Useful for server/backend mode
-- Still runs plugins and services
-
-**Source**: `gconf.noui = 1`
 
 #### `--fullscreen`
 Start in fullscreen mode.
@@ -108,40 +117,25 @@ movian --fullscreen
 **Source**: `gconf.fullscreen = 1`
 
 #### `--ui <ui>`
-Use specified user interface.
+Accepted but has no effect. The parser stores the value in `gconf.ui`, but
+no runtime code reads it, so it does not select another interface.
+
+#### `--skin <path>`
+Use the skin in this directory; it must contain `universe.view`.
 
 ```bash
-movian --ui glw
+./build.linux/movian --skin glwskins/old
+./build.linux/movian --skin ~/my-skin
 ```
 
-**Options**: `glw` (OpenGL Widget system) or platform-specific UIs.
-
-**Source**: `gconf.ui = argv[1]`
-
-#### `--skin <skin>`
-Select skin for GLW UI.
-
-```bash
-movian --skin flat
-```
-
-**Options**: 
-- `flat` - Modern flat design (default)
-- `old` - Legacy skin
-- Custom skin names from `glwskins/` directory
-
-**Source**: `gconf.skin = argv[1]`
+Without this option, Movian uses the skin chosen in the Skin setting, or `flat`
+if none is saved. The supplied directory is
+used to open `universe.view`; pass a directory path, not a skin name.
 
 #### `-v <view>`
-Use specific view for initial URL.
-
-```bash
-movian -v video file:///path/to/movie.mp4
-```
-
-**Effect**: Opens URL with specified view type instead of auto-detection.
-
-**Source**: `gconf.initial_view = argv[1]`
+Sets `$self.requestedView` for the first page. The `mono` skin reads it when
+choosing its current view; the default `flat` skin ignores it. This option
+does not force every skin to use a particular view.
 
 ### Path Configuration
 
@@ -162,38 +156,27 @@ movian --cache /tmp/movian-cache
 **Source**: `gconf.cache_path = argv[1]`
 
 #### `--persistent <path>`
-Set path for persistent storage.
+Set the path for persistent storage (settings and databases).
 
 ```bash
-movian --persistent ~/.config/movian
+./build.linux/movian --persistent ~/movian-test-profile
 ```
 
-**Effect**:
-- Overrides default settings/data location
-- Stores settings, databases, keyring
-- Directory is created if it doesn't exist
-
-**Default**: Platform-specific (e.g., `~/.config/movian` on Linux)
-
-**Source**: `gconf.persistent_path = argv[1]`
+**Default on Linux**: `~/.hts/showtime`. Short form: `-s <path>`. This is
+separate from `--cache`; it is used for persistent settings and data.
 
 ### Network Options
 
-#### `--proxy <host:port>`
-Use SOCKS 4/5 proxy for HTTP requests.
+At startup, Movian requests `http://ifconfig.co/json` to detect the country;
+no command-line option disables this request.
+
+#### `--proxy <host[:port]>`
+Route eligible outgoing TCP connections through a SOCKS 4/5 proxy, not an
+HTTP proxy. Loopback and local IPv4 connections can bypass it. The default
+port is 1080 when omitted.
 
 ```bash
-movian --proxy 127.0.0.1:1080
-```
-
-**Effect**: Routes all HTTP traffic through specified SOCKS proxy.
-
-**Default Port**: 1080 (if not specified)
-
-**Source**: 
-```c
-gconf.proxy_host = host;
-gconf.proxy_port = port;
+./build.linux/movian --proxy 127.0.0.1:1080
 ```
 
 #### `--disable-upnp`
@@ -272,46 +255,29 @@ movian --disable-upgrades
 **Source**: `gconf.disable_upgrades = 1`
 
 #### `--bypass-ecmascript-acl`
-Bypass ECMAScript security ACL (Access Control List).
+Allow plugin file functions to use paths beyond the plugin directory and its
+storage. Parent-directory references are still rejected. This affects the
+plugin file API, not every security boundary. **DANGEROUS**: use only with
+trusted plugin code.
+
+#### `--ecmascript <path>`, `-j <path>`
+Run a script once at startup with file-ACL bypass. The file API still rejects
+parent-directory references. This is a one-shot script, not a plugin load.
 
 ```bash
-movian --bypass-ecmascript-acl
+./build.linux/movian -j /path/to/script.js
 ```
-
-**Effect**:
-- Disables JavaScript security restrictions
-- Allows plugins full system access
-- **DANGEROUS**: Only use for trusted plugin development
-
-**Source**: `gconf.bypass_ecmascript_acl = 1`
-
-#### `--ecmascript <path>`
-Load JavaScript file at startup.
-
-```bash
-movian --ecmascript /path/to/script.js
-```
-
-**Effect**: Executes JavaScript file in Movian's ECMAScript environment.
-
-**Source**: `gconf.load_ecmascript = argv[1]`
 
 ### Advanced Debug Options
 
 #### `--debug-glw`
-Enable GLW (OpenGL Widget) debug output.
+Log GLW focus and event routing. The trace code is compiled only in
+non-release builds, and `-d` enables debug-level output; use both options
+together.
 
 ```bash
-movian --debug-glw
+./build.linux/movian -d --debug-glw
 ```
-
-**Effect**:
-- Shows detailed GLW rendering information
-- Logs widget tree operations
-- Displays layout calculations
-- Useful for UI development and debugging
-
-**Source**: `gconf.debug_glw = 1`
 
 #### `--pointer-is-touch`
 Convert pointer events to touch events.
@@ -344,89 +310,78 @@ movian --show-usage-events
 ### Input Options
 
 #### `--stdin`
-Listen on stdin for events.
+Control Movian with terminal keys (arrows, Enter, Tab, Backspace, Esc, F1–F12,
+and text). This sends key events, not commands, and works only when stdin is
+a terminal; a pipe or redirected input is ignored.
 
 ```bash
-echo "quit" | movian --stdin
+./build.linux/movian --stdin
 ```
-
-**Effect**:
-- Enables command input from stdin
-- Useful for automation and scripting
-- Can send events to running instance
-
-**Source**: `gconf.listen_on_stdin = 1`
-
-**Availability**: Only when compiled with `ENABLE_STDIN`
 
 ### System Control Options
 
+These options add menu entries. Choosing one makes Movian exit with the code
+shown below; the wrapper that started Movian has to perform the system action.
+
+| Action | Exit code |
+|---|---:|
+| Standby | 10 |
+| Power off | 11 |
+| Logout | 12 |
+| Restart | 13 |
+| Open shell | 14 |
+
 #### `--with-standby`
-Enable system standby capability.
+Offer a “Standby” action in the UI. Choosing it exits Movian with code 10;
+the launching wrapper must put the system in standby.
 
 ```bash
-movian --with-standby
+./build.linux/movian --with-standby
 ```
-
-**Effect**: Enables "Suspend" option in UI to put system in standby mode.
 
 **Source**: `gconf.can_standby = 1`
 
 #### `--with-poweroff`
-Enable system power-off capability.
+Offer a “Power off system” action in Settings. Choosing it exits Movian with code 11;
+the launching wrapper must power off the system.
 
 ```bash
-movian --with-poweroff
+./build.linux/movian --with-poweroff
 ```
-
-**Effect**: Enables "Power Off" option in UI to shut down system.
 
 **Source**: `gconf.can_poweroff = 1`
 
 #### `--with-logout`
-Enable logout capability.
+Offer a “Logout” action in the UI. Choosing it exits Movian with code 12;
+the launching wrapper must log out the user.
 
 ```bash
-movian --with-logout
+./build.linux/movian --with-logout
 ```
-
-**Effect**: Enables "Logout" option in UI (for multi-user systems).
 
 **Source**: `gconf.can_logout = 1`
 
 #### `--with-restart`
-Enable system restart capability.
-
-```bash
-movian --with-restart
-```
-
-**Effect**: Enables "Restart" option in UI to reboot system.
-
-**Source**: `gconf.can_restart = 1`
+Enable the `/api/restart` HTTP request. It exits Movian with code 13 so the
+program that started it can restart the app. No “Restart” entry is added to
+the menus.
 
 #### `--without-exit`
-Disable exit/quit capability.
+Hide the “Quit” entry. It does not stop the window manager from closing
+Movian. The ordinary Quit event still shuts Movian down; this option only
+changes the run-control setting exposed to the UI.
 
 ```bash
-movian --without-exit
+./build.linux/movian --without-exit
 ```
-
-**Effect**: 
-- Removes "Exit" option from UI
-- Prevents user from closing application
-- Useful for kiosk mode
-
-**Source**: `gconf.can_not_exit = 1`
 
 #### `--with-openshell`
-Enable shell opening capability.
+Offer an “Open shell” action. Choosing it exits Movian with code 14; the
+launching wrapper must open the shell.
 
 ```bash
-movian --with-openshell
+./build.linux/movian --with-openshell
 ```
-
-**Effect**: Enables option to open system shell from UI.
 
 **Source**: `gconf.can_open_shell = 1`
 
@@ -440,125 +395,149 @@ File descriptor for shell communication (internal use).
 **Note**: Used internally for IPC, not for general use.
 
 ### `--upgrade-path <path>`
-Set path for application upgrades (internal use).
-
-**Source**: `gconf.upgrade_path = argv[1]`
+Set the path used by the application updater (internal use).
 
 ### `--vmir-bitcode <path>`
-Load VMIR bitcode file (experimental).
-
-**Source**: `gconf.load_np = argv[1]`
-
-**Note**: Experimental feature for bytecode execution.
+Load VMIR bitcode in builds that enable VMIR. The Linux, macOS,
+Android, and Raspberry Pi configure scripts enable it.
+A custom configuration can change that compile-time feature selection.
 
 ### `-psn` (macOS only)
 Process Serial Number argument (automatically added by macOS).
 
 **Effect**: Ignored by Movian, handled by macOS launcher.
 
-## Configuration File
+### Platform and Build Conditions
 
-Global configuration structure is defined in `src/main.h`:
+| Option | Condition |
+|---|---|
+| `--no-ui` | Only the macOS application reads it |
+| `--debug-glw` | Non-release build; use with `-d` |
+| `--stdin` | Stdin must be a terminal |
+| `--vmir-bitcode` | VMIR must be enabled in the build |
+| `-psn` | macOS launcher argument; ignored by Movian |
 
-```c
-typedef struct gconf {
-  int trace_level;              // Logging level
-  int libavlog;                 // FFmpeg logging
-  int debug_glw;                // GLW debug mode
-  int noui;                     // Headless mode
-  int fullscreen;               // Fullscreen mode
-  int disable_upnp;             // Disable UPnP
-  int disable_sd;               // Disable service discovery
-  int disable_upgrades;         // Disable auto-updates
-  int bypass_ecmascript_acl;    // Bypass JS security
-  int can_standby;              // System standby enabled
-  int can_poweroff;             // System poweroff enabled
-  int can_logout;               // Logout enabled
-  int can_restart;              // System restart enabled
-  int can_not_exit;             // Exit disabled
-  int can_open_shell;           // Shell access enabled
-  char *cache_path;             // Cache directory
-  char *persistent_path;        // Settings directory
-  char *ui;                     // UI type
-  char *skin;                   // Skin name
-  char *initial_url;            // Startup URL
-  char *initial_view;           // Startup view
-  char proxy_host[256];         // Proxy hostname
-  int proxy_port;               // Proxy port
-  strvec_t devplugins;          // Development plugins
-  char *plugin_repo;            // Plugin repository URL
-  // ... more fields
-} gconf_t;
+## Where Options Are Stored
 
-extern gconf_t gconf;
-```
+Options are stored in the global `gconf` structure (`src/main.h`); they are
+not saved and there is no command-line options file.
+
+| Option | `gconf` field |
+|---|---|
+| `-d` | `trace_level` |
+| `--syslog` | `trace_to_syslog` |
+| `-L` | `log_server_ipv4`, `log_server_port` |
+| `--no-ui` | `noui` (read by the macOS app) |
+| `--fullscreen` | `fullscreen` |
+| `--cache` | `cache_path` |
+| `--persistent`, `-s` | `persistent_path` |
+| `--proxy` | `proxy_host`, `proxy_port` |
+| `--stdin` | `listen_on_stdin` |
+| `--skin` | `skin` |
+| `-v` | `initial_view` |
+| `--debug-glw` | `debug_glw` |
+| `--bypass-ecmascript-acl` | `bypass_ecmascript_acl` |
+| `--ecmascript`, `-j` | `load_ecmascript` |
+| `--vmir-bitcode` | `load_np` |
+| `-p` | `devplugins` |
+| `--plugin-repo` | `plugin_repo` |
+| `--libav-log` | `libavlog` |
+| `--disable-upnp` | `disable_upnp` |
+| `--disable-sd` | `disable_sd` |
+| `--disable-upgrades` | `disable_upgrades` |
+| `--pointer-is-touch` | `convert_pointer_to_touch` |
+| `--show-usage-events` | `show_usage_events` |
+| `--ui` | `ui` (stored, unused) |
+| `--upgrade-path` | `upgrade_path` |
+| `--showtime-shell-fd` | `shell_fd` |
+| `--with-openshell` | `can_open_shell` |
+| `--with-standby` | `can_standby` |
+| `--with-poweroff` | `can_poweroff` |
+| `--with-logout` | `can_logout` |
+| `--with-restart` | `can_restart` |
+| `--without-exit` | `can_not_exit` |
 
 ## Common Usage Examples
 
 ### Development Mode
 
 ```bash
-# Full debug mode with plugin development
-movian -d --debug-glw --libav-log -p ~/my-plugin
+# Run from the repository root
+./build.linux/movian -d --debug-glw --libav-log -p ~/my-plugin
+```
+
+### Isolated Data Paths
+
+Use separate paths in a test run to avoid reusing the normal profile or cache:
+
+```bash
+# Replace the final URL with media available on this system
+./build.linux/movian \
+    --persistent ~/movian-test-profile \
+    --cache ~/movian-test-cache \
+    file:///path/to/media
 ```
 
 ### Kiosk Mode
 
 ```bash
-# Fullscreen, no exit, with standby
-movian --fullscreen --without-exit --with-standby
+# Fullscreen, hide Quit, and offer the Standby action
+./build.linux/movian --fullscreen --without-exit --with-standby
 ```
 
 ### Headless Server
 
-```bash
-# No UI, with logging
-movian --no-ui --syslog --disable-sd
-```
+Movian has no headless mode on Linux.
 
 ### Testing Custom Skin
 
 ```bash
-# Load custom skin with debug
-movian -d --skin myskin --debug-glw
+# Run from the repository root
+./build.linux/movian -d --skin ~/myskin --debug-glw
 ```
 
 ### Network Debugging
 
 ```bash
-# With proxy and network debug
-movian -d --proxy 127.0.0.1:8080 --libav-log
+# Through a SOCKS proxy
+./build.linux/movian -d --proxy 127.0.0.1:1080
 ```
 
 ## Environment Variables
 
-While not command-line options, these environment variables affect Movian:
+Linux uses `HOME` for its default paths; `SNAP_USER_COMMON` replaces both
+defaults in a snap. The XDG config/cache variables do not override these
+paths.
 
-- `HOME` - User home directory (affects default paths)
-- `XDG_CONFIG_HOME` - Config directory (Linux)
-- `XDG_CACHE_HOME` - Cache directory (Linux)
-- `LANG` / `LC_ALL` - Locale settings
+- `HOME` — base for the default cache and persistent paths
+- `SNAP_USER_COMMON` — on Linux, overrides both default directories
+- `DISPLAY` — X server used by the X11 backend
+- `LANG` / `LC_ALL` — locale selection
 
 ## See Also
 
-- [Development Setup](development-setup.md) - IDE configuration with debug flags
+- [Development Setup](development-setup.md) - IDE configuration with debug
+  flags
 - [Debugging Plugins](debugging-plugins.md) - Plugin development debugging
 - [Debugging View Files](debugging-view-files.md) - UI debugging techniques
-- [Architecture Overview](../architecture/overview.md) - Application startup flow
-- [Application Lifecycle](../architecture/lifecycle.md) - Initialization sequence
+- [Architecture Overview](../architecture/overview.md) - Application startup
+  flow
+- [Application Lifecycle](../architecture/lifecycle.md) - Initialization
+  sequence
 
 ## Source Code Reference
 
 All command-line parsing is implemented in:
-- **File**: `movian/src/main.c`
+- **File**: `src/main.c`
 - **Function**: `parse_opts(int argc, char **argv)`
-- **Lines**: ~470-700
-- **Global Config**: `gconf_t gconf` structure in `src/main.h`
+- **Lines**: 546-767 (movian6 08cbfc5fd)
+- **Global Config**: `gconf_t gconf` in `src/main.h`
 
 ## Notes
 
-1. **Order Matters**: Options are processed left-to-right
-2. **Multiple Plugins**: Use `-p` multiple times to load multiple dev plugins
-3. **Security**: Be careful with `--bypass-ecmascript-acl` - only for trusted code
-4. **Platform Differences**: Some options may not be available on all platforms
-5. **Debug Performance**: Debug flags (`-d`, `--debug-glw`) impact performance
+1. **Order Matters**: Options are processed left-to-right.
+2. **Multiple Plugins**: Use `-p` multiple times to load multiple
+   development plugins.
+3. **Security**: Use `--bypass-ecmascript-acl` only with trusted code.
+4. **Platform Differences**: Availability can depend on the target platform
+   and build configuration.

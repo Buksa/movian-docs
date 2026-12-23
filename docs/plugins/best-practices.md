@@ -1,6 +1,6 @@
 # Plugin Development Best Practices
 
-This guide outlines best practices for developing high-quality Movian plugins based on analysis of official examples and real-world plugins.
+This guide describes patterns for Movian plugins written for the Duktape ES5.1 runtime.
 
 ## Table of Contents
 
@@ -22,8 +22,8 @@ This guide outlines best practices for developing high-quality Movian plugins ba
 ```
 my-plugin/
 ├── plugin.json          # Plugin manifest (required)
-├── main.js             # Main plugin code (required)
-├── README.md           # Documentation (required)
+├── main.js             # Entry script; use the file name from plugin.json's "file"
+├── README.md           # Documentation (recommended)
 ├── LICENSE             # License file (recommended)
 ├── logo.png            # Plugin icon (recommended)
 ├── lib/                # Utility modules (optional)
@@ -49,12 +49,12 @@ my-plugin/
   "title": "My Plugin Title",
   "synopsis": "Brief one-line description",
   "description": "Detailed description of plugin functionality and features",
-  "author": "Your Name <email@example.com>",
+  "author": "Your Name",
   "version": "1.0.0",
   "icon": "logo.png",
   "category": "video",
   "homepage": "https://github.com/user/plugin",
-  "minMovianVersion": "5.0.0"
+  "showtimeVersion": "5.0.0"
 }
 ```
 
@@ -73,7 +73,7 @@ my-plugin/
  * Plugin Name - Brief Description
  * 
  * Detailed description of plugin functionality
- * Compatible with Movian 5.0+
+ * Duktape ES5.1 plugin code
  */
 
 // Import required Movian modules
@@ -101,14 +101,14 @@ var storage = store.create('my-plugin-data');
 var CONFIG = {
     PLUGIN_PREFIX: 'my-plugin',
     API_BASE_URL: 'https://api.example.com',
-    DEFAULT_TIMEOUT: 30000,
+
     ITEMS_PER_PAGE: 25,
     CACHE_DURATION: 5 * 60 * 1000,
     MAX_RETRIES: 3
 };
 
 // ❌ Bad: Magic numbers scattered throughout code
-var response = http.request(url, { timeout: 30000 });
+var response = http.request(url, { cacheTime: 30 });
 if (items.length > 25) { /* ... */ }
 setTimeout(callback, 300000);
 ```
@@ -119,17 +119,20 @@ setTimeout(callback, 300000);
 // ✅ Good: Small, focused functions
 function makeApiRequest(endpoint, options) {
     var url = CONFIG.API_BASE_URL + endpoint;
-    var requestOptions = Object.assign({
-        timeout: CONFIG.DEFAULT_TIMEOUT,
-        headers: getDefaultHeaders()
-    }, options);
-    
+    options = options || {};
+    var requestOptions = { headers: getDefaultHeaders() };
+
+    for (var k in options) requestOptions[k] = options[k];
+    if (options.headers) {
+        for (var h in options.headers) requestOptions.headers[h] = options.headers[h];
+    }
+
     return http.request(url, requestOptions);
 }
 
 function getDefaultHeaders() {
     return {
-        'User-Agent': 'Movian Plugin/' + Plugin.version,
+        'User-Agent': 'Movian Plugin/' + JSON.parse(Plugin.manifest).version,
         'Accept': 'application/json'
     };
 }
@@ -192,11 +195,11 @@ function getItemThumbnail(item) {
         }
         
         // Fallback to default icon
-        return 'dataroot://resources/svg/Movie.svg';
+        return 'dataroot://res/svg/Movie.svg';
         
     } catch (error) {
         console.warn('Error getting thumbnail:', error.message);
-        return 'dataroot://resources/svg/Movie.svg';
+        return 'dataroot://res/svg/Movie.svg';
     }
 }
 ```
@@ -208,11 +211,11 @@ function getItemThumbnail(item) {
 function handleApiError(error, page) {
     var userMessage;
     
-    if (error.message.includes('timeout')) {
+    if (error.message.indexOf('timeout') !== -1) {
         userMessage = 'Request timed out. Please check your internet connection and try again.';
-    } else if (error.message.includes('404')) {
+    } else if (error.message.indexOf('404') !== -1) {
         userMessage = 'Content not found. It may have been removed or moved.';
-    } else if (error.message.includes('403')) {
+    } else if (error.message.indexOf('403') !== -1) {
         userMessage = 'Access denied. Please check your API credentials in settings.';
     } else {
         userMessage = 'An unexpected error occurred. Please try again later.';
@@ -273,12 +276,12 @@ function cleanupOldCache() {
 }
 ```
 
-### ⚠️ Critical: Always Return Cached Data Asynchronously
+### Return Cached Data the Same Way as Network Data
 
-When implementing caching in API clients, **always return cached data asynchronously**, even though it's available immediately. This is critical for proper pagination behavior.
+Calling the callback with `setTimeout(fn, 0)` keeps cached and network answers on the same code path. It also helps pagination: if the first answer arrives before the list is on screen, the first `haveMore(true)` is lost. A zero delay may be too short; see the [Performance guide](../guides/performance.md).
 
 ```javascript
-// ❌ Bad: Synchronous cache return breaks pagination
+// ⚠️ This cache callback is synchronous, unlike the network callback
 function apiRequest(url, callback) {
     var cacheKey = generateCacheKey(url);
     var cachedData = cache.get(cacheKey);
@@ -296,7 +299,7 @@ function apiRequest(url, callback) {
     });
 }
 
-// ✅ Good: Asynchronous cache return maintains consistent behavior
+// ✅ Good: Cached data follows the same callback path as network data
 function apiRequest(url, callback) {
     var cacheKey = generateCacheKey(url);
     var cachedData = cache.get(cacheKey);
@@ -318,27 +321,11 @@ function apiRequest(url, callback) {
 }
 ```
 
-**Why this matters:**
+**Callback timing:**
 
-1. **Pagination breaks with synchronous cache returns**
-   - When cache returns data synchronously, the callback executes immediately
-   - `page.loading = false` is set before Movian processes the page
-   - Movian doesn't trigger `asyncPaginator` for subsequent pages
-   - Result: Only first page loads (e.g., 25 items instead of all pages)
-
-2. **Asynchronous behavior is consistent**
-   - API requests are always asynchronous
-   - Cache should behave the same way
-   - `setTimeout(fn, 0)` makes the callback asynchronous
-   - Gives Movian time to process the page and trigger pagination
-
-3. **Real-world example:**
-   ```javascript
-   // Symptom: Catalog shows only 25 items on second visit
-   // First visit: Works (no cache, async API calls)
-   // Second visit: Broken (cache returns instantly, pagination stops)
-   // Fix: Wrap cache callback in setTimeout(fn, 0)
-   ```
+- `http.request` with a callback is asynchronous; without one it is synchronous.
+- `setTimeout(fn, 0)` schedules a later callback, but it does not establish a pagination rule.
+- Test paginated routes with cache enabled and disabled; keep both code paths consistent.
 
 **Testing your cache implementation:**
 - Test with `useCache: false` - should always work
@@ -381,7 +368,7 @@ new page.Route(PLUGIN_PREFIX + ':browse', function(page) {
                 console.error('Failed to load more items:', error);
                 page.haveMore(false);
             }
-        }, 100); // Small delay to prevent UI blocking
+        }, 100); // Runs on the timer thread; use callback-form http.request for real asynchrony.
     }
     
     page.asyncPaginator = loadMoreItems;
@@ -431,17 +418,17 @@ function loadContent(page) {
         
         // Step 1: Fetch metadata
         currentStep++;
-        page.metadata.title = `Loading... (${currentStep}/${totalSteps})`;
+        page.metadata.title = 'Loading... (' + currentStep + '/' + totalSteps + ')';
         var metadata = fetchMetadata();
         
         // Step 2: Fetch content list
         currentStep++;
-        page.metadata.title = `Loading... (${currentStep}/${totalSteps})`;
+        page.metadata.title = 'Loading... (' + currentStep + '/' + totalSteps + ')';
         var items = fetchContentList();
         
         // Step 3: Process and display
         currentStep++;
-        page.metadata.title = `Loading... (${currentStep}/${totalSteps})`;
+        page.metadata.title = 'Loading... (' + currentStep + '/' + totalSteps + ')';
         populatePage(page, metadata, items);
         
         page.metadata.title = metadata.title;
@@ -493,6 +480,8 @@ function createNavigationStructure() {
 
 ```javascript
 // ✅ Good: Rich metadata for better presentation
+// director/country/language are not shown by the stock skin; put them into description.
+
 function createMediaItem(data) {
     return {
         title: data.title,
@@ -501,13 +490,8 @@ function createMediaItem(data) {
         year: parseInt(data.release_year),
         rating: Math.round(parseFloat(data.rating) * 10), // Convert to 0-100 scale
         genre: data.genres ? data.genres.join(', ') : undefined,
+        cast: data.cast ? data.cast.slice(0, 3) : undefined,
         duration: data.runtime ? parseInt(data.runtime) * 60 : undefined, // Convert to seconds
-        metadata: {
-            director: data.director,
-            cast: data.cast ? data.cast.slice(0, 3).join(', ') : undefined,
-            country: data.country,
-            language: data.language
-        }
     };
 }
 ```
@@ -542,20 +526,15 @@ function validateSearchQuery(query) {
 }
 
 function isValidUrl(url) {
-    try {
-        var parsed = new URL(url);
-        return ['http:', 'https:'].includes(parsed.protocol);
-    } catch (e) {
-        return false;
-    }
+    return /^https?:\/\//i.test(url);
 }
 ```
 
-### Safe API Key Handling
+### API Key Handling
 
 ```javascript
-// ✅ Good: Secure API key management
-settings.createString("apiKey", "API Key", "", function(value) {
+// Keep keys out of logs and URLs; plugin storage is plain-text JSON, not encrypted.
+s.createString("apiKey", "API Key", "", function(value) {
     // Don't log the actual key
     console.log("API key " + (value ? "configured" : "cleared"));
     storage.apiKey = value;
@@ -593,14 +572,14 @@ function filterContent(items, userPreferences) {
         // Content type filter
         if (userPreferences.blockedGenres && 
             userPreferences.blockedGenres.some(function(genre) {
-                return item.genres && item.genres.includes(genre);
+                return item.genres && item.genres.indexOf(genre) !== -1;
             })) {
             return false;
         }
         
         // Language filter
         if (userPreferences.preferredLanguages && 
-            !userPreferences.preferredLanguages.includes(item.language)) {
+            userPreferences.preferredLanguages.indexOf(item.language) === -1) {
             return false;
         }
         
@@ -619,10 +598,8 @@ function runSelfTest() {
     console.log("Running plugin self-test...");
     
     var tests = [
-        testApiConnection,
-        testCacheSystem,
-        testSettingsIntegrity,
-        testRouteHandlers
+        testApiConnection
+        // Add your own test functions here.
     ];
     
     var results = tests.map(function(test) {
@@ -635,15 +612,13 @@ function runSelfTest() {
     });
     
     var passed = results.filter(function(r) { return r.passed; }).length;
-    console.log(`Self-test completed: ${passed}/${results.length} tests passed`);
+    console.log('Self-test completed: ' + passed + '/' + results.length + ' tests passed');
     
     return results;
 }
 
 function testApiConnection() {
-    var response = http.request(CONFIG.API_BASE_URL + '/health', {
-        timeout: 5000
-    });
+    var response = http.request(CONFIG.API_BASE_URL + '/health');
     
     if (response.statuscode !== 200) {
         throw new Error('API health check failed');
@@ -661,21 +636,20 @@ function testInputValidation() {
         { input: null, shouldFail: true },
         { input: "a", shouldFail: true }, // Too short
         { input: "valid search", shouldFail: false },
-        { input: "x".repeat(200), shouldFail: true }, // Too long
-        { input: "<script>alert('xss')</script>", shouldFail: true }
+        { input: new Array(201).join("x"), shouldFail: false }, // Truncated to 100
+        { input: "<script>alert('xss')</script>", shouldFail: false } // Characters are stripped
     ];
-    
+
     testCases.forEach(function(testCase) {
+        var failed = false;
         try {
-            var result = validateSearchQuery(testCase.input);
-            if (testCase.shouldFail) {
-                throw new Error('Expected validation to fail for: ' + testCase.input);
-            }
+            validateSearchQuery(testCase.input);
         } catch (error) {
-            if (!testCase.shouldFail) {
-                throw new Error('Unexpected validation failure for: ' + testCase.input);
-            }
+            failed = true;
         }
+
+        if (failed !== testCase.shouldFail)
+            throw new Error('Unexpected result for: ' + testCase.input);
     });
 }
 ```
@@ -697,10 +671,9 @@ Brief description of what the plugin does.
 
 ## Installation
 
-1. Download the plugin files
-2. Copy to Movian plugins directory
-3. Enable in Movian settings
-4. Configure API credentials (if required)
+1. Download the plugin `.zip`.
+2. Open the `.zip` from inside Movian, or run `movian -p <path to the plugin folder>`.
+3. Configure plugin settings when present.
 
 ## Configuration
 
@@ -723,7 +696,7 @@ Brief description of what the plugin does.
 ### Common Issues
 
 **Problem**: Plugin doesn't appear in menu
-**Solution**: Check that plugin is enabled in Movian settings
+**Solution**: Check the log for `Unable to load` or `Unable to compile` messages.
 
 **Problem**: "API Error" messages
 **Solution**: Verify API key is correct and service is available
@@ -764,7 +737,6 @@ MIT License - see LICENSE file for details
  * 
  * @param {string} endpoint - API endpoint path (without base URL)
  * @param {Object} options - Request options
- * @param {number} options.timeout - Request timeout in milliseconds
  * @param {Object} options.headers - Additional HTTP headers
  * @param {boolean} options.useCache - Whether to use cached data if available
  * @returns {Object} Parsed JSON response from API
@@ -772,7 +744,6 @@ MIT License - see LICENSE file for details
  * 
  * @example
  * var data = fetchApiData('/movies/popular', {
- *   timeout: 10000,
  *   useCache: true
  * });
  */
@@ -785,13 +756,17 @@ function fetchApiData(endpoint, options) {
 
 ## Common Patterns
 
+The settings example is a pattern: define `Cache.clear()` and the storage objects used by your plugin before using these actions.
+
 ### Settings Management Pattern
 
 ```javascript
 // ✅ Good: Centralized settings management
+var s;
+
 var PluginSettings = {
     init: function() {
-        settings.globalSettings(PLUGIN_PREFIX, "Plugin Name", "logo.png", "Plugin Settings");
+        s = new settings.globalSettings(Plugin.id, "Plugin Name", Plugin.path + "logo.png", "Plugin Settings");
         
         this.createBasicSettings();
         this.createAdvancedSettings();
@@ -799,14 +774,14 @@ var PluginSettings = {
     },
     
     createBasicSettings: function() {
-        settings.createDivider("Basic Settings");
+        s.createDivider("Basic Settings");
         
-        settings.createString("apiKey", "API Key", "", function(value) {
+        s.createString("apiKey", "API Key", "", function(value) {
             storage.apiKey = value;
             console.log("API key " + (value ? "configured" : "cleared"));
         });
         
-        settings.createBool("enableCache", "Enable Caching", true, function(value) {
+        s.createBool("enableCache", "Enable Caching", true, function(value) {
             storage.cacheEnabled = value;
             if (!value) {
                 Cache.clear();
@@ -815,27 +790,29 @@ var PluginSettings = {
     },
     
     createAdvancedSettings: function() {
-        settings.createDivider("Advanced Settings");
+        s.createDivider("Advanced Settings");
         
-        settings.createInt("timeout", "Request Timeout (seconds)", 30, 5, 300, 5, "sec", function(value) {
-            storage.requestTimeout = value * 1000;
+        s.createInt("itemsPerPage", "Items Per Page", 25, 5, 50, 5, "items", function(value) {
+            storage.itemsPerPage = value;
         });
     },
     
     createActions: function() {
-        settings.createDivider("Actions");
+        s.createDivider("Actions");
         
-        settings.createAction("clearCache", "Clear Cache", function() {
+        s.createAction("clearCache", "Clear Cache", function() {
             Cache.clear();
             console.log("Cache cleared");
         });
         
-        settings.createAction("testConnection", "Test API Connection", function() {
+        s.createAction("testConnection", "Test API Connection", function() {
             ApiClient.testConnection();
         });
     }
 };
 ```
+
+`http.request` has no timeout option; the core's own network timeouts apply.
 
 ### API Client Pattern
 
@@ -848,19 +825,15 @@ var ApiClient = {
         options = options || {};
         
         var url = this.baseUrl + endpoint;
-        var requestOptions = {
-            timeout: storage.requestTimeout || CONFIG.DEFAULT_TIMEOUT,
-            headers: this.getDefaultHeaders()
-        };
-        
-        // Merge options
-        Object.keys(options).forEach(function(key) {
-            if (key === 'headers') {
-                Object.assign(requestOptions.headers, options.headers);
-            } else {
-                requestOptions[key] = options[key];
-            }
-        });
+        var requestOptions = { headers: this.getDefaultHeaders() };
+
+        for (var key in options) {
+            if (key !== 'headers') requestOptions[key] = options[key];
+        }
+        if (options.headers) {
+            for (var header in options.headers)
+                requestOptions.headers[header] = options.headers[header];
+        }
         
         // Add authentication if available
         if (storage.apiKey) {
@@ -869,8 +842,8 @@ var ApiClient = {
         
         var response = http.request(url, requestOptions);
         
-        if (response.statuscode < 200 || response.statuscode >= 300) {
-            throw new Error('HTTP ' + response.statuscode + ': ' + response.statusMessage);
+        if (response.statuscode >= 400) { // 0 means the answer came from the cache
+            throw new Error('HTTP ' + response.statuscode);
         }
         
         return JSON.parse(response.toString());
@@ -878,7 +851,7 @@ var ApiClient = {
     
     getDefaultHeaders: function() {
         return {
-            'User-Agent': 'Movian Plugin/' + (Plugin.version || '1.0.0'),
+            'User-Agent': 'Movian Plugin/' + JSON.parse(Plugin.manifest).version,
             'Accept': 'application/json',
             'Accept-Language': storage.language || 'en'
         };
@@ -896,6 +869,8 @@ var ApiClient = {
     }
 };
 ```
+
+The route examples below are fragments: `addNavigationItems`, `populateSearchResults`, and `cleanupCache` are plugin-specific helpers to implement; `ApiClient` is defined in the previous pattern.
 
 ### Route Handler Pattern
 
@@ -946,11 +921,11 @@ var RouteHandlers = {
     },
     
     getUserFriendlyError: function(error) {
-        if (error.message.includes('timeout')) {
+        if (error.message.indexOf('timeout') !== -1) {
             return 'Request timed out. Please check your connection.';
-        } else if (error.message.includes('404')) {
+        } else if (error.message.indexOf('404') !== -1) {
             return 'Content not found.';
-        } else if (error.message.includes('403')) {
+        } else if (error.message.indexOf('403') !== -1) {
             return 'Access denied. Check your API credentials.';
         } else {
             return 'An error occurred. Please try again.';
@@ -981,30 +956,28 @@ var PluginState = {
 };
 ```
 
-### ❌ Synchronous Operations in UI Thread
+### Blocking Calls
 
 ```javascript
-// ❌ Bad: Blocking operations
-function loadPage(page) {
-    var data = http.request(url); // Blocks UI
-    processData(data); // More blocking
+// Bad: synchronous network call; blocks this plugin's JavaScript, not the UI thread.
+function loadPage(page, url) {
+    var data = http.request(url);
+    processData(data);
     page.loading = false;
 }
 
-// ✅ Good: Asynchronous operations
-function loadPage(page) {
+// Good: callback form is asynchronous.
+function loadPage(page, url) {
     page.loading = true;
-    
-    setTimeout(function() {
-        try {
-            var data = http.request(url);
-            processData(data);
-        } catch (error) {
-            handleError(page, error);
-        } finally {
+    http.request(url, {}, function(err, response) {
+        if (err) {
+            page.error(err);
             page.loading = false;
+            return;
         }
-    }, 0);
+        processData(response); // Plugin-specific response handling.
+        page.loading = false;
+    });
 }
 ```
 

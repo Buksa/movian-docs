@@ -1,5 +1,8 @@
 # Global Configuration Architecture (universe.view)
 
+!!! warning "Put `cloner(...)` inside a parent widget"
+    Some examples show only a fragment that starts with `cloner(...)`. In a real view file it must stand inside a parent, for example `widget(list_y, { ... })`. At the top level of a view file it crashes the player.
+
 ## Overview
 
 The `universe.view` file serves as the **root configuration and entry point** for Movian's skin system. It establishes the global UI state, defines system-wide variables, configures event handlers, and creates the main application container structure. This file is the foundation upon which all other view files build.

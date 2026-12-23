@@ -2,6 +2,8 @@
 
 This guide covers techniques and tools for debugging Movian plugins.
 
+Unless stated otherwise, code blocks are fragments for an API v2 plugin, not standalone plugin files.
+
 ## Debug Logging
 
 ### Enable Plugin Debug Mode
@@ -9,8 +11,10 @@ This guide covers techniques and tools for debugging Movian plugins.
 Run Movian with plugin debugging:
 
 ```bash
-movian --debug plugin
+movian -d -p /path/to/plugin
 ```
+
+`-d` prints debug messages (including `console.log`) to the terminal; a plugin loaded with `-p` has ECMAScript debugging on. For an installed plugin, add `"debug": true` to `plugin.json`.
 
 ### Console Logging
 
@@ -24,9 +28,9 @@ console.log("Object:", JSON.stringify(obj, null, 2));
 ### Log Levels
 
 ```javascript
-console.log("Info message");
-console.warn("Warning message");
-console.error("Error message");
+console.log("Debug message");      // DEBUG level
+console.warn("Warning message");   // logged as ERROR
+console.error("Error message");    // ERROR
 ```
 
 ## Common Issues
@@ -43,7 +47,7 @@ console.error("Error message");
 **Debug:**
 
 ```bash
-movian --debug plugin --trace
+movian -d -p /path/to/plugin
 ```
 
 ### JavaScript Errors
@@ -95,6 +99,7 @@ try {
 **Debug:**
 
 ```javascript
+var page = require('movian/page');
 new page.Route("plugin:page", function(page) {
   console.log("Route handler called");
   
@@ -131,7 +136,7 @@ debugBreakpoint("After API call: " + JSON.stringify(result));
 function inspect(obj, name) {
   console.log("=== " + name + " ===");
   for (var key in obj) {
-    console.log(key + ":", obj[key]);
+    console.log(key + ":", String(obj[key]));
   }
   console.log("================");
 }
@@ -204,57 +209,54 @@ testParseData();
 Test complete workflows:
 
 ```javascript
-function testVideoPlayback() {
-  console.log("Testing video playback...");
-  
-  // Create test page
-  new page.Route("test:video", function(page) {
-    page.type = "directory";
-    page.appendItem("test:play:1", "video", {
-      title: "Test Video"
-    });
-    page.loading = false;
-  });
-  
-  console.log("Test route created");
-}
+var page = require('movian/page');
+
+// Register once, then open it:  movian -d -p /path/to/plugin test:video
+new page.Route("test:video", function(page) {
+  page.type = "directory";
+  page.appendItem("https://media.w3.org/2010/05/bunny/trailer.mp4",
+                  "video", { title: "Test Video" });
+  page.loading = false;
+});
 ```
 
 ## Log Analysis
 
 ### Find Plugin Logs
 
-**Linux/macOS:**
+**Linux:**
 ```bash
-tail -f ~/.hts/movian/log
+tail -f ~/.cache/movian/log/movian-0.log
 ```
 
-**Windows:**
-```cmd
-type %APPDATA%\Movian\log
+**macOS:**
+```bash
+tail -f ~/Library/Caches/Movian/log/movian-0.log
 ```
+
+**Any platform:** open `http://<movian-ip>:42000/api/logfile/0` (built-in HTTP server).
 
 ### Filter Logs
 
 ```bash
-grep "plugin:myplugin" ~/.hts/movian/log
+grep "myplugin@" ~/.cache/movian/log/movian-0.log
 ```
 
 ### Common Error Patterns
 
 **Syntax Error:**
 ```
-SyntaxError: Unexpected token
+SyntaxError (invalid token) at …
 ```
 
 **Reference Error:**
 ```
-ReferenceError: variable is not defined
+ReferenceError (identifier 'variable' undefined) at …
 ```
 
 **Type Error:**
 ```
-TypeError: Cannot read property 'x' of undefined
+TypeError (cannot read property 'x' of undefined) at …
 ```
 
 ## Best Practices
@@ -354,7 +356,7 @@ function isValidUrl(url) {
 
 ### Memory Usage
 
-Monitor object creation:
+Count how often your code creates objects (this does not measure memory):
 
 ```javascript
 var objectCount = 0;

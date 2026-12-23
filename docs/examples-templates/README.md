@@ -1,27 +1,26 @@
 # Movian Examples and Templates Library
 
-This directory contains a comprehensive collection of working code examples, project templates, and reusable UI components for Movian development. All examples are validated and tested to work with current Movian versions.
+This directory contains plugin starter templates and reusable GLW view components for Movian development. The plugin templates and view components demonstrate different parts of the plugin and skin APIs.
 
 ## Directory Structure
 
 ```
 examples-templates/
-├── project-templates/          # Complete starter templates
-│   ├── basic-plugin/          # Minimal plugin template
-│   ├── content-provider/      # Media content provider template
-│   ├── search-service/        # Search integration template
-│   ├── settings-plugin/       # Plugin with configuration
-│   ├── ui-extension/          # Custom UI plugin template
-│   └── minimal-skin/          # Basic skin template
+├── project-templates/          # Plugin starter templates
+│   ├── basic-plugin/          # Minimal plugin structure
+│   └── content-provider/      # HTTP, JSON, pagination, search, and settings
 │
-└── ui-components/             # Reusable UI components
-    ├── navigation/            # Navigation patterns
-    ├── media-controls/        # Media player controls
-    ├── lists-grids/          # Data display components
-    ├── forms-inputs/         # Input and form components
-    ├── dialogs-popups/       # Modal dialogs and popups
-    └── animations/           # Animation patterns
+└── ui-components/             # Reusable GLW view components
+    ├── navigation/            # Sidebar menu
+    ├── media-controls/        # Playback controls
+    ├── lists-grids/           # Scrollable list
+    ├── forms-inputs/          # Button styles
+    └── dialogs-popups/        # Dialog and notification patterns
 ```
+
+A minimal skin example is in `docs/ui/theming/examples/minimal-skin/`. It is separate from the plugin templates.
+
+The plugin templates are launched from their own directories with `movian -p <folder>`. The `.view` files in `ui-components/` are source for skin pages, not plugin install directories.
 
 ## Quick Start
 
@@ -29,71 +28,67 @@ examples-templates/
 
 1. **Copy a template** to your development directory:
    ```bash
-   cp -r project-templates/basic-plugin/ ~/my-movian-plugin/
+   cp -r docs/examples-templates/project-templates/basic-plugin/ ~/my-movian-plugin/
    ```
 
 2. **Customize the template**:
    - Edit `plugin.json` with your plugin details
    - Modify `main.js` with your functionality
+   - For the content-provider template, set `API_BASE_URL` to an endpoint with the expected JSON shape
    - Update `README.md` with your documentation
 
-3. **Test your plugin**:
-   - Copy to Movian plugins directory
-   - Restart Movian
-   - Enable plugin in settings
+3. **Run and reload your plugin**:
+   ```bash
+   movian -p ~/my-movian-plugin
+   ```
+   Press Shift+F5 after editing to reload it.
 
 ### Using UI Components
 
 1. **Browse components** in the `ui-components/` directory
-2. **Copy component code** into your view files
-3. **Customize** colors, sizes, and behavior
-4. **Import macros** if needed from theme.view
+2. **Copy the `.view` file** into your skin's component directory
+3. **Place the file** in a `components/` directory next to the view that imports it
+4. **Remove the standalone usage block** at the end of the copied file before importing
+5. **Import its macros** with a path relative to the importing view
+6. **Customize** colors, sizes, and caller-supplied actions
+
+The sidebar menu's Search, Favorites, Videos, Music, and Photos destinations are placeholders; only `page:home` and `settings:` are core routes.
 
 ## Template Categories
 
 ### Plugin Templates
 
-- **basic-plugin**: Minimal plugin structure for learning
-- **content-provider**: Full-featured media content provider
-- **search-service**: Search integration with API
-- **settings-plugin**: Plugin with user configuration
-- **ui-extension**: Custom UI elements and pages
+- **basic-plugin**: Minimal plugin structure for learning, with a service route and example item
+- **content-provider**: HTTP content provider with settings, search, pagination, and JSON parsing
 
-### Skin Templates
+### Skin Example
 
-- **minimal-skin**: Basic skin with essential components
-- See also: `docs/ui/theming/examples/` for complete skin examples
+- **minimal-skin**: Basic skin structure in `docs/ui/theming/examples/minimal-skin/`
+- The minimal skin is a teaching example, not a child of `project-templates/`.
 
 ### UI Component Library
 
-- **navigation**: Menus, breadcrumbs, tabs
-- **media-controls**: Play/pause, seek, volume controls
-- **lists-grids**: Scrollable lists, grid layouts, data tables
-- **forms-inputs**: Text inputs, buttons, checkboxes, sliders
-- **dialogs-popups**: Alerts, confirmations, modals
-- **animations**: Transitions, fades, slides, zooms
+- **navigation**: Sidebar menu with icon and label rows
+- **media-controls**: Play/pause, seek, volume, fullscreen
+- **lists-grids**: Scrollable list over page items
+- **forms-inputs**: Buttons with primary, secondary, text, icon, toggle, and loading states
+- **dialogs-popups**: Alert, confirm, input, loading overlay, and toast components
+- Dialog components render in-page GLW overlays; they are not native popups.
 
 ## Validation
 
-All templates and components are validated using automated tests:
+The offline plugin fixtures under `ai-handbook/examples/` do not exercise these `project-templates/` directories or render the GLW views.
 
-```bash
-# Validate plugin templates
-cd docs/tests
-npm test
-
-# Validate view file syntax
-./run-view-syntax-tests.sh
-
-# Validate skin structure
-./run-skin-structure-validation.sh
-```
+- Check a view's syntax with the DevKit: `mdev check views path/to/file.view`.
+- This syntax check does not check function names or runtime behavior.
+- From the repository root, `make test` builds the documentation site, checks i18n, and runs offline plugin tests.
+- The `make test` plugin checks do not run these examples inside Movian.
 
 ## Documentation References
 
 - **Plugin Development**: `docs/plugins/README.md`
 - **View Files**: `docs/ui/view-files/syntax-reference.md`
-- **Theming**: `docs/ui/theming/README.md`
+- **Theming**: `docs/ui/theming/skin-structure.md`
 - **API Reference**: `docs/reference/api-index.md`
 - **Best Practices**: `docs/plugins/best-practices.md`
 
@@ -109,9 +104,9 @@ When adding new templates or components:
 
 ## Version Compatibility
 
-- **Movian Version**: 4.8+
-- **Last Updated**: 2024-11-08
-- **Validation Status**: ✅ All examples tested and working
+The plugin examples use API v2 and ES5-compatible JavaScript.
+The view components use Movian's GLW view language.
+API v2 is the plugin API generation, not a Movian release number.
 
 ## Support
 

@@ -1,9 +1,7 @@
 # Basic Plugin Template
 
-!!! warning "This template does not load yet"
-    Its manifest asks for API v1 while the code uses API v2 calls without `require`. Start from the [tested template](../../../ai-handbook/examples/basic-plugin/README.md) until it is corrected.
-
-A minimal Movian plugin template for learning and quick prototyping. This template provides the essential structure needed for any Movian plugin.
+This API v2 template loads with `movian -p`; it provides a starting point for learning and quick prototyping. Customize the service and route for your plugin.
+API v2 uses the same ES5.1 JavaScript engine as API v1; it changes the available plugin API, not the language syntax.
 
 ## Features
 
@@ -40,19 +38,15 @@ basic-plugin/
    - Add service handlers
    - Create custom pages
 
-4. **Install in Movian**:
+4. **Run in Movian**:
    ```bash
-   # Copy to Movian plugins directory
-   cp -r ~/my-plugin/ ~/.movian/plugins/
-   
-   # Or create symlink for development
-   ln -s ~/my-plugin/ ~/.movian/plugins/my-plugin
+   movian -p ~/my-plugin
    ```
+   This development command loads the plugin from the given directory; no plugin-folder copy or enable step is needed.
+   Its service appears on the home screen.
+   The command expects this directory to contain `plugin.json` and its JavaScript entry file.
 
-5. **Enable plugin**:
-   - Restart Movian
-   - Go to Settings → Plugins
-   - Enable your plugin
+5. **Reload after editing**: Press Shift+F5, or restart Movian.
 
 ## Customization Guide
 
@@ -71,42 +65,39 @@ Edit `plugin.json`:
 
 In `main.js`:
 ```javascript
+var page = require('movian/page');
+var service = require('movian/service');
+var logo = Plugin.path + "logo.png";
+
 service.create("Your Service", "yourservice:start", "video", true, logo);
 
-new page.Route("yourservice:(.*)$", function(page, path) {
-  page.type = "directory";
-  page.contents = "items";
-  page.metadata.title = "Your Service";
-  
+new page.Route("yourservice:(.*)$", function(p, path) {
+  p.type = "directory";
+  p.metadata.title = "Your Service";
+
   // Add your content here
-  page.appendItem("yourservice:item1", "directory", {
+  p.appendItem("yourservice:item1", "directory", {
     title: "Item 1"
   });
 });
 ```
+`Plugin.path` resolves the icon inside the plugin directory; add `logo.png` or remove the optional icon metadata.
 
 ### Add Settings
 
-In `plugin.json`:
-```json
-{
-  "settings": [
-    {
-      "id": "username",
-      "title": "Username",
-      "type": "string",
-      "defaultValue": ""
-    }
-  ]
-}
-```
-
-Access in code:
+In `main.js`, create the setting in a group and keep its value in the callback. The callback receives the initial and updated value; `plugin.json` does not declare settings:
 ```javascript
-var username = store.username || "";
+var settings = require('movian/settings');
+var username = "";
+settings.globalSettings(Plugin.id, "Your Plugin Name", null, "Settings");
+settings.createString("username", "Username", "", function(v) {
+  username = v;
+});
 ```
+The callback runs with the stored/default value at registration and again when the user changes the setting.
 
 ## Development Tips
+Global settings are saved by Movian; use the callback value instead of reading a property from the settings module.
 
 1. **Enable Debug Logging**:
    ```javascript
@@ -114,12 +105,13 @@ var username = store.username || "";
    ```
 
 2. **Check Movian Logs**:
-   - Press `Ctrl+D` in Movian to open log window
+   - Start Movian from a terminal with `-d` and read the console output
    - Look for your plugin messages
+   The core does not watch the directory for edits; Shift+F5 runs Reload Data.
 
 3. **Reload Plugin**:
-   - Disable and re-enable in settings
-   - Or restart Movian
+   - Press Shift+F5 (Reload Data) to reload a development plugin and its current page.
+   - Or restart Movian.
 
 4. **Test Error Handling**:
    ```javascript

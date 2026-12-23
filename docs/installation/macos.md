@@ -1,10 +1,10 @@
 # macOS Installation Guide
 
-This guide covers building Movian on macOS from source code, creating application bundles, and setting up a development environment.
+This guide covers building Movian on macOS from source code and creating application bundles.
 
 ## Quick Installation
 
-For macOS 10.14+ with Homebrew:
+For macOS with Homebrew:
 
 ```bash
 # 1. Install Xcode Command Line Tools
@@ -13,11 +13,12 @@ xcode-select --install
 # 2. Install Homebrew (if not already installed)
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-# 3. Install dependencies
-brew install yasm openssl
+# 3. Install the assembler; OpenSSL is not needed by default
+brew install yasm
+# OpenSSL is not needed: bundled PolarSSL is used unless you pass --enable-openssl
 
 # 4. Clone and build
-git clone https://github.com/andoma/movian.git
+git clone -b movian6 https://github.com/Buksa/movian.git
 cd movian
 ./configure
 make -j$(sysctl -n hw.ncpu)
@@ -74,46 +75,32 @@ sudo port selfupdate
 
 #### Essential Dependencies
 ```bash
-# Core build dependencies
 brew install yasm
-
-# Cryptography (choose one)
-brew install openssl@1.1    # Recommended
-# OR
-brew install openssl@3      # Latest version
+# OpenSSL is not needed: bundled PolarSSL is used unless you pass --enable-openssl
 ```
 
 #### Optional Dependencies
-```bash
-# Additional media format support
-brew install ffmpeg
 
-# Network streaming
-brew install librtmp
-
-# Development tools
-brew install pkg-config cmake
-```
+None. FFmpeg and librtmp are git submodules built by configure; FreeType 2.4.9
+is downloaded and built by configure, which needs `curl` and network access.
 
 ### Using MacPorts
 
 ```bash
-# Essential dependencies
+# Essential dependency
 sudo port install yasm
-
-# OpenSSL
-sudo port install openssl
-
-# Optional dependencies
-sudo port install ffmpeg librtmp
+# OpenSSL is not needed: bundled PolarSSL is used unless you pass --enable-openssl
 ```
+
+FFmpeg, librtmp and FreeType are built from the Movian source by configure;
+installing separate MacPorts copies of those libraries is not needed.
 
 ## Build Process
 
 ### 1. Clone Repository
 
 ```bash
-git clone https://github.com/andoma/movian.git
+git clone -b movian6 https://github.com/Buksa/movian.git
 cd movian
 ```
 
@@ -131,17 +118,13 @@ cd movian
 
 #### Advanced Configuration Options
 ```bash
-# Specify OpenSSL location (Homebrew)
-./configure --extra-cflags="-I/usr/local/opt/openssl/include" \
-           --extra-ldflags="-L/usr/local/opt/openssl/lib"
+# Use system OpenSSL on Intel Homebrew installations
+./configure --enable-openssl
 
-# For Apple Silicon Macs with Homebrew
-./configure --extra-cflags="-I/opt/homebrew/opt/openssl/include" \
-           --extra-ldflags="-L/opt/homebrew/opt/openssl/lib"
-
-# Specify architecture
-./configure --arch=x86_64    # Intel Macs
-./configure --arch=arm64     # Apple Silicon Macs
+# For Apple Silicon Homebrew, add its paths when enabling system OpenSSL
+./configure --enable-openssl \
+           --extra-cflags=-I/opt/homebrew/opt/openssl/include \
+           --extra-ldflags=-L/opt/homebrew/opt/openssl/lib
 
 # Debug build
 ./configure --optlevel=g --enable-bughunt
@@ -163,11 +146,14 @@ make V=1
 ### 4. Create Application Bundle
 
 ```bash
-# Create distributable DMG
-make dist
+# Build the distributable app and ZIP archive
+make -j$(sysctl -n hw.ncpu) dist
+
+# Optional DMG; support/mkdmg uses SetFile from the Xcode tools
+support/mkdmg build.osx/dist Movian support/Movian.app/Contents/Resources/hts.icns Movian.dmg
 ```
 
-This creates a `.dmg` file in the project root that can be distributed.
+`make dist` creates `build.osx/dist/Movian.app` and `build.osx/Movian.zip`.
 
 ## Configuration Options
 
@@ -175,24 +161,23 @@ This creates a `.dmg` file in the project root that can be distributed.
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--release` | Create release build with app bundle | Debug build |
-| `--arch=ARCH` | Target architecture (x86_64, arm64) | Auto-detected |
-| `--macosx-sdk=PATH` | macOS SDK path | Auto-detected |
+| `--release` | Release build (`NDEBUG`) | Debug build |
+| `--arch=ARCH` | Accepted but ignored by `configure.osx` | — |
+| `--macosx-sdk=PATH` | Accepted but unused | — |
 
 ### Common Configuration Examples
 
 ```bash
-# Universal binary (Intel + Apple Silicon)
-./configure --arch=universal
+# configure.osx accepts --arch but ignores it; it targets the host compiler's architecture.
+./configure
 
-# Minimum macOS version
-./configure --extra-cflags="-mmacosx-version-min=10.14"
+# The minimum macOS version is fixed at 10.8 in configure.osx (MACOSXSDK_CFLAGS).
 
-# Disable optional features
-./configure --disable-webkit --disable-bonjour
+# Disable Bonjour service discovery; WebKit is linked by configure.osx
+./configure --disable-bonjour
 
-# Static linking (for distribution)
-./configure --enable-static
+# Static linking is unsupported; make dist embeds resources in the app bundle
+make -j$(sysctl -n hw.ncpu) dist
 ```
 
 ## Platform-Specific Considerations
@@ -201,15 +186,12 @@ This creates a `.dmg` file in the project root that can be distributed.
 
 #### Native ARM64 Build
 ```bash
-# Ensure Homebrew is installed for ARM64
-arch -arm64 brew install yasm openssl
+# Install the build dependency from an ARM64 Homebrew installation
+arch -arm64 brew install yasm
 
-# Configure for ARM64
-./configure --arch=arm64 \
-           --extra-cflags="-I/opt/homebrew/opt/openssl/include" \
-           --extra-ldflags="-L/opt/homebrew/opt/openssl/lib"
-
-make -j$(sysctl -n hw.ncpu)
+# configure.osx uses the host compiler's architecture; --arch is accepted but ignored.
+arch -arm64 ./configure
+arch -arm64 make -j$(sysctl -n hw.ncpu)
 ```
 
 #### Rosetta 2 (x86_64 emulation)
@@ -218,27 +200,22 @@ make -j$(sysctl -n hw.ncpu)
 arch -x86_64 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
 # Install dependencies for x86_64
-arch -x86_64 /usr/local/bin/brew install yasm openssl
+arch -x86_64 /usr/local/bin/brew install yasm
 
-# Configure for x86_64
-./configure --arch=x86_64 \
-           --extra-cflags="-I/usr/local/opt/openssl/include" \
-           --extra-ldflags="-L/usr/local/opt/openssl/lib"
-
-make -j$(sysctl -n hw.ncpu)
+# Run the whole build under Rosetta
+arch -x86_64 ./configure
+arch -x86_64 make -j$(sysctl -n hw.ncpu)
 ```
 
 ### Intel Macs
 
 #### Standard Build
 ```bash
-# Install dependencies
-brew install yasm openssl
+# Install the build dependency
+brew install yasm
 
-# Configure
-./configure --extra-cflags="-I/usr/local/opt/openssl/include" \
-           --extra-ldflags="-L/usr/local/opt/openssl/lib"
-
+# Configure for the host compiler
+./configure
 make -j$(sysctl -n hw.ncpu)
 ```
 
@@ -264,16 +241,15 @@ sudo xcode-select --reset
 #### OpenSSL Issues
 ```bash
 # Error: openssl/ssl.h: No such file or directory
-# For Homebrew on Intel Macs:
-export CPPFLAGS="-I/usr/local/opt/openssl/include"
-export LDFLAGS="-L/usr/local/opt/openssl/lib"
+# Enable system OpenSSL and pass its Homebrew paths to configure
+./configure --enable-openssl \
+    --extra-cflags=-I/usr/local/opt/openssl/include \
+    --extra-ldflags=-L/usr/local/opt/openssl/lib
 
-# For Homebrew on Apple Silicon:
-export CPPFLAGS="-I/opt/homebrew/opt/openssl/include"
-export LDFLAGS="-L/opt/homebrew/opt/openssl/lib"
-
-# Then reconfigure
-./configure
+# For Apple Silicon Homebrew
+./configure --enable-openssl \
+    --extra-cflags=-I/opt/homebrew/opt/openssl/include \
+    --extra-ldflags=-L/opt/homebrew/opt/openssl/lib
 ```
 
 #### YASM Not Found
@@ -292,8 +268,8 @@ yasm --version
 # Check current architecture
 uname -m
 
-# Force specific architecture
-./configure --arch=$(uname -m)
+# configure.osx accepts --arch but ignores it; use the host compiler's architecture
+./configure
 ```
 
 ### Runtime Issues
@@ -311,11 +287,11 @@ install_name_tool -change old_path new_path binary
 #### Code Signing Issues
 ```bash
 # Error: App can't be opened because it is from an unidentified developer
-# Allow unsigned apps (temporary)
-sudo spctl --master-disable
+# Remove quarantine from this app only
+xattr -dr com.apple.quarantine /Applications/Movian.app
 
-# Or sign the application
-codesign --force --deep --sign - build.osx/Movian.app
+# Or sign the distributable application
+codesign --force --deep --sign - build.osx/dist/Movian.app
 ```
 
 #### Permission Issues
@@ -330,10 +306,7 @@ codesign --force --deep --sign - build.osx/Movian.app
 
 #### Create Xcode Project (Optional)
 ```bash
-# Generate Xcode project files
-cmake -G Xcode .
-
-# Or use existing Makefile with Xcode
+# Use the existing Makefile with Xcode
 # File → New → Project → Other → External Build System
 # Set build tool to: make
 # Set arguments to: -j$(sysctl -n hw.ncpu)
@@ -361,7 +334,7 @@ cat > .vscode/c_cpp_properties.json << 'EOF'
                 "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks"
             ],
             "compilerPath": "/usr/bin/clang",
-            "cStandard": "c99",
+            "cStandard": "gnu99",
             "cppStandard": "c++11",
             "intelliSenseMode": "macos-clang-x64"
         }
@@ -387,11 +360,11 @@ lldb ./build.osx/Movian.app/Contents/MacOS/movian
 
 #### Instruments Profiling
 ```bash
-# Profile with Instruments
-instruments -t "Time Profiler" ./build.osx/Movian.app/Contents/MacOS/movian
+# Profile with xctrace
+xcrun xctrace record --template 'Time Profiler' --launch -- ./build.osx/Movian.app/Contents/MacOS/movian
 
 # Memory debugging
-instruments -t "Leaks" ./build.osx/Movian.app/Contents/MacOS/movian
+xcrun xctrace record --template 'Leaks' --launch -- ./build.osx/Movian.app/Contents/MacOS/movian
 ```
 
 ## Application Bundle Structure
@@ -399,14 +372,13 @@ instruments -t "Leaks" ./build.osx/Movian.app/Contents/MacOS/movian
 ### Bundle Layout
 ```
 Movian.app/
-├── Contents/
-│   ├── Info.plist              # Application metadata
-│   ├── MacOS/
-│   │   └── movian              # Main executable
-│   ├── Resources/              # Application resources
-│   │   ├── icon.icns          # Application icon
-│   │   └── [resource files]
-│   └── Frameworks/             # Embedded frameworks (if any)
+└── Contents/
+    ├── Info.plist
+    ├── MacOS/
+    │   ├── movian          # launcher (trampoline) in the dist app
+    │   └── movian.bin      # program with resources built in
+    └── Resources/
+        └── hts.icns
 ```
 
 ### Info.plist Configuration
@@ -418,16 +390,28 @@ The `Info.plist` file contains application metadata:
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>English</string>
     <key>CFBundleExecutable</key>
     <string>movian</string>
+    <key>CFBundleIconFile</key>
+    <string>hts</string>
     <key>CFBundleIdentifier</key>
-    <string>tv.movian.movian</string>
+    <string>com.lonelycoder.showtime</string>
     <key>CFBundleName</key>
     <string>Movian</string>
     <key>CFBundleVersion</key>
-    <string>4.8.0</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>10.14</string>
+    <string>1.0</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleSignature</key>
+    <string>SHTI</string>
+    <key>NSMainNibFile</key>
+    <string>MainMenu</string>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
 </dict>
 </plist>
 ```
@@ -437,49 +421,40 @@ The `Info.plist` file contains application metadata:
 ### Creating DMG for Distribution
 
 ```bash
-# Build release version
+# Build the distributable app and ZIP archive
 ./configure --release
-make -j$(sysctl -n hw.ncpu)
+make -j$(sysctl -n hw.ncpu) dist
 
-# Create DMG
-make dist
-
-# The DMG file will be created in the project root
-ls -la *.dmg
+# Optional DMG, using the script from the source tree
+support/mkdmg build.osx/dist Movian support/Movian.app/Contents/Resources/hts.icns Movian.dmg
 ```
 
 ### Code Signing (for distribution)
 
 ```bash
-# Sign the application
-codesign --force --deep --sign "Developer ID Application: Your Name" build.osx/Movian.app
+# Sign the distributable app
+codesign --force --deep --sign "Developer ID Application: Your Name" build.osx/dist/Movian.app
 
 # Verify signature
-codesign --verify --verbose build.osx/Movian.app
+codesign --verify --verbose build.osx/dist/Movian.app
 
 # Create signed DMG
-hdiutil create -srcfolder build.osx/Movian.app -volname "Movian" Movian-signed.dmg
+hdiutil create -srcfolder build.osx/dist/Movian.app -volname "Movian" Movian-signed.dmg
 codesign --sign "Developer ID Application: Your Name" Movian-signed.dmg
 ```
 
 ### Notarization (for macOS 10.15+)
 
 ```bash
-# Upload for notarization
-xcrun altool --notarize-app \
-    --primary-bundle-id "tv.movian.movian" \
-    --username "your-apple-id@example.com" \
-    --password "@keychain:AC_PASSWORD" \
-    --file Movian-signed.dmg
-
-# Check notarization status
-xcrun altool --notarization-info REQUEST_UUID \
-    --username "your-apple-id@example.com" \
-    --password "@keychain:AC_PASSWORD"
+# Submit for notarization and wait for the result
+xcrun notarytool submit Movian-signed.dmg --keychain-profile "AC_PROFILE" --wait
 
 # Staple notarization ticket
 xcrun stapler staple Movian-signed.dmg
 ```
+
+`build.osx/Movian.app` is the developer bundle; `build.osx/dist/Movian.app` is
+the packaged bundle used for signing and distribution.
 
 ## Performance Optimization
 
@@ -490,17 +465,17 @@ xcrun stapler staple Movian-signed.dmg
 ./configure --release --optlevel=3
 
 # Link-time optimization
-./configure --extra-cflags="-flto" --extra-ldflags="-flto"
+./configure --extra-cflags=-flto --extra-ldflags=-flto
 
 # Native CPU optimization
-./configure --extra-cflags="-march=native -mtune=native"
+./configure --extra-cflags=-march=native
 ```
 
 ### Runtime Optimizations
 
 ```bash
-# Increase process priority
-sudo nice -n -10 ./build.osx/Movian.app/Contents/MacOS/movian
+# Run at a higher priority (requires root)
+sudo nice -n -10 sudo -u "$USER" ./build.osx/Movian.app/Contents/MacOS/movian
 
 # Use discrete GPU (MacBook Pro with dual GPUs)
 # This is handled automatically by macOS
@@ -517,13 +492,13 @@ Create a launch agent for automatic startup:
 mkdir -p ~/Library/LaunchAgents
 
 # Create plist file
-cat > ~/Library/LaunchAgents/tv.movian.movian.plist << 'EOF'
+cat > ~/Library/LaunchAgents/com.lonelycoder.showtime.plist << 'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>tv.movian.movian</string>
+    <string>com.lonelycoder.showtime</string>
     <key>ProgramArguments</key>
     <array>
         <string>/Applications/Movian.app/Contents/MacOS/movian</string>
@@ -531,13 +506,13 @@ cat > ~/Library/LaunchAgents/tv.movian.movian.plist << 'EOF'
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>
-    <true/>
+    <false/>
 </dict>
 </plist>
 EOF
 
 # Load launch agent
-launchctl load ~/Library/LaunchAgents/tv.movian.movian.plist
+launchctl load ~/Library/LaunchAgents/com.lonelycoder.showtime.plist
 ```
 
 ### File Associations
@@ -564,6 +539,4 @@ After successful installation:
 - `Autobuild/osx.sh` - Automated macOS build script
 - `README.markdown` - Original macOS build instructions
 
-**Accuracy Status:** 🟢 Verified on macOS 11.0+ (Intel and Apple Silicon)  
-**Last Updated:** November 2025  
-**Tested Platforms:** macOS 10.14+, Intel and Apple Silicon Macs
+**Checked against:** Buksa/movian `movian6` 08cbfc5fd source; not built on macOS.

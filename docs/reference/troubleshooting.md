@@ -1,8 +1,6 @@
 # Troubleshooting Reference
 
-**Status**: 🟢 Complete reference guide  
-**Last Updated**: 2024-11-06  
-**Movian Version**: 4.8+
+**Checked against:** movian6 source, commit 08cbfc5fd (source reading).
 
 ## Overview
 
@@ -25,10 +23,7 @@ This reference provides quick solutions to common problems encountered when deve
 
 ### Syntax Error: Unexpected Token
 
-**Symptoms**:
-```
-Error views/main.view:42: Unexpected token '}' after expression
-```
+**Symptoms**: The log names the view file and line, followed by the parser message.
 
 **Causes**:
 - Missing semicolon
@@ -81,10 +76,7 @@ width: 100 + 50;
 
 ### View File Won't Load
 
-**Symptoms**:
-- Blank screen
-- Error in log: "Error loading view"
-- Application shows fallback content
+**Symptoms**: the log names the view file and line, followed by the parser message.
 
 **Causes**:
 - File path incorrect
@@ -134,8 +126,9 @@ ls -la glwskins/flat/pages/home.view
 
 **Symptoms**:
 ```
-Error: Macro 'ButtonWidget' not defined
-Error: Argument count mismatch for macro 'Button'
+Unknown function: ButtonWidget
+Too few arguments to macro Button
+Too many arguments to macro Button
 ```
 
 **Causes**:
@@ -148,9 +141,9 @@ Error: Argument count mismatch for macro 'Button'
 1. **Define macros before use**:
 ```javascript
 // ✅ Correct order
-#define Button(label) {
+#define Button(TEXT) {
   widget(container_x, {
-    widget(label, { caption: $label; });
+    widget(label, { caption: TEXT; });
   });
 }
 
@@ -159,11 +152,11 @@ Button("Click Me");
 
 2. **Match argument count**:
 ```javascript
-#define Button(label, width, height) {
+#define Button(TEXT, W, H) {
   widget(container_x, {
-    width: $width;
-    height: $height;
-    widget(label, { caption: $label; });
+    width: W;
+    height: H;
+    widget(label, { caption: TEXT; });
   });
 }
 
@@ -176,11 +169,11 @@ Button("Click", 100, 40);
 
 3. **Use default values**:
 ```javascript
-#define Button(label, width=100, height=40) {
+#define Button(TEXT, W=100, H=40) {
   widget(container_x, {
-    width: $width;
-    height: $height;
-    widget(label, { caption: $label; });
+    width: W;
+    height: H;
+    widget(label, { caption: TEXT; });
   });
 }
 
@@ -194,7 +187,7 @@ Button("Click", 200, 50);
 
 **Symptoms**:
 ```
-Error: Unterminated string literal
+view/main.view:42: Unterminated quote
 ```
 
 **Causes**:
@@ -222,23 +215,12 @@ caption: "He said "Hello"";
 caption: "He said \"Hello\"";
 ```
 
-3. **Use correct quote type**:
-```javascript
-// For plain text
-caption: "Plain text";
-
-// For rich text (HTML-like)
-caption: '<b>Bold</b> text';
-```
 
 ## Plugin Issues
 
 ### Plugin Won't Load
 
-**Symptoms**:
-- Plugin not visible in Movian
-- Error in log: "Plugin load failed"
-- No service registered
+**Symptoms**: the log reports a plugin load error such as `Unable to load <path> -- <reason>`.
 
 **Causes**:
 - Invalid plugin.json
@@ -257,27 +239,35 @@ caption: '<b>Bold</b> text';
   "synopsis": "Description",
   "author": "Your Name",
   "homepage": "https://example.com",
-  "type": "javascript",
+  "type": "ecmascript",
+  "apiversion": 2,
   "file": "main.js"
 }
 ```
 
 2. **Check JavaScript syntax**:
-```javascript
-// Use strict mode to catch errors
-"use strict";
+Run `mdev check js main.js` from the plugin directory. It checks syntax only; test plugin behavior in Movian. Movian executes the plugin file from top to bottom and does not call `exports.init()`.
 
-// Check for syntax errors
-exports.init = function() {
-  // Plugin code
-};
+```javascript
+var service = require('movian/service');
+var page = require('movian/page');
+var url = Plugin.id + ':start';
+
+service.create('My Plugin', url, 'video', true, null);
+
+new page.Route(url, function(page) {
+  page.type = 'directory';
+  page.metadata.title = 'My Plugin';
+  page.appendPassiveItem('label', null, { title: 'Loaded' });
+  page.loading = false;
+});
 ```
 
 3. **Verify API version**:
 ```json
 {
-  "apiversion": 1,
-  "type": "javascript"
+  "type": "ecmascript",
+  "apiversion": 2
 }
 ```
 
@@ -289,21 +279,22 @@ exports.init = function() {
 - Application freeze
 
 **Causes**:
-- Null pointer dereference
-- Infinite loop
-- Memory corruption
+- Infinite loop in plugin code
 - Invalid API call
+- A video widget without an `itemModel`
+- `%` with a zero or unset divisor in a view
 
 **Solutions**:
 
 1. **Add error handling**:
 ```javascript
-try {
-  // Potentially problematic code
-  var data = JSON.parse(response);
-} catch (e) {
-  console.error("Parse error:", e);
-  return;
+function parseResponse(responseText) {
+  try {
+    return JSON.parse(responseText);
+  } catch (e) {
+    console.error("Parse error:", e);
+    return null;
+  }
 }
 ```
 
@@ -326,6 +317,7 @@ while (condition && count < maxIterations) {
 3. **Validate API calls**:
 ```javascript
 // Check parameters before API calls
+var http = require('movian/http');
 if (url && typeof url === "string") {
   http.request(url);
 } else {
@@ -344,37 +336,41 @@ if (url && typeof url === "string") {
 - Invalid URL
 - Network connectivity
 - Server error
-- Timeout too short
+- Server returned an error status
 
 **Solutions**:
 
 1. **Validate URL**:
 ```javascript
+var http = require('movian/http');
+
 function isValidUrl(url) {
-  return url && 
-         typeof url === "string" && 
-         (url.startsWith("http://") || url.startsWith("https://"));
+  return url &&
+         typeof url === "string" &&
+         (url.indexOf("http://") === 0 || url.indexOf("https://") === 0);
 }
 
-if (isValidUrl(url)) {
-  var response = http.request(url);
-} else {
+function fetchUrl(url) {
+  if (isValidUrl(url)) {
+    return http.request(url);
+  }
   console.error("Invalid URL:", url);
 }
 ```
 
-2. **Increase timeout**:
+2. **Log HTTP request details**:
 ```javascript
-var response = http.request(url, {
-  timeout: 30000,  // 30 seconds
-  method: "GET"
-});
+// Fragment: `url` is the request URL.
+var http = require('movian/http');
+var response = http.request(url, { debug: true });
 ```
 
 3. **Handle errors**:
 ```javascript
+// Fragment: `url` is the request URL.
+var http = require('movian/http');
 try {
-  var response = http.request(url);
+  var response = http.request(url, { noFail: true });
   if (response.statuscode === 200) {
     // Success
   } else {
@@ -389,8 +385,7 @@ try {
 
 **Symptoms**:
 ```
-Error: JSON parse error
-SyntaxError: Unexpected token
+SyntaxError: ...
 ```
 
 **Causes**:
@@ -402,20 +397,27 @@ SyntaxError: Unexpected token
 
 1. **Validate JSON before parsing**:
 ```javascript
+// Fragment: `url` is the request URL.
+var http = require('movian/http');
+var response = http.request(url, { noFail: true });
+var text = response.toString();
 try {
-  var data = JSON.parse(response.body);
+  var data = JSON.parse(text);
 } catch (e) {
   console.error("JSON parse error:", e);
-  console.error("Response:", response.body.substring(0, 200));
+  console.error("Response:", text.substring(0, 200));
   return null;
 }
 ```
 
 2. **Check content type**:
 ```javascript
-var contentType = response.headers["content-type"];
+// Fragment: `url` is the request URL.
+var http = require('movian/http');
+var response = http.request(url, { noFail: true });
+var contentType = response.contenttype;
 if (contentType && contentType.indexOf("application/json") !== -1) {
-  var data = JSON.parse(response.body);
+  var data = JSON.parse(response.toString());
 } else {
   console.error("Expected JSON, got:", contentType);
 }
@@ -423,8 +425,12 @@ if (contentType && contentType.indexOf("application/json") !== -1) {
 
 3. **Handle empty responses**:
 ```javascript
-if (response.body && response.body.length > 0) {
-  var data = JSON.parse(response.body);
+// Fragment: `url` is the request URL.
+var http = require('movian/http');
+var response = http.request(url, { noFail: true });
+var text = response.toString();
+if (text.length > 0) {
+  var data = JSON.parse(text);
 } else {
   console.error("Empty response");
   return null;
@@ -437,7 +443,6 @@ if (response.body && response.body.length > 0) {
 
 **Symptoms**:
 - Widget shows no data
-- Log: "Property not found"
 - Undefined value
 
 **Causes**:
@@ -451,30 +456,31 @@ if (response.body && response.body.length > 0) {
 1. **Use null coalescing**:
 ```javascript
 // Provide fallback value
-caption: $page.model.title ?? "Untitled";
+caption: $self.model.metadata.title ?? "Untitled";
 ```
 
 2. **Check property path**:
 ```javascript
-// ❌ Wrong path
-caption: $item.title;
-
-// ✅ Correct path in cloner
-cloner($items, container_x, {
-  caption: $self.title;
+// In a cloner, bind the label to the current item.
+widget(list_y, {
+  cloner($self.model.nodes, container_x, {
+    widget(label, {
+      caption: $self.metadata.title;
+    });
+  });
 });
 ```
 
 3. **Verify scope**:
 ```javascript
-// In page context
-caption: $page.model.title;
+// In a page view
+caption: $self.model.metadata.title;
 
-// In cloner context
-caption: $self.title;
+// In a cloner context
+caption: $self.metadata.title;
 
-// In loader context
-caption: $args.title;
+// In a loaded child view, after passing args: $self
+caption: $args.metadata.title;
 ```
 
 ### Property Not Updating
@@ -498,26 +504,21 @@ caption: $args.title;
 caption: "Title: " + "Fixed";
 
 // ✅ Dynamic - updates with property
-caption: "Title: " + $page.model.title;
+caption: "Title: " + $self.model.metadata.title;
 ```
 
 2. **Use debug assignment**:
 ```javascript
 // Log property changes
-caption _=_ $page.model.title;
+caption _=_ $self.model.metadata.title;
 ```
 
-3. **Force re-evaluation**:
-```javascript
-// Use property reference to trigger updates
-alpha: $page.model.updated ? 1.0 : 1.0;
-```
 
 ### Scope Error
 
 **Symptoms**:
-- $self undefined
-- $args not available
+- On a page, `$self` is the page model; an item clone has its own `$self`
+- `$args` is unavailable outside a loaded child view that receives `args`
 - Wrong data displayed
 
 **Causes**:
@@ -529,38 +530,37 @@ alpha: $page.model.updated ? 1.0 : 1.0;
 
 1. **Use correct scope**:
 ```javascript
-// ❌ Wrong - $self not available
+// Inside a page view $self is the page; use its model metadata.
 widget(label, {
-  caption: $self.title;
+  caption: $self.model.metadata.title;
 });
 
-// ✅ Correct - use appropriate scope
-widget(label, {
-  caption: $page.model.title;
-});
+// A page does not expose the title as $self.title.
 ```
 
 2. **In cloner context**:
 ```javascript
-cloner($page.model.items, container_x, {
-  // $self refers to current item
-  widget(label, {
-    caption: $self.title;
+widget(list_y, {
+  cloner($self.model.nodes, container_x, {
+    // $self refers to the current item.
+    widget(label, {
+      caption: $self.metadata.title;
+    });
   });
 });
 ```
 
 3. **In loader context**:
 ```javascript
-// Parent view
+// Page view
 widget(loader, {
-  source: "item.view";
-  args: $item;
+  source: "skin://item.view";
+  args: $self;
 });
 
 // item.view
 widget(label, {
-  caption: $args.title;  // Access passed data
+  caption: $args.metadata.title;
 });
 ```
 
@@ -706,7 +706,7 @@ widget(container_z, {
 2. **Set alignment**:
 ```javascript
 widget(container_x, {
-  alignment: center;  // Center children
+  align: center;  // Center children
   widget(label, { caption: "Centered"; });
 });
 ```
@@ -799,13 +799,9 @@ widget(container_z, {
 
 2. **Simplify expressions**:
 ```javascript
-// ❌ Complex expression
-alpha: ($enabled && $visible && !$disabled) ? 
-       (isNavFocused() ? 1.0 : 0.8) : 0.3;
-
-// ✅ Broken down
-$isActive = $enabled && $visible && !$disabled;
-alpha: $isActive ? (isNavFocused() ? 1.0 : 0.8) : 0.3;
+// Use a view-local property for state owned by this view.
+$view.isActive = $view.enabled && $view.visible && !$view.disabled;
+alpha: $view.isActive ? (isNavFocused() ? 1.0 : 0.8) : 0.3;
 ```
 
 3. **Optimize images**:
@@ -819,10 +815,10 @@ pngquant optimized.png
 
 4. **Use list widgets for scrolling**:
 ```javascript
-// ✅ Efficient for large lists
+// Fragment in a page view: render the page's nodes as a scrollable list.
 widget(list_y, {
-  cloner($items, container_x, {
-    // Item template
+  cloner($self.model.nodes, container_x, {
+    widget(label, { caption: $self.metadata.title; });
   });
 });
 ```
@@ -844,8 +840,10 @@ widget(list_y, {
 
 1. **Limit cached items**:
 ```javascript
-// In plugin
-page.model.items = items.slice(0, 100);  // Limit items
+// Fragment inside a page.Route callback.
+items.slice(0, 100).forEach(function(it) {
+  page.appendItem(it.url, 'video', { title: it.title });
+});
 ```
 
 2. **Use smaller images**:
@@ -856,13 +854,8 @@ var imageUrl = item.image + "?size=medium";
 
 3. **Clean up resources**:
 ```javascript
-// In plugin cleanup
-exports.cleanup = function() {
-  // Release resources
-  subscriptions.forEach(function(sub) {
-    sub.destroy();
-  });
-};
+// Pass { autoDestroy: true } to prop.subscribeValue();
+// Movian calls no cleanup function.
 ```
 
 ### Stuttering Animations
@@ -881,31 +874,26 @@ exports.cleanup = function() {
 
 1. **Use appropriate iir() time constant**:
 ```javascript
-// ❌ Too fast - jerky
-alpha: iir(isNavFocused(), 1, true);
+// Divisor 1: almost instant.
+alpha: iir(isNavFocused(), 1);
 
-// ✅ Smooth
-alpha: iir(isNavFocused(), 8, true);
+// Divisor 8: slower.
+alpha: iir(isNavFocused(), 8);
 ```
 
 2. **Limit animated widgets**:
 ```javascript
-// Only animate focused items
-alpha: isNavFocused() ? 
-       iir(1.0, 8, true) : 
-       0.7;  // Static for non-focused
+// Interpolate a value that changes with focus.
+alpha: 0.7 + 0.3 * iir(isNavFocused(), 8);
 ```
 
 3. **Avoid complex expressions in animations**:
 ```javascript
-// ❌ Complex calculation every frame
-scale: iir(isNavFocused() ? 
-           ($parent.width / $self.width) : 
-           1.0, 8, true);
-
-// ✅ Pre-calculate
-$targetScale = $parent.width / $self.width;
-scale: iir(isNavFocused() ? $targetScale : 1.0, 8, true);
+// Use displacement scaling; $view is local state.
+widget(displacement, {
+  scaling: [1 + 0.1 * iir(isNavFocused(), 4),
+            1 + 0.1 * iir(isNavFocused(), 4), 1];
+});
 ```
 
 ## Navigation Issues
@@ -920,8 +908,7 @@ scale: iir(isNavFocused() ? $targetScale : 1.0, 8, true);
 **Causes**:
 - Missing focusable attribute
 - Widget hidden or alpha 0
-- Focus weight too low
-- Parent not focusable
+- Focus weight is lower than competing widgets
 
 **Solutions**:
 
@@ -945,8 +932,7 @@ widget(container_x, {
 3. **Set focus weight**:
 ```javascript
 widget(container_x, {
-  focusable: true;
-  focusWeight: 1.0;  // Higher priority
+  focusable: 2.0;  // Higher priority for initial focus
 });
 ```
 
@@ -972,7 +958,7 @@ widget(container_z, {
   // Background with focus effect
   widget(quad, {
     color: "#444444";
-    alpha: 0.6 + 0.4 * iir(isNavFocused(), 4, true);
+    alpha: 0.6 + 0.4 * iir(isNavFocused(), 4);
   });
   
   widget(label, { caption: "Button"; });
@@ -995,9 +981,9 @@ widget(quad, {
 
 3. **Add scale effect**:
 ```javascript
-widget(container_x, {
-  focusable: true;
-  scale: 1.0 + 0.1 * iir(isNavFocused(), 4, true);
+widget(displacement, {
+  scaling: [1 + 0.1 * iir(isNavFocused(), 4),
+            1 + 0.1 * iir(isNavFocused(), 4), 1];
 });
 ```
 
@@ -1037,8 +1023,8 @@ widget(container_x, {
 // Common event types
 onEvent(activate, ...);  // Enter/Click
 onEvent(cancel, ...);    // Back/Escape
-onEvent(focus, ...);     // Gained focus
-onEvent(blur, ...);      // Lost focus
+onEvent(GainedFocus, ...);
+onEvent(LostFocus, ...);
 ```
 
 ## Media Issues
@@ -1058,30 +1044,24 @@ onEvent(blur, ...);      // Lost focus
 
 **Solutions**:
 
-1. **Check codec support**:
-```javascript
-// Verify video format
-console.log("Video codec:", videoInfo.codec);
-console.log("Audio codec:", audioInfo.codec);
-```
+1. **Check codec support**: Run Movian with `-d`; the log shows which decoder was opened.
 
 2. **Validate URL**:
 ```javascript
-if (videoUrl && videoUrl.startsWith("http")) {
-  page.model.videoUrl = videoUrl;
+// Fragment inside a page.Route callback; `page` is the Page instance.
+
+if (videoUrl && (videoUrl.indexOf("http://") === 0 ||
+                 videoUrl.indexOf("https://") === 0)) {
+  page.type = 'video';
+  page.source = 'videoparams:' + JSON.stringify({
+    sources: [{ url: videoUrl }]
+  });
 } else {
   console.error("Invalid video URL:", videoUrl);
 }
 ```
 
-3. **Handle DRM**:
-```javascript
-// Check for DRM
-if (video.drm) {
-  console.log("DRM protected content");
-  // Handle DRM if supported
-}
-```
+3. **Handle DRM**: The plugin API exposes no `video.drm` property or DRM negotiation hook.
 
 ### Audio Out of Sync
 
@@ -1097,11 +1077,7 @@ if (video.drm) {
 
 **Solutions**:
 
-1. **Adjust audio delay**:
-```javascript
-// In playback settings
-audioDelay: -200;  // Negative to delay audio
-```
+1. **Adjust audio delay**: Open the audio settings during playback and change “Audio delay”.
 
 2. **Check video format**:
 - Verify container format (MP4, MKV, etc.)
@@ -1122,17 +1098,9 @@ audioDelay: -200;  // Negative to delay audio
 
 **Solutions**:
 
-1. **Verify subtitle track**:
-```javascript
-// Check available subtitle tracks
-console.log("Subtitle tracks:", media.subtitleTracks);
-```
+1. **Verify subtitle track**: Choose the track in the player's subtitle menu. Plugins can provide subtitle sources with `movian/subtitles` or a `subtitles` array in `videoparams`.
 
-2. **Set subtitle track**:
-```javascript
-// Select subtitle track
-media.currentSubtitleTrack = 0;
-```
+2. **Set subtitle track**: Choose the desired track in the player's subtitle menu.
 
 3. **Check encoding**:
 - Ensure UTF-8 encoding for subtitle files
@@ -1156,20 +1124,14 @@ error: 'struct' has no member named 'field'
 
 **Solutions**:
 
-1. **Install dependencies**:
-```bash
-# Ubuntu/Debian
-sudo apt-get install build-essential libssl-dev
-
-# macOS
-brew install openssl
-```
+1. **Install dependencies**: Follow the prerequisite lists in the [Linux](../installation/linux.md) and [macOS](../installation/macos.md) guides.
 
 2. **Check configure options**:
 ```bash
 ./configure --help
-./configure --enable-feature
 ```
+
+Use only feature names accepted by the selected configure script; unknown `--enable-*` options make configuration fail.
 
 3. **Clean and rebuild**:
 ```bash
@@ -1225,11 +1187,7 @@ pkg-config --modversion library-name
 
 **Solutions**:
 
-1. **Check platform requirements**:
-```bash
-# Read platform-specific docs
-cat README.platform
-```
+1. **Check platform requirements**: See the [Installation Guide](../installation/README.md) for platform prerequisites.
 
 2. **Use platform-specific configure**:
 ```bash
@@ -1239,8 +1197,8 @@ cat README.platform
 # macOS
 ./configure.osx
 
-# Android
-./configure.android
+# Android (after installing the SDK and NDK)
+./configure.android --sdk=/path/to/android-sdk --ndk=/path/to/ndk --kind=api16_armv7
 ```
 
 3. **Install platform dependencies**:
@@ -1257,7 +1215,7 @@ When reporting issues, include:
 
 1. **Movian version**:
 ```bash
-movian --version
+movian --help  # The first line prints the version.
 ```
 
 2. **Platform information**:
@@ -1267,7 +1225,7 @@ uname -a  # Linux/macOS
 
 3. **Error logs**:
 ```bash
-movian --debug 2>&1 | tee movian.log
+movian -d 2>&1 | tee movian.log
 ```
 
 4. **Minimal test case**:
@@ -1278,8 +1236,7 @@ movian --debug 2>&1 | tee movian.log
 ### Community Resources
 
 - **GitHub Issues**: https://github.com/andoma/movian/issues
-- **Forums**: Check Movian community forums
-- **Documentation**: https://github.com/andoma/movian/wiki
+- **Documentation**: [Movian developer documentation](../index.md)
 
 ### Reporting Bugs
 

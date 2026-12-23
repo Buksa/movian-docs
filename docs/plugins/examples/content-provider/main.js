@@ -1,29 +1,38 @@
 /**
  * Content Provider Plugin for Movian
  * 
- * Demonstrates comprehensive media content provider patterns including:
- * - HTTP API integration with proper error handling
- * - Caching system for performance optimization
- * - Async content loading with pagination
- * - Search functionality and content filtering
- * - Settings management and user configuration
- * - Media metadata handling and transformation
- * - Real-world plugin architecture patterns
+ * Demonstrates a media content provider example using:
+ * - HTTP requests, caching, pagination, search, and media metadata
+ * - Settings callbacks and content transformation
  * 
- * Based on patterns from successful Movian plugins like anilibria.tv
- * Compatible with Movian 5.0+ (ECMAScript API version 2)
+ * This example uses an API placeholder URL.
  */
+
+var startTime = Date.now();
 
 // Import required Movian modules
 var page = require('movian/page');
 var service = require('movian/service');
 var http = require('movian/http');
 var settings = require('movian/settings');
-var io = require('native/io');
 
 // Plugin configuration
 var PLUGIN_PREFIX = 'content-provider';
-var API_BASE_URL = 'https://jsonplaceholder.typicode.com'; // Demo API
+var API_BASE_URL = 'https://api.example.com'; // Replace with an API that returns the shapes used below
+
+/*
+ * Placeholder API contract for this example:
+ * GET /posts returns [{ id, title, body, userId }, ...].
+ * GET /posts/<id> returns one post in the same shape.
+ * GET /users/<id> returns { name: "..." }.
+ * GET /albums returns [{ id, title }, ...].
+ * GET /albums/<id> returns one album.
+ * GET /albums/<id>/photos returns [{ title, thumbnailUrl }, ...].
+ * GET /comments returns [{ id, name, body }, ...].
+ * Lists should contain enough records for the configured page size.
+ * Field names and response types must match the transforms below.
+ * The example.com host is a placeholder and must be replaced.
+ */
 
 // Plugin metadata - Best Practice: Always log plugin initialization
 var plugin = JSON.parse(Plugin.manifest);
@@ -32,27 +41,30 @@ console.log(plugin.id + ' ' + plugin.version + ' initialized');
 // Create main service entry - Best Practice: Use descriptive service names
 service.create(plugin.title, PLUGIN_PREFIX + ":start", "video", true, Plugin.path + "logo.png");
 
-// HTTP Inspector setup - Best Practice: Set proper headers for all requests
-io.httpInspectorCreate('.*jsonplaceholder.*', function(ctrl) {
-    ctrl.setHeader('Accept-Encoding', 'gzip');
-    ctrl.setHeader('User-Agent', 'Movian Content Provider Plugin 1.0');
-    ctrl.setHeader('Accept', 'application/json');
-});
 
 // Plugin settings
-settings.globalSettings(plugin.id, plugin.title, Plugin.path + "logo.png", plugin.synopsis);
+settings.globalSettings(Plugin.id, plugin.title, Plugin.path + "logo.png", plugin.synopsis);
 
 settings.createDivider("API Configuration");
 
+/*
+ * createString, createBool, and createInt invoke their callbacks with the
+ * stored or default value during creation. Routes therefore read config
+ * values after plugin initialization; later setting changes update them.
+ */
+var config = {};
 settings.createString("apiKey", "API Key", "", function(value) {
+    config.apiKey = value;
     console.log("API Key updated");
 });
 
 settings.createBool("enableCache", "Enable Caching", true, function(value) {
+    config.enableCache = value;
     console.log("Caching " + (value ? "enabled" : "disabled"));
 });
 
 settings.createInt("itemsPerPage", "Items Per Page", 20, 5, 100, 5, "", function(value) {
+    config.itemsPerPage = value;
     console.log("Items per page: " + value);
 });
 
@@ -120,21 +132,12 @@ var utils = {
     },
     
     /**
-     * Sanitize text for display
-     * Best Practice: Prevent XSS and handle encoding issues
+     * Convert a value to display text and limit its length.
+     * This does not escape HTML because Movian displays plain item text.
      */
     sanitizeText: function(text) {
         if (!text) return '';
-        return text.replace(/[<>&"']/g, function(match) {
-            var escapeMap = {
-                '<': '&lt;',
-                '>': '&gt;',
-                '&': '&amp;',
-                '"': '&quot;',
-                "'": '&#x27;'
-            };
-            return escapeMap[match];
-        }).substring(0, 500);
+        return String(text).substring(0, 500);
     },
     
     /**
@@ -157,7 +160,7 @@ var utils = {
         return function() {
             var context = this;
             var args = arguments;
-            clearTimeout(timeout);
+            if (timeout) clearTimeout(timeout);
             timeout = setTimeout(function() {
                 func.apply(context, args);
             }, wait);
@@ -165,13 +168,15 @@ var utils = {
     }
 };
 
-// Advanced cache implementation - Best Practice: Efficient memory management
+// Cache entries live only in this plugin instance.
+// Expired entries are removed on lookup and by the periodic cleanup timer.
+// The configured toggle controls use; lifetime and entry count are constants.
 var cache = {};
 var CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 var MAX_CACHE_ENTRIES = 100; // Prevent memory leaks
 
 function getCachedData(key) {
-    if (!settings.enableCache) return null;
+    if (!config.enableCache) return null;
     
     var cached = cache[key];
     if (cached && (Date.now() - cached.timestamp) < CACHE_DURATION) {
@@ -188,7 +193,7 @@ function getCachedData(key) {
 }
 
 function setCachedData(key, data) {
-    if (!settings.enableCache) return;
+    if (!config.enableCache) return;
     
     // Implement cache size limit with LRU eviction
     var cacheKeys = Object.keys(cache);
@@ -223,143 +228,68 @@ function cleanExpiredCache() {
 // Run cache cleanup every 10 minutes
 setInterval(cleanExpiredCache, 10 * 60 * 1000);
 
-// HTTP request helper with comprehensive error handling
-// Best Practice: Centralized request handling with retry logic and detailed error reporting
+// HTTP request helper with bounded retry handling.
+// http.request runs synchronously here; no timeout option is set.
 function makeRequest(url, options) {
     var maxRetries = 3;
-    var retryDelay = 1000; // Start with 1 second
-    
-    function attemptRequest(attempt) {
-        try {
-            console.log("Making request to: " + url + " (attempt " + attempt + "/" + maxRetries + ")");
-            
-            var requestOptions = {
-                timeout: 30000,
-                headers: {
-                    'User-Agent': 'Movian Content Provider Plugin 1.0',
-                    'Accept': 'application/json',
-                    'Accept-Encoding': 'gzip',
-                    'Cache-Control': 'no-cache'
-                }
-            };
-            
-            // Add API key if configured - Best Practice: Secure authentication handling
-            if (settings.apiKey && settings.apiKey.trim()) {
-                requestOptions.headers['Authorization'] = 'Bearer ' + settings.apiKey.trim();
-            }
-            
-            // Merge with provided options - Best Practice: Flexible configuration
-            if (options) {
-                requestOptions = utils.extend(requestOptions, options);
-                if (options.headers) {
-                    requestOptions.headers = utils.extend(requestOptions.headers, options.headers);
-                }
-            }
-            
-            var response = http.request(url, requestOptions);
-            
-            // Best Practice: Comprehensive status code handling
-            if (response.statuscode >= 200 && response.statuscode < 300) {
-                var responseText = response.toString();
-                if (!responseText || responseText.trim() === '') {
-                    throw new Error("Empty response from server");
-                }
-                
-                // Validate JSON before parsing
-                try {
-                    var data = JSON.parse(responseText);
-                    console.log("Request successful, received " + (data.length || 'object') + " items");
-                    return data;
-                } catch (parseError) {
-                    throw new Error("Invalid JSON response: " + parseError.message);
-                }
-            } else {
-                var errorMsg = "HTTP " + response.statuscode;
-                
-                // Detailed error messages for common status codes
-                switch (response.statuscode) {
-                    case 400:
-                        errorMsg += ": Bad request. Check your parameters.";
-                        break;
-                    case 401:
-                        errorMsg += ": Authentication failed. Check your API key.";
-                        break;
-                    case 403:
-                        errorMsg += ": Access forbidden. Check your permissions.";
-                        break;
-                    case 404:
-                        errorMsg += ": Resource not found. Check the URL.";
-                        break;
-                    case 429:
-                        errorMsg += ": Rate limit exceeded. Please try again later.";
-                        break;
-                    case 500:
-                        errorMsg += ": Internal server error. Please try again later.";
-                        break;
-                    case 502:
-                        errorMsg += ": Bad gateway. Server is temporarily unavailable.";
-                        break;
-                    case 503:
-                        errorMsg += ": Service unavailable. Please try again later.";
-                        break;
-                    default:
-                        if (response.statuscode >= 500) {
-                            errorMsg += ": Server error. Please try again later.";
-                        } else {
-                            errorMsg += ": Request failed.";
-                        }
-                }
-                
-                // For server errors, attempt retry
-                if (response.statuscode >= 500 && attempt < maxRetries) {
-                    console.warn(errorMsg + " Retrying in " + retryDelay + "ms...");
-                    setTimeout(function() {
-                        return attemptRequest(attempt + 1);
-                    }, retryDelay);
-                    retryDelay *= 2; // Exponential backoff
-                    return;
-                }
-                
-                throw new Error(errorMsg);
-            }
-        } catch (error) {
-            console.error("Request failed: " + error.message);
-            
-            // Network-level errors - attempt retry for transient issues
-            if ((error.message.indexOf('timeout') !== -1 || 
-                 error.message.indexOf('network') !== -1 ||
-                 error.message.indexOf('connection') !== -1) && 
-                attempt < maxRetries) {
-                console.warn("Network error, retrying in " + retryDelay + "ms...");
-                setTimeout(function() {
-                    return attemptRequest(attempt + 1);
-                }, retryDelay);
-                retryDelay *= 2;
-                return;
-            }
-            
-            // Re-throw with more context
-            if (error.message.indexOf('JSON') !== -1) {
-                throw new Error("Invalid response format from server");
-            }
-            throw error;
-        }
+    var requestOptions = {
+        noFail: true,
+        compression: true,
+        headers: { 'Accept': 'application/json' }
+    };
+
+    if (config.apiKey && config.apiKey.trim()) {
+        requestOptions.headers['Authorization'] = 'Bearer ' + config.apiKey.trim();
     }
-    
-    return attemptRequest(1);
+    if (options) {
+        var headers = utils.extend(requestOptions.headers, options.headers || {});
+        utils.extend(requestOptions, options);
+        requestOptions.headers = headers;
+    }
+
+    for (var attempt = 1; ; attempt++) {
+        var response = null;
+        var failure = null;
+        try {
+            response = http.request(url, requestOptions);
+        } catch (e) {
+            failure = e;
+        }
+
+        // noFail exposes HTTP status codes; retry 5xx and transport failures.
+        if (response && response.statuscode < 500) break;
+        if (attempt >= maxRetries) {
+            throw failure || new Error("HTTP error: " + response.statuscode);
+        }
+        Core.sleep(attempt); // delay is measured in seconds
+    }
+
+    if (response.statuscode >= 400) {
+        throw new Error("HTTP error: " + response.statuscode);
+    }
+
+    var responseText = response.toString();
+    if (!responseText || responseText.trim() === '') {
+        throw new Error("Empty response from server");
+    }
+    return JSON.parse(responseText);
 }
 
 // Error handling wrapper - Best Practice: Consistent error handling across routes
+/*
+ * Route catch blocks pass request and parsing errors here. The request helper
+ * throws HTTP status text after receiving a response with noFail enabled.
+ * Only authentication and rate-limit statuses have dedicated messages.
+ * Every handled error clears the page's loading state.
+ */
 function handlePageError(page, error, context) {
     console.error("Error in " + (context || "unknown context") + ": " + error.message);
     
     // Provide user-friendly error messages
     var userMessage = "An error occurred";
-    if (error.message.indexOf('network') !== -1 || error.message.indexOf('timeout') !== -1) {
-        userMessage = "Network connection failed. Please check your internet connection.";
-    } else if (error.message.indexOf('HTTP 401') !== -1) {
+    if (error.message.indexOf('HTTP error: 401') !== -1) {
         userMessage = "Authentication failed. Please check your API key in settings.";
-    } else if (error.message.indexOf('HTTP 429') !== -1) {
+    } else if (error.message.indexOf('HTTP error: 429') !== -1) {
         userMessage = "Too many requests. Please wait a moment and try again.";
     } else if (error.message.indexOf('JSON') !== -1) {
         userMessage = "Server returned invalid data. Please try again later.";
@@ -371,6 +301,8 @@ function handlePageError(page, error, context) {
 
 // Content transformation functions - Best Practice: Robust data validation and transformation
 function transformToMovie(post) {
+    // The API supplies only an id, title, body, and userId. Other fields below
+    // are deterministic demo values rather than fetched movie metadata.
     // Validate required fields
     if (!post || !post.id || !post.title) {
         throw new Error("Invalid movie data: missing required fields");
@@ -394,6 +326,11 @@ function transformToMovie(post) {
     };
 }
 
+/*
+ * Album records provide only an id and title. Season counts, ratings, years,
+ * status, network, genre, poster, and backdrop below are generated demo values.
+ * This transformation does not query a separate TV metadata service.
+ */
 function transformToTVShow(album) {
     if (!album || !album.id || !album.title) {
         throw new Error("Invalid TV show data: missing required fields");
@@ -436,38 +373,38 @@ function validateContent(content, type) {
 new page.Route(PLUGIN_PREFIX + ':start', function(page) {
     page.type = "directory";
     page.metadata.title = "Content Provider";
-    page.metadata.logo = Plugin.path + "logo.png";
+    page.metadata.icon = Plugin.path + "logo.png";
     
     try {
         // Add navigation categories
         page.appendItem(PLUGIN_PREFIX + ":movies", "directory", {
             title: "Movies",
             description: "Browse movie content",
-            icon: "dataroot://resources/svg/Movie.svg"
+            icon: "dataroot://res/svg/Movie.svg"
         });
         
         page.appendItem(PLUGIN_PREFIX + ":tv", "directory", {
             title: "TV Shows", 
             description: "Browse TV show content",
-            icon: "dataroot://resources/svg/TV.svg"
+            icon: "dataroot://res/svg/Display.svg"
         });
         
         page.appendItem(PLUGIN_PREFIX + ":popular", "directory", {
             title: "Popular Content",
             description: "Most popular items",
-            icon: "dataroot://resources/svg/Star.svg"
+            icon: "dataroot://res/svg/Star.svg"
         });
         
         page.appendItem(PLUGIN_PREFIX + ":search", "directory", {
             title: "Search",
             description: "Search for content",
-            icon: "dataroot://resources/svg/Search.svg"
+            icon: "dataroot://res/svg/Search.svg"
         });
         
         page.appendItem(PLUGIN_PREFIX + ":trending", "directory", {
             title: "Trending Now",
             description: "Currently trending content",
-            icon: "dataroot://resources/svg/Fire.svg"
+            icon: "dataroot://res/svg/Star.svg"
         });
         
         page.loading = false;
@@ -480,12 +417,12 @@ new page.Route(PLUGIN_PREFIX + ':start', function(page) {
 new page.Route(PLUGIN_PREFIX + ':movies', function(page) {
     page.type = "directory";
     page.metadata.title = "Movies";
-    page.metadata.icon = "dataroot://resources/svg/Movie.svg";
+    page.metadata.icon = "dataroot://res/svg/Movie.svg";
     page.loading = true;
     
     try {
         // Check cache first - Best Practice: Always check cache before API calls
-        var cacheKey = "movies_list_" + (settings.itemsPerPage || 20);
+        var cacheKey = "movies_list_" + (config.itemsPerPage || 20);
         var cachedData = getCachedData(cacheKey);
         
         var movies;
@@ -502,7 +439,7 @@ new page.Route(PLUGIN_PREFIX + ':movies', function(page) {
             }
             
             // Transform and validate data - Best Practice: Always validate external data
-            movies = posts.slice(0, settings.itemsPerPage || 20)
+            movies = posts.slice(0, config.itemsPerPage || 20)
                 .map(function(post) {
                     try {
                         return transformToMovie(post);
@@ -524,7 +461,7 @@ new page.Route(PLUGIN_PREFIX + ':movies', function(page) {
         }
         
         // Add category separator
-        page.appendItem("", "separator", {
+        page.appendPassiveItem("separator", null, {
             title: "Movies (" + movies.length + " items)"
         });
         
@@ -539,7 +476,7 @@ new page.Route(PLUGIN_PREFIX + ':movies', function(page) {
                 year: movie.year,
                 rating: parseFloat(movie.rating) * 10, // Movian uses 0-100 scale
                 genre: movie.genre,
-                duration: movie.duration,
+                duration: movie.duration * 60,
                 // Additional metadata for richer display
                 director: movie.director,
                 country: movie.country,
@@ -548,11 +485,11 @@ new page.Route(PLUGIN_PREFIX + ':movies', function(page) {
         });
         
         // Add "Load More" option if there might be more content
-        if (movies.length >= (settings.itemsPerPage || 20)) {
+        if (movies.length >= (config.itemsPerPage || 20)) {
             page.appendItem(PLUGIN_PREFIX + ":movies:page:2", "directory", {
                 title: "Load More Movies...",
                 description: "View additional movies",
-                icon: "dataroot://resources/svg/Add.svg"
+                icon: "dataroot://res/svg/Add.svg"
             });
         }
         
@@ -560,6 +497,35 @@ new page.Route(PLUGIN_PREFIX + ':movies', function(page) {
         
     } catch (error) {
         handlePageError(page, error, "movies page");
+    }
+});
+
+// Load later movie pages through a route; the first page links here when full.
+// The route slices the same /posts array using the current page-size setting.
+new page.Route(PLUGIN_PREFIX + ':movies:page:(\\d+)', function(page, num) {
+    var size = config.itemsPerPage || 20;
+    var n = parseInt(num, 10);
+    page.type = "directory";
+    page.metadata.title = "Movies, page " + n;
+    page.loading = true;
+    try {
+        var posts = makeRequest(API_BASE_URL + '/posts');
+        posts.slice((n - 1) * size, n * size).forEach(function(post) {
+            var movie = transformToMovie(post);
+            page.appendItem(PLUGIN_PREFIX + ":movie:" + movie.id, "video", {
+                title: movie.title,
+                icon: movie.poster,
+                duration: movie.duration * 60
+            });
+        });
+        if (posts.length > n * size) {
+            page.appendItem(PLUGIN_PREFIX + ":movies:page:" + (n + 1), "directory", {
+                title: "Load More Movies..."
+            });
+        }
+        page.loading = false;
+    } catch (error) {
+        handlePageError(page, error, "movies page " + n);
     }
 });
 
@@ -579,7 +545,7 @@ new page.Route(PLUGIN_PREFIX + ':tv', function(page) {
             // Fetch albums as TV shows (demo)
             var albums = makeRequest(API_BASE_URL + '/albums');
             
-            shows = albums.slice(0, settings.itemsPerPage || 20).map(function(album) {
+            shows = albums.slice(0, config.itemsPerPage || 20).map(function(album) {
                 return transformToTVShow(album);
             });
             
@@ -630,7 +596,7 @@ new page.Route(PLUGIN_PREFIX + ':movie:(\\d+)', function(page, movieId) {
                 poster: baseMovie.poster,
                 duration: baseMovie.duration,
                 // Fake video URLs for demo
-                videoUrl: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+                videoUrl: "https://media.w3.org/2010/05/bunny/trailer.mp4"
             };
             
             setCachedData(cacheKey, movie);
@@ -649,19 +615,20 @@ new page.Route(PLUGIN_PREFIX + ':movie:(\\d+)', function(page, movieId) {
             genre: movie.genre
         });
         
-        // Add movie information
-        page.appendItem("", "separator", {
+        // Add movie information as visible passive labels.
+        page.appendPassiveItem("separator", null, {
             title: "Movie Information"
         });
-        
-        page.appendItem("", "info", {
-            title: "Director: " + movie.director,
-            description: "Year: " + movie.year + " | Rating: " + movie.rating + "/10 | Genre: " + movie.genre + " | Duration: " + utils.formatDuration(movie.duration * 60)
+        page.appendPassiveItem("label", null, {
+            title: "Director: " + movie.director
         });
-        
-        page.appendItem("", "info", {
-            title: "Synopsis",
-            description: movie.description
+        page.appendPassiveItem("label", null, {
+            title: "Year: " + movie.year + " | Rating: " + movie.rating +
+                   "/10 | Genre: " + movie.genre + " | Duration: " +
+                   utils.formatDuration(movie.duration * 60)
+        });
+        page.appendPassiveItem("label", null, {
+            title: "Synopsis: " + movie.description
         });
         
         page.loading = false;
@@ -670,6 +637,10 @@ new page.Route(PLUGIN_PREFIX + ':movie:(\\d+)', function(page, movieId) {
     }
 });
 
+// Fetch the album and its photo records to build a list of sample episodes.
+// Episode rows use one shared demo video URL; photos supply display titles.
+// Episode links point directly to that URL, so no episode-specific route exists.
+// The photos endpoint contributes labels and thumbnails, not media streams.
 // TV Show details page
 new page.Route(PLUGIN_PREFIX + ':show:(\\d+)', function(page, showId) {
     page.type = "directory";
@@ -683,14 +654,14 @@ new page.Route(PLUGIN_PREFIX + ':show:(\\d+)', function(page, showId) {
         page.metadata.title = album.title;
         
         // Add show information
-        page.appendItem("", "separator", {
+        page.appendPassiveItem("separator", null, {
             title: "Episodes"
         });
         
         // Use photos as episodes
         photos.slice(0, 12).forEach(function(photo, index) {
             var episodeNum = index + 1;
-            page.appendItem(PLUGIN_PREFIX + ":episode:" + showId + ":" + episodeNum, "video", {
+            page.appendItem("https://media.w3.org/2010/05/bunny/trailer.mp4", "video", {
                 title: "Episode " + episodeNum + ": " + photo.title,
                 description: "Season 1, Episode " + episodeNum,
                 icon: photo.thumbnailUrl,
@@ -711,7 +682,7 @@ new page.Route(PLUGIN_PREFIX + ':popular', function(page) {
     page.metadata.title = "Popular Content";
     
     var offset = 0;
-    var itemsPerPage = settings.itemsPerPage || 20;
+    var itemsPerPage = config.itemsPerPage || 20;
     
     function loadMoreContent() {
         setTimeout(function() {
@@ -811,15 +782,17 @@ new page.Route(PLUGIN_PREFIX + ':trending', function(page) {
     }
 });
 
-// Search functionality
+// Search landing page with a Movian search item and fixed suggestions.
+// The query field opens Movian's keyboard and routes the entered text below.
 new page.Route(PLUGIN_PREFIX + ':search', function(page) {
     page.type = "directory";
     page.metadata.title = "Search Content";
+    page.appendItem(PLUGIN_PREFIX + ":search:", "search", { title: "Search" });
     
     // Add search suggestions
     var suggestions = ["action movies", "comedy shows", "drama series", "sci-fi films", "thriller movies"];
     
-    page.appendItem("", "separator", {
+    page.appendPassiveItem("separator", null, {
         title: "Search Suggestions"
     });
     
@@ -827,7 +800,7 @@ new page.Route(PLUGIN_PREFIX + ':search', function(page) {
         page.appendItem(PLUGIN_PREFIX + ":search:" + encodeURIComponent(suggestion), "directory", {
             title: "Search: " + suggestion,
             description: "Find content matching '" + suggestion + "'",
-            icon: "dataroot://resources/svg/Search.svg"
+            icon: "dataroot://res/svg/Search.svg"
         });
     });
     
@@ -837,18 +810,18 @@ new page.Route(PLUGIN_PREFIX + ':search', function(page) {
 // Advanced search implementation with caching and filtering
 new page.Route(PLUGIN_PREFIX + ':search:(.*)', function(page, query) {
     page.type = "directory";
-    var searchTerm = decodeURIComponent(query);
+    var searchTerm;
+    try { searchTerm = decodeURIComponent(query); } catch (e) { searchTerm = query; }
     page.metadata.title = "Search: " + searchTerm;
-    page.metadata.icon = "dataroot://resources/svg/Search.svg";
+    page.metadata.icon = "dataroot://res/svg/Search.svg";
     page.loading = true;
     
     try {
         var normalizedQuery = searchTerm.toLowerCase().trim();
         
         if (normalizedQuery.length < 2) {
-            page.appendItem("", "info", {
-                title: "Search Query Too Short",
-                description: "Please enter at least 2 characters to search"
+            page.appendPassiveItem("label", null, {
+                title: "Search Query Too Short: enter at least 2 characters to search"
             });
             page.loading = false;
             return;
@@ -910,18 +883,17 @@ new page.Route(PLUGIN_PREFIX + ':search:(.*)', function(page, query) {
         
         // Display results
         if (results.length === 0) {
-            page.appendItem("", "separator", {
+            page.appendPassiveItem("separator", null, {
                 title: "No Results Found"
             });
             
-            page.appendItem("", "info", {
-                title: "No matches for '" + searchTerm + "'",
-                description: "Try different keywords or check spelling"
+            page.appendPassiveItem("label", null, {
+                title: "No matches for '" + searchTerm + "'. Try different keywords or check spelling."
             });
             
             // Suggest alternative searches
             var suggestions = ["action", "comedy", "drama", "thriller"];
-            page.appendItem("", "separator", {
+            page.appendPassiveItem("separator", null, {
                 title: "Search Suggestions"
             });
             
@@ -929,11 +901,11 @@ new page.Route(PLUGIN_PREFIX + ':search:(.*)', function(page, query) {
                 page.appendItem(PLUGIN_PREFIX + ":search:" + encodeURIComponent(suggestion), "directory", {
                     title: "Search: " + suggestion,
                     description: "Try searching for " + suggestion,
-                    icon: "dataroot://resources/svg/Search.svg"
+                    icon: "dataroot://res/svg/Search.svg"
                 });
             });
         } else {
-            page.appendItem("", "separator", {
+            page.appendPassiveItem("separator", null, {
                 title: "Search Results (" + results.length + " found)"
             });
             
@@ -966,6 +938,11 @@ new page.Route(PLUGIN_PREFIX + ':search:(.*)', function(page, query) {
 });
 
 // Search relevance calculation - Best Practice: Implement smart search ranking
+/*
+ * Title matches score more than body matches. Exact titles score highest,
+ * followed by prefix and substring matches; short titles get a small bonus.
+ * Scores only order the sample matches and are not a confidence percentage.
+ */
 function calculateRelevance(item, query) {
     var score = 0;
     var title = (item.title || '').toLowerCase();
@@ -995,55 +972,27 @@ function calculateRelevance(item, query) {
     return score;
 }
 
-// Plugin searcher integration - Best Practice: Enable global search
-page.Searcher(plugin.title, Plugin.path + "logo.png", function(page, query) {
-    page.metadata.icon = Plugin.path + "logo.png";
-    page.metadata.title = plugin.title + " - Search results for: " + query;
-    page.type = 'directory';
-    page.loading = true;
-    
-    try {
-        // Redirect to our search route for consistency
-        page.redirect(PLUGIN_PREFIX + ':search:' + encodeURIComponent(query));
-    } catch (error) {
-        handlePageError(page, error, "searcher");
-    }
+// Register one entry in Movian's global search results.
+// Selecting it opens the plugin's query route.
+new page.Searcher(plugin.title, Plugin.path + "logo.png", function(page, query) {
+    page.appendItem(PLUGIN_PREFIX + ':search:' + encodeURIComponent(query), "directory", {
+        title: 'Search "' + query + '" in ' + plugin.title
+    });
+    page.entries = 1;
+    page.loading = false;
 });
 
-// Plugin lifecycle management - Best Practice: Proper cleanup and monitoring
-function onPluginUnload() {
-    console.log("Content Provider Plugin unloading...");
-    
-    // Clear cache to free memory
-    cache = {};
-    
-    // Clear any intervals
-    if (typeof cleanupInterval !== 'undefined') {
-        clearInterval(cleanupInterval);
-    }
-    
-    console.log("Content Provider Plugin unloaded successfully");
-}
-
-// Register cleanup handler if available
-if (typeof Plugin !== 'undefined' && Plugin.addURI) {
-    Plugin.addURI(PLUGIN_PREFIX + ':unload', onPluginUnload);
-}
+// Routes, services, and timers are released by Movian when the plugin unloads.
 
 // Plugin initialization and status logging
 console.log("=== Content Provider Plugin Initialization ===");
 console.log("Plugin ID: " + plugin.id);
 console.log("Plugin Version: " + plugin.version);
 console.log("API Base URL: " + API_BASE_URL);
-console.log("Cache enabled: " + (settings.enableCache ? "Yes" : "No"));
-console.log("Items per page: " + (settings.itemsPerPage || 20));
+console.log("Cache enabled: " + (config.enableCache ? "Yes" : "No"));
+console.log("Items per page: " + (config.itemsPerPage || 20));
 console.log("Max cache entries: " + MAX_CACHE_ENTRIES);
 console.log("Cache duration: " + (CACHE_DURATION / 1000 / 60) + " minutes");
 console.log("=== Plugin loaded successfully! ===");
 
-// Performance monitoring - Best Practice: Track plugin performance
-var startTime = Date.now();
-setTimeout(function() {
-    var loadTime = Date.now() - startTime;
-    console.log("Plugin initialization completed in " + loadTime + "ms");
-}, 100);
+console.log("Plugin initialization took " + (Date.now() - startTime) + "ms");

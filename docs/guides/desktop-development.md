@@ -1,15 +1,22 @@
 # Desktop Development
 
-Guide for developing Movian on desktop platforms (Linux, macOS, Windows).
+Guide for developing Movian on desktop platforms (Linux and macOS).
 
 ## Linux Development
 
 ### Prerequisites
 
 ```bash
-sudo apt-get install build-essential git pkg-config
-sudo apt-get install libavcodec-dev libavformat-dev libavutil-dev
-sudo apt-get install libgl1-mesa-dev libx11-dev
+sudo apt-get update
+sudo apt-get install -y git build-essential \
+    pkg-config cmake \
+    curl libsqlite3-dev \
+    libfreetype6-dev libfontconfig1-dev \
+    libx11-dev libxext-dev \
+    libgl1-mesa-dev libpulse-dev \
+    libssl-dev libavahi-client-dev \
+    libxss-dev libxxf86vm-dev \
+    libvdpau-dev
 ```
 
 ### Build
@@ -25,33 +32,22 @@ make
 ### Prerequisites
 
 ```bash
-brew install pkg-config ffmpeg sqlite openssl
+brew install yasm
 xcode-select --install
 ```
 
 ### Build
 
 ```bash
-./configure.osx
+./configure
 make
-open build.osx/Movian.app
+# Run from the repository root so Movian can find its resources
+./build.osx/Movian.app/Contents/MacOS/movian
 ```
 
 ## Windows Development
 
-### Prerequisites
-
-- MSYS2 with MinGW-w64
-- Or Visual Studio 2015+
-
-### Build with MSYS2
-
-```bash
-pacman -S mingw-w64-x86_64-toolchain
-pacman -S mingw-w64-x86_64-ffmpeg
-./configure
-make
-```
+There is no native Windows build of Movian. On Windows use Movian Go or WSL2, see [Windows](../installation/windows.md).
 
 ## Development Tips
 
@@ -59,21 +55,22 @@ make
 
 - **Linux**: VSCode, CLion
 - **macOS**: Xcode, VSCode
-- **Windows**: Visual Studio, VSCode
 
 ### Debugging
 
 ```bash
-# GDB on Linux/macOS
+# GDB on Linux
 gdb ./build.linux/movian
 
 # LLDB on macOS
-lldb ./build.osx/Movian.app/Contents/MacOS/Movian
+lldb ./build.osx/Movian.app/Contents/MacOS/movian
 ```
 
 ### Hot Reload
 
-Restart Movian after code changes.
+After changing C code, run `make` and restart Movian. A plugin loaded with
+`-p` can be reloaded without restarting by selecting “Reload page” from the
+page’s side menu.
 
 ## See Also
 

@@ -9,6 +9,8 @@ This section covers Movian's core architecture and system design.
 - [Application Lifecycle](lifecycle.md) - Startup, initialization, and shutdown
 - [Threading Model](threading-model.md) - Thread management and synchronization
 - [Memory Management](memory-management.md) - Resource allocation patterns
+- [Threading (overview)](threading.md) - Threads and events
+- [Memory (overview)](memory.md) - Allocation and reference counting
 
 ## Architecture Diagrams
 
@@ -16,7 +18,7 @@ The architecture documentation includes comprehensive diagrams showing:
 - System [component](../reference/glossary.md#component) relationships
 - Data flow between subsystems
 - Plugin integration points
-- UI rendering pipeline
+- Startup and shutdown sequences
 
 ## Source References
 

@@ -296,6 +296,8 @@ widget(loader, {
 
 #### cloner
 
+`cloner(...)` must stand inside a parent widget such as `list_y`. At the top level of a view file it crashes the player.
+
 **Purpose**: Clone widgets for each item in a collection.
 
 The second argument names the widget class to clone; the third argument is the cloned template block.

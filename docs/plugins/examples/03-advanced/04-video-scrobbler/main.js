@@ -1,15 +1,17 @@
 /**
  * Video Scrobbler Example (API v2)
  * 
- * Tracks video playback events:
+ * Tracks direct-file playback events (not HLS):
  * - onstart: video started
- * - onstop: video stopped/finished  
+ * - onstop: video stopped/finished
  * - onpause: playback paused
  * - onresume: playback resumed
  */
 
 var videoscrobbler = require('movian/videoscrobbler');
 var store = require('movian/store');
+var page = require('movian/page');
+var service = require('movian/service');
 
 // Storage for watch history
 var history = store.create("scrobble_history");
@@ -24,7 +26,7 @@ scrobbler.onstart = function(data, prop, origin) {
   // Log to history
   history.last_watched = {
     title: data.title,
-    url: data.url,
+    url: data.canonical_url,
     started_at: Date.now()
   };
 };
@@ -32,8 +34,8 @@ scrobbler.onstart = function(data, prop, origin) {
 scrobbler.onstop = function(data, prop, origin) {
   // Calculate watch percentage
   var duration = data.duration || 0;
-  var position = data.position || 0;
-  var percent = duration > 0 ? (position / duration) * 100 : 0;
+  var percent = duration > 0 ?
+    (typeof data.stopposition === "number" ? data.stopposition / duration * 100 : 100) : 0;
   
   console.log("⏹️ Stopped: " + data.title + " at " + percent.toFixed(1) + "%");
   
@@ -56,21 +58,30 @@ function markAsWatched(video) {
   var watched = history.watched_list || [];
   
   // Add to watched, avoid duplicates
-  var existing = watched.findIndex(function(w) {
-    return w.url === video.url;
+  var seen = watched.some(function(w) {
+    return w.url === video.canonical_url;
   });
-  
-  if (existing === -1) {
-    watched.push({
+
+  if (!seen) {
+    history.watched_list = watched.concat([{
       title: video.title,
-      url: video.url,
+      url: video.canonical_url,
       watched_at: Date.now()
-    });
-    
-    history.watched_list = watched;
+    }]);
     console.log("✅ Marked as watched: " + video.title);
   }
 }
+
+new page.Route("example:scrobbler:", function(page) {
+  page.type = "directory";
+  page.metadata.title = "Video Scrobbler";
+  page.appendItem("https://media.w3.org/2010/05/bunny/trailer.mp4", "video", {
+    title: "Sample video"
+  });
+  page.loading = false;
+});
+
+service.create("Video Scrobbler", "example:scrobbler:", "video", true);
 
 // Cleanup on unload (optional)
 // scrobbler.destroy();

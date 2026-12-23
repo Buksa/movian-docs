@@ -2,30 +2,30 @@
 lang: ru
 ---
 
-# Разработка плагинов Movian с помощью AI (Opencode)
+# Разработка плагинов Movian с помощью AI
 
 !!! tip "Проверка результата"
-    Здесь собраны промпты и разборы примеров. Как запустить плагин в тестовом плеере и проверить работу агента, показано в [учебнике](../ai-handbook/README.md).
+    Здесь собраны промпты и разборы примеров для любого AI-ассистента. Подготовка плеера описана в [учебнике](../ai-handbook/README.md), создание первого плагина — в [первом уроке](../ai-handbook/first-plugin.md), независимая проверка работы агента — в [руководстве по работе с AI](../ai-handbook/working-with-ai.md).
 
-Этот гайд поможет вам использовать AI-ассистента Opencode для быстрой разработки плагинов Movian. Вы узнаете, как правильно формулировать запросы, получать качественный код и избегать типичных ошибок.
+Этот гайд помогает формулировать запросы для создания и исправления плагинов Movian API v2. Промпты не зависят от конкретного AI-ассистента; OpenCode приведён ниже только как необязательный пример CLI.
 
 ## 1. Введение
 
-### Что такое Opencode?
+### Что может AI-ассистент?
 
-Opencode — это AI-ассистент, интегрированный в вашу среду разработки. Он понимает контекст проекта Movian и может помогать с:
+AI-ассистент может помочь с:
 
 - **Генерацией кода** — создание структуры плагина, обработчиков, функций
 - **Исправлением ошибок** — отладка, поиск багов, рефакторинг
 - **Обучением** — объяснение API, примеры использования модулей
 - **Документированием** — генерация комментариев, описание функций
 
-### Почему это полезно для разработки плагинов?
+### Чем он полезен при разработке плагинов?
 
-1. **Скорость** — создание базового плагина за минуты, а не часы
-2. **Консистентность** — AI знает соглашения Movian API v2
-3. **Обучение на практике** — видите рабочие примеры кода
-4. **Отладка** — быстро находите ошибки и получаете исправления
+1. **Черновик** — быстро получить основу плагина для дальнейшей проверки
+2. **Структура** — попросить описать маршруты, настройки и зависимости
+3. **Обучение на практике** — сравнить предложенный код с API и исходниками
+4. **Отладка** — сформулировать гипотезы и проверить их на тестовом плеере
 
 ### Когда AI особенно полезен:
 
@@ -42,20 +42,18 @@ Opencode — это AI-ассистент, интегрированный в в�
 
 ---
 
-## 2. Начало работы с Opencode
+## 2. Начало работы с AI-ассистентом
 
-### Установка и настройка
+### OpenCode как один из вариантов
 
-Opencode уже интегрирован в вашу среду разработки. Основные команды:
+OpenCode — отдельная программа, её нужно установить по [официальной инструкции](https://opencode.ai/docs/) и запустить в папке плагина. Промпты ниже можно использовать в OpenCode или любом другом AI-ассистенте.
 
 ```bash
-# Проверить статус проекта
-opencode status
+# Открыть интерактивный интерфейс в папке проекта
+opencode
 
-# Запросить помощь у AI
-opencode "ваш запрос здесь"
-
-# Или используйте интерфейс напрямую
+# Отправить одноразовый запрос
+opencode run "ваш запрос здесь"
 ```
 
 ### Подготовка к разработке
@@ -78,17 +76,23 @@ opencode "ваш запрос здесь"
 
 ### Принципы хорошего промпта
 
+Каждый промпт ниже предназначен для любого AI-ассистента и наследует этот контракт. При копировании отдельно включайте требования к API v2, ES5, реальную схему сайта, нужные импорты и существующие команды проверки; если схемы нет, попросите уточнить её, а не придумывать endpoint и поля.
+
 **Хороший промпт:**
-- Конкретный и понятный
-- Содержит контекст (API v2, целевой сайт)
-- Описывает ожидаемый результат
-- Указывает ограничения (ES5, без Promise)
+- Называет Movian plugin API v2 и требуемые модули.
+- Требует ES5 для Duktape: `var`, функции, без `let`/`const`, стрелок, шаблонных строк, Promise, `async`/`await` и `class`.
+- Описывает ожидаемые маршруты, данные, ошибки и результат для пользователя.
+- Просит полный `plugin.json` и `main.js`, либо явно помеченный фрагмент с нужными `require()`.
+- Требует `page.type` и завершение загрузки там, где этого требует маршрут.
+- Уточняет, что `http.request()` без callback блокирует вызов, а `cacheTime` задаётся в секундах.
+- Просит перечислить неизвестные входные данные вместо выдумывания API, URL или методов.
+- Называет существующие команды SDK: `mdev check js main.js` проверяет синтаксис, а `mdev run --name dev -p .` запускает плагин из его каталога.
+- Отделяет проверку синтаксиса от проверки на запущенном плеере.
 
 **Плохой промпт:**
-- Размытый и общий
-- Без контекста
-- Без указания ожидаемого результата
-- Непонятные требования
+- Не сообщает, что плагин должен использовать API v2 и ES5.
+- Не задаёт схему ответа внешнего сайта.
+- Просит «рабочий код» для неизвестного сервиса и не позволяет задать уточняющий вопрос.
 
 ---
 
@@ -106,23 +110,26 @@ opencode "ваш запрос здесь"
 Создай плагин Movian API v2 для видеохостинга example.com.
 
 Требования:
-1. Сервис с названием "Example Videos" и иконкой icon.png
-2. Главная страница со списком категорий: "Популярное", "Новинки", "Топ"
-3. При выборе категории — список видео с превью
-4. Видео должны открываться проигрывателем Movian
-5. Использовать movian/page, movian/service, movian/http
-6. Код должен быть совместим с ES5 (без let/const, Promise, стрелочных функций)
+1. Сервис "Example Videos" с иконкой `icon.png`.
+2. Главная страница со списком категорий: «Популярное», «Новинки», «Топ».
+3. Маршрут категории со списком видео и превью.
+4. Видео открывается по URL источника из реального API; если нужен `videoparams:`, сериализовать JSON с массивом `sources`.
+5. Использовать `movian/page`, `movian/service` и `movian/http` только там, где они нужны.
+6. Для Duktape писать ES5: без `let`/`const`, стрелок, шаблонных строк, Promise, `async`/`await` и `class`.
+7. Если API example.com не предоставлен, не придумывать его URL и поля: сначала запросить спецификацию; заглушки явно подписать.
 
 Структура ответа:
-1. plugin.json с полным описанием
-2. main.js с комментариями
-3. Краткое объяснение, как работает код
+1. Полный `plugin.json`, валидный JSON без комментариев.
+2. Полный `main.js` с необходимыми `require()`.
+3. Краткое объяснение и список данных, которые нужно заменить или получить.
+4. Команды проверки: `mdev check js main.js`, затем запуск на изолированном плеере, если его среда подготовлена.
 ```
 
-**Результат, который должен получиться:**
+**Пример корректного `plugin.json`:**
 
-```javascript
-// plugin.json
+Файл `icon.png` должен находиться рядом с `main.js`.
+
+```json
 {
   "type": "ecmascript",
   "id": "com.example.videos",
@@ -131,21 +138,21 @@ opencode "ваш запрос здесь"
   "version": "1.0.0",
   "apiversion": 2,
   "category": "video",
-  "description": "Video content from example.com"
+  "description": "Video content from example.com",
+  "icon": "icon.png"
 }
 ```
 
 ```javascript
-// main.js
+// Файл main.js.
 var page = require('movian/page');
 var service = require('movian/service');
-var http = require('movian/http');
 
-// Create service
-service.create("Example Videos", "example:start", "video", true, 
+// Создать сервис.
+service.create("Example Videos", "example:start", "video", true,
                Plugin.path + "icon.png");
 
-// Main page with categories
+// Главная страница с категориями.
 new page.Route("example:start", function(page) {
   page.type = "directory";
   page.metadata.title = "Example Videos";
@@ -165,12 +172,13 @@ new page.Route("example:start", function(page) {
   page.loading = false;
 });
 
-// Category page
+// Страница категории; замените адрес на URL из реального API.
 new page.Route("example:category:(.*)", function(page, category) {
+  page.type = "directory";
   page.metadata.title = category;
   
-  // Here would be HTTP request to fetch videos
-  // For demonstration, using mock data
+  // Здесь должен быть запрос к реальному API сайта.
+  // Заглушка: используйте URL, полученный из ответа API.
   page.appendItem("http://example.com/video1.mp4", "video", {
     title: "Sample Video",
     icon: "http://example.com/thumb1.jpg"
@@ -180,22 +188,26 @@ new page.Route("example:category:(.*)", function(page, category) {
 });
 ```
 
+Адреса `example.com` в этом примере — заглушки, а не рабочий источник видео. Подставьте реальные URL и поля из документации сайта; без них этот код показывает только структуру маршрутов.
+
 ---
 
 #### Сценарий: Плагин с авторизацией
 
 **Запрос:**
 ```
-Создай плагин Movian API v2 с авторизацией через API ключ.
+Создай плагин Movian API v2 для Duktape с авторизацией через API-ключ.
 
 Требования:
-1. Настройки плагина (plugin settings) для ввода API ключа
-2. Проверка наличия ключа перед запросами
-3. Хранение ключа в movian/store
-4. Использование ключа в заголовках HTTP запросов
-5. Обработка ошибки 401 (Unauthorized)
-
-Дай полный код plugin.json и main.js.
+1. Писать ES5; включить полный `plugin.json` и `main.js` с необходимыми импортами.
+2. Добавить поле настроек для API-ключа и проверять его наличие до запроса.
+3. Использовать `settings.globalSettings` с постоянным сохранением; применять `movian/store` только для отдельного хранилища.
+4. Передавать ключ в заголовке, если это требует документация реального API.
+5. Для проверки HTTP-статуса использовать `noFail: true` и проверить `response.statuscode`; обработать 401.
+6. Если базовый URL или схема не заданы, сначала запросить их.
+7. Не выводить ключ в журнал и не помещать его в URL.
+8. Добавлять действие очистки только при наличии реального кэша и описать, какие данные оно удаляет.
+9. Назвать существующие команды проверки: `mdev check js main.js` и, при наличии подготовленного плеера, `mdev run --name dev -p .`.
 ```
 
 ---
@@ -214,25 +226,28 @@ new page.Route("example:category:(.*)", function(page, category) {
 [new page.Route("example:start", ...)]
 
 Требования:
-1. Использовать page.Searcher для глобального поиска Movian
-2. Поисковый запрос передавать в URL example:search:{query}
-3. Результаты отображать на той же странице, что и обычные видео
-4. Код должен работать синхронно (без Promise)
+1. Плагин использует Movian API v2 и ES5 для Duktape.
+2. Использовать `page.Searcher`; если модуль ещё не подключён, включить `var page = require('movian/page');`.
+3. Передавать поисковый запрос в `example:search:{query}`.
+4. Уточнить формат ответа API; не придумывать endpoint или поля.
+5. Установить `page.type = "directory"` и завершить загрузку страницы.
+6. Вернуть фрагмент с импортами или указать, какие уже существующие импорты он использует.
 
-Дай только код, который нужно добавить, с пояснениями.
+Дай код и кратко объясни, какие значения должны прийти от реального API. Укажи `mdev check js main.js` для синтаксиса и запуск в изолированном плеере.
 ```
 
-**Пример ответа:**
+**Фрагмент с локальными демонстрационными результатами; это не сетевой поиск:**
 
 ```javascript
-// Добавить в конец main.js
+// Добавить в main.js после импорта movian/page.
+var page = require('movian/page');
 
-// Global search integration
-new page.Searcher("Example Videos", Plugin.path + "icon.png", 
+new page.Searcher("Example Videos", Plugin.path + "icon.png",
   function(page, query) {
+    page.type = "directory";
     page.metadata.title = "Search: " + query;
     
-    // Mock search - replace with real API call
+    // Демонстрационные данные; для поиска используйте ответ реального API.
     var results = [
       { title: "Result for: " + query, url: "http://example.com/video.mp4" }
     ];
@@ -254,40 +269,44 @@ new page.Searcher("Example Videos", Plugin.path + "icon.png",
 
 **Запрос:**
 ```
-Добавь пагинацию "Загрузить еще" в плагин.
+Добавь пагинацию в плагин Movian API v2.
 
-Сейчас все видео загружаются сразу. Нужно:
-1. Загружать первые 20 видео
-2. При прокрутке до конца — загружать следующие 20
-3. Использовать page.paginator
-4. Сохранить текущую страницу в переменной
+Условия:
+1. Загружать первую страницу и следующие записи при прокрутке списка до конца, используя `page.paginator`.
+2. Число записей на страницу и поля ответа брать из реальной схемы API; если данных нет, сначала спросить меня.
+3. Использовать ES5 без Promise.
+4. Помечать код как фрагмент и перечислить необходимые импорты.
 
-Дай код с комментариями.
+Дай ES5-код с комментариями, объясни, как определяется наличие следующей страницы, и укажи `mdev check js main.js` для синтаксиса.
 ```
 
-**Пример ответа:**
+**Пример ответа (фрагмент `main.js`; необходимые импорты показаны):**
 
 ```javascript
+var page = require('movian/page');
+var http = require('movian/http');
+
 new page.Route("example:category:(.*)", function(page, category) {
+  page.type = "directory";
   page.metadata.title = category;
   
   var currentPage = 1;
   var hasMore = true;
   
-  // Paginator function
+  // Функция пагинации.
   page.paginator = function() {
     if (!hasMore) return false;
     
     try {
-      // Replace with real API call
+      // Здесь можно добавить запрос к реальному API.
       // var response = http.request("http://api.example.com/videos?page=" + currentPage);
       // var data = JSON.parse(response.toString());
       
-      // Mock data for demonstration
+      // Демонстрационные данные.
       var data = {
         videos: [
-          { title: "Video " + currentPage + "-1", url: "..." },
-          { title: "Video " + currentPage + "-2", url: "..." }
+          { title: "Video " + currentPage + "-1", url: "http://example.com/video" + currentPage + "-1.mp4" },
+          { title: "Video " + currentPage + "-2", url: "http://example.com/video" + currentPage + "-2.mp4" }
         ],
         hasMore: currentPage < 5
       };
@@ -308,10 +327,13 @@ new page.Route("example:category:(.*)", function(page, category) {
     }
   };
   
-  // Load first page
+  // Загрузить первую страницу.
   page.paginator();
+  page.loading = false;
 });
 ```
+
+В этом mock-примере видеоссылки — заменяемые заглушки. Для рабочего плагина нужны URL и формат ответа из документации реального API.
 
 ---
 
@@ -319,26 +341,23 @@ new page.Route("example:category:(.*)", function(page, category) {
 
 **Запрос:**
 ```
-Добавь настройки плагина:
-1. Качество видео (выбор: 720p, 1080p, 4K)
-2. Включить/выключить субтитры (boolean)
-3. API ключ (string)
-4. Кнопка "Очистить кэш" (action)
+Добавь в плагин Movian API v2 настройки качества, субтитров и API-ключа.
 
-Использовать settings.globalSettings и movian/store.
-Настройки должны сохраняться между перезапусками.
+Пиши ES5 для Duktape и используй API `movian/settings`. Настройки должны сохраняться между запусками. Не выдумывай API внешнего сайта; ключ не логируй и не передавай в URL. Не добавляй кнопку очистки, пока у меня нет реального кэша с известным местом хранения.
+
+Дай фрагмент с импортами и объясни сохранение настроек. Укажи реальные команды проверки: `mdev check js main.js`, затем `mdev run --name dev -p .`, если плеер подготовлен.
 ```
 
 **Пример ответа:**
 
 ```javascript
 var settings = require('movian/settings');
-var store = require('movian/store');
 
-// Storage for settings
-var config = store.create("example_config");
+var quality;
+var subtitlesEnabled;
+var apiKey;
 
-// Global settings
+// Глобальные настройки плагина.
 var pluginSettings = new settings.globalSettings(
   "example-settings",
   "Example Plugin Settings",
@@ -346,54 +365,45 @@ var pluginSettings = new settings.globalSettings(
   "Configure video quality and other options"
 );
 
-// Quality selector
+// Выбор качества.
 pluginSettings.createMultiOpt(
   "quality",
   "Video Quality",
   [
     ["720", "720p", false],
-    ["1080", "1080p", true],  // default
+    [  "1080", "1080p", true],  // Значение по умолчанию.
     ["4k", "4K", false]
   ],
   function(selected) {
-    config.quality = selected;
+    quality = selected;
     console.log("Quality set to: " + selected);
   },
-  true  // persistent
+  true  // Сохранять значение.
 );
 
-// Subtitles toggle
+// Включатель субтитров.
 pluginSettings.createBool(
   "subtitles",
   "Enable Subtitles",
-  true,  // default
+  true,  // По умолчанию.
   function(enabled) {
-    config.subtitles = enabled;
+    subtitlesEnabled = enabled;
   },
-  true  // persistent
+  true  // Сохранять значение.
 );
 
-// API key
+// API-ключ.
 pluginSettings.createString(
   "apikey",
   "API Key",
-  "",  // default empty
+  "",  // По умолчанию пустая строка.
   function(value) {
-    config.apikey = value;
+    apiKey = value;
   },
-  true  // persistent
+  true  // Сохранять значение.
 );
 
-// Clear cache action
-pluginSettings.createAction(
-  "clearcache",
-  "Clear Cache",
-  function() {
-    // Clear stored data
-    config.cache = {};
-    console.log("Cache cleared");
-  }
-);
+
 ```
 
 ---
@@ -404,12 +414,14 @@ pluginSettings.createAction(
 
 **Контекст:** Плагин не загружает данные
 
-**Запрос:**
-```
+**Запрос (для Movian API v2; используйте любой AI-ассистент):**
+````text
 Видео не загружаются в плагине. Помоги найти ошибку.
 
-Код:
+Код (в `main.js` импортирован `movian/page`, но не импортирован `movian/http`):
 ```javascript
+var page = require('movian/page');
+
 new page.Route("example:videos", function(page) {
   var response = http.request("http://api.example.com/videos");
   var data = JSON.parse(response);
@@ -420,44 +432,42 @@ new page.Route("example:videos", function(page) {
 });
 ```
 
-Ошибка: "Cannot read property 'videos' of undefined"
-```
+Ошибка: `ReferenceError: identifier 'http' undefined`
+````
 
-**Анализ AI:**
+**Разбор ошибки:**
 
-Ошибка возникает потому, что:
-1. `http.request()` возвращает объект `HttpResponse`, не строку
-2. Нужно использовать `response.toString()` перед `JSON.parse()`
-3. Нет обработки ошибок HTTP
+1. В показанном фрагменте не импортирован `movian/http`, поэтому `http` не определён.
+2. Маршруту не назначен `page.type = "directory"`.
+3. Нет обработки ошибки запроса и проверки формы ответа.
+4. `JSON.parse(response)` сам преобразует объект ответа в строку; `response.toString()` можно написать явно для читаемости, но это не исправляет неопределённый `http`.
 
-**Исправленный код:**
+**Исправленный код (фрагмент; синхронный запрос без callback блокирует выполнение маршрута; замените URL и поля по реальной схеме API):**
 
 ```javascript
+var page = require('movian/page');
+var http = require('movian/http');
+
 new page.Route("example:videos", function(page) {
+  page.type = "directory";
+  page.metadata.title = "Example videos";
+
   try {
-    var response = http.request("http://api.example.com/videos", {
-      headers: {
-        "User-Agent": "Movian Plugin"
-      }
-    });
-    
-    // Convert response to string, then parse
+    var response = http.request("http://api.example.com/videos");
     var data = JSON.parse(response.toString());
-    
-    if (!data.videos || !Array.isArray(data.videos)) {
-      page.error("Invalid response format");
-      return;
+
+    if (data && data.videos && data.videos.length) {
+      data.videos.forEach(function(video) {
+        page.appendItem(video.url, "video", { title: video.title });
+      });
+    } else {
+      page.appendPassiveItem("label", null, { title: "No videos returned" });
     }
-    
-    data.videos.forEach(function(v) {
-      page.appendItem(v.url, "video", { title: v.title });
-    });
-    
   } catch (e) {
     page.error("Failed to load videos: " + e.message);
-    console.error("HTTP Error: " + e.message);
+    console.error("HTTP error: " + e.message);
   }
-  
+
   page.loading = false;
 });
 ```
@@ -468,27 +478,31 @@ new page.Route("example:videos", function(page) {
 
 **Проблема:** Страница не открывается
 
-**Запрос:**
-```
-Маршрут не работает. При открытии example:video:123 ничего не происходит.
+**Запрос для любого AI-ассистента:**
+````text
+В плагине Movian API v2 маршрут `example:video:(.*)` не открывает страницу для `example:video:123`. Проверь ES5-код, точное имя маршрута, `page.type` и `page.loading`; если требуется URL или API сайта, не выдумывай его. Укажи `mdev check js main.js` и команду запуска в подготовленном тестовом плеере.
 
 Код:
 ```javascript
+var page = require('movian/page');
+
 new page.Route("example:video:(.*)", function(page, id) {
   page.metadata.title = "Video " + id;
-  page.appendItem("...", "video", { title: "Test" });
+  page.appendPassiveItem("label", null, { title: "Matched route " + id });
 });
 ```
-```
+````
 
-**Решение:**
+**Решение (фрагмент `main.js` с импортом `movian/page`):**
 
 ```javascript
+var page = require('movian/page');
+
 new page.Route("example:video:(.*)", function(page, id) {
-  page.type = "directory";  // ← Было пропущено!
+  page.type = "directory";
   page.metadata.title = "Video " + id;
-  page.appendItem("...", "video", { title: "Test" });
-  page.loading = false;  // ← Тоже важно!
+  page.appendPassiveItem("label", null, { title: "Matched route " + id });
+  page.loading = false;
 });
 ```
 
@@ -498,9 +512,9 @@ new page.Route("example:video:(.*)", function(page, id) {
 
 #### Миграция с API v1 на API v2
 
-**Запрос:**
-```
-Перепиши этот плагин с API v1 на API v2.
+**Запрос для любого AI-ассистента:**
+````text
+Перепиши этот плагин на Movian API v2. Сначала проверь структуру API по документации; если данных или адресов для реального сайта не хватает, задай вопрос, а не выдумывай. Выведи полный ES5-код с нужными `require()`, валидным `plugin.json` и объясни изменения.
 
 API v1 код:
 ```javascript
@@ -508,54 +522,81 @@ API v1 код:
   plugin.createService("My Service", "myplugin:start", "video", true);
   
   plugin.addURI("myplugin:start", function(page) {
+    page.type = "directory";
     page.appendItem("myplugin:video:1", "video", { title: "Video 1" });
     page.appendItem("myplugin:video:2", "video", { title: "Video 2" });
+    page.loading = false;
   });
   
   plugin.addURI("myplugin:video:(.*)", function(page, id) {
+    page.type = "video";
     showtime.print("Loading video " + id);
-    page.source = "videoparams:{...}";
+    page.source = "videoparams:" + JSON.stringify({
+      title: "Video " + id,
+      sources: [{ url: "http://example.com/video.mp4" }]
+    });
+    page.loading = false;
   });
 })(this);
 ```
 
 Дай полный код для API v2 с объяснением изменений.
-```
+````
 
 **Результат:**
 
-```javascript
-// API v2 - Modern approach
+`icon.png` должен находиться рядом с `main.js`.
 
-// Import modules instead of plugin wrapper
+```json
+{
+  "type": "ecmascript",
+  "id": "com.example.myplugin",
+  "file": "main.js",
+  "title": "My Service",
+  "version": "1.0.0",
+  "apiversion": 2,
+  "category": "video",
+  "icon": "icon.png"
+}
+```
+
+Фрагмент ниже — содержимое `main.js`; URL видео должен прийти из реальной схемы API.
+
+```javascript
+// API v2: новый вариант.
+
+// Импортировать модули вместо обёртки плагина.
 var service = require('movian/service');
 var page = require('movian/page');
 
-// Create service
+// Создать сервис.
 service.create(
-  "My Service",           // title
-  "myplugin:start",       // url
-  "video",                // type
-  true,                   // enabled
-  Plugin.path + "icon.png" // icon
+  "My Service",           // Название.
+  "myplugin:start",       // URL маршрута.
+  "video",                // Тип сервиса.
+  true,                   // Включён.
+  Plugin.path + "icon.png" // Значок.
 );
 
-// Use page.Route instead of plugin.addURI
+// Использовать page.Route вместо plugin.addURI.
 new page.Route("myplugin:start", function(page) {
-  page.type = "directory";  // Required!
+  page.type = "directory";
   page.metadata.title = "My Service";
   
   page.appendItem("myplugin:video:1", "video", { title: "Video 1" });
   page.appendItem("myplugin:video:2", "video", { title: "Video 2" });
   
-  page.loading = false;  // Required!
+  page.loading = false;
 });
 
 new page.Route("myplugin:video:(.*)", function(page, id) {
-  console.log("Loading video " + id);  // console instead of showtime
+  console.log("Loading video " + id);  // console.log вместо showtime.print.
   
   page.type = "video";
-  page.source = "videoparams:{...}";
+  page.source = "videoparams:" + JSON.stringify({
+    title: "Video " + id,
+    sources: [{ url: "http://example.com/video.mp4" }]
+  });
   page.loading = false;
 });
 ```
@@ -565,8 +606,8 @@ new page.Route("myplugin:video:(.*)", function(page, id) {
 2. ❌ `plugin.addURI()` → ✅ `new page.Route()`
 3. ❌ `(function(plugin){...})(this)` → ✅ Прямые `require()`
 4. ❌ `showtime.print()` → ✅ `console.log()`
-5. ✅ Добавлен `page.type = "directory"`
-6. ✅ Добавлен `page.loading = false`
+5. ✅ Добавлен `page.type = "directory"` для каталога и `"video"` для маршрута видео.
+6. ✅ `page.loading = false` сбрасывает индикатор и в API v1, и в API v2.
 
 ---
 
@@ -583,35 +624,35 @@ new page.Route("myplugin:video:(.*)", function(page, id) {
 **Пример:**
 
 ```
-Контекст: Я разрабатываю плагин Movian API v2
-Задача: Нужно добавить функцию поиска
-Требования: 
-  - Глобальный поиск через page.Searcher
-  - Поиск по названию видео
-  - Отображение до 20 результатов
+Контекст: Я разрабатываю плагин Movian API v2 для Duktape
+Задача: Добавить глобальный поиск через `page.Searcher`
+Требования:
+  - Искать по названию видео и показывать не больше 20 результатов
+  - Использовать поля ответа только из приложенной схемы API
 Ограничения:
-  - ES5 синтаксис (без Promise)
-  - Обработка ошибок HTTP
-Формат: Дай только код функции с комментариями
+  - ES5: без `let`/`const`, стрелочных функций, Promise и `async`
+  - Импортировать `movian/page` и `movian/http`, обработать ошибку
+  - Если endpoint или схема не приложены, сначала запросить их
+Формат: Дай фрагмент с необходимыми импортами и комментариями. Укажи `mdev check js main.js` и, если среда подготовлена, `mdev run --name dev -p .`.
 ```
 
 ### 4.2 Предоставление контекста
 
 **Всегда указывайте:**
 
-1. **Версия API:** API v2 (или v1 для старых плагинов)
-2. **Целевая платформа:** Movian media player
-3. **Ограничения:** ES5, без Promise/async-await
+1. **Версия API:** API v2 для нового кода; API v1 — только как исходный материал при миграции.
+2. **Целевая платформа:** Movian media player и Duktape
+3. **Ограничения:** ES5, без Promise и `async`/`await`
 4. **Существующий код:** если есть
 
 **Пример контекста:**
 
 ```
 Контекст проекта:
-- Movian plugin API v2
-- ES5 JavaScript (var, function, без стрелочных функций)
-- Используются модули: movian/page, movian/service, movian/http
-- Целевой сайт: example.com (имеет REST API)
+- Movian plugin API v2, Duktape, ES5 JavaScript
+- Используются только необходимые модули: movian/page, movian/service, movian/http
+- Целевой сайт: example.com
+- Схема REST API приложена ниже; если её нет, сначала попроси её у меня.
 ```
 
 ### 4.3 Итеративная разработка
@@ -634,27 +675,28 @@ new page.Route("myplugin:video:(.*)", function(page, id) {
 
 **Итерация 1 — База:**
 ```
-Создай базовый плагин для example.com.
-Нужен сервис и главная страница с категориями.
+Создай базовый плагин Movian API v2 для example.com на ES5.
+Нужны полный манифест, сервис и главная страница с категориями. Если схема API не приложена, не выдумывай её: сначала сделай локальную страницу категорий без сетевых запросов или задай уточняющий вопрос.
 ```
 
 **Итерация 2 — Контент:**
 ```
-Добавь загрузку видео с API example.com.
-Используй http.request для GET запроса.
+Добавь загрузку видео для API Movian v2 на ES5, используя приложенную схему сайта и `http.request`. Если базовый URL или поля ответа отсутствуют, запроси их; не подставляй вымышленный endpoint.
 ```
 
 **Итерация 3 — Поиск:**
 ```
-Добавь глобальный поиск через page.Searcher.
+Добавь глобальный поиск через `page.Searcher` к этому плагину API v2. Используй ES5, импортируй `movian/page` и `movian/http`, и опирайся на схему API из контекста.
 ```
 
 **Итерация 4 — Улучшения:**
 ```
-Добавь обработку ошибок и кэширование.
+Добавь обработку ошибок и кэширование только при наличии реального API и определённого срока/условия инвалидирования кэша. Сохрани ES5 и не меняй контракты маршрутов.
 ```
 
 ### 4.4 Проверка сгенерированного кода
+
+Сценарии запуска, наблюдения и независимой проверки есть в [учебнике AI](../ai-handbook/working-with-ai.md).
 
 **Всегда проверяйте:**
 
@@ -666,14 +708,14 @@ new page.Route("myplugin:video:(.*)", function(page, id) {
 
 **Чек-лист проверки:**
 
-```javascript
-// Проверьте, что код содержит:
-✓ page.type = "directory" | "video"
-✓ page.loading = false
-✓ var (не let/const)
-✓ function() {} (не () => {})
-✓ require('movian/...')
-✓ try-catch для http.request
+```text
+Проверьте, что код содержит:
+- page.type = "directory" или "video"
+- page.loading = false
+- var (не let/const)
+- function() {} (не стрелочную функцию)
+- require('movian/...')
+- try-catch для http.request
 ```
 
 ---
@@ -686,37 +728,43 @@ new page.Route("myplugin:video:(.*)", function(page, id) {
 
 **Шаги с AI:**
 
-1. **Анализ сайта:**
+1. **Передать схему API:**
    ```
-   Сайт video.example.com имеет API:
+   Предположим, что документация сайта предоставила такую схему:
    - GET /api/categories — список категорий
    - GET /api/videos?category=X — видео в категории
    - GET /api/search?q=X — поиск
-   
-   Создай структуру плагина для этого API.
+
+   Сначала проверь, достаточно ли схемы для кода. Если не хватает базового URL,
+   полей ответа или требований авторизации, задай уточняющий вопрос. Не выдавай
+   эти условные пути за работающий API сайта.
    ```
 
 2. **Базовый код:**
    ```
-   Создай main.js с:
-   - Сервисом "Video Example"
-   - Страницей категорий (/api/categories)
-   - Страницей видео (/api/videos?category=X)
-   - Обработкой JSON
+   Для Movian API v2 и Duktape создай ES5 main.js с:
+   - сервисом "Video Example" и маршрутом категорий;
+   - запросами только по предоставленной схеме;
+   - проверкой JSON и ошибками для пользователя;
+   - всеми нужными require() и корректным page.type/page.loading.
+   Если данные пока не предоставлены, оставь сетевую часть не реализованной и попроси спецификацию.
    ```
 
 3. **Добавление поиска:**
    ```
-   Добавь page.Searcher для /api/search?q={query}
+   Добавь `page.Searcher` для Movian API v2 на ES5, используя
+   `/api/search?q={query}` из предоставленной схемы. Импортируй нужные модули,
+   обработай HTTP-ошибку и не придумывай базовый URL или поля ответа.
    ```
 
 4. **Обработка ошибок:**
    ```
-   Добавь try-catch для всех HTTP запросов
-   и отображение ошибок пользователю.
+   Проверь каждый HTTP-запрос в ES5-коде API v2. Обработай ошибку запроса и
+   некорректный JSON; не логируй секреты. Сохрани текущие маршруты и скажи,
+   какие случаи ты не можешь проверить без запуска в Movian.
    ```
 
-**Результат:** Рабочий плагин за 4 итерации
+**Результат:** Черновик, который нужно проверить по документации API, синтаксису и запуску на тестовом плеере.
 
 ---
 
@@ -736,26 +784,30 @@ new page.Route("example:start", function(page) {
 
 **Запрос к AI:**
 ```
-У меня есть плагин с категориями. Добавь глобальный поск.
+У меня есть плагин Movian API v2 с категориями. Добавь глобальный поиск для `page.Searcher`.
 
 Текущий код:
 [new page.Route("example:start", ...)]
 
-API поиска: GET /api/search?q={query}
-Ответ: { results: [{ title, url, thumb }] }
+API: GET `[предоставленный мной базовый URL]/api/search?q={query}`.
+Ответ: `{ results: [{ title, url, thumb }] }`.
 
-Дай полный код с Searcher.
+Используй ES5 для Duktape, импортируй `movian/page` и `movian/http`, задай `page.type = "directory"` и обработай ошибку запроса. Не придумывай базовый URL и не используй Promise. Дай код с импортами и поясни, что нужно заменить.
 ```
 
 **Результат:**
 ```javascript
-// Добавить в main.js:
+// Фрагмент с импортами; замените example.com на реальный API-хост.
+var page = require('movian/page');
+var http = require('movian/http');
+
 new page.Searcher("Example Videos", Plugin.path + "icon.png",
   function(page, query) {
+    page.type = "directory";
     page.metadata.title = "Search: " + query;
     
     try {
-      var response = http.request("http://api.example.com/search?q=" + 
+      var response = http.request("http://api.example.com/search?q=" +
                                   encodeURIComponent(query));
       var data = JSON.parse(response.toString());
       
@@ -767,7 +819,7 @@ new page.Searcher("Example Videos", Plugin.path + "icon.png",
           });
         });
       } else {
-        page.appendPassiveItem("label", {
+        page.appendPassiveItem("label", null, {
           title: "No results found"
         });
       }
@@ -784,9 +836,9 @@ new page.Searcher("Example Videos", Plugin.path + "icon.png",
 
 ### Сценарий 3: Исправление ошибки пагинации
 
-**Проблема:** "Загрузить еще" не работает
+**Проблема:** при прокрутке до конца списка новые элементы не загружаются
 
-**Исходный код (с ошибкой):**
+**Исходный код с ошибкой (фрагмент, импорты опущены намеренно):**
 ```javascript
 new page.Route("example:videos", function(page) {
   var pageNum = 1;
@@ -805,9 +857,9 @@ new page.Route("example:videos", function(page) {
 });
 ```
 
-**Запрос к AI:**
+**Запрос к AI (для Movian API v2):**
 ```
-Пагинация не работает — при нажатии "Загрузить еще" ничего не происходит.
+Пагинация не работает: при прокрутке до конца списка новые элементы не добавляются. Проверь `page.paginator` для Movian API v2, ES5 для Duktape и используй только поля из указанной схемы ответа.
 
 Код:
 [показываем код]
@@ -822,14 +874,18 @@ API возвращает:
 Найди и исправь ошибку.
 ```
 
-**Анализ AI:**
-1. Нет `page.type = "directory"`
-2. Нет `page.loading = false`
-3. Нет вызова `page.paginator()` для первой загрузки
-4. Нет обработки ошибок
+**Разбор ошибки:**
+1. API возвращает `totalPages`, но код читает `data.hasMore`; такого поля нет, поэтому результат `undefined` выключает пагинацию.
+2. Нужно вычислять наличие следующей страницы сравнением текущего номера с `totalPages`.
+3. Маршруту нужно задать `page.type = "directory"` и завершить начальную загрузку.
+4. Для первой страницы нужно вызвать `page.paginator()`; HTTP-ошибки следует обработать.
 
-**Исправленный код:**
+**Исправленный код (фрагмент; URL и поля должны совпадать с реальной схемой API):**
+
 ```javascript
+var page = require('movian/page');
+var http = require('movian/http');
+
 new page.Route("example:videos", function(page) {
   page.type = "directory";
   page.metadata.title = "Videos";
@@ -838,7 +894,9 @@ new page.Route("example:videos", function(page) {
   var totalPages = 1;
   
   page.paginator = function() {
+    if (pageNum > totalPages) return false;
     try {
+      // Замените пример на URL и поля из документации API.
       var response = http.request("http://api.example.com/videos?page=" + pageNum);
       var data = JSON.parse(response.toString());
       
@@ -858,8 +916,9 @@ new page.Route("example:videos", function(page) {
     }
   };
   
-  // Load first page
+  // Загрузить первую страницу.
   page.paginator();
+  page.loading = false;
 });
 ```
 
@@ -867,7 +926,7 @@ new page.Route("example:videos", function(page) {
 
 ### Сценарий 4: Миграция API v1 → v2
 
-**Исходный код (API v1):**
+**Исходный код (API v1; endpoint example.com — демонстрационная заглушка):**
 ```javascript
 (function(plugin) {
   var logo = plugin.path + "logo.png";
@@ -875,10 +934,14 @@ new page.Route("example:videos", function(page) {
   plugin.createService("Old Plugin", "old:start", "video", true, logo);
   
   plugin.addURI("old:start", function(page) {
+    page.type = "directory";
     page.appendItem("old:cat:1", "directory", { title: "Category 1" });
+    page.loading = false;
   });
   
   plugin.addURI("old:cat:(.*)", function(page, id) {
+    page.type = "directory";
+    page.metadata.title = "Category " + id;
     showtime.print("Loading " + id);
     var url = "http://api.example.com/cat/" + id;
     var response = showtime.httpReq(url);
@@ -887,27 +950,28 @@ new page.Route("example:videos", function(page) {
     data.items.forEach(function(item) {
       page.appendItem(item.url, "video", { title: item.title });
     });
+    page.loading = false;
   });
 })(this);
 ```
 
 **Запрос к AI:**
 ```
-Перепиши этот плагин на API v2. Дай полный код с пояснениями изменений.
+Перепиши этот плагин на Movian API v2 для Duktape. Дай полный ES5-код с нужными импортами и поясни изменения. Не выдумывай endpoint или поля ответа; при нехватке схемы сначала спроси. Укажи `mdev check js main.js` и `mdev run --name dev -p .` для проверок.
 
 [вставляем код выше]
 ```
 
-**Результат:**
+**Результат (фрагмент `main.js`; адрес `api.example.com` замените на реальный API-хост):**
 
 ```javascript
-// API v2 Migration
+// Миграция на API v2.
 
 var service = require('movian/service');
 var page = require('movian/page');
 var http = require('movian/http');
 
-// Create service (note: Plugin.path is global)
+// Создать сервис; Plugin.path — глобальный объект.
 service.create(
   "Old Plugin",
   "old:start",
@@ -916,24 +980,26 @@ service.create(
   Plugin.path + "logo.png"
 );
 
-// Main page
+// Главная страница.
 new page.Route("old:start", function(page) {
-  page.type = "directory";  // Added: required in v2
+  page.type = "directory";  // Тип каталога.
   page.metadata.title = "Old Plugin";
   
   page.appendItem("old:cat:1", "directory", { title: "Category 1" });
   
-  page.loading = false;  // Added: required in v2
+  page.loading = false;
 });
 
-// Category page
+// Страница категории.
 new page.Route("old:cat:(.*)", function(page, id) {
-  console.log("Loading " + id);  // Changed: showtime.print → console.log
+  page.type = "directory";
+  page.metadata.title = "Category " + id;
+  console.log("Loading " + id);  // Вместо showtime.print.
   
-  try {  // Added: error handling
+  try {  // Обработать ошибки запроса и разбора.
     var url = "http://api.example.com/cat/" + id;
-    var response = http.request(url);  // Changed: showtime.httpReq → http.request
-    var data = JSON.parse(response.toString());  // Changed: added toString()
+    var response = http.request(url);  // Адрес замените на endpoint реального API.
+    var data = JSON.parse(response.toString());  // Явное преобразование HttpResponse в текст.
     
     if (data.items && Array.isArray(data.items)) {
       data.items.forEach(function(item) {
@@ -945,17 +1011,17 @@ new page.Route("old:cat:(.*)", function(page, id) {
     console.error("Error: " + e.message);
   }
   
-  page.loading = false;  // Added: required in v2
+  page.loading = false;
 });
 ```
 
 **Изменения объяснены:**
-1. ❌ `(function(plugin){...})(this)` → ✅ Удалено, используем `require()`
+1. ❌ `(function(plugin){...})(this)` → ✅ Удалено, используются `require()`
 2. ❌ `plugin.createService()` → ✅ `service.create()`
 3. ❌ `plugin.addURI()` → ✅ `new page.Route()`
 4. ❌ `showtime.httpReq()` → ✅ `http.request()`
 5. ❌ `showtime.print()` → ✅ `console.log()`
-6. ❌ `JSON.parse(response)` → ✅ `JSON.parse(response.toString())`
+6. `JSON.parse(response)` и `JSON.parse(response.toString())` работают одинаково; явное преобразование может сделать код понятнее.
 7. ✅ Добавлен `page.type = "directory"`
 8. ✅ Добавлен `page.loading = false`
 9. ✅ Добавлен try-catch для обработки ошибок
@@ -992,7 +1058,7 @@ showtime.alert("Error");              // ❌ Не существует!
 **Примеры ошибок:**
 ```javascript
 // ❌ Не работает в Movian
-const title = "Video";           // const не поддерживается
+const title = "Video";           // const принимается, но это не ES5: пишите var
 let count = 0;                   // let не поддерживается
 items.forEach(v => { ... });     // стрелочные функции не работают
 fetch(url).then(r => r.json());  // Promise и fetch не поддерживаются
@@ -1030,7 +1096,7 @@ AI: [генерирует код с OAuth2]
 
 1. **Сложная бизнес-логика** — AI не понимает специфику вашего проекта
 2. **Нестандартные API** — если API сайта имеет необычную структуру
-3. **Отладка** — AI не может запустить и протестировать код
+3. **Отладка** — без доступа к тестовому плееру AI не может проверить поведение кода в Movian
 4. **Оптимизация** — AI генерирует рабочий, но не всегда оптимальный код
 5. **Безопасность** — AI может предложить небезопасные решения
 
@@ -1083,32 +1149,34 @@ AI = быстрый прототип + шаблоны
 
 ### Быстрый старт
 ```
-Создай плагин Movian API v2 для [сайт].
-Нужны: сервис, категории, видео.
-ES5, полный код plugin.json и main.js.
+Создай плагин Movian API v2 для [сайт] на ES5 для Duktape.
+Нужны: сервис, категории, видео, полный валидный `plugin.json` и `main.js` с импортами.
+Используй только документированный API сайта; если его схема или базовый URL не приложены, сначала спроси меня.
 ```
 
 ### Добавление функции
 ```
-Добавь [функция] в плагин.
+Добавь [функция] в плагин Movian API v2 на ES5.
 Текущий код: [вставить код]
-Использовать [модуль].
-Дай только новый код.
+Использовать только подтверждённые методы модуля [модуль].
+Дай фрагмент с нужными `require()` и состоянием страницы; если не хватает API-схемы, задай вопрос.
 ```
 
 ### Исправление ошибки
 ```
-Исправь ошибку: [описание]
+Найди причину ошибки в плагине Movian API v2 для Duktape.
 Код: [вставить код]
 Ошибка: [текст ошибки]
+Сохрани ES5, назови проверяемую причину, предложи исправленный фрагмент с imports и `page.type`/`page.loading`, когда это относится к маршруту.
 ```
 
 ### Рефакторинг
 ```
-Оптимизируй код:
+Отрефактори плагин Movian API v2, сохранив его наблюдаемое поведение.
 [вставить код]
 
 Требования: [что улучшить]
+Оставь ES5 для Duktape, не меняй маршрут и формат данных без причины; покажи нужные imports и поясни риск.
 ```
 
 ### Объяснение
@@ -1119,8 +1187,10 @@ ES5, полный код plugin.json и main.js.
 
 ### Миграция
 ```
-Перепиши с API v1 на API v2:
+Перепиши исходный плагин с API v1 на Movian API v2.
 [вставить код v1]
 
-Дай полный код v2 с пояснениями.
+Дай полный валидный `plugin.json` и полный ES5 `main.js` с нужными `require()`.
+Используй корректный `videoparams:` JSON с `sources`; не выдумывай URL и API сайта.
+Поясни, что изменилось и что нужно проверить на плеере.
 ```

@@ -8,17 +8,17 @@ This plugin showcases sophisticated search patterns including:
 
 - **Multi-Source Search**: Aggregating results from multiple content sources
 - **Search History**: Persistent storage of user search queries
-- **Smart Suggestions**: Context-aware search recommendations
-- **Result Filtering**: Advanced sorting and filtering options
-- **Asynchronous Operations**: Non-blocking search with Promise-based architecture
-- **Performance Optimization**: Caching and efficient result aggregation
+- **Smart Suggestions**: Prefix matches from history and a fixed list
+- **Result Sorting**: Relevance, year, rating, or title
+- **Asynchronous Operations**: Callback-based search across simulated sources
+- **Result Aggregation**: Collects callbacks from enabled sources; the cache helper below is standalone
 
 ## Features Demonstrated
 
 ### 🔍 Advanced Search Capabilities
 - Multi-source search aggregation
 - Configurable search sources (Movies, TV Shows, Music)
-- Real-time search suggestions
+- Prefix-matched suggestions from history and a fixed list
 - Search history with persistence
 - Result sorting by relevance, year, rating, or title
 
@@ -26,10 +26,10 @@ This plugin showcases sophisticated search patterns including:
 - Search history storage using `movian/store`
 - User preference persistence
 - Configurable search behavior
-- Cache management for performance
+- Standalone cache helper pattern; `main.js` does not use it
 
 ### ⚡ Asynchronous Architecture
-- Promise-based search operations
+- Callback-based search operations
 - Parallel search execution across sources
 - Non-blocking UI updates
 - Error handling and recovery
@@ -39,7 +39,7 @@ This plugin showcases sophisticated search patterns including:
 - Popular search suggestions
 - Category-specific search
 - Search refinement options
-- Loading states and progress indicators
+- Loading state updates while source callbacks complete
 
 ## File Structure
 
@@ -47,19 +47,21 @@ This plugin showcases sophisticated search patterns including:
 search-plugin/
 ├── plugin.json          # Plugin manifest
 ├── main.js              # Main implementation
-├── logo.png             # Plugin icon (optional)
+├── logo.png             # Not included; add one or remove "icon" from plugin.json
 └── README.md            # This documentation
 ```
 
 ## Installation
 
-1. Copy the `search-plugin` directory to your Movian plugins folder
-2. Restart Movian or reload plugins
-3. The plugin will appear as "Advanced Search" in the main menu
+Run the development plugin from its directory:
+```bash
+movian -p /path/to/search-plugin
+```
+"Advanced Search" appears on the home screen. Press Shift+F5 after editing.
 
 ## Configuration
 
-Configure search behavior through: Settings → Plugins → Search Plugin
+Configure search behavior through: Settings → Applications and installed plugins → Search Plugin
 
 ### Search Sources
 - **Search Movies**: Enable/disable movie search
@@ -76,55 +78,54 @@ Configure search behavior through: Settings → Plugins → Search Plugin
 
 ### Search Source Interface
 
-Each search source implements a common interface:
+Each source reports availability and completes through an error-first callback. This is an interface fragment; `config` is the shared object filled by settings callbacks. Call exactly once with results or an error.
+- `enabled()` determines whether the aggregator starts this source.
+- `options.maxResults` gives each source its per-query result limit.
+- A successful callback has `(null, results)`; a failed callback receives an error.
 
 ```javascript
 var searchSource = {
     name: "Source Name",
-    enabled: function() { 
-        return settings.enableSource; 
+    enabled: function() {
+        return config.enableSource;
     },
-    search: function(query, options) {
-        return new Promise(function(resolve, reject) {
-            // Perform search and resolve with results array
-            resolve(results);
-        });
+    search: function(query, options, callback) {
+        var results = [];
+        // Fill results, then call callback(null, results) or callback(error).
+        callback(null, results);
     }
 };
 ```
 
 ### Result Aggregation
 
+This standalone aggregator passes the same options object to every source, logs failures, and retains results from successful sources. The built-in `performSearch` in `main.js` reports a source error.
+- With no enabled sources, the callback receives an empty array immediately.
+- Each started source must call back once so the pending count can reach zero.
+
 ```javascript
-function performSearch(query, options) {
-    var promises = [];
-    
-    // Collect enabled sources
-    for (var sourceId in searchSources) {
-        var source = searchSources[sourceId];
-        if (source.enabled()) {
-            promises.push(source.search(query, options));
-        }
-    }
-    
-    // Wait for all searches and combine results
-    return Promise.all(promises).then(function(resultSets) {
-        var allResults = [];
-        resultSets.forEach(function(results) {
-            allResults = allResults.concat(results);
+function parallelSearch(query, options, sources, callback) {
+    var all = [], pending = sources.length;
+    if (!pending) return callback(null, all);
+    sources.forEach(function(source) {
+        source.search(query, options, function(err, results) {
+            if (err) console.log("Search failed for " + source.name + ": " + err.message);
+            else all = all.concat(results);
+            if (--pending === 0) callback(null, all);
         });
-        
-        // Sort by relevance, year, rating, or title
-        return sortResults(allResults, options.sortBy);
     });
 }
 ```
 
 ### Search History Management
 
+This fragment uses the `getSearchHistory()` helper in `main.js`. History is stored as a top-level array on `storage`, so assigning the new array schedules persistence.
+- The newest query is first, and duplicate queries are removed.
+- The stored list is limited to the last 50 queries.
+
 ```javascript
 function addToSearchHistory(query) {
-    if (!settings.enableHistory) return;
+    if (!config.enableHistory) return;
     
     var history = getSearchHistory();
     
@@ -150,27 +151,24 @@ function addToSearchHistory(query) {
 
 Add a new search source for your content:
 
+`searchSources` and `config` are declared in `main.js`; this fragment also needs an `enableMySource` setting callback. Replace the placeholder endpoint with your service.
+- The placeholder response must contain an `items` array with the fields mapped below.
+- The callback receives either an error or a normalized results array.
+
 ```javascript
+var http = require('movian/http');
+
 searchSources.mySource = {
     name: "My Content Source",
-    enabled: function() { 
-        return settings.enableMySource; 
-    },
-    search: function(query, options) {
-        return new Promise(function(resolve, reject) {
+    enabled: function() { return config.enableMySource; },
+    search: function(query, options, callback) {
+        http.request('https://api.example.com/search', {
+            args: { q: query, limit: options.maxResults || 20 }
+        }, function(err, response) {
+            if (err) return callback(new Error(err));
+            var results;
             try {
-                // Make API request
-                var response = http.request('https://api.example.com/search', {
-                    args: {
-                        q: query,
-                        limit: options.maxResults || 20
-                    }
-                });
-                
-                var data = JSON.parse(response.toString());
-                
-                // Transform to standard format
-                var results = data.items.map(function(item) {
+                results = JSON.parse(response.toString()).items.map(function(item) {
                     return {
                         type: 'video',
                         title: item.title,
@@ -183,17 +181,20 @@ searchSources.mySource = {
                         source: 'mySource'
                     };
                 });
-                
-                resolve(results);
-            } catch (error) {
-                reject(error);
+            } catch (e) {
+                return callback(e);
             }
+            callback(null, results);
         });
     }
 };
 ```
 
 ### Advanced Result Filtering
+
+This helper is optional and is not called by `main.js`; the built-in search implementation sorts results but does not filter them.
+- The helper supports year bounds, minimum rating, genre, and result type.
+- Add a filter step to a real source only when those fields are present.
 
 ```javascript
 function filterResults(results, filters) {
@@ -218,9 +219,13 @@ function filterResults(results, filters) {
 
 ### Search Analytics
 
+This fragment assumes `storage` is the object returned by `store.create(...)`. Clone it before changing nested values, then assign the clone back to `storage.searchAnalytics` so the store proxy observes the update.
+- The helper counts each query and accumulates result totals by source.
+- Call it from a source or route that has the query, count, and source names.
+
 ```javascript
 function trackSearchAnalytics(query, resultCount, sources) {
-    var analytics = storage.searchAnalytics || {};
+    var analytics = JSON.parse(JSON.stringify(storage.searchAnalytics || {}));
     
     // Track popular queries
     if (!analytics.popularQueries) analytics.popularQueries = {};
@@ -243,6 +248,11 @@ function trackSearchAnalytics(query, resultCount, sources) {
 ## Performance Optimization
 
 ### Result Caching
+
+This is a standalone in-memory cache helper; `main.js` does not call it.
+Entries expire after ten minutes; cache keys include both the query and enabled source names.
+- `getCachedResults` returns `null` when the entry has expired or has no key.
+- The cache is process-local and is lost when Movian unloads the plugin.
 
 ```javascript
 var searchCache = {};
@@ -270,38 +280,37 @@ function setCachedResults(query, sources, results) {
 
 ### Debounced Search
 
+The search route's `performSearch(query, options, callback)` accepts the same callback after this delay.
+`clearTimeout` cancels a pending call before the next timer is scheduled; only the latest query reaches the search function.
+The default delay is 300 milliseconds.
+
 ```javascript
 var searchTimeout;
 
 function debouncedSearch(query, callback, delay) {
-    clearTimeout(searchTimeout);
+    if (searchTimeout) clearTimeout(searchTimeout);
     searchTimeout = setTimeout(function() {
-        performSearch(query).then(callback);
+        performSearch(query, {}, callback);
     }, delay || 300);
 }
 ```
 
 ### Parallel vs Sequential Search
 
-```javascript
-// Parallel search (faster, more resource intensive)
-function parallelSearch(query, sources) {
-    var promises = sources.map(function(source) {
-        return source.search(query);
-    });
-    
-    return Promise.all(promises);
-}
+The main implementation starts enabled sources in parallel and waits for their callbacks. A sequential variant is not used here.
+This is useful when sources are independent; each request still uses its own callback.
 
-// Sequential search (slower, less resource intensive)
-function sequentialSearch(query, sources) {
-    return sources.reduce(function(promise, source) {
-        return promise.then(function(results) {
-            return source.search(query).then(function(newResults) {
-                return results.concat(newResults);
-            });
+```javascript
+function parallelSearch(query, options, sources, callback) {
+    var all = [], pending = sources.length;
+    if (!pending) return callback(null, all);
+    sources.forEach(function(source) {
+        source.search(query, options, function(err, results) {
+            if (err) console.log("Search failed for " + source.name + ": " + err.message);
+            else all = all.concat(results);
+            if (--pending === 0) callback(null, all);
         });
-    }, Promise.resolve([]));
+    });
 }
 ```
 
@@ -309,58 +318,29 @@ function sequentialSearch(query, sources) {
 
 ### Graceful Degradation
 
-```javascript
-function robustSearch(query, sources) {
-    var promises = sources.map(function(source) {
-        return source.search(query).catch(function(error) {
-            console.warn("Search failed for source " + source.name + ": " + error.message);
-            return []; // Return empty results instead of failing
-        });
-    });
-    
-    return Promise.all(promises).then(function(resultSets) {
-        var successfulSources = 0;
-        var allResults = [];
-        
-        resultSets.forEach(function(results, index) {
-            if (results.length > 0) {
-                successfulSources++;
-                allResults = allResults.concat(results);
-            }
-        });
-        
-        if (successfulSources === 0) {
-            throw new Error("All search sources failed");
-        }
-        
-        return allResults;
-    });
-}
-```
+The main route reports a source error. For partial results instead, use the callback aggregator shown in Result Aggregation: log a failed source, keep successful results, and call back after every source settles.
+The standalone aggregator omits a failed source's results while allowing other source callbacks to complete.
 
 ### Retry Logic
 
+Retries use the source callback contract; `1000 * retries` is linear backoff in milliseconds.
+`maxRetries` counts retries after the first attempt. The last callback receives the final error if every attempt fails.
+For `maxRetries = 3`, the source is called at most four times.
+
 ```javascript
-function searchWithRetry(source, query, maxRetries) {
+function searchWithRetry(source, query, options, maxRetries, callback) {
     var retries = 0;
-    
     function attempt() {
-        return source.search(query).catch(function(error) {
-            if (retries < maxRetries) {
+        source.search(query, options, function(err, results) {
+            if (err && retries < maxRetries) {
                 retries++;
-                console.log("Retrying search, attempt " + retries);
-                return new Promise(function(resolve) {
-                    setTimeout(function() {
-                        resolve(attempt());
-                    }, 1000 * retries); // Exponential backoff
-                });
-            } else {
-                throw error;
+                setTimeout(attempt, 1000 * retries);
+                return;
             }
+            callback(err, results);
         });
     }
-    
-    return attempt();
+    attempt();
 }
 ```
 
@@ -368,44 +348,45 @@ function searchWithRetry(source, query, maxRetries) {
 
 ### Mock Search Sources
 
+This fragment replaces an existing source's callback function while test mode is enabled.
+The assignment is deliberately made to the existing source property, not a function declaration inside the conditional.
+
 ```javascript
-// Test mode with mock data
-var TEST_MODE = false;
+var TEST_MODE = true;
 
 if (TEST_MODE) {
-    searchSources.movies.search = function(query, options) {
-        return Promise.resolve([
-            {
-                type: 'movie',
-                title: 'Test Movie: ' + query,
-                description: 'Mock movie result',
-                year: 2023,
-                rating: '8.5',
-                relevance: 0.9,
-                source: 'movies'
-            }
-        ]);
+    searchSources.movies.search = function(query, options, callback) {
+        callback(null, [{
+            type: 'movie',
+            title: 'Test Movie: ' + query,
+            description: 'Mock movie result',
+            year: 2023,
+            rating: '8.5',
+            relevance: 0.9,
+            source: 'movies'
+        }]);
     };
 }
 ```
 
 ### Performance Monitoring
 
+Wrap a callback-based search source to measure the completed request and forward its error and results unchanged.
+The wrapper does not change the source result shape and logs a warning when elapsed time exceeds five seconds.
+It logs elapsed milliseconds and the number of returned results.
+
 ```javascript
 function monitorSearchPerformance(searchFunction) {
-    return function(query, options) {
+    return function(query, options, callback) {
         var startTime = Date.now();
-        
-        return searchFunction(query, options).then(function(results) {
+        searchFunction(query, options, function(err, results) {
             var duration = Date.now() - startTime;
-            console.log("Search completed in " + duration + "ms, " + results.length + " results");
-            
-            // Log slow searches
+            console.log("Search completed in " + duration + "ms, " +
+                        (results ? results.length : 0) + " results");
             if (duration > 5000) {
                 console.warn("Slow search detected: " + duration + "ms for query '" + query + "'");
             }
-            
-            return results;
+            callback(err, results);
         });
     };
 }
@@ -413,28 +394,27 @@ function monitorSearchPerformance(searchFunction) {
 
 ## Compatibility
 
-- **Movian Version**: 5.0+
 - **API Version**: 2 (ECMAScript)
 - **Storage**: Uses `movian/store` for persistence
-- **Network**: Requires internet for external search sources
-- **Platforms**: All supported Movian platforms
+- **Network**: Built-in sources use simulated results; the custom-source snippet uses an API placeholder
+- **Compatibility**: Checked against movian6 sources
 
 ## Common Use Cases
 
-### Content Discovery Platform
-- Aggregate content from multiple streaming services
-- Unified search across different content types
-- Personalized recommendations based on search history
+### Content Discovery Demo
+- Aggregate simulated movie, TV, and music results
+- Search the built-in sources from one query
+- Suggest history prefixes and a fixed list of common terms
 
-### Media Library Search
-- Search local and network media libraries
-- Metadata-based filtering and sorting
-- Advanced search with multiple criteria
+### Media Library Extension
+- Replace simulated callbacks with a source for a real library
+- Sort returned metadata by relevance, year, rating, or title
+- Add filtering in an application-specific source
 
-### Live Content Search
-- Real-time search of live streams
-- Dynamic content discovery
-- Social media integration
+### Live Content Extension
+- Adapt the callback source example to a live-content API
+- Return current results through the same callback contract
+- Add any required authentication in the source's settings
 
 ## Related Documentation
 

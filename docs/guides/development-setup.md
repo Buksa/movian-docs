@@ -7,31 +7,36 @@ This guide helps you set up a complete development environment for Movian develo
 ### Required Tools
 
 - **Git**: Version control
-- **C/C++ Compiler**: GCC, Clang, or MSVC
-- **CMake**: Build system (3.15+)
-- **Python**: Build scripts (3.7+)
+- **C and C++ compilers**: GCC or Clang (`gnu99` support for C)
+- **GNU Make** and `pkg-config`: the build system
+- **CMake**: only to build the bundled `libsmb2` dependency on Linux
 
 ### Platform-Specific Requirements
 
 #### Linux
 
 ```bash
-sudo apt-get install build-essential cmake git python3
-sudo apt-get install libfreetype6-dev libssl-dev libsqlite3-dev
+sudo apt-get update
+sudo apt-get install -y git build-essential \
+    pkg-config cmake \
+    curl libsqlite3-dev \
+    libfreetype6-dev libfontconfig1-dev \
+    libx11-dev libxext-dev \
+    libgl1-mesa-dev libpulse-dev \
+    libssl-dev libavahi-client-dev \
+    libxss-dev libxxf86vm-dev \
+    libvdpau-dev
 ```
 
 #### Windows
 
-- Visual Studio 2019+ with C++ workload
-- Git for Windows
-- CMake
-- Python 3.7+
+There is no native Windows build of Movian. On Windows use Movian Go or WSL2, see [Windows](../installation/windows.md).
 
 #### macOS
 
 ```bash
 xcode-select --install
-brew install cmake python3
+brew install yasm
 ```
 
 ## IDE Setup
@@ -43,23 +48,14 @@ brew install cmake python3
 Install these extensions:
 
 - C/C++ (Microsoft)
-- CMake Tools
 - GitLens
 - Markdown All in One
 
 #### Configuration
 
-Create `.vscode/settings.json`:
-
-```json
-{
-  "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
-  "cmake.buildDirectory": "${workspaceFolder}/build",
-  "files.associations": {
-    "*.view": "xml"
-  }
-}
-```
+The build is Make-based; no CMake provider or build-directory setting is
+needed. Open the repository as a folder and run `./configure` and `make` from
+its root. `.view` files use GLW syntax, not XML.
 
 Create `.vscode/launch.json`:
 
@@ -71,8 +67,8 @@ Create `.vscode/launch.json`:
       "name": "Debug Movian",
       "type": "cppdbg",
       "request": "launch",
-      "program": "${workspaceFolder}/build/movian",
-      "args": ["--debug"],
+      "program": "${workspaceFolder}/build.linux/movian",
+      "args": ["-d"],
       "cwd": "${workspaceFolder}",
       "environment": [],
       "externalConsole": false
@@ -83,53 +79,46 @@ Create `.vscode/launch.json`:
 
 ### CLion
 
-1. Open project folder
-2. CLion auto-detects CMake configuration
-3. Set build configuration to Debug
-4. Configure run configuration with debug flags (see [Command-Line Options](command-line-options.md))
+1. Open the project folder as a Makefile project.
+2. Run `./configure` once, then build with `make`.
+3. Run `build.linux/movian` with `-d` and set the project root as the working directory.
 
 ### Xcode
 
-```bash
-mkdir build && cd build
-cmake .. -G Xcode
-open movian.xcodeproj
-```
+For macOS, use Xcode's “External Build System” target with `make` as the tool.
+The only Xcode project in the source tree is for iOS and tvOS:
+`ios/Movian.xcodeproj`.
 
 ### Code::Blocks
 
-1. Open Code::Blocks
-2. File → Open → Select `movian` directory
-3. Build → Build Project
-4. Configure debugger in Settings → Debugger
+No Code::Blocks project is provided. Any editor can be used; configure and
+build Movian from the repository root with `./configure` and `make`.
 
 ## Building from Source
 
 ### Clone Repository
 
 ```bash
-git clone https://github.com/andoma/movian.git
+git clone -b movian6 https://github.com/Buksa/movian.git
 cd movian
-git submodule update --init --recursive
 ```
 
 ### Configure Build
 
 ```bash
-mkdir build && cd build
-cmake .. -DCMAKE_BUILD_TYPE=Debug
+./configure
 ```
 
 ### Build
 
 ```bash
-cmake --build . --parallel
+make -j$(nproc)
 ```
 
 ### Run
 
 ```bash
-./movian --debug
+./build.linux/movian -d     # run from the repository root
 ```
 
 ## Development Workflow
@@ -144,12 +133,10 @@ cmake --build . --parallel
 
 ### Testing
 
-```bash
-# Run tests
-ctest
+There is no `ctest` or `make test` target. Build and run the affected feature:
 
-# Run with debug logging
-./movian --debug --trace
+```bash
+./build.linux/movian -d
 ```
 
 ### Debugging
@@ -157,46 +144,43 @@ ctest
 #### GDB (Linux)
 
 ```bash
-gdb ./movian
-(gdb) run --debug
+gdb ./build.linux/movian
+(gdb) run -d
 (gdb) bt  # backtrace on crash
 ```
 
 #### LLDB (macOS)
 
 ```bash
-lldb ./movian
-(lldb) run --debug
+lldb ./build.osx/Movian.app/Contents/MacOS/movian
+(lldb) run -d
 (lldb) bt  # backtrace on crash
 ```
-
-#### Visual Studio (Windows)
-
-1. Open solution in Visual Studio
-2. Set breakpoints
-3. Press F5 to debug
 
 ## Plugin Development
 
 ### Setup Plugin Directory
 
 ```bash
-mkdir -p ~/.hts/movian/plugins/my-plugin
-cd ~/.hts/movian/plugins/my-plugin
+# A plugin can live in any directory; point Movian at it with -p
+mkdir -p ~/movian-plugins/my-plugin
+cd ~/movian-plugins/my-plugin
+# create plugin.json and the entry script here, then:
+cd /path/to/movian && ./build.linux/movian -p ~/movian-plugins/my-plugin
 ```
 
 ### Live Development
 
-1. Edit plugin files
-2. Restart Movian or reload plugins
-3. Test changes
+1. Edit plugin files.
+2. Use “Reload page” in the page’s side menu to reload a `-p` plugin and its page.
+3. Test changes.
 
 ### Debugging Plugins
 
 Enable plugin debug logging:
 
 ```bash
-movian --debug plugin
+./build.linux/movian -d -p /path/to/my-plugin
 ```
 
 ## UI Development
@@ -204,13 +188,13 @@ movian --debug plugin
 ### View File Editing
 
 1. Edit view files in skin directory
-2. Some builds support live reload (Ctrl+R)
+2. Press F5 to reload the UI after editing a view file. “Reload page” (or Shift+F5) reloads a `-p` plugin and its page, but not cached views.
 3. Check logs for syntax errors
 
 ### Testing UI Changes
 
 ```bash
-movian --debug glw
+./build.linux/movian -d --debug-glw
 ```
 
 ## Documentation Development
@@ -240,9 +224,7 @@ mkdocs build
 
 ### Code Formatting
 
-```bash
-clang-format -i src/**/*.c src/**/*.h
-```
+There is no formatter configuration; follow the style of the surrounding code.
 
 ### Static Analysis
 
@@ -253,27 +235,35 @@ cppcheck src/
 ### Memory Debugging
 
 ```bash
-valgrind --leak-check=full ./movian
+valgrind --leak-check=full ./build.linux/movian
 ```
 
 ## Troubleshooting
 
 ### Build Fails
 
-- Clean build directory: `rm -rf build`
-- Update submodules: `git submodule update --init --recursive`
+- Clean build output: run `make distclean`, then configure again with `./configure`.
+- If configure reports a missing submodule, initialize the named path with `git submodule update --init <path>`.
 - Check dependencies are installed
 
 ### Runtime Crashes
 
-- Build with debug symbols: `-DCMAKE_BUILD_TYPE=Debug`
-- Run with debugger
-- Check logs in `~/.hts/movian/log`
+Build with debug symbols and no optimization:
+
+```bash
+./configure --build=debug --optlevel=0 --extra-cflags=-g
+make BUILD=debug
+```
+
+`--optlevel=0` disables optimization; `--extra-cflags=-g` requests debug symbols.
+
+Check logs in `~/.cache/movian/log/movian-0.log`; older runs are rotated to
+`movian-1.log`, `movian-2.log`, and later numbered files.
 
 ## Next Steps
 
 - [Building on Linux](../installation/linux.md)
-- [Building on Windows](../installation/windows.md)
+- [Windows (WSL2)](../installation/windows.md)
 - [Building on macOS](../installation/macos.md)
 - [Plugin Development](../plugins/getting-started.md)
 - [UI Development](../ui/getting-started.md)

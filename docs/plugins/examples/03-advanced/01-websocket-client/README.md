@@ -15,4 +15,4 @@ Example of WebSocket communication in Movian.
 
 ## Usage
 
-Demonstrates bidirectional communication.
+Run `movian -p <path to this directory>` and open "WebSocket Demo" on the home screen. Select Connect / Disconnect, then Send Test Message; the example uses `wss://ws.example.com/echo` as a placeholder, and `wss://` requires an OpenSSL-enabled build.

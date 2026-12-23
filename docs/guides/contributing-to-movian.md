@@ -17,7 +17,7 @@ Guide for contributing to the Movian project.
 ### Fork Repository
 
 ```bash
-git clone https://github.com/andoma/movian.git
+git clone -b movian6 https://github.com/YOUR_USERNAME/movian.git   # your GitHub fork of Buksa/movian
 cd movian
 ```
 
@@ -28,7 +28,7 @@ See [Build System](../installation/build-system.md) for platform-specific instru
 ### Create Branch
 
 ```bash
-git checkout -b feature/my-feature
+git checkout -b feature/my-feature movian6
 ```
 
 ## Code Contributions
@@ -74,6 +74,11 @@ See [Documentation Standards](../meta/documentation-standards.md).
 
 ## Testing
 
+CI does not build Movian. It checks plugin API metadata
+(`python3 support/devtools/metadata/gen.py --check` and
+`python3 -m unittest discover -s tests/tooling/metadata -v`), GLW geometry unit
+tests, and whitespace with `git diff --check`.
+
 - Test on multiple platforms
 - Test edge cases
 - Verify no regressions
@@ -84,7 +89,6 @@ See [Documentation Standards](../meta/documentation-standards.md).
 - Be respectful
 - Help others
 - Share knowledge
-- Follow code of conduct
 
 ## See Also
 

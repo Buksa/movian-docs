@@ -1,32 +1,31 @@
 # Linux Installation Guide
 
-This guide covers building and installing Movian on various Linux distributions from source code.
+This guide covers building Movian from source on Linux distributions.
 
 ## Quick Installation (Ubuntu/Debian)
 
-For Ubuntu 16.04+ and Debian 9+:
+For Ubuntu and Debian:
 
 ```bash
 # 1. Install dependencies
 sudo apt-get update
-sudo apt-get install -y \
-    git build-essential \
-    libfreetype6-dev libfontconfig1-dev libxext-dev \
-    libgl1-mesa-dev libasound2-dev libgtk2.0-dev \
-    libxss-dev libxxf86vm-dev libxv-dev libvdpau-dev \
-    yasm libpulse-dev libssl-dev curl \
-    libwebkitgtk-dev libsqlite3-dev libavahi-client-dev
+sudo apt-get install -y git build-essential \
+    pkg-config cmake \
+    curl libsqlite3-dev \
+    libfreetype6-dev libfontconfig1-dev \
+    libx11-dev libxext-dev \
+    libgl1-mesa-dev libpulse-dev \
+    libssl-dev libavahi-client-dev \
+    libxss-dev libxxf86vm-dev \
+    libvdpau-dev
 
 # 2. Clone and build
-git clone https://github.com/andoma/movian.git
+git clone -b movian6 https://github.com/Buksa/movian.git
 cd movian
 ./configure
 make -j$(nproc)
 
-# 3. Install (optional)
-sudo make install
-
-# 4. Run
+# 3. Run from the source directory
 ./build.linux/movian
 ```
 
@@ -37,121 +36,108 @@ sudo make install
 #### Ubuntu 20.04 LTS (Focal Fossa)
 ```bash
 sudo apt-get update
-sudo apt-get install -y \
-    git build-essential pkg-config \
+# Install build tools and development headers used by configure.linux
+sudo apt-get install -y git build-essential \
+    pkg-config cmake \
+    curl libsqlite3-dev \
     libfreetype6-dev libfontconfig1-dev \
-    libxext-dev libgl1-mesa-dev \
-    libasound2-dev libpulse-dev \
-    libgtk2.0-dev libxss-dev \
-    libxxf86vm-dev libxv-dev libvdpau-dev \
-    yasm libssl-dev curl \
-    libwebkitgtk-3.0-dev libsqlite3-dev \
-    libavahi-client-dev
+    libx11-dev libxext-dev \
+    libgl1-mesa-dev libpulse-dev \
+    libssl-dev libavahi-client-dev \
+    libxss-dev libxxf86vm-dev \
+    libvdpau-dev
 ```
 
 #### Ubuntu 18.04 LTS (Bionic Beaver)
 ```bash
 sudo apt-get update
-sudo apt-get install -y \
-    git build-essential pkg-config \
+# Install build tools and development headers used by configure.linux
+sudo apt-get install -y git build-essential \
+    pkg-config cmake \
+    curl libsqlite3-dev \
     libfreetype6-dev libfontconfig1-dev \
-    libxext-dev libgl1-mesa-dev \
-    libasound2-dev libpulse-dev \
-    libgtk2.0-dev libxss-dev \
-    libxxf86vm-dev libxv-dev libvdpau-dev \
-    yasm libssl-dev curl \
-    libwebkitgtk-dev libsqlite3-dev \
-    libavahi-client-dev
+    libx11-dev libxext-dev \
+    libgl1-mesa-dev libpulse-dev \
+    libssl-dev libavahi-client-dev \
+    libxss-dev libxxf86vm-dev \
+    libvdpau-dev
 ```
 
 #### Debian 11 (Bullseye)
 ```bash
 sudo apt-get update
-sudo apt-get install -y \
-    git build-essential pkg-config \
+# Install build tools and development headers used by configure.linux
+sudo apt-get install -y git build-essential \
+    pkg-config cmake \
+    curl libsqlite3-dev \
     libfreetype6-dev libfontconfig1-dev \
-    libxext-dev libgl1-mesa-dev \
-    libasound2-dev libpulse-dev \
-    libgtk2.0-dev libxss-dev \
-    libxxf86vm-dev libxv-dev libvdpau-dev \
-    yasm libssl-dev curl \
-    libwebkit2gtk-4.0-dev libsqlite3-dev \
-    libavahi-client-dev
+    libx11-dev libxext-dev \
+    libgl1-mesa-dev libpulse-dev \
+    libssl-dev libavahi-client-dev \
+    libxss-dev libxxf86vm-dev \
+    libvdpau-dev
 ```
 
 ### Fedora/CentOS/RHEL
 
 #### Fedora 34+
 ```bash
-sudo dnf update
-sudo dnf install -y \
-    git gcc gcc-c++ make pkg-config \
-    freetype-devel fontconfig-devel \
+# Install build tools and development headers used by configure.linux
+sudo dnf install -y git gcc gcc-c++ make \
+    pkgconf-pkg-config cmake curl \
+    sqlite-devel freetype-devel \
+    fontconfig-devel libX11-devel \
     libXext-devel mesa-libGL-devel \
-    alsa-lib-devel pulseaudio-libs-devel \
-    gtk2-devel libXScrnSaver-devel \
-    libXxf86vm-devel libXv-devel \
-    libvdpau-devel yasm openssl-devel \
-    curl-devel webkitgtk3-devel \
-    sqlite-devel avahi-devel
+    pulseaudio-libs-devel openssl-devel \
+    avahi-devel libXScrnSaver-devel \
+    libXxf86vm-devel libvdpau-devel
 ```
 
 #### CentOS 8/RHEL 8
 ```bash
-# Enable EPEL repository
-sudo dnf install -y epel-release
-sudo dnf config-manager --set-enabled powertools
-
-sudo dnf install -y \
-    git gcc gcc-c++ make pkg-config \
-    freetype-devel fontconfig-devel \
+# Install build tools and development headers used by configure.linux
+sudo dnf install -y git gcc gcc-c++ make \
+    pkgconf-pkg-config cmake curl \
+    sqlite-devel freetype-devel \
+    fontconfig-devel libX11-devel \
     libXext-devel mesa-libGL-devel \
-    alsa-lib-devel pulseaudio-libs-devel \
-    gtk2-devel libXScrnSaver-devel \
-    libXxf86vm-devel libXv-devel \
-    libvdpau-devel yasm openssl-devel \
-    curl-devel sqlite-devel avahi-devel
+    pulseaudio-libs-devel openssl-devel \
+    avahi-devel libXScrnSaver-devel \
+    libXxf86vm-devel libvdpau-devel
 ```
 
 #### CentOS 7/RHEL 7
 ```bash
-# Enable EPEL repository
-sudo yum install -y epel-release
-
-sudo yum install -y \
-    git gcc gcc-c++ make pkg-config \
-    freetype-devel fontconfig-devel \
+# Install build tools and development headers used by configure.linux
+sudo yum install -y git gcc gcc-c++ make \
+    pkgconf-pkg-config cmake curl \
+    sqlite-devel freetype-devel \
+    fontconfig-devel libX11-devel \
     libXext-devel mesa-libGL-devel \
-    alsa-lib-devel pulseaudio-libs-devel \
-    gtk2-devel libXScrnSaver-devel \
-    libXxf86vm-devel libXv-devel \
-    libvdpau-devel yasm openssl-devel \
-    curl-devel sqlite-devel avahi-devel
-
-# Note: May need newer GCC for C99 support
-sudo yum install -y centos-release-scl
-sudo yum install -y devtoolset-8-gcc devtoolset-8-gcc-c++
-scl enable devtoolset-8 bash
+    pulseaudio-libs-devel openssl-devel \
+    avahi-devel libXScrnSaver-devel \
+    libXxf86vm-devel libvdpau-devel
 ```
 
 ### Arch Linux
 
 ```bash
-# Install dependencies
-sudo pacman -S --needed \
-    git base-devel pkg-config \
-    freetype2 fontconfig libxext \
-    mesa alsa-lib pulseaudio gtk2 \
-    libxss libxxf86vm libxv libvdpau \
-    yasm openssl curl webkit2gtk \
-    sqlite avahi
+# Install build tools and development headers used by configure.linux
+sudo pacman -S --needed git base-devel \
+    cmake curl sqlite freetype2 \
+    fontconfig libx11 libxext \
+    mesa libpulse openssl \
+    avahi libxss libxxf86vm \
+    libvdpau
 
-# Build and install
-git clone https://github.com/andoma/movian.git
+# Clone and build
+git clone -b movian6 https://github.com/Buksa/movian.git
 cd movian
 ./configure
 make -j$(nproc)
-sudo make install
+
+# Run from the source directory
+./build.linux/movian
 ```
 
 ### openSUSE
@@ -159,31 +145,29 @@ sudo make install
 #### openSUSE Leap 15.x
 ```bash
 sudo zypper refresh
-sudo zypper install -y \
-    git gcc gcc-c++ make pkg-config \
-    freetype2-devel fontconfig-devel \
+# Install build tools and development headers used by configure.linux
+sudo zypper install -y git gcc gcc-c++ make \
+    pkg-config cmake curl \
+    sqlite3-devel freetype2-devel \
+    fontconfig-devel libX11-devel \
     libXext-devel Mesa-libGL-devel \
-    alsa-devel libpulse-devel \
-    gtk2-devel libXss-devel \
-    libXxf86vm-devel libXv-devel \
-    libvdpau-devel yasm libopenssl-devel \
-    libcurl-devel webkit2gtk3-devel \
-    sqlite3-devel libavahi-devel
+    libpulse-devel libopenssl-devel \
+    libavahi-devel libXss-devel \
+    libXxf86vm-devel libvdpau-devel
 ```
 
 #### openSUSE Tumbleweed
 ```bash
 sudo zypper refresh
-sudo zypper install -y \
-    git gcc gcc-c++ make pkg-config \
-    freetype2-devel fontconfig-devel \
+# Install build tools and development headers used by configure.linux
+sudo zypper install -y git gcc gcc-c++ make \
+    pkg-config cmake curl \
+    sqlite3-devel freetype2-devel \
+    fontconfig-devel libX11-devel \
     libXext-devel Mesa-libGL-devel \
-    alsa-devel libpulse-devel \
-    gtk2-devel libXss-devel \
-    libXxf86vm-devel libXv-devel \
-    libvdpau-devel yasm libopenssl-3-devel \
-    libcurl-devel webkit2gtk3-devel \
-    sqlite3-devel libavahi-devel
+    libpulse-devel libopenssl-devel \
+    libavahi-devel libXss-devel \
+    libXxf86vm-devel libvdpau-devel
 ```
 
 ## Build Process
@@ -191,7 +175,7 @@ sudo zypper install -y \
 ### 1. Clone Repository
 
 ```bash
-git clone https://github.com/andoma/movian.git
+git clone -b movian6 https://github.com/Buksa/movian.git
 cd movian
 ```
 
@@ -213,7 +197,7 @@ cd movian
 # Disable optional features
 ./configure --disable-webkit --disable-vdpau
 
-# Custom installation prefix
+# Custom data prefix (not an install destination)
 ./configure --prefix=/opt/movian
 
 # Specify compiler
@@ -232,14 +216,22 @@ make -j4
 # Verbose output for debugging
 make V=1
 ```
+### Debug Build Configuration
 
-### 4. Install (Optional)
+The repository provides a Linux debug configuration script. It also requires
+the GMP and GnuTLS development packages (`libgmp-dev` and `libgnutls28-dev`).
 
 ```bash
-# System-wide installation (requires root)
-sudo make install
+./support/configure-linux-debug.sh
+make BUILD=debug -j$(nproc)
+```
 
-# Or run from build directory
+For SteamOS, see the source tree's `support/flatpak/README.md`.
+
+### 4. Run
+
+```bash
+# Run from the source directory; there is no make install target
 ./build.linux/movian
 ```
 
@@ -249,12 +241,11 @@ sudo make install
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--release` | Optimized release build | Debug build |
-| `--prefix=PATH` | Installation prefix | `/usr/local` |
-| `--disable-webkit` | Disable WebKit HTML rendering | Enabled |
+| `--release` | Optimized release build | `-O2` with `DEBUG` defined |
+| `--prefix=PATH` | Set the data path prefix | `/usr/local` |
+| `--enable-webpopup` | Web popup; the Linux configure script does not set up WebKit, so do not use it on Linux | Disabled |
 | `--disable-vdpau` | Disable VDPAU video acceleration | Enabled |
-| `--disable-pulse` | Disable PulseAudio support | Enabled |
-| `--glw-frontend=none` | Disable GLW UI (headless) | X11 frontend |
+| `--disable-libpulse` | Disable PulseAudio support | Enabled |
 | `--enable-bughunt` | Enable debugging features | Disabled |
 
 ### Advanced Options
@@ -263,14 +254,14 @@ sudo make install
 # Cross-compilation
 ./configure --arch=arm --cpu=cortex-a7
 
-# Static linking
-./configure --enable-static --disable-shared
+# There is no static-link option
+make "$PWD/build.linux/movian.bundle"   # resources built in
 
 # Custom library paths
 ./configure --extra-cflags="-I/opt/include" --extra-ldflags="-L/opt/lib"
 
-# Sanitizers for debugging
-./configure --extra-cflags="-fsanitize=address" --extra-ldflags="-fsanitize=address"
+# AddressSanitizer
+./configure --sanitize=address --extra-cflags=-fno-omit-frame-pointer
 ```
 
 ## Troubleshooting
@@ -306,13 +297,12 @@ sudo apt-get install gcc-8 g++-8
 
 #### Library Version Issues
 ```bash
-# Error: WebKit version too old
-# Disable WebKit if not needed
-./configure --disable-webkit
+# Error: webkit/webkit.h: No such file or directory
+# Configure again without --enable-webpopup
 
 # Error: OpenSSL version incompatible
-# Use system OpenSSL or disable
-./configure --disable-openssl
+# Use the bundled PolarSSL instead of system OpenSSL
+./configure --enable-polarssl
 ```
 
 ### Runtime Issues
@@ -322,8 +312,8 @@ sudo apt-get install gcc-8 g++-8
 # Check library dependencies
 ldd build.linux/movian
 
-# Error: libssl.so.1.1: cannot open shared object file
-sudo apt-get install libssl1.1
+# Identify missing shared libraries, then install the package that provides one
+ldd build.linux/movian | grep 'not found'
 
 # Error: libpulse.so.0: cannot open shared object file
 sudo apt-get install libpulse0
@@ -342,7 +332,7 @@ sudo usermod -a -G video $USER
 #### Display Issues
 ```bash
 # Error: Cannot connect to X server
-export DISPLAY=:0
+# Run Movian from a graphical session with a working X11 display
 
 # Error: GLX extension not available
 # Install proper graphics drivers
@@ -372,7 +362,7 @@ cat > .vscode/c_cpp_properties.json << 'EOF'
             ],
             "defines": [],
             "compilerPath": "/usr/bin/gcc",
-            "cStandard": "c99",
+            "cStandard": "gnu99",
             "cppStandard": "c++11",
             "intelliSenseMode": "linux-gcc-x64"
         }
@@ -412,9 +402,8 @@ valgrind --leak-check=full --show-leak-kinds=all ./build.linux/movian
 
 #### AddressSanitizer
 ```bash
-# Build with AddressSanitizer
-./configure --extra-cflags="-fsanitize=address -fno-omit-frame-pointer" \
-           --extra-ldflags="-fsanitize=address"
+# Build with AddressSanitizer and retain frame pointers
+./configure --sanitize=address --extra-cflags=-fno-omit-frame-pointer
 make -j$(nproc)
 
 # Run normally - crashes will show detailed info
@@ -426,14 +415,14 @@ make -j$(nproc)
 ### Build Optimizations
 
 ```bash
-# Maximum optimization
-./configure --optlevel=3 --release
+# Configure release optimization
+./configure --release
 
-# Link-time optimization (GCC 4.9+)
-./configure --extra-cflags="-flto" --extra-ldflags="-flto"
+# Build with the compiler's standard optimization settings
+make -j$(nproc)
 
 # Native CPU optimization
-./configure --extra-cflags="-march=native -mtune=native"
+./configure --extra-cflags=-march=native
 ```
 
 ### Runtime Optimizations
@@ -442,14 +431,22 @@ make -j$(nproc)
 # Set CPU governor to performance
 echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
 
-# Increase process priority
-nice -n -10 ./build.linux/movian
+# Run at a higher priority (requires root)
+sudo nice -n -10 sudo -u "$USER" ./build.linux/movian
 
 # Use dedicated GPU (NVIDIA Optimus)
 __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia ./build.linux/movian
 ```
 
 ## System Integration
+
+Before creating a desktop entry for a system-wide path, build the bundled
+executable and copy it into place:
+
+```bash
+make "$PWD/build.linux/movian.bundle"
+sudo cp build.linux/movian.bundle /usr/local/bin/movian
+```
 
 ### Desktop Integration
 
@@ -483,31 +480,10 @@ xdg-mime default movian.desktop video/x-msvideo
 
 ### Service Installation
 
-#### Systemd Service (for headless operation)
-```bash
-# Create service file
-sudo tee /etc/systemd/system/movian.service << 'EOF'
-[Unit]
-Description=Movian Media Player
-After=network.target
+#### Starting with the Desktop Session
 
-[Service]
-Type=simple
-User=movian
-Group=movian
-ExecStart=/usr/local/bin/movian --headless
-Restart=always
-RestartSec=10
-
-[Install]
-WantedBy=multi-user.target
-EOF
-
-# Create user and enable service
-sudo useradd -r -s /bin/false movian
-sudo systemctl enable movian
-sudo systemctl start movian
-```
+Movian is a graphical player and has no headless mode, so it is not run as a
+system service. To start it with your desktop, use the desktop entry above.
 
 ## Next Steps
 
@@ -525,6 +501,4 @@ After successful installation:
 - `README.markdown` - Original build instructions
 - `support/configure.inc` - Common configuration options
 
-**Accuracy Status:** 🟢 Verified on Ubuntu 20.04, Fedora 34, Arch Linux  
-**Last Updated:** November 2025  
-**Tested Platforms:** Ubuntu 18.04+, Debian 10+, Fedora 32+, CentOS 8+, Arch Linux
+**Checked against:** Buksa/movian `movian6` 08cbfc5fd source; not built on these distributions.

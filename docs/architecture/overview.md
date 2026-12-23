@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Movian is a cross-platform media player built with a modular architecture that separates core functionality, [plugin system](../reference/glossary.md#plugin-system), and user interface rendering. The application is primarily written in C/C++ with JavaScript plugin support and a custom [OpenGL](../reference/glossary.md#opengl)-based [UI system](../reference/glossary.md#ui-system) called [GLW](../reference/glossary.md#glw-opengl-widget) ([OpenGL](../reference/glossary.md#opengl) [Widget](../reference/glossary.md#widget)).
+Movian is a cross-platform media player built with a modular architecture that separates core functionality, [plugin system](../reference/glossary.md#plugin-system), and user interface rendering. The application is primarily written in C (with Objective-C on macOS/iOS and Java glue on Android), with JavaScript plugin support and a custom [OpenGL](../reference/glossary.md#opengl)-based [UI system](../reference/glossary.md#ui-system) called [GLW](../reference/glossary.md#glw-opengl-widget) ([OpenGL](../reference/glossary.md#opengl) [Widget](../reference/glossary.md#widget)).
 
 ## High-Level Architecture
 
@@ -17,13 +17,13 @@ graph TB
     B --> H[GLW UI System<br/>ui/glw/]
     
     E --> I[ECMAScript Runtime<br/>ecmascript/]
-    E --> J[Plugin Loading<br/>ZIP Archives]
+    E --> J[Plugin Loading<br/>ZIP or directory]
     
     F --> K[Page Management]
     F --> L[History Stack]
     F --> M[URL Routing]
     
-    H --> N[View Files<br/>.view XML]
+    H --> N[View Files<br/>.view markup]
     H --> O[Skin System<br/>glwskins/]
     H --> P[OpenGL Rendering]
     
@@ -65,9 +65,9 @@ graph TB
 ### 3. Plugin System
 
 **Plugin Manager** (`src/plugins.c`)
-- Plugin discovery and loading from ZIP archives
+- Plugin discovery and loading from ZIP packages or development directories
 - Repository management and updates
-- Dependency resolution and version checking
+- Version checking (minimum Movian version from `showtimeVersion`)
 - Auto-installation based on content detection
 
 **ECMAScript Runtime** (`src/ecmascript/`)
@@ -82,13 +82,13 @@ graph TB
 - Custom OpenGL-based widget system
 - View file parsing and compilation
 - Layout engine and event handling
-- Animation an[navigator](../reference/glossary.md#navigator)ion system
+- Animation and transition system
 
 **Skin System** (`glwskins/`)
 - Theme and appearance management
 - View file inheritance and preprocessing
 - Device-specific adaptations
-- Runtime skin switching
+- Skin selection (`flat` or `old`), applied after restart
 
 ### 5. Media Engine
 
@@ -104,7 +104,7 @@ graph TB
 1. **Initialization Groups**: Components are initialized in dependency order
 2. **Property Tree Setup**: Global property hierarchy established
 3. **Service Registration**: Core services register with the service manager
-4. **[glw](../reference/glossary.md#glw-opengl-widget)gin Loading**: Installed plugins are discovered and loaded
+4. **Plugin Loading**: a background thread discovers and loads installed plugins
 5. **UI Initialization**: GLW system starts and loads default skin
 6. **Navigation Ready**: Navigator becomes available for page requests
 
@@ -122,11 +122,15 @@ graph TB
 
 ## Threading Model
 
-### Main Thread
-- UI rendering and event processing
-- Property system updates
-- Plugin JavaScript execution
-- Navigation and page management
+### Threads
+
+- **UI thread** (on Linux the main thread): GLW layout, rendering, input
+- **Property dispatch threads** (`propdispatch`): deliver property notifications
+- **Plugin loading thread** (`swinst`): loads installed plugins and checks repositories
+- **Navigation threads** (`navopen`): open a page, including a plugin's route handler
+- **JavaScript timers** (`estimer`): run `setTimeout`/`setInterval` callbacks
+
+One plugin's JavaScript never runs on two threads at once: each plugin context has its own lock.
 
 ### Background Threads
 - Network operations and HTTP requests
@@ -154,7 +158,7 @@ sequenceDiagram
     U->>N: Open URL
     N->>B: Route to handler
     B->>P: Load content (if plugin)
-    P->>B: Return data/UI
+    P->>B: Fill page.model properties
     B->>N: Page content
     N->>UI: Update display
     UI->>U: Render content
@@ -178,24 +182,21 @@ sequenceDiagram
 ## Security Model
 
 ### Plugin Sandboxing
-- **File Access Control**: Restricted filesystem access
-- **Network Permissions**: Controlled HTTP/HTTPS access
+- **File Access Control**: plugin JavaScript file functions are limited by an ACL (`es_fs.c`)
+- **Network**: plugins may request any URL; there is no network permission system
 - **API Limitations**: Selective native function exposure
-- **Resource Limits**: Memory and execution constraints
+- **Resource accounting**: JavaScript memory use is measured per plugin; no memory or execution-time limit is enforced
 
 ### Content Security
 - **URL Validation**: Safe URL handling and parsing
-- **Input Sanitization**: Protection against malicious content
-- **Certificate Validation**: HTTPS certificate checking
-- **Content Type Verification**: MIME type validation
+- **Input Sanitization**: no dedicated content-sanitization layer
+- **Certificate Validation**: off by default; a plugin request is verified only when it passes `verifySSL: true`
 
 ## Configuration Management
 
-### Settings Hierarchy
-1. **Default Values**: Built-in application defaults
-2. **System Settings**: Platform-specific configurations
-3. **User Preferences**: User-customizable settings
-4. **Plugin Settings**: Plugin-specific configurations
+### Settings
+
+Settings use Movian's persistent path; plugin data is stored under that path, separately from the cache path.
 
 ### Storage Locations
 - **Persistent Path**: User data and settings
@@ -228,7 +229,7 @@ sequenceDiagram
 ### Rendering Optimization
 - **GPU Acceleration**: OpenGL-based rendering pipeline
 - **Texture Management**: Efficient texture loading and caching
-- **Layout Caching**: Pre-computed layout information
+- **Per-frame layout**: GLW lays out the widget tree on every frame
 - **Animation Optimization**: Smooth transitions and effects
 
-This architecture provides a solid foundation for media playback while maintaining extensibility through plugins and customization through the skin system. The modular design allows for platform-specific optimizations while keeping the core functionality consistent across all supported platforms.[skin system](../reference/glossary.md#skin-system)[OpenGL](../reference/glossary.md#opengl)[Property system](../reference/glossary.md#property-system)[Reference Counting](../reference/glossary.md#reference-counting)
+This architecture provides a solid foundation for media playback while maintaining extensibility through plugins and customization through the skin system. The modular design allows for platform-specific optimizations while keeping the core functionality consistent across all supported platforms.

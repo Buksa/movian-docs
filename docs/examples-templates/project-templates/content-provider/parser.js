@@ -5,6 +5,8 @@
  * Customize parsing logic based on your content source format.
  */
 
+var html = require('movian/html');
+
 /**
  * Parse JSON API response into media items
  */
@@ -19,7 +21,7 @@ exports.parseMediaItems = function(data) {
       title: item.title || item.name || "Untitled",
       description: item.description || item.synopsis || "",
       thumbnail: item.thumbnail || item.poster || item.image,
-      videoUrl: item.video_url || item.stream_url,
+      videoUrl: item.videoUrl || item.video_url || item.stream_url,
       duration: parseDuration(item.duration),
       year: parseInt(item.year) || null,
       rating: parseFloat(item.rating) || null,
@@ -27,6 +29,11 @@ exports.parseMediaItems = function(data) {
     };
   });
 };
+
+function attr(element, name) {
+  var a = element.attributes.getNamedItem(name);
+  return a ? a.value : null;
+}
 
 /**
  * Parse HTML content (for scraping)
@@ -47,8 +54,8 @@ exports.parseHTML = function(htmlString) {
       if (titleEl && linkEl) {
         items.push({
           title: titleEl.textContent,
-          url: linkEl.attributes.href,
-          thumbnail: imgEl ? imgEl.attributes.src : null
+          url: attr(linkEl, 'href'),
+          thumbnail: imgEl ? attr(imgEl, 'src') : null
         });
       }
     });

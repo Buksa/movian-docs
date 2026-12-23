@@ -1,5 +1,8 @@
 # Skin Performance and Maintainability Best Practices
 
+!!! warning "Put `cloner(...)` inside a parent widget"
+    Some examples show only a fragment that starts with `cloner(...)`. In a real view file it must stand inside a parent, for example `widget(list_y, { ... })`. At the top level of a view file it crashes the player.
+
 ## Overview
 
 Creating a high-performance, maintainable Movian skin requires careful attention to widget hierarchy, resource management, animation optimization, and code organization. This guide provides comprehensive best practices based on analysis of the official Movian flat skin and real-world skin development experience.
@@ -23,7 +26,7 @@ Creating a high-performance, maintainable Movian skin requires careful attention
 
 **Minimize Nesting Depth**
 
-Deep widget hierarchies require more layout work.
+Deep widget hierarchies can make layout relationships harder to inspect; nest only when grouping or layering requires it.
 
 ❌ **Bad Practice**:
 ```view
@@ -51,7 +54,7 @@ widget(container_y, {
 });
 ```
 
-**Impact**: Fewer nested widgets mean less layout work.
+**Impact**: A flatter hierarchy is easier to inspect and refactor; profile before claiming a runtime speedup.
 
 ### Use filterConstraint Attributes
 
@@ -210,8 +213,8 @@ widget(container_z, {
   });
   
   widget(container_x, {
-    widget(icon, { source: $self.icon; });
-    widget(label, { caption: $self.title; });
+    widget(icon, { source: $self.metadata.icon; });
+    widget(label, { caption: $self.metadata.title; });
   });
 });
 ```
@@ -236,7 +239,7 @@ widget(container_z, {
 }
 
 // Usage
-ListItem($self.icon, $self.title, navOpen($self.url));
+ListItem($self.metadata.icon, $self.metadata.title, navOpen($self.url));
 ```
 
 ### Consistent Naming Conventions
@@ -409,10 +412,9 @@ widget(displacement, {
 - `iir(value, n)`: move `1/n` of the way to `value` each frame; larger `n` is slower
 - `iir(value, n, true)`: rise to the target immediately and fade down smoothly
 
-**Speed Guidelines**:
-- Fast animations: 2-4 (button highlights, hover effects)
-- Normal animations: 4-8 (fades, transitions)
-- Slow animations: 8-16 (background changes, large movements)
+**Tuning**:
+
+Use the divisor already present in the copied skin as a starting point. A larger divisor makes `iir()` respond more slowly; adjust it incrementally and inspect the result on the target device. These are tuning choices, not performance guarantees.
 
 ### Avoid Animation Overload
 
@@ -646,7 +648,7 @@ widget(container_x, {
 widget(container_z, {
   focusable: true;
   onEvent(activate, {
-    trace("Activated", $self.title);
+    trace("Activated", $self.metadata.title);
     fireEvent(navOpen($self.url));
   });
 });

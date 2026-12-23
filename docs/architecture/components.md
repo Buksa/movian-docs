@@ -2,7 +2,7 @@
 
 ## Overview
 
-Movian's architecture is built around a modular [component](../reference/glossary.md#component) system where different subsystems communicate through well-defined interfaces. The core architecture follows a layered approach with clear separation of concerns between the native C/C++ core, the JavaScript plugin runtime, and the UI rendering system.
+Movian's architecture is built around a modular [component](../reference/glossary.md#component) system where different subsystems communicate through well-defined interfaces. The core architecture follows a layered approach with clear separation of concerns between the native C core, the JavaScript plugin runtime, and the UI rendering system.
 
 ## Core [Component](../reference/glossary.md#component) Architecture
 
@@ -76,8 +76,8 @@ prop_set(nav->nav_prop_curpage, "url", PROP_SET_STRING, url);
 // Component B subscribes to changes
 prop_subscribe(0,
     PROP_TAG_CALLBACK_STRING, url_changed_callback, opaque,
-    PROP_TAG_ROOT, nav->nav_prop_curpage,
-    PROP_TAG_NAME("url"),
+    PROP_TAG_NAMED_ROOT, nav->nav_prop_curpage, "page",
+    PROP_TAG_NAME("page", "url"),
     NULL);
 ```
 
@@ -121,7 +121,7 @@ graph TB
     C --> F[Settings Service]
     C --> G[Plugin Manager Service]
     D --> H[Content Providers]
-    D --> I[Search Providers]
+    D --> I[Plugin-created shortcuts on the home page]
     E --> J[Network Discovery]
     E --> K[UPnP/DLNA Services]
 ```
@@ -145,16 +145,17 @@ sequenceDiagram
     M->>P: prop_init() - Initialize property tree
     M->>S: settings_init() - Load configuration
     M->>N: nav_init() - Initialize navigation
-    M->>PS: plugins_init() - Load plugins
+    M->>PS: plugins_init() - Plugin manager and -p plugins
+    M->>M: Start background threads (load installed plugins)
     M->>U: UI system initialization
-    M->>M: Start background threads
 ```
 
 **Initialization Groups:**
-- **INIT_GROUP_NET**: Network subsystem initialization
-- **INIT_GROUP_GRAPHICS**: Graphics and UI initialization  
-- **INIT_GROUP_IPC**: Inter-process communication
-- **INIT_GROUP_API**: External API initialization
+- **INIT_GROUP_NET**: network and TLS setup, network status, early BitTorrent and usage reporting
+- **INIT_GROUP_GRAPHICS**: FreeType font rasterizer; the UI itself starts later from platform `main`
+- **INIT_GROUP_IPC**: input and inter-process interfaces such as stdin, CEC and LIRC, depending on platform
+- **INIT_GROUP_API**: JavaScript engine, HTTP control API, screenshot and metadata services
+- **INIT_GROUP_ASYNCIO**: network servers and discovery on the asyncio thread
 
 ### 2. Component Dependencies
 
@@ -200,7 +201,7 @@ static void nav_eventsink(void *opaque, event_t *e) {
 }
 
 // Property-based state updates
-prop_set(nav->nav_prop_can_go_back, PROP_SET_INT, can_go_back);
+prop_set_int(nav->nav_prop_can_go_back, can_go_back);
 ```
 
 ### 2. Plugin System Integration
@@ -222,8 +223,6 @@ stateDiagram-v2
     Running --> Unloading : plugin_unload()
     Unloading --> [*]
     
-    Running --> Suspended : System pause
-    Suspended --> Running : System resume
 ```
 
 ### 3. UI System Communication
@@ -264,15 +263,21 @@ prop_ref_dec(p);  // Decrement reference, cleanup if zero
 
 ### 2. Subscription Management
 
-Property subscriptions are automatically cleaned up:
+A subscription can be told that its property was destroyed; it must then unsubscribe itself:
 
 ```c
-// Subscription with automatic cleanup
-prop_sub_t *sub = prop_subscribe(PROP_SUB_TRACK_DESTROY,
-    PROP_TAG_CALLBACK, callback_func, opaque,
+// The callback is told when the property is destroyed; it must unsubscribe.
+// Fragment: s points to a my_state_t with a prop_sub_t *sub member.
+static void my_sub_cb(void *opaque, prop_event_t event, ...) {
+    my_state_t *s = opaque;
+    if(event == PROP_DESTROYED)
+        prop_unsubscribe(s->sub);
+}
+
+s->sub = prop_subscribe(PROP_SUB_TRACK_DESTROY,
+    PROP_TAG_CALLBACK, my_sub_cb, s,
     PROP_TAG_ROOT, property,
     NULL);
-// Subscription automatically cleaned up when property is destroyed
 ```
 
 ### 3. Component Shutdown
@@ -281,33 +286,34 @@ Shutdown follows reverse initialization order:
 
 ```mermaid
 sequenceDiagram
-    participant M as Main
-    participant U as UI System
-    participant PS as Plugin [navigator](../reference/glossary.md#navigator)  participant N as Navigator
-    participant P as Property System
-    
-    M->>U: UI shutdown
-    M->>PS: Plugin unloading
-    M->>N: Navigator cleanup
-    M->>P: Property system cleanup
-    M->>M: Threading cleanup
+    participant M as main_fini()
+    participant A as API and IPC groups
+    participant P as Playqueue and Audio
+    participant N as Navigator and Backend
+    participant S as Caches and databases
+
+    M->>M: early shutdown hooks
+    M->>A: fini_group (JavaScript contexts are destroyed here)
+    M->>P: playqueue_fini, audio_fini
+    M->>N: nav_fini, backend_fini
+    M->>M: slow shutdown hooks
+    M->>S: blobcache, metadb, kvstore, notifications, settings store
+    M->>M: trace_fini
 ```
 
 ## Error Handling and Recovery
 
 ### 1. Component Isolation
 
-Components are designed to fail gracefully:
-- Plugin failures don't crash the main application
-- UI errors are contained within view rendering
-- Network failures are handled at the service level
+- A JavaScript exception in a plugin is caught and logged
+- A faulty view can crash the whole application (for example, a `video` widget without `itemModel` or `%` by zero)
+- A failed URL open is reported on the page
 
 ### 2. State Recovery
 
-The property system enables state recovery:
+The property system stores component state:
 - Component state is stored in properties
-- Failed components can be restarted with preserved state
-- Settings and preferences persist across restarts
+- Settings and per-item values persist across restarts
 
 ## Performance Considerations
 
@@ -319,12 +325,11 @@ Long-running operations use background threads:
 - File system access
 - Media processing
 
-### 2. Event Batching
+### 2. Notification Queues
 
-The property system batches updates for efficiency:
-- Multiple property changes are combined
-- UI updates are coalesced to reduce rendering overhead
-- Event processing is prioritized by importance
+Property notifications are queued and delivered on courier or dispatch threads,
+so the code that sets a value does not wait for subscribers. A subscription may
+ask for priority delivery with `PROP_SUB_EXPEDITE`.
 
 ## Component Extension Points
 
@@ -333,13 +338,13 @@ The property system batches updates for efficiency:
 New content sources can be added through the backend interface:
 
 ```c
-static backend_t my_backend = {
+static backend_t be_myproto = {
     .be_canhandle = my_canhandle,
     .be_open = my_open_url,
     .be_search = my_search,
 };
 
-BE_REGISTER(my_backend);
+BE_REGISTER(myproto);
 ```
 
 ### 2. Service Providers
@@ -359,4 +364,4 @@ service_t *service = service_create(
 );
 ```
 
-This architecture provides a flexible, extensible foundation that allows Movian to support diverse content sources, UI customizations, and platform-specific features while maintaining system stability and performance.
+This architecture provides extension points for content sources, UI customization, and platform-specific implementations.

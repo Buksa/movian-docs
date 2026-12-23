@@ -14,10 +14,10 @@ Movian's UI can be customized through:
 
 ### Modify Existing Skin
 
-1. Locate skin directory: `movian/glwskins/flat/`
-2. Copy files to custom location
-3. Modify view files
-4. Load custom skin in Movian
+1. Locate the skin directory: `glwskins/flat/`
+2. Copy the files to a custom location.
+3. Modify the view files.
+4. Start Movian with the path to your copy: `./build.linux/movian --skin /path/to/my-skin` (run from the source directory). The Skin setting lists only Flat and Old.
 
 ### Create Simple View
 
@@ -44,10 +44,11 @@ widget(container_y, {
 ### Change Colors
 
 ```view
-// In theme.view or universe.view
-$ui.color1 = "#FF0000";  // Primary color
-$ui.color2 = "#CC0000";  // Secondary color
-$ui.color3 = "#FFCCCC";  // Accent color
+// glwskins/flat/universe.view, lines 41-43
+// Only a few elements in universe.view use these three colours.
+$ui.color1 = "#4192ff";  // Primary color
+$ui.color2 = "#306cbe";  // Secondary color
+$ui.color3 = "#c2ddff";  // Accent color
 ```
 
 ### Modify Layout
@@ -56,29 +57,33 @@ $ui.color3 = "#FFCCCC";  // Accent color
 // Change spacing
 widget(container_x, {
     spacing: 1em;  // Increase spacing
-    padding: [2em, 2em];  // Add padding
+    padding: [2em, 2em];  // [horizontal, vertical]; four values are [left, top, right, bottom]
 });
 ```
 
 ### Custom Buttons
 
 ```view
-#define MyButton(CAPTION, ACTION) { \
-    widget(container_z, { \
-        height: 3em; \
-        focusable: true; \
-        onEvent(activate, ACTION); \
-        \
-        widget(quad, { \
-            color: select(isNavFocused(), $ui.color1, "#333333"); \
-        }); \
-        \
-        widget(label, { \
-            caption: CAPTION; \
-            align: center; \
-        }); \
-    }); \
+#define MyButton(CAPTION, ACTION) {
+  widget(container_z, {
+    height: 3em;
+    focusable: true;
+    onEvent(activate, ACTION);
+
+    widget(quad, {
+      color: select(isNavFocused(), $ui.color1, "#333333");
+    });
+
+    widget(label, {
+      caption: CAPTION;
+      align: center;
+    });
+  });
 }
+
+widget(container_y, {
+  MyButton("Reload", event("ReloadData"));
+});
 ```
 
 ## See Also
@@ -86,4 +91,4 @@ widget(container_x, {
 - [View File Syntax](../ui/view-files/syntax.md)
 - [Creating Skins](../ui/theming/creating-skins.md)
 - [Theme System](../ui/theming/theme-system.md)
-- [Widget Reference](../ui/widgets/container.md)
+- [Container Widgets](../ui/widgets/container.md)

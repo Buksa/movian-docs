@@ -943,12 +943,14 @@ var apiClient = {
         return;
       }
 
+      var data;
       try {
-        var data = JSON.parse(response.toString());
-        callback(null, data);
+        data = JSON.parse(response.toString());
       } catch (parseError) {
         callback(parseError, null);
+        return;
       }
+      callback(null, data);
     });
   },
 

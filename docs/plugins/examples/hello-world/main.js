@@ -1,8 +1,7 @@
 /**
  * Hello World Plugin for Movian
  * 
- * Demonstrates basic plugin development using Movian API 2 (ECMAScript)
- * Compatible with Movian 5.0+
+ * Demonstrates basic plugin development using Movian API 2 (ECMAScript).
  */
 
 // Import required Movian modules
@@ -13,25 +12,28 @@ var prop = require('movian/prop');
 
 // Plugin configuration
 var PLUGIN_PREFIX = 'hello-world';
+var config = {};
 
 // Create main service entry in Movian
 service.create("Hello World", PLUGIN_PREFIX + ":start", "video", true, Plugin.path + "logo.png");
 
 // Create plugin settings
-settings.globalSettings(PLUGIN_PREFIX, "Hello World Plugin", Plugin.path + "logo.png", "Hello World Plugin Settings");
+settings.globalSettings(Plugin.id, "Hello World Plugin", Plugin.path + "logo.png", "Hello World Plugin Settings");
 
 settings.createDivider("General Settings");
 
 settings.createString("username", "Your Name", "Anonymous", function(value) {
-    // This callback is called when the setting changes
+    config.username = value;
     console.log("Username changed to: " + value);
 });
 
 settings.createBool("showWelcome", "Show Welcome Message", true, function(value) {
+    config.showWelcome = value;
     console.log("Show welcome setting: " + value);
 });
 
 settings.createInt("itemCount", "Number of Items", 10, 1, 100, 1, "", function(value) {
+    config.itemCount = value;
     console.log("Item count changed to: " + value);
 });
 
@@ -39,14 +41,14 @@ settings.createInt("itemCount", "Number of Items", 10, 1, 100, 1, "", function(v
 new page.Route(PLUGIN_PREFIX + ':start', function(page) {
     page.type = "directory";
     page.metadata.title = "Hello World Plugin";
-    page.metadata.logo = Plugin.path + "logo.png";
+    page.metadata.icon = Plugin.path + "logo.png";
     
-    // Get username from settings
-    var username = settings.username || "Anonymous";
-    var showWelcome = settings.showWelcome;
+    // Read values captured by the setting callbacks
+    var username = config.username || "Anonymous";
+    var showWelcome = config.showWelcome;
     
     if (showWelcome) {
-        page.appendItem("", "separator", {
+        page.appendPassiveItem("separator", null, {
             title: "Welcome, " + username + "!"
         });
     }
@@ -55,25 +57,25 @@ new page.Route(PLUGIN_PREFIX + ':start', function(page) {
     page.appendItem(PLUGIN_PREFIX + ":content", "directory", {
         title: "Sample Content",
         description: "Browse sample content items",
-        icon: "dataroot://resources/svg/Movie.svg"
+        icon: "dataroot://res/svg/Movie.svg"
     });
     
     page.appendItem(PLUGIN_PREFIX + ":videos", "directory", {
         title: "Sample Videos",
         description: "Sample video content",
-        icon: "dataroot://resources/svg/Video.svg"
+        icon: "dataroot://res/svg/Camcorder.svg"
     });
     
     page.appendItem(PLUGIN_PREFIX + ":search", "directory", {
         title: "Search Example",
         description: "Demonstrates search functionality",
-        icon: "dataroot://resources/svg/Search.svg"
+        icon: "dataroot://res/svg/Search.svg"
     });
     
     page.appendItem(PLUGIN_PREFIX + ":async", "directory", {
         title: "Async Loading",
         description: "Demonstrates asynchronous content loading",
-        icon: "dataroot://resources/svg/Refresh.svg"
+        icon: "dataroot://res/svg/Load.svg"
     });
     
     page.loading = false;
@@ -84,13 +86,11 @@ new page.Route(PLUGIN_PREFIX + ':content', function(page) {
     page.type = "directory";
     page.metadata.title = "Sample Content";
     
-    var itemCount = settings.itemCount || 10;
+    var itemCount = config.itemCount || 10;
     
     for (var i = 1; i <= itemCount; i++) {
-        page.appendItem("", "directory", {
-            title: "Content Item " + i,
-            description: "This is sample content item number " + i,
-            icon: "dataroot://resources/svg/Folder.svg"
+        page.appendPassiveItem("label", null, {
+            title: "Content Item " + i + ": This is sample content item number " + i
         });
     }
     
@@ -106,17 +106,17 @@ new page.Route(PLUGIN_PREFIX + ':videos', function(page) {
     var videos = [
         {
             title: "Big Buck Bunny",
-            url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+            url: "https://media.w3.org/2010/05/bunny/trailer.mp4",
             description: "Open source animated short film"
         },
         {
             title: "Elephant's Dream",
-            url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4", 
+            url: "https://media.w3.org/2010/05/bunny/movie.mp4", 
             description: "First open movie made entirely with open source graphics software"
         },
         {
             title: "Sintel",
-            url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+            url: "https://media.w3.org/2010/05/sintel/trailer.mp4",
             description: "Third open movie created by the Blender Foundation"
         }
     ];
@@ -125,7 +125,7 @@ new page.Route(PLUGIN_PREFIX + ':videos', function(page) {
         page.appendItem(video.url, "video", {
             title: video.title,
             description: video.description,
-            icon: "dataroot://resources/svg/Play.svg"
+            icon: "dataroot://res/svg/Play.svg"
         });
     });
     
@@ -138,7 +138,7 @@ new page.Route(PLUGIN_PREFIX + ':search', function(page) {
     page.metadata.title = "Search Example";
     
     // Add search input
-    page.appendItem("", "separator", {
+    page.appendPassiveItem("separator", null, {
         title: "Search Functionality"
     });
     
@@ -150,7 +150,7 @@ new page.Route(PLUGIN_PREFIX + ':search', function(page) {
         page.appendItem(PLUGIN_PREFIX + ":search:" + encodeURIComponent(term), "directory", {
             title: "Search: " + term,
             description: "Search results for '" + term + "'",
-            icon: "dataroot://resources/svg/Search.svg"
+            icon: "dataroot://res/svg/Search.svg"
         });
     });
     
@@ -164,10 +164,8 @@ new page.Route(PLUGIN_PREFIX + ':search:(.*)', function(page, query) {
     
     // Simulate search results
     for (var i = 1; i <= 5; i++) {
-        page.appendItem("", "video", {
-            title: decodeURIComponent(query) + " Result " + i,
-            description: "Search result " + i + " for query: " + decodeURIComponent(query),
-            icon: "dataroot://resources/svg/Movie.svg"
+        page.appendPassiveItem("label", null, {
+            title: decodeURIComponent(query) + " Result " + i + ": Search result for this query"
         });
     }
     
@@ -192,10 +190,8 @@ new page.Route(PLUGIN_PREFIX + ':async', function(page) {
             
             for (var i = 0; i < itemsPerPage; i++) {
                 var itemNumber = offset + i + 1;
-                page.appendItem("", "directory", {
-                    title: "Async Item " + itemNumber,
-                    description: "Dynamically loaded item " + itemNumber,
-                    icon: "dataroot://resources/svg/Download.svg"
+                page.appendPassiveItem("label", null, {
+                    title: "Async Item " + itemNumber + ": Dynamically loaded item"
                 });
             }
             
@@ -210,10 +206,10 @@ new page.Route(PLUGIN_PREFIX + ':async', function(page) {
     // Load initial items
     loadMoreItems();
     
-    // Note: page.loading is managed by async loading
+    // page.loading was never set to true, so there is nothing to clear here
 });
 
 // Plugin initialization
 console.log("Hello World Plugin loaded successfully!");
 console.log("Plugin API Version: 2");
-console.log("Movian Compatibility: 5.0+");
+console.log("API v2 plugin loaded");

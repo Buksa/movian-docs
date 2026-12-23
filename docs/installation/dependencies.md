@@ -1,153 +1,159 @@
 # System Dependencies
 
-This document provides a comprehensive list of system dependencies required to build and run Movian on different platforms, including version requirements and installation instructions.
+This document describes the dependencies used by Movian builds and which ones must come from the host system.
 
 ## Overview
 
-Movian requires various system libraries and development tools to build from source. The specific dependencies vary by platform, but the core requirements include:
+Some dependencies are bundled and built from the source tree; others are system libraries required by a platform's configure script.
 
-- **Build Tools**: Compiler toolchain, make utilities
-- **Media Libraries**: FFmpeg/libav, codec libraries
-- **Graphics Libraries**: OpenGL, platform-specific UI frameworks
-- **Networking Libraries**: SSL/TLS, HTTP client libraries
-- **Database Libraries**: SQLite
-- **Optional Libraries**: Platform-specific features
+- **Build Tools**: a compiler and GNU Make; Linux configure also uses pkg-config and CMake for bundled libsmb2
+- **Media**: bundled FFmpeg/libav, plus platform-specific audio and graphics interfaces
+- **Graphics**: OpenGL or OpenGL ES and platform UI frameworks
+- **TLS**: system OpenSSL on Linux; bundled PolarSSL on several other targets
+- **Database**: system SQLite on Linux; internal SQLite on macOS, Android, PS3, Raspberry Pi, and iOS
 
 ## Common Dependencies (All Platforms)
 
 ### Build Essentials
 
 **GCC or Clang Compiler**
-- **Version**: GCC 4.8+ or Clang 3.4+
-- **Purpose**: C/C++ compilation
-- **Required**: Yes
+- **Purpose**: C compilation
+- **Required**: Yes; the compiler is selected by the platform configure script
 
 **GNU Make**
-- **Version**: 3.81+
 - **Purpose**: Build automation
 - **Required**: Yes
 
 **pkg-config**
-- **Version**: 0.25+
-- **Purpose**: Library dependency management
-- **Required**: Yes
+- **Purpose**: Linux configure scripts use pkg-config to locate system libraries
+- **Required**: On Linux; not required by configure.osx
 
 ### Core Libraries
 
-**FFmpeg / libav**
-- **Version**: FFmpeg 2.8+ or libav 11+
+**FFmpeg**
+- **Version**: bundled FFmpeg 4.4 in `ext/libav`
 - **Purpose**: Media decoding, encoding, and format handling
-- **Components Required**:
-  - libavcodec (codec library)
-  - libavformat (container format library)
-  - libavutil (utility library)
-  - libswscale (video scaling library)
-  - libswresample (audio resampling library)
-- **Required**: Yes
-- **Build Flags**: `--enable-shared --enable-pic`
+- **Required**: Yes; configure builds the bundled source statically
+- **System package**: Do not install FFmpeg from the distribution
 
 **SQLite**
-- **Version**: 3.7+
-- **Purpose**: Local database storage for metadata and settings
+- **Purpose**: Local database storage; Linux uses system SQLite, while macOS and Android configure internal SQLite
 - **Required**: Yes
 
-**OpenSSL or GnuTLS**
-- **Version**: OpenSSL 1.0.1+ or GnuTLS 3.3+
-- **Purpose**: HTTPS support, secure connections
-- **Required**: Yes
+**OpenSSL**
+- **Purpose**: TLS support
+- **Required**: Linux configure uses system OpenSSL by default; macOS, Android, PS3, and Raspberry Pi use bundled PolarSSL. GnuTLS is not the default TLS backend.
 
 **zlib**
-- **Version**: 1.2.3+
 - **Purpose**: Compression support
-- **Required**: Yes
+- **Required**: Used by the build; the source scripts do not set a minimum version
 
 **bzip2**
-- **Version**: 1.0.6+
 - **Purpose**: Additional compression support
-- **Required**: Yes
+- **Build source**: Configure downloads and builds it for cross targets; it is not needed as a Linux system package
 
 **FreeType**
-- **Version**: 2.4+
 - **Purpose**: Font rendering
-- **Required**: Yes
+- **Build source**: Linux uses the system library; macOS downloads and builds FreeType 2.4.9
 
 ## Linux Dependencies
 
 ### Debian/Ubuntu
 
 ```bash
-# Build essentials
-sudo apt-get install build-essential git pkg-config
-
-# Core libraries
-sudo apt-get install libavcodec-dev libavformat-dev libavutil-dev \
-                     libswscale-dev libswresample-dev
-
-# Graphics and UI
-sudo apt-get install libgl1-mesa-dev libglu1-mesa-dev \
-                     libx11-dev libxext-dev libxv-dev
-
-# Additional libraries
-sudo apt-get install libsqlite3-dev libssl-dev zlib1g-dev \
-                     libbz2-dev libfreetype6-dev
-
-# Optional: PulseAudio support
-sudo apt-get install libpulse-dev
-
-# Optional: ALSA support
-sudo apt-get install libasound2-dev
-
-# Optional: libdvd support
-sudo apt-get install libdvdread-dev libdvdnav-dev
+# Build tools and system-library headers used by configure.linux
+sudo apt-get install -y \
+    git \
+    build-essential \
+    pkg-config \
+    cmake \
+    curl \
+    libsqlite3-dev \
+    libfreetype6-dev \
+    libfontconfig1-dev \
+    libx11-dev \
+    libxext-dev \
+    libgl1-mesa-dev \
+    libpulse-dev \
+    libssl-dev \
+    libavahi-client-dev \
+    libxss-dev \
+    libxxf86vm-dev \
+    libvdpau-dev
 ```
 
-**Version Requirements**:
-- Ubuntu 16.04 LTS or later
-- Debian 9 (Stretch) or later
+`configure.linux` probes these system libraries through pkg-config; its source
+does not specify a minimum Ubuntu or Debian release.
 
 ### Fedora/RHEL/CentOS
 
 ```bash
-# Build essentials
-sudo dnf install gcc gcc-c++ make git pkgconfig
-
-# Core libraries
-sudo dnf install ffmpeg-devel
-
-# Graphics and UI
-sudo dnf install mesa-libGL-devel mesa-libGLU-devel \
-                 libX11-devel libXext-devel libXv-devel
-
-# Additional libraries
-sudo dnf install sqlite-devel openssl-devel zlib-devel \
-                 bzip2-devel freetype-devel
-
-# Optional: PulseAudio support
-sudo dnf install pulseaudio-libs-devel
-
-# Optional: ALSA support
-sudo dnf install alsa-lib-devel
+# Build tools and system-library headers used by configure.linux
+sudo dnf install -y \
+    git \
+    gcc \
+    gcc-c++ \
+    make \
+    pkgconf-pkg-config \
+    cmake \
+    curl \
+    sqlite-devel \
+    freetype-devel \
+    fontconfig-devel \
+    libX11-devel \
+    libXext-devel \
+    mesa-libGL-devel \
+    pulseaudio-libs-devel \
+    openssl-devel \
+    avahi-devel \
+    libXScrnSaver-devel \
+    libXxf86vm-devel \
+    libvdpau-devel
 ```
 
-**Version Requirements**:
-- Fedora 28 or later
-- RHEL/CentOS 7 or later
+CentOS 7 uses `yum` in place of `dnf` with the same package list.
+The source scripts do not specify minimum Fedora, RHEL or CentOS releases.
 
 ### Arch Linux
 
 ```bash
-# Build essentials
-sudo pacman -S base-devel git
-
-# Core libraries
-sudo pacman -S ffmpeg sqlite openssl zlib bzip2 freetype2
-
-# Graphics and UI
-sudo pacman -S mesa libgl libx11 libxext libxv
-
-# Optional: Audio support
-sudo pacman -S pulseaudio alsa-lib
+# Build tools and system-library headers used by configure.linux
+sudo pacman -S --needed \
+    git \
+    base-devel \
+    cmake \
+    curl \
+    sqlite \
+    freetype2 \
+    fontconfig \
+    libx11 \
+    libxext \
+    mesa \
+    libpulse \
+    openssl \
+    avahi \
+    libxss \
+    libxxf86vm \
+    libvdpau
 ```
+
+Linux configure probes system packages with pkg-config. The module names show
+what each group in the package lists above supplies:
+
+| Configure check | pkg-config module |
+|-----------------|-------------------|
+| SQLite | `sqlite3` |
+| FreeType | `freetype2` |
+| Fontconfig | `fontconfig` |
+| X11 | `x11` |
+| X extensions | `xext` |
+| PulseAudio | `libpulse` |
+| Screen saver control | `xscrnsaver` |
+| X video mode control | `xxf86vm` |
+| Service discovery | `avahi-client` |
+| VDPAU | `vdpau` |
+
+Linux also builds bundled `libsmb2` with CMake.
 
 ## macOS Dependencies
 
@@ -160,79 +166,47 @@ sudo pacman -S pulseaudio alsa-lib
 # Install Xcode Command Line Tools
 xcode-select --install
 
-# Install dependencies
-brew install pkg-config ffmpeg sqlite openssl zlib bzip2 freetype
-
-# Optional: Additional codecs
-brew install libvpx x264 x265
+# Install the assembler used by the build
+brew install yasm
 ```
 
-**Version Requirements**:
-- macOS 10.12 (Sierra) or later
-- Xcode 8.0 or later
+`configure.osx` uses bundled PolarSSL by default, builds FFmpeg and librtmp
+from the source tree, and downloads FreeType 2.4.9 (requiring curl and network
+access). Its compiler flags set `-mmacosx-version-min=10.8`; Xcode provides the
+compiler and Apple frameworks.
 
 ### Using MacPorts
 
 ```bash
-# Install dependencies
-sudo port install pkgconfig ffmpeg sqlite3 openssl zlib bzip2 freetype
-
-# Optional: Additional codecs
-sudo port install libvpx x264 x265
+# Install the assembler used by the build
+sudo port install yasm
 ```
+
+The same bundled-library and TLS behavior applies when using MacPorts.
 
 ## Windows Dependencies
 
-### MSYS2/MinGW-w64
-
-```bash
-# Update package database
-pacman -Syu
-
-# Install build tools
-pacman -S mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake \
-          mingw-w64-x86_64-pkg-config make git
-
-# Install core libraries
-pacman -S mingw-w64-x86_64-ffmpeg mingw-w64-x86_64-sqlite3 \
-          mingw-w64-x86_64-openssl mingw-w64-x86_64-zlib \
-          mingw-w64-x86_64-bzip2 mingw-w64-x86_64-freetype
-
-# Install graphics libraries
-pacman -S mingw-w64-x86_64-mesa
-```
-
-**Version Requirements**:
-- Windows 7 or later
-- MSYS2 with MinGW-w64 toolchain
-
-### Visual Studio
-
-**Required Components**:
-- Visual Studio 2015 or later
-- Windows SDK 10.0 or later
-- C++ build tools
-
-**Pre-built Libraries**:
-- Download pre-built FFmpeg libraries from [ffmpeg.org](https://ffmpeg.org/download.html)
-- Download pre-built OpenSSL from [slproweb.com](https://slproweb.com/products/Win32OpenSSL.html)
+There is no native Windows build of Movian. On Windows use Movian Go or WSL2, see [Windows](windows.md).
 
 ## Platform-Specific Dependencies
 
 ### Android
 
 **Android NDK**
-- **Version**: r21 or later
+- **Version**: r17 or older, with the GCC 4.9 toolchain
 - **Purpose**: Native code compilation for Android
 - **Required**: Yes
 
 **Android SDK**
-- **Version**: API Level 21 (Android 5.0) or later
-- **Purpose**: Android application packaging
+- **Version**: platform `android-26` and build-tools `27.0.3`
+- **Purpose**: Android application packaging; the app supports API 16+
 - **Required**: Yes
 
+`configure.android` supports the `api16_armv7` and `api16_x86` build kinds.
+Set `ANDROID_HOME` or pass the SDK path with `--sdk=`.
+
 **Java Development Kit (JDK)**
-- **Version**: JDK 8 or later
+- **Version**: JDK 8 exactly, with `JAVA_HOME` set
 - **Purpose**: Android build tools
 - **Required**: Yes
 
@@ -242,90 +216,70 @@ pacman -S mingw-w64-x86_64-mesa
 
 # Set environment variables
 export ANDROID_HOME=/path/to/android-sdk
-export ANDROID_NDK=/path/to/android-ndk
+export NDK=/path/to/android-ndk
 ```
 
 ### iOS
 
 **Xcode**
-- **Version**: 11.0 or later
-- **Purpose**: iOS development and compilation
+- **Purpose**: iOS and tvOS project compilation
 - **Required**: Yes
 
 **iOS SDK**
-- **Version**: iOS 12.0 or later
+- **Deployment target**: iOS 8.3 in the Xcode project
 - **Purpose**: iOS framework headers and libraries
 - **Required**: Yes
 
-**CocoaPods** (Optional)
-- **Version**: 1.8+
-- **Purpose**: Dependency management
-- **Required**: No
+**CocoaPods**
+- Not used by the project: there is no Podfile
 
-```bash
-# Install CocoaPods
-sudo gem install cocoapods
-```
+`ios/Movian.xcodeproj` builds the app; `ios/build_libav.sh` builds libav from
+`ext/libav` for the selected architecture, and FreeType is an Xcode subproject.
+No package manager is used for these libraries.
 
 ### Raspberry Pi
 
-**Raspberry Pi OS**
-- **Version**: Buster or later
-- **Architecture**: armhf or arm64
+Movian uses a 32-bit ARM cross-toolchain. `configure.rpi` takes the compiler
+prefix and an optional sysroot; the VideoCore libraries (`vchostif`,
+`openmaxil`, `bcm_host`, and GLES/EGL) come from that sysroot.
 
-**Additional Dependencies**:
 ```bash
-# VideoCore IV libraries (for hardware acceleration)
-sudo apt-get install libraspberrypi-dev
-
-# EGL and GLES libraries
-sudo apt-get install libegl1-mesa-dev libgles2-mesa-dev
+./configure.rpi --toolchain=/path/to/bin/arm-linux-gnueabihf- \
+    --sysroot=/path/to/sysroot
+make -j$(nproc) squashfs
 ```
 
 ## Optional Dependencies
 
 ### DVD Playback Support
 
-**libdvdread**
-- **Version**: 5.0+
-- **Purpose**: DVD structure reading
-- **Installation**: `apt-get install libdvdread-dev` (Debian/Ubuntu)
-
-**libdvdnav**
-- **Version**: 5.0+
-- **Purpose**: DVD menu navigation
-- **Installation**: `apt-get install libdvdnav-dev` (Debian/Ubuntu)
+DVD navigation and reading sources are bundled under `ext/dvd`; no distribution
+`libdvdread` or `libdvdnav` development package is required.
 
 ### Advanced Audio Support
 
 **PulseAudio**
-- **Version**: 5.0+
-- **Purpose**: Advanced audio routing and mixing
+- **Purpose**: Linux audio output; enabled by default
 - **Installation**: `apt-get install libpulse-dev` (Debian/Ubuntu)
 
 **ALSA**
-- **Version**: 1.0.25+
-- **Purpose**: Direct ALSA audio output
+- **Purpose**: Optional direct Linux audio output; `--enable-libasound` replaces PulseAudio
 - **Installation**: `apt-get install libasound2-dev` (Debian/Ubuntu)
 
 ### Network Protocol Support
 
 **librtmp**
-- **Version**: 2.4+
 - **Purpose**: RTMP streaming protocol support
-- **Installation**: Usually included with FFmpeg
+- **Build source**: bundled in `ext/rtmpdump`
 
-**libsmbclient**
-- **Version**: 4.0+
+**libsmb2**
 - **Purpose**: SMB/CIFS network share access
-- **Installation**: `apt-get install libsmbclient-dev` (Debian/Ubuntu)
+- **Build source**: bundled in `ext/libsmb2`; Linux configure uses CMake to build it
 
 ### Subtitle Support
 
-**libass**
-- **Version**: 0.13+
-- **Purpose**: Advanced subtitle rendering
-- **Installation**: Usually included with FFmpeg
+Movian renders subtitles in its own `src/subtitles/` code; libass is not used.
+No distribution libass package is required.
 
 ## Dependency Verification
 
@@ -338,27 +292,27 @@ gcc --version
 # Check pkg-config
 pkg-config --version
 
-# Check FFmpeg libraries
-pkg-config --modversion libavcodec libavformat libavutil
+# The FFmpeg source is bundled; restore it if ext/libav is empty
+git submodule update --init ext/libav
 
 # Check SQLite
 sqlite3 --version
 
-# Check OpenSSL
+# Check system OpenSSL on Linux
 openssl version
 ```
 
 ### Verifying Build Environment
 
 ```bash
-# Run Movian's configure script with dependency check
+# List configure options
 ./configure --help
 
-# Configure will check for required dependencies
+# Configure checks the dependencies for this platform
 ./configure
 
-# Review config.log for any missing dependencies
-cat build/config.log
+# Inspect the generated Linux configuration
+cat build.linux/config.mak
 ```
 
 ## Troubleshooting
@@ -372,71 +326,66 @@ If pkg-config cannot find libraries:
 # Check PKG_CONFIG_PATH
 echo $PKG_CONFIG_PATH
 
-# Add library paths (example for custom FFmpeg installation)
+# Add the directory containing pkg-config files for a system dependency
 export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:$PKG_CONFIG_PATH
 ```
 
-**FFmpeg Version Too Old**
+**Bundled FFmpeg Source Missing**
 
-If system FFmpeg is outdated:
-```bash
-# Build FFmpeg from source
-git clone https://git.ffmpeg.org/ffmpeg.git
-cd ffmpeg
-./configure --prefix=/usr/local --enable-shared --enable-pic
-make -j$(nproc)
-sudo make install
-```
+Movian builds FFmpeg from `ext/libav`. If that submodule is empty, initialize
+the source with `git submodule update --init ext/libav`.
 
 **OpenGL Not Found (Linux)**
 
 If OpenGL headers are missing:
 ```bash
-# Install Mesa development files
-sudo apt-get install libgl1-mesa-dev libglu1-mesa-dev
+# Install the OpenGL development files used by configure.linux
+sudo apt-get install libgl1-mesa-dev
 ```
 
 **Library Conflicts**
 
 If multiple versions of libraries are installed:
 ```bash
-# Use configure flags to specify library paths
-./configure --with-ffmpeg=/usr/local --with-sqlite=/usr/local
+# Point pkg-config at a custom SQLite installation
+PKG_CONFIG_PATH=/opt/sqlite/lib/pkgconfig ./configure
 ```
 
 ## Dependency Matrix
 
-| Dependency | Linux | macOS | Windows | Android | iOS | Required |
-|------------|-------|-------|---------|---------|-----|----------|
-| GCC/Clang | ✓ | ✓ | ✓ | ✓ | ✓ | Yes |
-| GNU Make | ✓ | ✓ | ✓ | ✓ | ✓ | Yes |
-| pkg-config | ✓ | ✓ | ✓ | - | - | Yes |
-| FFmpeg | ✓ | ✓ | ✓ | ✓ | ✓ | Yes |
-| SQLite | ✓ | ✓ | ✓ | ✓ | ✓ | Yes |
-| OpenSSL | ✓ | ✓ | ✓ | ✓ | ✓ | Yes |
-| OpenGL | ✓ | ✓ | ✓ | ✓ | ✓ | Yes |
-| X11 | ✓ | - | - | - | - | Linux only |
-| PulseAudio | ✓ | - | - | - | - | Optional |
-| ALSA | ✓ | - | - | - | - | Optional |
-| libdvd | ✓ | ✓ | ✓ | - | - | Optional |
+| Dependency | Linux | macOS | Android | iOS | Required |
+|------------|-------|-------|---------|-----|----------|
+| GCC/Clang | ✓ | ✓ | ✓ | ✓ | Yes |
+| GNU Make | ✓ | ✓ | ✓ | ✓ | Yes |
+| pkg-config | ✓ | — | — | — | Linux only |
+| FFmpeg | bundled | bundled | bundled | bundled | Yes |
+| SQLite | system | internal | internal | internal | Yes |
+| TLS backend | system OpenSSL | bundled PolarSSL | bundled PolarSSL | — | Platform-specific |
+| OpenGL | ✓ | ✓ | OpenGL ES | OpenGL ES | Yes |
+| X11 | ✓ | — | — | — | Linux only |
+| PulseAudio | ✓ | — | — | — | Optional |
+| ALSA | optional | — | — | — | Optional |
+| libdvd | bundled | bundled | — | — | Optional |
 
 ## Version Compatibility
 
+The source declares a few concrete platform/toolchain settings; it does not
+declare general minimum compiler or system-library versions.
+
 ### Minimum Versions
 
-- **GCC**: 4.8 (C++11 support required)
-- **Clang**: 3.4 (C++11 support required)
-- **FFmpeg**: 2.8 (API compatibility)
-- **SQLite**: 3.7 (Required SQL features)
-- **OpenSSL**: 1.0.1 (TLS 1.2 support)
+- **C compiler**: GCC or Clang with `gnu99` support
+- **Android**: NDK with GCC 4.9; API 16 minimum, API 26 target, build-tools 27.0.3
+- **iOS**: deployment target 8.3
+- **tvOS**: deployment target 9.0
+- **macOS**: configure passes `-mmacosx-version-min=10.8`
+- **FFmpeg**: bundled source is version 4.4
 
 ### Recommended Versions
 
-- **GCC**: 7.0+ (Better optimization)
-- **Clang**: 6.0+ (Better diagnostics)
-- **FFmpeg**: 4.0+ (Latest codecs and features)
-- **SQLite**: 3.30+ (Performance improvements)
-- **OpenSSL**: 1.1.1+ (TLS 1.3 support)
+Use the toolchain expected by the target's configure script or Xcode project.
+No separate system FFmpeg, SQLite or TLS library version is required on targets
+that build those dependencies from the source tree.
 
 ## Next Steps
 

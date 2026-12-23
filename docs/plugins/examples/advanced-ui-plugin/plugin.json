@@ -4,10 +4,10 @@
   "file": "main.js",
   "apiversion": 2,
   "title": "Advanced UI Plugin",
-  "synopsis": "Demonstrates advanced UI patterns and custom interface elements",
-  "description": "A comprehensive example showing custom view files, advanced UI components, animations, and interactive elements for Movian plugin development.",
+  "synopsis": "Example routes, settings, store, properties, and item lists",
+  "description": "An example of routes, settings, movian/store and item lists.",
   "author": "Movian Documentation Team",
   "version": "1.0.0",
-  "icon": "logo.png",
-  "category": "examples"
+  "icon": "logo.svg",
+  "category": "other"
 }

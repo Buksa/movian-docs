@@ -2,7 +2,7 @@
 
 ## Overview
 
-Movian's plugin system provides a powerful and flexible framework for extending the media player's functionality through JavaScript-based plugins. The architecture is built around a secure ECMAScript runtime that allows plugins to interact with Movian's core systems while maintaining isolation and security.
+Movian's plugin system provides a framework for extending the media player's functionality through JavaScript-based plugins. It runs each plugin in its own Duktape JavaScript heap. File access through `fs` is limited to the plugin's own directory and its storage directory unless the plugin grants itself additional access; network access is not restricted.
 
 ## API Versions
 
@@ -25,9 +25,9 @@ The plugin manager is the central component responsible for:
 
 - **Plugin Discovery**: Scanning for installed plugins and repository plugins
 - **Lifecycle Management**: Loading, initializing, running, and unloading plugins
-- **State Management**: Tracking plugin installation status, versions, and dependencies
+- **State Management**: Tracking installation status, installed and available versions, and the minimum app version (`showtimeVersion`) from a repository
 - **Repository Integration**: Fetching plugin metadata from remote repositories
-- **Auto-installation**: Automatically installing plugins based on file type detection or URI patterns
+- **Auto-installation**: The code records file-type and URI-prefix triggers from a repository's `control` block, but automatic installation is switched off in this source revision.
 
 ### ECMAScript Runtime (`src/ecmascript/ecmascript.c`)
 
@@ -35,7 +35,7 @@ The ECMAScript runtime provides:
 
 - **JavaScript Engine**: Duktape-based JavaScript execution environment
 - **Module System**: CommonJS-style module loading with native module support
-- **Memory Management**: Controlled memory allocation with tracking and limits
+- **Memory Management**: Per-plugin allocation tracking (active and peak bytes); no limit is enforced for ECMAScript plugins.
 - **Security Sandbox**: Isolated execution context with configurable permissions
 - **API Bindings**: Native C functions exposed to JavaScript plugins
 
@@ -98,16 +98,15 @@ The most common plugin type, written in JavaScript:
 
 ### View Plugins (`type: "views"`)
 
-UI-only plugins that provide custom view files:
+View-only packages contain no code. Their `glwviews` entries add alternative views for a given class; the user picks one in settings.
 
-- **Themes**: Complete UI overhauls
-- **Components**: Reusable UI elements
-- **Layouts**: Custom page layouts
+### Bitcode Plugins
 
-### Native Plugins (Legacy)
+LLVM bitcode plugins use `type: "bitcode"` when the build includes VMIR support.
 
-- **Bitcode Plugins**: LLVM bitcode-based plugins (deprecated)
-- **JavaScript Plugins**: Legacy Spidermonkey-based plugins (deprecated)
+### `type: "javascript"`
+
+Old SpiderMonkey plugins are not supported; repositories skip them, and loading one from a directory does not execute its JavaScript.
 
 ## Plugin Categories
 
@@ -131,10 +130,10 @@ Plugins are organized into functional categories:
 
 Each plugin runs in an isolated ECMAScript context with:
 
-- **Memory Limits**: Controlled heap allocation and monitoring
-- **File Access Control**: Restricted file system access based on permissions
-- **Network Restrictions**: Controlled HTTP/HTTPS access
-- **API Limitations**: Only exposed APIs are accessible
+- **Memory**: Each plugin has its own heap; usage is counted, not capped
+- **File Access Control**: `fs` access is limited to the plugin directory and its storage directory unless the plugin grants itself additional access
+- **Network**: Not restricted; a plugin can contact any host
+- **API Limitations**: Plugins can call the APIs exposed by the runtime
 
 ### Permission System
 
@@ -148,14 +147,11 @@ Plugins can request additional permissions through entitlements:
   }
 }
 ```
+These permissions are set by the plugin author in `plugin.json`; the user is not asked. Without them, `fs` can access only the plugin's own directory and its storage directory.
 
 ### Blacklisting
 
-The plugin system maintains a blacklist of incompatible or problematic plugins:
-
-- **Version-based**: Specific plugin versions that cause issues
-- **Feature-based**: Plugins replaced by core functionality
-- **Security-based**: Plugins with known vulnerabilities
+A short hard-coded list in `src/plugins.c` names `custombg` (replaced by a built-in setting) and old versions of `oceanus` and `xperience`. A blacklisted plugin is uninstalled with a notification.
 
 ## Plugin States
 
@@ -167,11 +163,9 @@ stateDiagram-v2
     Available --> Downloading: User install
     Downloading --> Installing: Download complete
     Installing --> Installed: Installation success
-    Installed --> Loading: Movian startup
-    Loading --> Loaded: Load success
-    Loaded --> Running: Plugin execution
-    Running --> Unloading: Plugin stop
-    Unloading --> Installed: Unload complete
+    Installed --> Loaded: Movian startup (plugin.json read, main script run)
+    Loaded --> Installed: Upgrade or reload (context unloaded, then loaded again)
+    Loaded --> [*]: Uninstall
     Installed --> Removing: User uninstall
     Removing --> [*]: Removal complete
     
@@ -185,8 +179,8 @@ stateDiagram-v2
 
 ### Plugin Loading Sequence
 
-1. **Discovery**: Plugin manager scans for plugin.json files
-2. **Validation**: Manifest validation and compatibility checking
+1. **Discovery**: Installed `.zip` packages in `mrp/installed` and directories given with `-p`
+2. **Validation**: `plugin.json` must parse and have `type` and `id` (and `file` for code plugins); blacklisted versions are rejected
 3. **Context Creation**: ECMAScript runtime context initialization
 4. **Environment Setup**: API bindings and module system setup
 5. **Code Execution**: Plugin JavaScript code execution
@@ -196,17 +190,17 @@ stateDiagram-v2
 
 The ECMAScript runtime uses a hierarchical module resolution system:
 
-1. **Plugin Directory**: `{plugin_path}/{module_name}.js`
-2. **Core Modules**: `dataroot://res/ecmascript/modules/{module_name}.js`
-3. **Native Modules**: Built-in C modules exposed as `native/{module_name}`
+1. **Native modules**: `native/{name}` resolves to built-in C modules
+2. **Compatibility alias**: `showtime/{name}` is treated as `movian/{name}`
+3. **Plugin directory**: `{Plugin.path}/{name}.js`
+4. **Core modules**: `dataroot://res/ecmascript/modules/{name}.js`
 
 ### Resource Management
 
 Plugins can create and manage various types of resources:
 
-- **Permanent Resources**: Persist for the plugin's lifetime
-- **Volatile Resources**: Automatically cleaned up
-- **Shared Resources**: Accessible across plugin contexts
+- **Permanent**: Routes, services, hooks, and timers keep the plugin context alive while at least one exists.
+- **Volatile**: File handles and databases are destroyed when the context has no permanent resources left.
 
 ## Performance Considerations
 
@@ -214,13 +208,11 @@ Plugins can create and manage various types of resources:
 
 - **Heap Monitoring**: Track memory usage per plugin context
 - **Garbage Collection**: Automatic cleanup of unused objects
-- **Resource Limits**: Configurable memory limits per plugin
+- **Resource Limits**: None for ECMAScript plugins.
 
 ### Execution Optimization
 
-- **Thread Reuse**: ECMAScript contexts can reuse threads
-- **Compilation Caching**: Compiled code cached for performance
-- **Lazy Loading**: Plugins loaded on-demand when needed
+All installed plugins load at startup. Each script is read and compiled on every load. Keep the entry file small and `require()` heavy modules inside route handlers.
 
 ## Error Handling
 
@@ -234,7 +226,7 @@ Plugins can create and manage various types of resources:
 
 - **Graceful Degradation**: Core functionality continues if plugins fail
 - **Error Reporting**: Detailed error messages and stack traces
-- **Automatic Retry**: Failed plugins can be retried or reloaded
+- **Reload**: A development plugin can be reloaded manually with Shift+F5.
 
 ## Development Tools
 
@@ -244,15 +236,15 @@ Plugins can be loaded in debug mode for development:
 
 - **Enhanced Logging**: Detailed execution traces
 - **Error Details**: Extended error information
-- **Hot Reload**: Automatic reloading during development
+- **Manual Reload**: Shift+F5 reloads the development plugin and the current page
 
 ### Development Plugins
 
 Special handling for development plugins:
 
 - **Local Loading**: Load plugins from local filesystem
-- **Bypass Security**: Relaxed security for development
-- **Live Reload**: Automatic reloading on file changes
+- **Security**: `-p` does not relax the file ACL; the separate `--bypass-ecmascript-acl` option disables it
+- **Reload**: Manual, with Shift+F5
 
 ## Integration Points
 
@@ -272,4 +264,4 @@ Plugins integrate with Movian's core systems through:
 - **Theme Integration**: Skin and theme customization
 - **Event Handling**: User interaction and system events
 
-This architecture provides a robust foundation for extending Movian's capabilities while maintaining security, performance, and stability.
+This architecture extends Movian through plugin APIs while applying its filesystem access controls.

@@ -15,4 +15,4 @@ Example of implementing search functionality.
 
 ## Usage
 
-Demonstrates Movian's search integration.
+Run `movian -p <path to this directory>` and open "Example Search" on the home screen. The home-screen Searcher and the service's Type a title item use the sample database.

@@ -14,7 +14,7 @@ Movian uses manual memory management in C with well-defined patterns for allocat
 2. **Reference Counting**: Shared resources use reference counting for lifetime management
 3. **RAII-like Patterns**: Resource acquisition and release are paired in predictable ways
 4. **Pool Allocation**: Frequently allocated objects use memory pools for efficiency
-5. **Leak Detection**: Debug builds include memory leak detection and tracking
+5. **Leak checks for pools**: in debug builds `pool_destroy()` reports items that were not returned
 
 ### Allocation Strategies
 
@@ -30,95 +30,79 @@ Movian uses manual memory management in C with well-defined patterns for allocat
 
 **Pool Allocation**
 - Used for frequently allocated/deallocated objects
-- Reduces fragmentation and improves performance
-- Common for UI widgets, events, and temporary buffers
+- Reuses fixed-size objects through `pool_get()` and `pool_put()`
+- Used for property nodes, media packet headers, GLW view tokens, clones, and style bindings
 
 ## Memory Allocation Functions
 
 ### Standard Allocation
 
 ```c
-// Basic allocation (never returns NULL, aborts on failure)
+// src/main.h: wrappers over malloc/realloc/calloc; they can return NULL
 void *mymalloc(size_t size);
-void *mycalloc(size_t nmemb, size_t size);
+void *mycalloc(size_t count, size_t size);
 void *myrealloc(void *ptr, size_t size);
 
-// String duplication
-char *mystrdup(const char *str);
-
-// Deallocation
-void myfree(void *ptr);
+// release with free(); copy strings with strdup()
+void mystrset(char **p, const char *s);   // free *p and store a copy of s
 ```
 
-**Usage Example**:
+**Usage Example** (check the wrapper result):
 ```c
-// Allocate structure
+// Fragment: my_struct_t and the fields are defined by the caller.
 my_struct_t *obj = mymalloc(sizeof(my_struct_t));
+if (obj == NULL)
+    return -1;
 
-// Initialize
 obj->field1 = value1;
 obj->field2 = value2;
 
-// Use object...
+/* Use object... */
 
-// Clean up
-myfree(obj);
+free(obj);
 ```
 
-**Source Reference**: `src/misc/mystrdup.c`, `src/arch/*/malloc.c`
+**Source Reference**: `src/main.h`, `src/arch/posix/posix.c`
 
 ### Checked Allocation
 
-```c
-// Allocation with NULL return on failure
-void *malloc_add(size_t a, size_t b);  // Allocates a+b bytes
-void *malloc_mul(size_t a, size_t b);  // Allocates a*b bytes
-```
+There are no overflow-checked allocation helpers. Check the size calculation
+and the allocation result:
 
-**Purpose**: Prevents integer overflow in size calculations
-
-**Usage Example**:
 ```c
-// Safe array allocation
-int *array = malloc_mul(count, sizeof(int));
-if (array == NULL) {
-    // Handle allocation failure
+#include <stdint.h>
+
+// Fragment: count is an input; return -1 on failure.
+if (count > SIZE_MAX / sizeof(int))
     return -1;
-}
+int *array = mymalloc(count * sizeof(int));
+if (array == NULL)
+    return -1;
 ```
 
 ### String Allocation
 
+`fmt()` (`src/misc/str.h`) formats into a newly allocated string:
+
 ```c
-// Format string allocation
-char *fmt(const char *format, ...);
-
-// String building
-typedef struct strbuf {
-    char *buf;
-    size_t size;
-    size_t capacity;
-} strbuf_t;
-
-void strbuf_init(strbuf_t *sb);
-void strbuf_append(strbuf_t *sb, const char *str);
-void strbuf_appendf(strbuf_t *sb, const char *format, ...);
-char *strbuf_get(strbuf_t *sb);  // Returns ownership
-void strbuf_free(strbuf_t *sb);
+// Fragment: base and index are inputs owned by the caller.
+char *s = fmt("%s/%d", base, index);
+/* ... */
+free(s);
 ```
 
-**Usage Example**:
-```c
-strbuf_t sb;
-strbuf_init(&sb);
-strbuf_append(&sb, "Hello ");
-strbuf_appendf(&sb, "world %d", 42);
-char *result = strbuf_get(&sb);  // Takes ownership
-// Use result...
-myfree(result);
-```
+To build a longer string piece by piece use `htsbuf`
+(`src/htsmsg/htsbuf.h`):
 
-**Source Reference**: `src/misc/str.c`
+```c
+// Fragment: name is an input owned by the caller.
+htsbuf_queue_t hq;
+htsbuf_queue_init(&hq, 0);
+htsbuf_qprintf(&hq, "Hello %s", name);
+char *s = htsbuf_to_string(&hq);
+htsbuf_queue_flush(&hq);
+free(s);
+```
 
 ## Reference Counting
 
@@ -166,24 +150,21 @@ prop_ref_inc(prop);  // Increment reference
 prop_ref_dec(prop);  // Decrement reference
 ```
 
-**Source Reference**: `src/prop/prop.c`
+**Source Reference**: `src/prop/prop_core.c`
 
 **Media Buffers**
-```c
-media_buf_t *mb = media_buf_alloc();
-media_buf_ref_inc(mb);
-// Use buffer...
-media_buf_ref_dec(mb);
-```
 
-**Source Reference**: `src/media/media_buf.c`
+A `media_buf_t` has one owner and no reference count. It is allocated for a
+media pipe and freed to it: `media_buf_alloc_locked()` /
+`media_buf_alloc_unlocked()` and `media_buf_free_locked()` /
+`media_buf_free_unlocked()` (`src/media/media_buf.h`).
 
 **Events**
 ```c
 event_t *e = event_create_action(ACTION_ACTIVATE);
-event_ref_inc(e);
+event_addref(e);
 // Use event...
-event_ref_dec(e);
+event_release(e);
 ```
 
 **Source Reference**: `src/event.c`
@@ -202,15 +183,15 @@ typedef struct component {
 
 component_t *component_create(const char *name) {
     component_t *c = mymalloc(sizeof(component_t));
-    c->name = mystrdup(name);  // Component owns copy
+    c->name = strdup(name);  // Component owns copy
     c->data = mymalloc(sizeof(int) * 100);
     return c;
 }
 
 void component_destroy(component_t *c) {
-    myfree(c->name);      // Free owned string
-    myfree(c->data);      // Free owned array
-    myfree(c);            // Free structure
+    free(c->name);      // Free owned string
+    free(c->data);      // Free owned array
+    free(c);            // Free structure
 }
 ```
 
@@ -236,9 +217,9 @@ void resource_retain(shared_resource_t *r) {
 }
 
 void resource_release(shared_resource_t *r) {
-    if (atomic_dec(&r->refcount) == 1) {
-        myfree(r->data);
-        myfree(r);
+    if (atomic_dec(&r->refcount) == 0) {
+        free(r->data);
+        free(r);
     }
 }
 ```
@@ -265,45 +246,25 @@ void caller(void) {
 
 ### Pool Allocation
 
-Movian uses memory pools for frequently allocated objects:
-
 ```c
-typedef struct mempool {
-    void *free_list;
-    size_t object_size;
-    size_t objects_per_chunk;
-} mempool_t;
+#include "misc/pool.h"
 
-// Create pool
-mempool_t *pool = mempool_create(sizeof(my_object_t), 64);
-
-// Allocate from pool
-my_object_t *obj = mempool_alloc(pool);
-
-// Return to pool
-mempool_free(pool, obj);
-
-// Destroy pool (frees all objects)
-mempool_destroy(pool);
+// Fragment: my_object_t is defined by the caller.
+pool_t *pool = pool_create("my_objects", sizeof(my_object_t), POOL_ZERO_MEM);
+my_object_t *obj = pool_get(pool);
+pool_put(pool, obj);
+pool_destroy(pool);
 ```
 
-**Source Reference**: `src/misc/pool.c`
+**Source Reference**: `src/misc/pool.h`, `src/misc/pool.c`
 
 ### Common Pools
 
-**Event Pool**
-```c
-// Events are pooled for performance
-event_t *e = event_create_action(ACTION_ACTIVATE);
-// Event automatically returned to pool when refcount reaches 0
-```
+- Property nodes and notifications (`src/prop/prop_core.c`)
+- Media packet headers, one pool per media pipe (`src/media/media.c`)
+- GLW view tokens, clones, and style bindings (`src/ui/glw/glw.c`)
 
-**GLW Widget Pool**
-```c
-// UI widgets use pooled allocation
-glw_t *w = glw_create(root, &glw_container_x, NULL);
-// Widget returned to pool on destruction
-```
+Events are allocated with `malloc` and widgets with `calloc`; neither is pooled.
 
 ## Resource Management Patterns
 
@@ -327,7 +288,7 @@ void function(void) {
 cleanup:
     // Release resources
     if (file) fclose(file);
-    myfree(buffer);
+    free(buffer);
 }
 ```
 
@@ -370,7 +331,7 @@ void object_destroy(object_t *obj) {
     if (obj->destroy) {
         obj->destroy(obj);  // Call virtual destructor
     }
-    myfree(obj);
+    free(obj);
 }
 ```
 
@@ -411,48 +372,15 @@ void *protected_alloc(protected_allocator_t *pa) {
 
 ## Memory Debugging
 
-### Debug Builds
-
-Debug builds include memory tracking:
-
-```c
-#ifdef DEBUG_MEMORY
-// Track all allocations
-void *debug_malloc(size_t size, const char *file, int line);
-void debug_free(void *ptr, const char *file, int line);
-
-#define mymalloc(size) debug_malloc(size, __FILE__, __LINE__)
-#define myfree(ptr) debug_free(ptr, __FILE__, __LINE__)
-#endif
-```
-
 ### Leak Detection
 
-```c
-// Enable memory leak detection
-void mem_debug_init(void);
-
-// Dump memory leaks on exit
-void mem_debug_dump_leaks(void);
-```
-
-**Usage**:
-```bash
-# Run with memory debugging
-./movian --debug-memory
-
-# Check for leaks on exit
-# Leaks are printed to stderr
-```
+Movian has no built-in allocation tracker. Debug builds only report items left
+in a pool when the pool is destroyed. Use Valgrind for everything else.
 
 ### Valgrind Integration
 
 ```bash
-# Run under Valgrind
-valgrind --leak-check=full --show-leak-kinds=all ./movian
-
-# Suppress known false positives
-valgrind --suppressions=movian.supp ./movian
+valgrind --leak-check=full --show-leak-kinds=all ./build.linux/movian
 ```
 
 ## Common Patterns
@@ -467,13 +395,13 @@ typedef struct config {
 
 config_t *config_create(const char *name) {
     config_t *c = mymalloc(sizeof(config_t));
-    c->name = mystrdup(name);  // Make owned copy
+    c->name = strdup(name);  // Make owned copy
     return c;
 }
 
 void config_destroy(config_t *c) {
-    myfree(c->name);  // Free owned string
-    myfree(c);
+    free(c->name);  // Free owned string
+    free(c);
 }
 ```
 
@@ -497,7 +425,7 @@ void array_add(dynamic_array_t *arr, void *item) {
 }
 
 void array_destroy(dynamic_array_t *arr) {
-    myfree(arr->items);
+    free(arr->items);
     arr->items = NULL;
     arr->count = arr->capacity = 0;
 }
@@ -522,8 +450,8 @@ circular_buffer_t *cbuf_create(int capacity) {
 }
 
 void cbuf_destroy(circular_buffer_t *cb) {
-    myfree(cb->items);
-    myfree(cb);
+    free(cb->items);
+    free(cb);
 }
 ```
 
@@ -531,12 +459,13 @@ void cbuf_destroy(circular_buffer_t *cb) {
 
 ### Do's
 
-✅ **Always check allocation results** (for checked allocators)
+✅ **Check size arithmetic and the returned pointer**
 ```c
-void *ptr = malloc_add(size1, size2);
-if (ptr == NULL) {
-    return ERROR_OUT_OF_MEMORY;
-}
+if (count > SIZE_MAX / sizeof(*items))
+    return -1;
+items = mymalloc(count * sizeof(*items));
+if (items == NULL)
+    return -1;
 ```
 
 ✅ **Initialize allocated memory**
@@ -558,24 +487,24 @@ prop_ref_dec(prop);  // Release ownership
 ```c
 void *ptr = mymalloc(size);
 // Use ptr...
-myfree(ptr);
+free(ptr);
 ```
 
 ✅ **NULL-check before freeing** (defensive programming)
 ```c
 if (ptr != NULL) {
-    myfree(ptr);
+    free(ptr);
     ptr = NULL;  // Prevent double-free
 }
 ```
 
 ### Don'ts
 
-❌ **Don't mix allocation methods**
+❌ **Don't return a pool item to the heap allocator**
 ```c
-// WRONG: malloc/free mismatch
-void *ptr = mymalloc(size);
-free(ptr);  // Should use myfree()
+// Fragment: pool is an initialized pool_t *.
+void *item = pool_get(pool);
+free(item);  // Return it with pool_put(pool, item).
 ```
 
 ❌ **Don't leak on error paths**
@@ -585,21 +514,21 @@ char *buffer = mymalloc(1024);
 if (error) {
     return -1;  // Leaked buffer!
 }
-myfree(buffer);
+free(buffer);
 ```
 
 ❌ **Don't use after free**
 ```c
 // WRONG: Use after free
-myfree(ptr);
+free(ptr);
 ptr->field = value;  // Undefined behavior!
 ```
 
 ❌ **Don't double-free**
 ```c
 // WRONG: Double free
-myfree(ptr);
-myfree(ptr);  // Crash or corruption!
+free(ptr);
+free(ptr);  // Crash or corruption!
 ```
 
 ❌ **Don't forget to update reference counts**
@@ -609,22 +538,24 @@ prop_t *prop = get_property();
 store_property(prop);  // Should call prop_ref_inc() first
 ```
 
-## Performance Considerations
+## Allocation and Ownership
 
-### Allocation Overhead
-
-- **Stack allocation**: Fastest, no overhead
-- **Pool allocation**: Fast, minimal overhead
-- **Heap allocation**: Slower, fragmentation risk
-- **Reference counting**: Atomic operations overhead
+- **Stack allocation**: lifetime ends when the owning function returns
+- **Pool allocation**: reuse fixed-size objects with `pool_get()` / `pool_put()`
+- **Heap allocation**: dynamic size and explicit release
+- **Reference counting**: shared ownership with a counter
 
 ### Optimization Strategies
 
 **Batch Allocations**
 ```c
-// Allocate array of structures at once
-my_struct_t *array = mycalloc(count, sizeof(my_struct_t));
-// Better than count separate allocations
+// Fragment: count is input and this code is inside a function.
+if (count > SIZE_MAX / sizeof(my_struct_t))
+    return -1;
+my_struct_t *array = mycalloc(count, sizeof(*array));
+if (array == NULL)
+    return -1;
+/* Use array, then release it with free(array). */
 ```
 
 **Reuse Buffers**
@@ -634,14 +565,19 @@ static char buffer[1024];
 // Use buffer for temporary data
 ```
 
-**Pool for Hot Paths**
+**Pool for Reusable Fixed-Size Items**
 ```c
-// Use pools for frequently allocated objects
-static mempool_t *event_pool = NULL;
-if (!event_pool) {
-    event_pool = mempool_create(sizeof(event_t), 128);
+// Fragment: initialize my_pool once before concurrent use.
+static pool_t *my_pool;
+
+void my_pool_init(void)
+{
+    my_pool = pool_create("my_items", sizeof(my_item_t), 0);
 }
-event_t *e = mempool_alloc(event_pool);
+
+my_item_t *item = pool_get(my_pool);
+/* Use item, then return it with pool_put(my_pool, item). */
+pool_put(my_pool, item);
 ```
 
 ## See Also

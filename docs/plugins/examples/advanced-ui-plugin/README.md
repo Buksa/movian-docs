@@ -1,99 +1,69 @@
 # Advanced UI Plugin Example
 
-This plugin demonstrates advanced UI patterns and custom interface elements for Movian plugin development.
+This plugin demonstrates routes, settings, `movian/store`, properties, and item lists. The component, layout, animation, and interaction sections contain placeholder rows; the plugin has no `.view` files, animations, or interaction handlers.
 
 ## Features Demonstrated
 
-### 🧩 UI Components
-- **Buttons & Controls**: Various button styles and interactive controls
-- **Cards & Panels**: Card layouts and information panels  
-- **Lists & Grids**: Advanced list and grid components
-- **Navigation**: Navigation components and breadcrumbs
-- **Media Elements**: Video players, image galleries, and media controls
-- **Data Display**: Charts, tables, and data visualization
+### 🧩 UI Component Entries
+The component route lists placeholder names under Buttons & Controls, Cards & Panels, Lists & Grids, Navigation, Media Elements, and Data Display. Opening a category shows passive text rows; no component widgets or handlers are included.
 
-### 📐 Layout Examples
-- **Grid Layouts**: Responsive grid systems and masonry layouts
-- **Flexbox Layouts**: Flexible box layouts with dynamic sizing
-- **Card Layouts**: Card-based layouts with various arrangements
-- **List Layouts**: Advanced list layouts with custom renderers
+### 📐 Layout Entries
+The layout route generates passive item labels and counts for Grid, Flexbox, Card, and List examples. The active skin renders the directory; these entries do not implement or select a layout.
 
 ### ✨ Animations & Transitions
-- **Fade Transitions**: Smooth fade in/out effects
-- **Slide Animations**: Sliding transitions and movements
-- **Scale Effects**: Zoom and scale transformations
-- **Rotation Effects**: Rotation and spin animations
-- **Complex Sequences**: Multi-step animation sequences
+The animations route lists names such as Fade, Slide, Scale, Rotation, and Complex Sequences as passive rows. No animation runs.
 
 ### 🎮 Interactive Elements
-- **Button Interactions**: Various button states and click handlers
-- **Form Controls**: Input fields, sliders, and form elements
-- **Drag & Drop**: Draggable elements and drop zones
-- **Gesture Handling**: Touch gestures and multi-touch support
-- **Keyboard Navigation**: Keyboard shortcuts and focus management
+The interaction route lists placeholder names for buttons, forms, drag-and-drop, gestures, and keyboard navigation. These rows have no actions.
 
-### 🎨 Theme System
-- **Multiple Themes**: Default, Dark, Light, and Custom themes
-- **Dynamic Theme Switching**: Runtime theme changes
-- **Color Customization**: Configurable color schemes
-- **Responsive Design**: Adaptive layouts for different screen sizes
+### 🎨 Theme Data
+The settings store a theme name and the route displays color strings from a JavaScript object. Applying a theme updates the stored selection only; it does not restyle the active skin.
 
 ## Technical Implementation
 
 ### Property System Integration
 ```javascript
-// Global properties for UI state management
+// Fragment from main.js: both roots hold values updated by the plugin.
 var uiState = {
-    currentView: prop.createRoot(),
     selectedItem: prop.createRoot(),
-    animationState: prop.createRoot(),
     themeData: prop.createRoot()
 };
 
-// Property subscriptions for reactive updates
-prop.subscribe(uiState.themeData, function(type, value) {
-    if (type === 'set') {
-        console.log("Theme data updated:", JSON.stringify(value));
-    }
+prop.subscribe(uiState.themeData, function(type) {
+    console.log("Theme data property event: " + type);
 });
 ```
+The callback reports property event names; it does not control skin rendering.
 
 ### Custom View Files
-The plugin supports custom view files for enhanced UI presentation:
-- `views/main.view` - Main page layout
-- `views/components.view` - Component showcase layout
-- `views/layouts.view` - Layout examples
-- `views/showcase.view` - Complete examples
-- `views/theme-preview.view` - Theme preview layout
+No `.view` files are included. The routes use the active skin's directory view to render item lists; theme metadata is stored but does not style that view.
 
 ### Settings Integration
-Comprehensive settings system for UI customization:
+Settings callbacks store values; these settings do not customize the active skin:
 ```javascript
+// Fragment from main.js; the third value marks the default option.
 settings.createMultiOpt("theme", "UI Theme", [
-    ["default", "Default Theme"],
+    ["default", "Default Theme", true],
     ["dark", "Dark Theme"],
     ["light", "Light Theme"],
     ["custom", "Custom Theme"]
-], "default", function(value) {
+], function(value) {
     storage.theme = value;
     updateTheme();
 });
 ```
 
+The third field on an option marks the default. `createMultiOpt` calls its callback with the selected option value; the integer and Boolean controls likewise store their callback values. `itemSpacing` and `showItemDetails` are persisted, but the active skin does not read them from the sample item metadata.
+
 ### Animation System
-Configurable animation system with performance considerations:
+The plugin does not create or run animations. Its `animations` route shows names as passive list rows:
 ```javascript
-function createFadeAnimation(element, duration, fromAlpha, toAlpha) {
-    if (!storage.animationsEnabled) return;
-    
-    return {
-        type: "fade",
-        element: element,
-        duration: duration || 500,
-        from: fromAlpha || 0,
-        to: toAlpha || 1
-    };
-}
+// Fragment from main.js
+animations.forEach(function(animation) {
+    page.appendPassiveItem("label", null, {
+        title: animation.name + " — " + animation.description
+    });
+});
 ```
 
 ## Plugin Structure
@@ -103,95 +73,117 @@ advanced-ui-plugin/
 ├── plugin.json          # Plugin manifest
 ├── main.js             # Main plugin code
 ├── README.md           # This documentation
-├── logo.png            # Plugin icon
-└── views/              # Custom view files (optional)
-    ├── main.view
-    ├── components.view
-    ├── layouts.view
-    ├── showcase.view
-    └── theme-preview.view
+└── logo.svg            # Service and settings icon
 ```
 
 ## Configuration Options
 
 ### Theme Settings
-- **UI Theme**: Choose from Default, Dark, Light, or Custom themes
-- **Enable Animations**: Toggle animation effects on/off
-- **Enable Transitions**: Control transition effects
+- **UI Theme**: Select a stored value from Default, Dark, Light, or Custom. The route displays the associated color strings; the active skin is not recolored.
+- `themeData` is kept in a Movian property node and logged by its subscription when updated.
 
 ### Layout Settings
-- **Layout Style**: Grid, List, Card, or Mosaic layouts
-- **Item Spacing**: Configurable spacing between items (0-50px)
-- **Show Item Details**: Toggle detailed item information display
+- **Layout Style**: Stores Grid, List, Card, or Mosaic as a setting; it does not change the active skin's layout.
+- **Item Spacing**: Stores a value from 0 to 50; it does not change item spacing in the active skin.
+- **Show Item Details**: Stores a Boolean and adds it to sample item metadata; it does not hide or show fields in the active skin.
 
 ## Usage Examples
 
 ### Basic Plugin Integration
 ```javascript
-// Create service with custom icon
-service.create("Advanced UI Demo", PLUGIN_PREFIX + ":start", "other", true, "logo.png");
+// Fragment from main.js; service and settings icons use an absolute plugin path.
+service.create("Advanced UI Demo", PLUGIN_PREFIX + ":start", "other", true, Plugin.path + "logo.svg");
 
-// Set custom view file
-page.metadata.glwview = Plugin.path + "views/main.view";
-
-// Bind theme data to page
+// Routes leave rendering to the active skin; no custom view is assigned.
 page.metadata.theme = uiState.themeData.value;
 ```
 
 ### Theme Management
 ```javascript
-function updateTheme() {
-    var themeName = storage.theme || "default";
-    var themeData = getThemeData(themeName);
-    uiState.themeData.value = themeData;
+// Fragment from main.js; the returned object is stored as data, not applied as skin styling.
+function getThemeData(themeName) {
+    var themes = {
+        default: {
+            primaryColor: "#0066cc",
+            secondaryColor: "#cc6600",
+            backgroundColor: "#000000",
+            textColor: "#ffffff",
+            accentColor: "#00cc66"
+        },
+        dark: {
+            primaryColor: "#333333",
+            secondaryColor: "#666666",
+            backgroundColor: "#111111",
+            textColor: "#eeeeee",
+            accentColor: "#0099ff"
+        },
+        light: {
+            primaryColor: "#ffffff",
+            secondaryColor: "#f0f0f0",
+            backgroundColor: "#fafafa",
+            textColor: "#333333",
+            accentColor: "#007acc"
+        },
+        custom: {
+            primaryColor: "#8e44ad",
+            secondaryColor: "#e74c3c",
+            backgroundColor: "#2c3e50",
+            textColor: "#ecf0f1",
+            accentColor: "#f39c12"
+        }
+    };
+
+    return themes[themeName] || themes.default;
 }
 
-// Theme data structure
-var themeData = {
-    primaryColor: "#0066cc",
-    secondaryColor: "#cc6600",
-    backgroundColor: "#000000",
-    textColor: "#ffffff",
-    accentColor: "#00cc66"
-};
+function updateTheme() {
+    var themeName = storage.theme || "default";
+    uiState.themeData.value = getThemeData(themeName);
+}
 ```
 
 ### Interactive Elements
 ```javascript
-// Add interactive metadata to items
-page.appendItem(route, "directory", {
-    title: item.title,
-    description: item.description,
-    metadata: {
-        interactive: true,
-        theme: uiState.themeData.value,
-        animationType: "fade"
-    }
+// Fragment from main.js; these rows have no destination or action.
+page.appendPassiveItem("label", null, {
+    title: item.title + " — " + item.description
 });
 ```
 
+## Route Behavior
+
+- The service opens `advanced-ui-plugin:start`, which lists Components, Layouts, Animations, Interactive, Themes, and Showcase.
+- Components opens category routes; each category displays placeholder labels.
+- Layouts opens generated passive labels; the stored Layout Style setting does not change their rendering.
+- Animations and Interactive display passive names, not controls or transitions.
+- Showcase opens sample records; each record route displays metadata as labels.
+- Themes opens stored color data; Apply stores the selected theme name and returns a confirmation label.
+- Every directory is rendered by the active skin because this plugin assigns no `glwview`.
+- The Showcase contains fourteen records; each record route shows its metadata as passive labels.
+- Sample item icons reference Movian's `dataroot://res/svg/` assets.
+- The selected theme name is persisted in `movian/store`; `updateTheme` copies its color data into a property node.
+- Choosing a placeholder label does not trigger a component, animation, or interaction action.
+
 ## Best Practices Demonstrated
 
-1. **Modular Design**: Separate concerns into logical sections
-2. **Configurable UI**: Extensive settings for user customization
-3. **Performance**: Conditional animations and efficient rendering
-4. **Accessibility**: Keyboard navigation and focus management
-5. **Responsive Design**: Adaptive layouts for different screen sizes
-6. **State Management**: Proper use of Movian's property system
-7. **Error Handling**: Graceful fallbacks for missing resources
+1. **Modular organization**: Routes and helper data are grouped by example section.
+2. **Settings callbacks**: `createMultiOpt`, `createInt`, and `createBool` callbacks store values.
+3. **Persistent values**: `movian/store` retains the selected settings between plugin loads.
+4. **Property nodes**: `movian/prop` holds theme data and logs updates.
+5. **Skin rendering**: Directory items are rendered by the active skin; the plugin supplies data, not a custom layout.
 
 ## Learning Objectives
 
 After studying this example, developers will understand:
 
-- How to create complex, interactive UI components in Movian
-- Property system usage for reactive UI updates
-- Theme system implementation and customization
-- Animation and transition management
-- Custom view file integration
-- Advanced layout patterns and responsive design
-- Settings integration for user customization
-- Performance considerations for UI-heavy plugins
+- How to register plugin routes and a home-screen service
+- How to create settings controls with callbacks
+- How to persist setting values with `movian/store`
+- How to use Movian property nodes for stored theme data
+- How to append directory items and passive labels
+- How to supply an icon through `Plugin.path`
+- Why item metadata and settings do not create a custom skin layout
+- How placeholder UI names differ from widgets or interaction handlers
 
 ## Related Documentation
 
@@ -203,15 +195,13 @@ After studying this example, developers will understand:
 
 ## Installation
 
-1. Copy the plugin directory to your Movian plugins folder
-2. Enable the plugin in Movian settings
-3. Navigate to the plugin from the main menu
-4. Explore different sections to see various UI patterns
-5. Customize the appearance using plugin settings
+Run the plugin with:
+```sh
+movian -p /path/to/advanced-ui-plugin
+```
+The **Advanced UI Demo** service appears on the home screen. Its settings are under **Settings → Applications and installed plugins → Advanced UI Plugin**. The settings store values but do not change the active skin's appearance.
 
 ## Compatibility
 
-- **Movian Version**: 5.0+
 - **API Version**: 2
-- **Platform**: All supported Movian platforms
-- **Dependencies**: None (uses only built-in Movian APIs)
+- **Dependencies**: Movian's built-in `page`, `service`, `prop`, `settings`, and `store` modules
