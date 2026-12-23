@@ -75,7 +75,7 @@ function markAsWatched(video) {
 new page.Route("example:scrobbler:", function(page) {
   page.type = "directory";
   page.metadata.title = "Video Scrobbler";
-  page.appendItem("https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", "video", {
+  page.appendItem("https://media.w3.org/2010/05/bunny/trailer.mp4", "video", {
     title: "Sample video"
   });
   page.loading = false;

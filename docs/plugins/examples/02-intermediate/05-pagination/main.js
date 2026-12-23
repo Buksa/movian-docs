@@ -12,13 +12,13 @@ var service = require('movian/service');
 
 // Sample video database for pagination demo
 var SAMPLE_VIDEOS = [
-  { id: 1, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", title: "Big Buck Bunny" },
-  { id: 2, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4", title: "Elephants Dream" },
-  { id: 3, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4", title: "Sintel" },
-  { id: 4, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4", title: "Tears of Steel" },
-  { id: 5, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4", title: "Volkswagen GTI Review" },
-  { id: 6, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4", title: "Bullrun" },
-  { id: 7, url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4", title: "What Car Can You Get" }
+  { id: 1, url: "https://media.w3.org/2010/05/bunny/trailer.mp4", title: "Big Buck Bunny" },
+  { id: 2, url: "https://media.w3.org/2010/05/bunny/movie.mp4", title: "Elephants Dream" },
+  { id: 3, url: "https://media.w3.org/2010/05/sintel/trailer.mp4", title: "Sintel" },
+  { id: 4, url: "https://media.w3.org/2010/05/bunny/trailer.mp4", title: "Tears of Steel" },
+  { id: 5, url: "https://media.w3.org/2010/05/bunny/trailer.mp4", title: "Volkswagen GTI Review" },
+  { id: 6, url: "https://media.w3.org/2010/05/bunny/movie.mp4", title: "Bullrun" },
+  { id: 7, url: "https://media.w3.org/2010/05/bunny/trailer.mp4", title: "What Car Can You Get" }
 ];
 
 // Helper to get video by index (with wraparound)

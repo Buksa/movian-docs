@@ -12,11 +12,11 @@ var page = require('movian/page');
 
 // Sample video database for mock search
 var VIDEO_DATABASE = [
-  { title: "Big Buck Bunny", url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", tags: ["animation", "bunny", "short"] },
-  { title: "Elephants Dream", url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4", tags: ["animation", "dream", "open source"] },
-  { title: "Sintel", url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4", tags: ["animation", "fantasy", "dragon"] },
-  { title: "Tears of Steel", url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4", tags: ["scifi", "robot", "short"] },
-  { title: "Volkswagen GTI", url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4", tags: ["car", "review", "gti"] }
+  { title: "Big Buck Bunny", url: "https://media.w3.org/2010/05/bunny/trailer.mp4", tags: ["animation", "bunny", "short"] },
+  { title: "Elephants Dream", url: "https://media.w3.org/2010/05/bunny/movie.mp4", tags: ["animation", "dream", "open source"] },
+  { title: "Sintel", url: "https://media.w3.org/2010/05/sintel/trailer.mp4", tags: ["animation", "fantasy", "dragon"] },
+  { title: "Tears of Steel", url: "https://media.w3.org/2010/05/bunny/trailer.mp4", tags: ["scifi", "robot", "short"] },
+  { title: "Volkswagen GTI", url: "https://media.w3.org/2010/05/bunny/trailer.mp4", tags: ["car", "review", "gti"] }
 ];
 
 // Global searcher registration

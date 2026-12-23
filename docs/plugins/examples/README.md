@@ -10,6 +10,8 @@ If you have existing API v1 plugins, see the [Migration Guide](../../guides/api-
 
 ## Available Examples
 
+The sample videos are short public trailers from media.w3.org. The same file is used under several titles, so do not expect the title to match the picture.
+
 ### Basic (`01-basic/`)
 
 - [Hello World](01-basic/01-hello-world/README.md)

@@ -23,20 +23,20 @@ function mockApiCall(endpoint) {
     items: [
       {
         title: "Big Buck Bunny",
-        url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-        thumbnail: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",
+        url: "https://media.w3.org/2010/05/bunny/trailer.mp4",
+        thumbnail: "https://media.w3.org/2010/05/bunny/poster.png",
         description: "Open source animated short film"
       },
       {
         title: "Elephants Dream",
-        url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-        thumbnail: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg",
+        url: "https://media.w3.org/2010/05/bunny/movie.mp4",
+        thumbnail: "https://media.w3.org/2010/05/bunny/poster.png",
         description: "World's first open source movie"
       },
       {
         title: "Sintel",
-        url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-        thumbnail: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/Sintel.jpg",
+        url: "https://media.w3.org/2010/05/sintel/trailer.mp4",
+        thumbnail: "https://media.w3.org/2010/05/sintel/poster.png",
         description: "Open source fantasy animation"
       }
     ]

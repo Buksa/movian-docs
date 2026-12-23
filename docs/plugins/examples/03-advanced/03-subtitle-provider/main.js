@@ -56,7 +56,7 @@ console.log("Supported languages:", availableLangs);
 new page.Route("example:subtitles:", function(page) {
   page.type = "directory";
   page.metadata.title = "Subtitle Provider Demo";
-  page.appendItem("https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", "video", {
+  page.appendItem("https://media.w3.org/2010/05/bunny/trailer.mp4", "video", {
     title: "Sample video"
   });
   page.loading = false;

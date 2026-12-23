@@ -24,18 +24,18 @@ var mockHtml = [
   '<head><title>Video Gallery</title></head>',
   '<body>',
   '  <div class="video-item">',
-  '    <a href="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"><h2>Big Buck Bunny</h2></a>',
-  '    <img class="thumb" src="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg">',
+  '    <a href="https://media.w3.org/2010/05/bunny/trailer.mp4"><h2>Big Buck Bunny</h2></a>',
+  '    <img class="thumb" src="https://media.w3.org/2010/05/bunny/poster.png">',
   '    <p class="desc">Open source animated film</p>',
   '  </div>',
   '  <div class="video-item">',
-  '    <a href="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"><h2>Elephants Dream</h2></a>',
-  '    <img class="thumb" src="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg">',
+  '    <a href="https://media.w3.org/2010/05/bunny/movie.mp4"><h2>Elephants Dream</h2></a>',
+  '    <img class="thumb" src="https://media.w3.org/2010/05/bunny/poster.png">',
   '    <p class="desc">World\'s first open movie</p>',
   '  </div>',
   '  <div class="video-item">',
-  '    <a href="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"><h2>Sintel</h2></a>',
-  '    <img class="thumb" src="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/Sintel.jpg">',
+  '    <a href="https://media.w3.org/2010/05/sintel/trailer.mp4"><h2>Sintel</h2></a>',
+  '    <img class="thumb" src="https://media.w3.org/2010/05/sintel/poster.png">',
   '    <p class="desc">Open source fantasy animation</p>',
   '  </div>',
   '</body>',
@@ -118,10 +118,10 @@ new page.Route("example:scrape:links", function(page) {
   
   // MOCK: Simple HTML with direct video links
   var simpleHtml = [
-  '<a href="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4">',
+  '<a href="https://media.w3.org/2010/05/bunny/trailer.mp4">',
   '  Tears of Steel',
   '</a>',
-  '<a href="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4">',
+  '<a href="https://media.w3.org/2010/05/bunny/trailer.mp4">',
   '  Car Review',
   '</a>'
 ].join('\n');
