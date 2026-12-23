@@ -508,6 +508,7 @@ widget(list_y, {
                     align: center;
                 });
                 
+                onEvent(activate, navOpen("page:home"));
                 onEvent(cancel, navOpen("page:home"));
             });
         });
@@ -549,7 +550,9 @@ widget(list_y, {
                     align: center;
                 });
                 
-                onEvent(activate, navOpen("page:home"));
+                onEvent(activate, {
+                    $view.allowAction = !$view.allowAction;
+                });
             });
             
             // Disabled button (not focusable)
