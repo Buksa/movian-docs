@@ -3,6 +3,7 @@
 ## Overview
 
 The Movian flat skin defines a comprehensive set of reusable macros in `theme.view` that provide consistent visual styling and interactive components across the entire user interface. These macros encapsulate common UI patterns and ensure visual consistency throughout the application.
+Descriptions of rendered effects below follow the source definitions; the visual appearance has not been verified on movian6.
 
 Macros are defined using the `#define` preprocessor directive and can be invoked anywhere in view files after importing `theme.view`:
 
@@ -10,9 +11,12 @@ Macros are defined using the `#define` preprocessor directive and can be invoked
 #import "skin://theme.view"
 
 // Use macros in your view file
-widget(container_y, {
-  ListItemBevel();
+widget(container_z, {
   ListItemHighlight();
+  widget(label, {
+    caption: "Item Title";
+  });
+  ListItemBevel();
 });
 ```
 
@@ -39,7 +43,7 @@ Creates a subtle shadow effect for list items, providing visual depth and separa
 
 **Visual Effect**: 
 - Top light line (white, 15% opacity)
-- 1px spacer
+- Flexible space that pushes one line to an edge
 - Bottom shadow line (black, 15% opacity)
 
 **Source Code**:
@@ -64,22 +68,21 @@ Creates a subtle shadow effect for list items, providing visual depth and separa
 
 **Usage Example**:
 ```view
-widget(container_y, {
-  style: "ListItem";
-  
-  // Content
-  widget(label, {
-    caption: "Item Title";
+widget(container_z, {
+  widget(container_y, {
+    widget(label, {
+      caption: "Item Title";
+    });
   });
   
-  // Add bevel effect at bottom
+  // Bevel overlay
   ListItemBevel();
 });
 ```
 
 **Technical Details**:
 - Uses `filterConstraintY` and `filterConstraintX` to prevent layout interference
-- Creates two 1-pixel high quads with a 1-pixel spacer between them
+- Creates two 1-pixel-high quads separated by flexible space, which pushes them toward opposite edges
 - Light line uses default white color (1.0)
 - Shadow line uses black color (0.0)
 - Both lines use 15% opacity for subtle effect
@@ -136,7 +139,7 @@ Creates a more complex shadow effect for grid items, adding depth on both vertic
 widget(container_z, {
   // Grid item content
   widget(image, {
-    source: $self.icon;
+    source: $self.metadata.icon;
   });
   
   // Add bevel effect
@@ -146,8 +149,8 @@ widget(container_z, {
 
 **Technical Details**:
 - Creates both vertical and horizontal bevels
-- Vertical bevel: 1px white line, 1px spacer, 1px gray line (color: 0.6)
-- Horizontal bevel: same pattern applied horizontally
+- Vertical bevel: white and gray (color 0.6) 1-pixel-high quads separated by flexible space
+- Horizontal bevel: white and gray (color 0.6) 1-pixel-wide quads separated by flexible space
 - Uses `filterConstraintY` and `filterConstraintX` to prevent layout expansion
 - Gray color (0.6) instead of black (0.0) for softer shadow effect
 
@@ -167,7 +170,7 @@ Creates an interactive highlight overlay for list items that responds to hover a
 - 10% opacity on hover
 - 20% opacity when keyboard focused
 - Additive blending for bright highlight effect
-- Smooth transitions between states
+- Instant state changes
 
 **Source Code**:
 ```view
@@ -196,7 +199,7 @@ widget(container_z, {
 ```
 
 **Technical Details**:
-- `fhpSpill: true` - Allows highlight to extend beyond parent boundaries
+- `fhpSpill: true` - Shares the parent's focus, hover, and pressed state
 - `additive: true` - Uses additive blending for bright overlay effect
 - `isHovered()` - Returns 1.0 when mouse hovers, 0.0 otherwise
 - `isNavFocused()` - Returns 1.0 when item has keyboard focus, 0.0 otherwise
@@ -210,17 +213,17 @@ widget(container_z, {
 
 ### GridItemHighlight()
 
-Creates an interactive highlight overlay for grid items with smooth interpolation for focus states.
+Creates an interactive highlight overlay whose focus state rises immediately and fades out smoothly.
 
-**Purpose**: Provide visual feedback for grid item interaction with smooth focus transitions
+**Purpose**: Provide visual feedback for grid item interaction, with an immediate focus response and a smooth fade-out
 
 **Parameters**: None
 
 **Visual Effect**:
 - 10% opacity on hover (instant)
-- 20% opacity when keyboard focused (smoothly interpolated)
+- 20% opacity when keyboard focused; it appears immediately and fades out smoothly
 - Additive blending for bright highlight
-- Smooth animation when focus changes
+- Spring-mode transition: immediate rise and smooth fall
 
 **Source Code**:
 ```view
@@ -238,28 +241,27 @@ Creates an interactive highlight overlay for grid items with smooth interpolatio
 widget(container_z, {
   focusable: true;
   
-  // Highlight layer
-  GridItemHighlight();
-  
   // Content layer
   widget(image, {
-    source: $self.poster;
+    source: $self.metadata.icon;
   });
+  
+  // Highlight layer (on top)
+  GridItemHighlight();
 });
 ```
 
 **Technical Details**:
-- Similar to `ListItemHighlight()` but with smooth focus transitions
+- Similar to `ListItemHighlight()`, but focus gain is immediate and focus loss fades smoothly
 - `iir(isNavFocused(), 4, true)` - Infinite Impulse Response filter
-  - Smoothly interpolates focus state changes
-  - Speed parameter: 4 (moderate smoothness)
-  - Absolute mode: true (prevents negative values)
+  - Spring mode: rises immediately and falls smoothly
+  - Divisor: 4
 - Hover state remains instant for immediate feedback
-- Focus state animates smoothly over several frames
+- Focus gain is immediate; focus loss fades out smoothly
 
 **Comparison with ListItemHighlight()**:
 - `ListItemHighlight()`: Instant focus changes
-- `GridItemHighlight()`: Smooth focus transitions using `iir()` filter
+- `GridItemHighlight()`: Immediate focus gain and smooth fade-out using `iir()` spring mode
 
 ---
 
@@ -306,13 +308,13 @@ Enhanced grid item highlight with additional hover border effect.
 widget(container_z, {
   focusable: true;
   
-  // Enhanced highlight with border
-  GridItemHighlight2();
-  
   // Content
   widget(image, {
-    source: $self.thumbnail;
+    source: $self.metadata.icon;
   });
+  
+  // Highlight layer (on top)
+  GridItemHighlight2();
 });
 ```
 
@@ -336,12 +338,12 @@ widget(container_z, {
 
 ### BackButton(ENABLED, EVENT)
 
-Creates a standardized back button with chevron icon that appears when navigation is possible.
+Creates a chevron back button that appears when the pointer is visible or on touch; hide it with `hidden: !$nav.canGoBack`.
 
 **Purpose**: Provide consistent back navigation UI across all pages
 
 **Parameters**:
-- `ENABLED` (optional, default: `true`) - Boolean expression to enable/disable the button
+- `ENABLED` (optional, default: `true`) - Used only in touch mode; with a visible pointer the button is always active
 - `EVENT` (optional, default: `event("back")`) - Event to fire when button is activated
 
 **Visual Effect**:
@@ -384,14 +386,15 @@ widget(container_x, {
 ```view
 BackButton(true, {
   $ui.showSettings = false;
-  event("back");
+  fireEvent(event("back"));
 });
 ```
 
-**Conditional enabling**:
+**Disabled on touch**:
 ```view
-BackButton($self.canNavigateBack, event("back"));
+BackButton(false, event("back"));
 ```
+With a visible pointer, the button remains active; on touch, it is disabled.
 
 **Technical Details**:
 - **Width**: Fixed 4em width for consistent sizing
@@ -470,7 +473,7 @@ PageHeader("Settings");
 
 **Dynamic title from model**:
 ```view
-PageHeader($self.model.title);
+PageHeader($self.model.metadata.title);
 ```
 
 **Formatted title**:
@@ -557,14 +560,14 @@ PageHeader0({
     });
     
     widget(label, {
-      caption: $self.model.title;
+      caption: $self.model.metadata.title;
       size: 1.5em;
     });
     
     space(1);
     
     widget(label, {
-      caption: fmt("%d items", $self.model.items.count);
+      caption: fmt("%d items", count($self.model.nodes));
       size: 1em;
       color: 0.7;
     });
@@ -613,14 +616,14 @@ Creates a vertical scrollbar that binds to a scrollable target widget.
 **Purpose**: Provide visual scroll position indicator and scrolling control
 
 **Parameters**:
-- `TARGET` (required) - Property reference to bind the scrollbar to (typically a scrollable container)
-- `TOP_PAD` (optional, default: `0`) - Top padding in em units
-- `BOTTOM_PAD` (optional, default: `0`) - Bottom padding in em units
+- `TARGET` (required) - ID of the scrollable widget
+- `TOP_PAD` (optional, default: `0`) - Top padding dimension, for example `3em`
+- `BOTTOM_PAD` (optional, default: `0`) - Bottom padding dimension, for example `2em`
 
 **Visual Effect**:
 - 0.6em wide vertical slider on the right edge
 - Fades in when content is scrollable
-- Brightens on hover (60% base + 100% on hover)
+- Its alpha expression is `0.6 + isHovered()` (1.6 while hovered)
 - Smooth fade transitions (speed: 16)
 - Padding adjustable for header/footer clearance
 
@@ -673,16 +676,20 @@ widget(container_z, {
   });
   
   // 3em top padding for header, 2em bottom for footer
-  ScrollBar("content", 3, 2);
+  ScrollBar("content", 3em, 2em);
 });
 ```
 
-**Scrollbar with property binding**:
+**Scrollbar for a grid**:
 ```view
 widget(container_z, {
   widget(array, {
     id: "itemarray";
-    cloner($self.model.items, ...);
+    cloner($self.model.nodes, container_z, {
+      widget(label, {
+        caption: $self.metadata.title;
+      });
+    });
   });
   
   ScrollBar("itemarray");
@@ -697,14 +704,14 @@ widget(container_z, {
   - Very smooth fade (speed: 16 = slow transition)
 - **Focusability**: `focusable: canScroll()` - Only focusable when scrolling is possible
 - **Appearance**:
-  - Base opacity: 60%
-  - Hover opacity: 160% (60% + 100%)
+  - Base alpha: 0.6
+  - Hover alpha expression: `0.6 + isHovered()` (1.6 while hovered; no GLW-side cap is applied)
   - 0.2em horizontal padding for visual spacing
 - **Binding**: `bind(TARGET)` - Connects scrollbar to target widget's scroll position
 - **Layout**: 
   - `filterConstraintX: true` - Doesn't affect horizontal layout
   - `filterConstraintY: true` - Doesn't affect vertical layout
-  - Padding applied: `[0, TOP_PAD, 0, BOTTOM_PAD]` (right, top, left, bottom)
+  - Padding applied: `[left, top, right, bottom]`
 
 **Behavior**:
 - Automatically shows/hides based on content scrollability
@@ -722,13 +729,13 @@ Creates an interactive search input field with icon and placeholder text.
 **Purpose**: Provide standardized search interface for content discovery
 
 **Parameters**:
-- `URLPREFIX` (required) - URL prefix to navigate to when search is submitted (search query appended)
+- `URLPREFIX` (required) - Route prefix; the query is appended, and a custom prefix must be registered by a plugin
 - `TEXT` (optional, default: `void`) - Placeholder text shown when search field is empty
 - `ICON` (optional, default: `void`) - Currently unused in implementation
 
 **Visual Effect**:
 - List item style with divider
-- Search icon on the left (30% opacity, brightens to 130% on focus)
+- Search icon alpha is `0.3 + isNavFocused()` (1.3 while focused)
 - Text input field with custom font
 - Placeholder text (50% opacity) when empty
 - 2em height with 0.5em padding
@@ -796,7 +803,7 @@ SearchBar("search:", "Type to search...");
 
 **Search with custom URL**:
 ```view
-SearchBar("plugin://myplugin/search?q=", "Search movies...");
+SearchBar("myplugin:search:", "Search movies...");
 ```
 
 **Search in page header**:
@@ -810,15 +817,15 @@ PageHeader0({
 ```
 
 **Technical Details**:
-- **Style**: Uses "ListItem" style with divider
+- **Style**: Uses the "ListItem" style with a divider; views that need the style must add `#import "skin://styles/style_list.view"`.
 - **Height**: Fixed 2em height
 - **Layout**: Horizontal container with 0.5em spacing
 - **Search icon**:
   - Material Design search icon (48px)
   - Size: 1.2em
-  - Base opacity: 30%
-  - Focus opacity: 130% (30% + 100%)
-  - `fhpSpill: true` - Can extend beyond boundaries
+  - Base alpha: 0.3
+  - Focus alpha expression: `0.3 + isNavFocused()` (1.3 while focused; no GLW-side cap is applied)
+  - `fhpSpill: true` - Shares the parent's focus, hover, and pressed state
 - **Placeholder text**:
   - Shown when `$view.searchQuery` is empty
   - 50% opacity gray color
@@ -856,9 +863,9 @@ URLPREFIX: "search:"
 Query: "action movies"
 Result: "search:action movies"
 
-URLPREFIX: "plugin://myplugin/search?q="
+URLPREFIX: "myplugin:search:"
 Query: "thriller"
-Result: "plugin://myplugin/search?q=thriller"
+Result: "myplugin:search:thriller"
 ```
 
 ---
@@ -891,10 +898,10 @@ widget(container_z, {
   // Content layer
   widget(container_y, {
     widget(label, { caption: "Item Title"; });
-    
-    // Bevel at bottom
-    ListItemBevel();
   });
+  
+  // Bevel overlay
+  ListItemBevel();
 });
 ```
 
@@ -911,10 +918,10 @@ widget(container_z, {
     
     // Scrollable content area
     widget(container_z, {
-      widget(list_y, {
+      widget(array, {
         id: "contentlist";
         
-        cloner($self.model.items, container_z, {
+        cloner($self.model.nodes, container_z, {
           focusable: true;
           
           // Highlight
@@ -922,14 +929,16 @@ widget(container_z, {
           
           // Content
           widget(container_y, {
-            widget(label, { caption: $self.title; });
-            ListItemBevel();
+            widget(label, { caption: $self.metadata.title; });
           });
+          
+          // Bevel overlay
+          ListItemBevel();
         });
       });
       
       // Scrollbar
-      ScrollBar("contentlist", 3, 0);
+      ScrollBar("contentlist", 3em, 0);
     });
   });
 });
@@ -937,10 +946,10 @@ widget(container_z, {
 
 ### Performance Considerations
 
-1. **Highlight Macros**: Use `GridItemHighlight()` (with `iir()`) for smoother animations, `ListItemHighlight()` for instant feedback
-2. **Bevel Macros**: Minimal performance impact due to simple quad rendering
-3. **ScrollBar**: Only rendered when content is scrollable (automatic optimization)
-4. **SearchBar**: Text input has minimal overhead, efficient for real-time search
+1. **Highlight Macros**: `GridItemHighlight()` uses spring mode: focus gain is immediate and focus loss fades smoothly; `ListItemHighlight()` changes instantly.
+2. **Bevel Macros**: Performance impact has not been measured.
+3. **ScrollBar**: Its alpha follows `canScroll()`; performance impact has not been measured.
+4. **SearchBar**: Search starts on Enter or submit; performance impact has not been measured.
 
 ### Customization Patterns
 
@@ -951,21 +960,21 @@ While macros provide consistent styling, you can customize their behavior:
 BackButton(true, {
   // Custom logic before going back
   $ui.saveState = true;
-  event("back");
+  fireEvent(event("back"));
 });
 ```
 
 **Custom scrollbar padding**:
 ```view
 // Account for 3em header and 2em footer
-ScrollBar("mylist", 3, 2);
+  ScrollBar("mylist", 3em, 2em);
 ```
 
 **Custom search URL pattern**:
 ```view
 // Different URL patterns for different search types
-SearchBar("plugin://myplugin/movies?search=", "Search movies...");
-SearchBar("plugin://myplugin/shows?search=", "Search TV shows...");
+SearchBar("myplugin:movies:", "Search movies...");
+SearchBar("myplugin:shows:", "Search TV shows...");
 ```
 
 ### Accessibility Considerations
@@ -987,10 +996,7 @@ SearchBar("plugin://myplugin/shows?search=", "Search TV shows...");
 
 ## Source Reference
 
-All macros documented here are defined in:
-- **File**: `movian/glwskins/flat/theme.view`
-- **Skin**: Flat skin (default Movian skin)
-- **Version**: Movian 4.8+
+The macro definitions shown here follow the Flat skin's `glwskins/flat/theme.view`; any site-specific render behavior is not verified on movian6.
 
 ## See Also
 
