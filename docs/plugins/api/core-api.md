@@ -556,16 +556,19 @@ item.addOptURL('View Details', 'plugin:myplugin:details:' + videoId); // videoId
 
 #### `item.onEvent(type, callback)`
 
-Registers an event handler for the item.
+Registers a handler for events that a view sends to the item with `deliverEvent($self, "…")`.
+
+The standard skin does not send `Activate` for items with a URL: it opens the URL. To run code when the user selects a row, use `page.appendAction(title, callback)`.
 
 **Parameters:**
-- `type` (string): Action name to match, such as `Activate`
+- `type` (string): Event name to match, exactly as your view sends it
 - `callback` (function): Event handler function
 
 **Example:**
 ```javascript
-item.onEvent('Activate', function() {
-  console.log('Item was activated');
+// Your own view sends it: deliverEvent($self, "favorite")
+item.onEvent('favorite', function() {
+  console.log('Item was marked as favorite');
 });
 ```
 
@@ -735,9 +738,9 @@ function createInteractiveItem(page, data) {
     saveFavoritesList(favorites);
   });
   
-  // Handle item events
-  item.onEvent('Activate', function() {
-    console.log('Playing:', data.metadata.title);
+  // Handle an event your own view sends: deliverEvent($self, "favorite")
+  item.onEvent('favorite', function() {
+    console.log('Favorite:', data.metadata.title);
   });
   
   // Subscribe to property changes

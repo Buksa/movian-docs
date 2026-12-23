@@ -11,19 +11,27 @@ Performance optimization focuses on:
 - Responsive interactions
 - Network efficiency
 
+Code blocks are focused fragments, not complete plugin files; provide surrounding route values and helper functions such as `page`, `url`, and `processData`.
+
 ## Plugin Performance
 
 ### Async Operations
 
 ```javascript
-// GOOD: Non-blocking
+var http = require('movian/http');
+
+// Fragment inside a route; `page`, `url`, and `processData` come from the plugin.
 page.loading = true;
 http.request(url, {}, function(err, response) {
     page.loading = false;
+    if (err) {
+        page.error(err);
+        return;
+    }
     processData(response);
 });
 
-// BAD: Blocks execution
+// This synchronous form blocks the plugin until the response arrives.
 var response = http.request(url);
 ```
 
@@ -46,41 +54,54 @@ function getCachedData(key) {
 ### Lazy Loading
 
 ```javascript
-function loadPage(offset, limit) {
-    http.request(url + '?offset=' + offset + '&limit=' + limit,
-        {}, function(err, response) {
-            displayItems(response);
-            
-            if (hasMore) {
-                loadPage(offset + limit, limit);
-            }
+// Fragment inside a page.Route callback; `url` is the API endpoint.
+var http = require('movian/http');
+var offset = 0, limit = 20, busy = false;
+
+function loader() {
+    if (busy) return;
+    busy = true;
+    page.loading = true;
+    http.request(url, {args: {offset: offset, limit: limit}}, function(err, response) {
+        busy = false;
+        page.loading = false;
+        if (err) {
+            page.haveMore(false);
+            return;
+        }
+        var items = JSON.parse(response.toString()).items;
+        items.forEach(function(it) {
+            page.appendItem(it.url, 'video', {title: it.title});
         });
+        offset += items.length;
+        page.haveMore(items.length === limit);
+    });
 }
+
+page.type = 'directory';
+page.asyncPaginator = loader;
+loader();
 ```
+
+If the first answer arrives almost at once (from the cache or a local server), the list may not be on screen yet and the first `haveMore(true)` is lost: scrolling then loads nothing. In that case call `page.haveMore(true)` once more from `setTimeout()` about half a second after the first batch.
 
 ## UI Performance
 
 ### Minimize Updates
 
 ```javascript
-// BAD: Multiple updates
+// Each assignment is a separate property write; an alias is not a batch update.
 page.metadata.title = "Title";
 page.metadata.icon = "icon.png";
 page.metadata.background = "bg.jpg";
-
-// GOOD: Batch updates
-var meta = page.metadata;
-meta.title = "Title";
-meta.icon = "icon.png";
-meta.background = "bg.jpg";
 ```
 
 ### Efficient Rendering
 
 ```view
-// Use hidden instead of conditional loading
+// The widget remains created in the tree while it is hidden.
 widget(container_x, {
-    hidden: !$condition;  // Fast toggle
+    hidden: !$condition;
 });
 
 // Avoid excessive nesting
@@ -92,25 +113,31 @@ widget(container_x, {
 ### Use Indexes
 
 ```javascript
-db.exec("CREATE INDEX IF NOT EXISTS idx_timestamp ON cache(timestamp)");
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('cache');
+db.query("CREATE TABLE IF NOT EXISTS cache(id INTEGER PRIMARY KEY, value TEXT, timestamp INTEGER)");
+db.query("CREATE INDEX IF NOT EXISTS idx_timestamp ON cache(timestamp)");
 ```
 
-### Prepared Statements
+### Query Parameters
+
+`query()` prepares each statement and binds the values passed after the SQL string.
 
 ```javascript
-var stmt = db.prepare("SELECT * FROM users WHERE id = ?");
-for (var i = 0; i < 1000; i++) {
-    stmt.bind(i).execute();
+db.query("SELECT value FROM cache WHERE id = ?", 1);
+var row;
+while ((row = db.step()) !== null) {
+    console.log(row.value);
 }
-stmt.finalize();
 ```
 
 ### Transactions
 
 ```javascript
-db.begin();
-// Multiple operations
-db.commit();
+db.query("BEGIN");
+db.query("INSERT INTO cache(value, timestamp) VALUES(?, ?)", "a", Date.now());
+db.query("INSERT INTO cache(value, timestamp) VALUES(?, ?)", "b", Date.now());
+db.query("COMMIT");
 ```
 
 ## Network Performance
@@ -118,7 +145,9 @@ db.commit();
 ### Request Throttling
 
 ```javascript
+var http = require('movian/http');
 var activeRequests = 0;
+// Example cap only; choose a limit for the service and workload.
 var MAX_CONCURRENT = 4;
 
 function throttledRequest(url, callback) {
@@ -140,6 +169,8 @@ function throttledRequest(url, callback) {
 ### Compression
 
 ```javascript
+var http = require('movian/http');
+
 http.request(url, {
     compression: true
 });
@@ -161,12 +192,16 @@ if (Object.keys(cache).length > MAX_CACHE_SIZE) {
 
 ### Clean Up Resources
 
+The native subscription reports property destruction. Leaving a page in navigation history does not necessarily destroy its model, so this is not a callback for every navigation.
+
 ```javascript
-page.onDestroy(function() {
-    subscriptions.forEach(function(sub) {
-        sub.destroy();
-    });
-});
+var prop = require('native/prop');
+var timer = setInterval(refresh, 5000);   // refresh() is your function
+
+// native/prop.subscribe reports 'destroyed' when this property is destroyed.
+prop.subscribe(page.model.loading, function(op) {
+    if (op === 'destroyed') clearInterval(timer);
+}, {autoDestroy: true});
 ```
 
 ## Profiling

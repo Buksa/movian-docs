@@ -32,12 +32,12 @@ cd my-first-plugin
     "author": "Your Name",
     "homepage": "https://github.com/yourusername/my-first-plugin",
     "icon": "logo.png",
-    "type": "javascript",
+    "type": "ecmascript",
     "file": "plugin.js"
 }
 ```
 
-**Important**: The `"apiversion": 2` field enables modern API v2 modules.
+**Important**: `"apiversion": 2` runs your code without the legacy v1 wrapper (`showtime`/`plugin` globals). The default is 1.
 
 ## Step 3: Create plugin.js
 
@@ -64,16 +64,16 @@ new page.Route("^myfirst:(.*)$", function(page, action) {
     page.metadata.icon = Plugin.path + "logo.png";
     
     // Add some sample items
-    page.appendItem("video", "Sample Video 1", {
-        url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-        icon: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",
-        description: "Big Buck Bunny sample video"
+    page.appendItem("https://media.w3.org/2010/05/bunny/trailer.mp4", "video", {
+        title: "Sample Video 1",
+        icon: "https://media.w3.org/2010/05/bunny/poster.png",
+        description: "Big Buck Bunny trailer"
     });
-    
-    page.appendItem("video", "Sample Video 2", {
-        url: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-        icon: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg",
-        description: "Elephants Dream sample video"
+
+    page.appendItem("https://media.w3.org/2010/05/sintel/trailer.mp4", "video", {
+        title: "Sample Video 2",
+        icon: "https://media.w3.org/2010/05/sintel/poster.png",
+        description: "Sintel trailer"
     });
     
     page.loading = false;
@@ -89,18 +89,19 @@ Create or download a `logo.png` file (256x256 pixels recommended).
 ### Method 1: Development Mode
 
 ```bash
-# Copy to Movian plugins directory
-cp -r my-first-plugin ~/.movian/plugins/
+# Run Movian with your plugin directory (nothing to copy)
+movian -p /path/to/my-first-plugin
 ```
 
 ### Method 2: ZIP Package
 
 ```bash
-# Create ZIP file
+# Create the ZIP file from the folder above the plugin
+cd ..
 zip -r my-first-plugin.zip my-first-plugin/
 
-# Install via Movian UI
-# Settings > Plugins > Install from ZIP
+# Open the ZIP in Movian: browse to the file and select it, or
+movian file:///absolute/path/my-first-plugin.zip
 ```
 
 ## Step 6: Test Plugin
@@ -118,7 +119,7 @@ zip -r my-first-plugin.zip my-first-plugin/
 var settings = require('movian/settings');
 
 // Note: Plugin is a global object
-var mySettings = new settings.globalSettings('My Plugin Settings', 
+var mySettings = new settings.globalSettings(Plugin.id, 'My Plugin Settings',
     Plugin.path + 'logo.png', 'Configuration');
 
 mySettings.createString('apiKey', 'API Key', '', function(v) {
@@ -144,8 +145,8 @@ new page.Route("^myfirst:browse$", function(page) {
         var data = JSON.parse(response.toString());
         
         data.videos.forEach(function(video) {
-            page.appendItem("video", video.title, {
-                url: video.url,
+            page.appendItem(video.url, "video", {
+                title: video.title,
                 icon: video.thumbnail,
                 description: video.description
             });
@@ -174,8 +175,8 @@ new page.Route("^myfirst:search:(.*)$", function(page, query) {
         var results = JSON.parse(response.toString());
         
         results.forEach(function(video) {
-            page.appendItem("video", video.title, {
-                url: video.url,
+            page.appendItem(video.url, "video", {
+                title: video.title,
                 icon: video.thumbnail
             });
         });
@@ -186,6 +187,14 @@ new page.Route("^myfirst:search:(.*)$", function(page, query) {
     }
 });
 ```
+
+Add a search box to the start page (inside the `^myfirst:(.*)$` handler) so the search route is reachable:
+
+```javascript
+page.appendItem("myfirst:search:", "search", { title: "Search" });
+```
+
+The search view appends the entered text to the URL.
 
 ## Troubleshooting
 
@@ -203,7 +212,7 @@ new page.Route("^myfirst:search:(.*)$", function(page, query) {
 
 ### JavaScript Errors
 
-- Enable debug mode: `movian --debug-ecmascript`
+- Run with debug output: `movian -d -p /path/to/my-first-plugin` (`console.log` is printed to the terminal only with `-d`; development plugins are loaded with ECMAScript debugging automatically).
 - Check console output
 - Verify syntax
 

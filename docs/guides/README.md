@@ -29,4 +29,4 @@ Step-by-step tutorials and guides for Movian development.
 
 - [Android Development](android-development.md) - Building for Android
 - [iOS Development](ios-development.md) - Building for iOS
-- [Desktop Development](desktop-development.md) - Windows, Linux, macOS specifics
+- [Desktop Development](desktop-development.md) - Linux and macOS specifics

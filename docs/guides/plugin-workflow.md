@@ -2,6 +2,8 @@
 
 Best practices and workflow for developing Movian plugins.
 
+Code samples are fragments unless a complete plugin file is shown.
+
 ## Development Cycle
 
 1. **Plan** - Define plugin functionality
@@ -31,12 +33,12 @@ my-plugin/
 ### Debug Mode
 
 ```bash
-movian --debug-ecmascript
+movian -d -p /path/to/my-plugin
 ```
 
 ### Live Reload
 
-Restart Movian after code changes or use development mode.
+Start with `movian -p /path/to/my-plugin`; after editing press Shift+F5 (Linux/X11, action `ReloadData`) to reload the plugin and the current page. Over HTTP: `/api/input/action/ReloadData`.
 
 ### Logging
 
@@ -57,6 +59,7 @@ console.error("Error:", error);
 ### Automated Testing
 
 ```javascript
+// Define testApiConnection(), testDataParsing(), and testErrorHandling() in this plugin before calling runTests().
 function runTests() {
     console.log("Running tests...");
     

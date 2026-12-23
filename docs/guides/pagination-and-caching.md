@@ -6,7 +6,7 @@ lang: ru
 
 ## Введение
 
-Это руководство описывает лучшие практики реализации асинхронной пагинации с интеллектуальным кэшированием для плагинов Movian. Основано на реальном опыте разработки плагина Anilibria.tv.
+Это руководство описывает реализацию асинхронной пагинации и кэширования в плагинах Movian.
 
 **Два подхода к кэшированию:**
 1. **Встроенный HTTP кэш Movian** (рекомендуется) - простой и эффективный
@@ -75,7 +75,7 @@ new page.Route('myplugin:catalog', function(page) {
 
 ### Обзор
 
-Movian имеет встроенный HTTP кэш, который автоматически кэширует ответы. Это **рекомендуемый подход** для большинства плагинов.
+Movian имеет встроенный HTTP-кэш для GET-запросов без тела. Кэширование можно запросить через `cacheTime` (в секундах) или `caching: true`; для последнего должны соблюдаться ограничения заголовков и ответа сервера. Это **рекомендуемый подход** для большинства плагинов.
 
 **Преимущества:**
 - ✅ Простая реализация (минимум кода)
@@ -96,15 +96,15 @@ var http = require('movian/http');
 
 http.request(url, {
   method: 'GET',
-  headers: config.HEADERS,
-  caching: true,           // ✅ Включить встроенный кэш
-  cacheTime: 300000        // Время кэша в миллисекундах (5 минут)
+  headers: config.HEADERS, // Для кэша оставьте только User-Agent
+  caching: true,           // ✅ Запросить встроенный кэш для GET без тела
+  cacheTime: 300            // секунды (5 минут)
 }, function(error, response) {
   // ✅ КЛЮЧЕВОЙ МОМЕНТ: Определение источника данных
-  // response.statuscode === 0 означает, что ответ из кэша
-  // response.statuscode === 200 означает, что ответ из HTTP
+  // statuscode 0 или 304 означает, что тело ответа взято из кэша
+  // statuscode 200 означает, что тело пришло в ответе HTTP
   
-  if (response.statuscode === 0) {
+  if (response.statuscode === 0 || response.statuscode === 304) {
     console.log('Response from Movian cache');
   }
 });
@@ -112,13 +112,13 @@ http.request(url, {
 
 ### Определение источника данных
 
-**Ключевой момент:** Movian возвращает `statuscode === 0` для закешированных ответов:
+**Ключевой момент:** Movian возвращает тело из кэша со статусом `0`, а после ответа сервера `304` возвращает тело сохранённой записи:
 
 ```javascript
-var isFromCache = (response.statuscode === 0);
+var isFromCache = (response.statuscode === 0 || response.statuscode === 304);
 
 // Проверка статуса
-if (response.statuscode !== 200 && response.statuscode !== 0) {
+if (response.statuscode !== 200 && response.statuscode !== 0 && response.statuscode !== 304) {
   // Ошибка HTTP
   callback(new Error('HTTP ' + response.statuscode), null);
   return;
@@ -131,6 +131,7 @@ callback(null, data, isFromCache);
 **Значения statuscode:**
 - `200` - свежий ответ от сервера
 - `0` - ответ из встроенного кэша Movian
+- `304` - сервер подтвердил запись кэша; тело ответа полное
 - Другие - ошибка HTTP
 
 ### Реализация с встроенным кэшем
@@ -174,9 +175,9 @@ function createCatalogLoader(config) {
       // ✅ HTTP запрос с встроенным кэшем Movian
       http.request(requestUrl, {
         method: 'GET',
-        headers: config.HEADERS,
+        headers: config.HEADERS, // Для кэша оставьте только User-Agent
         caching: true,
-        cacheTime: config.CACHE.DURATION
+        cacheTime: config.CACHE.DURATION // секунды
       }, function(error, response) {
         if (error) {
           console.log('[CATALOG] HTTP error:', error);
@@ -187,10 +188,10 @@ function createCatalogLoader(config) {
         console.log('[CATALOG] HTTP status:', response.statuscode);
         
         // ✅ КЛЮЧЕВОЙ МОМЕНТ: Определение источника данных
-        var isFromCache = (response.statuscode === 0);
+        var isFromCache = (response.statuscode === 0 || response.statuscode === 304);
         
         // Проверка статуса
-        if (response.statuscode !== 200 && response.statuscode !== 0) {
+        if (response.statuscode !== 200 && response.statuscode !== 0 && response.statuscode !== 304) {
           callback(new Error('HTTP ' + response.statuscode), null);
           return;
         }
@@ -238,7 +239,7 @@ module.exports = { createCatalogLoader: createCatalogLoader };
 module.exports = {
   CACHE: {
     ENABLED: true,
-    DURATION: 300000,      // 5 минут (встроенный кэш Movian)
+    DURATION: 300,         // секунды (5 минут, встроенный кэш Movian)
   }
 };
 ```
@@ -248,6 +249,7 @@ module.exports = {
 **Файл: `lib/routes.js`**
 
 ```javascript
+// createApiClient, setupPageMetadata, ui и log — вспомогательные функции плагина, здесь не показаны.
 var globalApiClient = createApiClient();
 
 function handleStartPage(page) {
@@ -259,12 +261,16 @@ function handleStartPage(page) {
   });
 
   var currentPage = 1;
+  var busy = false;
   page.flush();
 
   function loader() {
+    if (busy) return;
+    busy = true;
     log.d('[ROUTES] Loading catalog page: ' + currentPage);
     
     globalApiClient.getCatalog(currentPage, function(error, result) {
+      busy = false;
       page.loading = false;
       
       if (error) {
@@ -316,12 +322,12 @@ function handleStartPage(page) {
 Пользователь скроллит → загружается страница 2 (HTTP 200)
 ```
 
-**Возврат (с кэшем):**
+**Повторное открытие (с кэшем):**
 ```
-Страница 1 → HTTP 0 (кэш) → fromCache=true → Автозагрузка страницы 2
-Страница 2 → HTTP 0 (кэш) → fromCache=true → Автозагрузка страницы 3
-Страница 3 → HTTP 0 (кэш) → fromCache=true → Стоп (currentPage > 3)
-Результат: 60 элементов вместо 20 ✅
+Страница 1 → HTTP 0/304 (кэш) → fromCache=true → Автозагрузка страницы 2
+Страница 2 → HTTP 0/304 (кэш) → fromCache=true → Автозагрузка страницы 3
+Страница 3 → HTTP 0/304 (кэш) → fromCache=true → Стоп (currentPage > 3)
+Дальше загружаются кэшированные страницы до лимита автозагрузки.
 ```
 
 ---
@@ -377,18 +383,11 @@ if (metadata) {
 
 2. **Сохранение состояния между сессиями:**
 ```javascript
-// Сохранение позиции просмотра
-cache.set('playback:position:' + videoId, {
-  position: currentTime,
-  duration: totalDuration,
-  timestamp: Date.now()
-}, 86400000); // 24 часа
-
-// Восстановление позиции
-var savedPosition = cache.get('playback:position:' + videoId);
-if (savedPosition && savedPosition.position > 0) {
-  player.seek(savedPosition.position);
-}
+// Позицию и признак просмотра видео Movian хранит сам.
+// Своё состояние, которое должно пережить перезапуск, пишите в movian/store:
+var store = require('movian/store').create('state');
+store.lastAnimeId = animeId;  // animeId — ID выбранного тайтла; запись на диск через 5 секунд
+var lastId = store.lastAnimeId;
 ```
 
 3. **Кэширование вычислений:**
@@ -428,11 +427,11 @@ new page.Route('plugin:anime:list', function(page) {
 
 // В route handler деталей
 new page.Route('plugin:anime:details:(.*)', function(page, id) {
-  // Получаем фильтры для кнопки "Назад к списку"
+  // Список читает сохранённые фильтры из cache.get('filters:current') при открытии.
   var filters = cache.get('filters:current');
   if (filters) {
-    page.appendAction('Назад к списку', function() {
-      navigation.openUrl('plugin:anime:list?' + buildQuery(filters));
+    page.appendItem('plugin:anime:list', 'directory', {
+      title: 'Назад к списку'
     });
   }
 });
@@ -499,7 +498,7 @@ function get(key, maxAge) {
   }
   
   var age = Date.now() - entry.timestamp;
-  var maxAgeToUse = maxAge !== undefined ? maxAge : config.CACHE.DURATION;
+  var maxAgeToUse = maxAge !== undefined ? maxAge : entry.maxAge;
   
   if (age > maxAgeToUse) {
     remove(key);
@@ -612,9 +611,8 @@ module.exports = {
 module.exports = {
   CACHE: {
     ENABLED: true,
-    DURATION: 300000,      // 5 минут
-    MAX_ENTRIES: 100,      // Максимум записей
-    CLEANUP_THRESHOLD: 0.9 // Порог очистки
+    DURATION: 300000,      // миллисекунды (5 минут для Date.now())
+    MAX_ENTRIES: 100       // Максимум записей
   }
 };
 ```
@@ -686,7 +684,7 @@ var apiClient = {
     
     this.request(url, {
       useCache: true,
-      cacheMaxAge: 300000  // 5 минут
+      cacheMaxAge: 300000  // миллисекунды для Date.now()
     }, function(error, data, fromCache) {
       if (error) {
         callback(error, null, false);
@@ -714,12 +712,12 @@ module.exports = apiClient;
 | **Сложность реализации** | ⭐ Простой | ⭐⭐⭐ Сложный |
 | **Количество кода** | Минимальный | Много кода |
 | **Управление** | Автоматическое | Ручное |
-| **Определение источника** | `statuscode === 0` | Флаг `fromCache` |
+| **Определение источника** | `statuscode === 0` или `304` | Флаг `fromCache` |
 | **Типы данных** | Только HTTP ответы | Любые данные |
 | **Передача между слоями** | ❌ Нет | ✅ Да |
 | **Статистика** | ❌ Нет | ✅ Да (hits, misses, size) |
 | **LRU вытеснение** | ✅ Автоматическое | ✅ Ручная реализация |
-| **Производительность** | ⚡ Высокая | ⚡ Средняя |
+| **Что возвращает** | Байты ответа (нужен повторный разбор) | Готовый объект из памяти |
 | **Гибкость** | ⭐⭐ Ограниченная | ⭐⭐⭐ Полная |
 | **Когда использовать** | По умолчанию | Специальные случаи |
 
@@ -748,7 +746,7 @@ module.exports = apiClient;
 // Встроенный HTTP кэш для API запросов
 http.request(url, {
   caching: true,
-  cacheTime: 300000
+  cacheTime: 300 // секунды (5 минут)
 }, function(error, response) {
   var data = JSON.parse(response.toString());
   
@@ -838,12 +836,12 @@ currentPage++;            // Потом увеличиваем
 page.haveMore(true);      // Потом проверяем
 ```
 
-**Ошибка 3: page.loading в конце**
+**Ошибка 3: исключение до сброса `page.loading`**
 ```javascript
-// ❌ НЕПРАВИЛЬНО
+// Сброс в конце callback
 apiClient.getCatalog(currentPage, function(error, items) {
-  // ... код ...
-  page.loading = false;  // В конце
+  // ... обработка, которая может выбросить исключение ...
+  page.loading = false;  // В конце: при исключении выше спиннер останется
 });
 ```
 
@@ -859,18 +857,22 @@ apiClient.getCatalog(currentPage, function(error, items) {
 
 ## Интеграция кэша и пагинации
 
-### Проблема: Только первая страница при возврате
+### Проблема: при повторном открытии видна только первая страница
 
-При возврате на страницу с кэшем показывается только первая страница, потому что:
-1. `page.flush()` очищает все элементы
-2. Данные из кэша загружаются мгновенно
-3. `page.asyncPaginator` не успевает загрузить следующие страницы
+При повторном открытии маршрута обработчик запускается на новой пустой странице, но:
+1. Первая порция берётся из кэша мгновенно
+2. Следующие порции загружаются только когда пользователь доходит до конца списка
 
 ### Решение: Автозагрузка из кэша
 
 ```javascript
+var busy = false;
+
 function loader() {
+  if (busy) return;
+  busy = true;
   apiClient.getCatalog(currentPage, function(error, items, fromCache) {
+    busy = false;
     page.loading = false;
     
     if (error) {
@@ -897,7 +899,7 @@ function loader() {
         console.log('Auto-loading page', currentPage, 'from cache');
         setTimeout(function() {
           loader();
-        }, 10);  // Небольшая задержка для UI
+        }, 10);  // Отложенный вызов следующего прохода
       }
     }
   });
@@ -912,12 +914,12 @@ function loader() {
 Пользователь скроллит → загружается страница 2
 ```
 
-**Возврат (с кэшем):**
+**Повторное открытие (с кэшем):**
 ```
 Страница 1 → Кэш → fromCache=true → Автозагрузка страницы 2
 Страница 2 → Кэш → fromCache=true → Автозагрузка страницы 3
 Страница 3 → Кэш → fromCache=true → Стоп (currentPage > 3)
-Результат: 60 элементов вместо 20
+Кэшированные страницы загружаются до лимита автозагрузки.
 ```
 
 ---
@@ -931,7 +933,7 @@ function loader() {
 // ✅ Для большинства случаев
 http.request(url, {
   caching: true,
-  cacheTime: 300000
+  cacheTime: 300 // секунды (5 минут)
 }, callback);
 ```
 
@@ -995,15 +997,17 @@ if (cachedData !== null) {
 ```javascript
 // ❌ НЕПРАВИЛЬНО: Синхронный возврат
 if (cachedData !== null) {
-  callback(null, cachedData, true);  // Может заблокировать UI
+  callback(null, cachedData, true);  // Синхронный вызов в текущем стеке
   return;
 }
 ```
 
 **Почему setTimeout(0):**
-- Даёт Movian время обработать страницу
-- Предотвращает блокировку UI
-- Делает поведение предсказуемым
+- Колбэк выполняется после выхода из `request()`, поэтому код, вызывающий `request()`, не вызывает обработчик повторно в том же стеке
+- При попадании в кэш и при HTTP-ответе обработчик вызывается асинхронно
+- Таймер не превращает тяжёлую синхронную работу в неблокирующую
+
+### 5. Передача флага fromCache
 
 ```javascript
 // ✅ ПРАВИЛЬНО: Передаём флаг fromCache
@@ -1033,14 +1037,14 @@ if (fromCache) {
 ```
 
 **Почему ограничение:**
-- Баланс между UX и производительностью
-- Не перегружает UI
-- Экономит память
+- Ограничивает число автоматически добавляемых страниц
+- Не запускает бесконечную цепочку загрузок из кэша
+- Ограничивает объём данных, добавленных при повторном открытии
 
 ### 7. Задержка между автозагрузками
 
 ```javascript
-// ✅ ПРАВИЛЬНО: Задержка 10-50ms
+// ✅ ПРАВИЛЬНО: Отложенный запуск следующего запроса
 setTimeout(function() {
   loader();
 }, 10);
@@ -1048,7 +1052,7 @@ setTimeout(function() {
 
 ```javascript
 // ❌ НЕПРАВИЛЬНО: Без задержки
-loader();  // Может заблокировать UI
+loader();  // Страницы из кэша могут запрашиваться подряд без паузы
 ```
 
 ### 8. Логирование для отладки
@@ -1114,28 +1118,25 @@ new page.Route('plugin:catalog', function(page) {
 });
 ```
 
-### Ошибка 2: Забыли page.flush()
+### Ошибка 2: перезагрузка списка без `page.flush()`
+
+При смене фильтра или сортировки на той же странице очистите старые элементы и сбросьте `currentPage`. При новом входе в маршрут Movian создаёт новую пустую страницу, поэтому `page.flush()` там не нужен.
 
 ```javascript
-// ❌ НЕПРАВИЛЬНО: Без page.flush()
-new page.Route('plugin:catalog', function(page) {
-  var currentPage = 1;
-  // Старые элементы остаются на странице
-  
+// ❌ Список старого фильтра остаётся в той же Page
+function reloadCatalog() {
+  currentPage = 1;
   loader();
-  page.asyncPaginator = loader;
-});
+}
 ```
 
 ```javascript
-// ✅ ПРАВИЛЬНО: С page.flush()
-new page.Route('plugin:catalog', function(page) {
-  var currentPage = 1;
-  page.flush();  // Очищаем старые элементы
-  
+// ✅ Перезагрузка списка на той же Page
+function reloadCatalog() {
+  page.flush();
+  currentPage = 1;
   loader();
-  page.asyncPaginator = loader;
-});
+}
 ```
 
 ### Ошибка 3: Не вызвали loader() первый раз
@@ -1238,10 +1239,14 @@ new page.Route('plugin:catalog', function(page) {
   page.metadata.title = "Catalog";
   
   var currentPage = 1;
+  var busy = false;
   page.flush();
   
   function loader() {
+    if (busy) return;
+    busy = true;
     apiClient.getCatalog(currentPage, function(error, items, fromCache) {
+      busy = false;
       page.loading = false;
       
       if (error) {
@@ -1306,10 +1311,14 @@ new page.Route('plugin:catalog', function(page) {
   page.metadata.title = "Catalog";
   
   var currentPage = 1;
+  var busy = false;
   page.flush();
   
   function loader() {
-    apiClient.getCatalog(currentPage, function(error, rawData, fromCache) {
+    if (busy) return;
+    busy = true;
+    apiClient.request('https://api.example.com/catalog?page=' + currentPage, {}, function(error, rawData, fromCache) {
+      busy = false;
       page.loading = false;
       
       if (error) {
@@ -1365,7 +1374,7 @@ new page.Route('plugin:catalog', function(page) {
 - [ ] `return` после обработки ошибки
 - [ ] Элементы добавляются ПЕРЕД `page.haveMore()`
 - [ ] `currentPage++` после добавления элементов
-- [ ] `page.flush()` вызывается при входе на страницу
+- [ ] `page.flush()` вызывается перед перезагрузкой списка на той же странице
 - [ ] `loader()` вызывается первый раз вручную
 - [ ] `page.asyncPaginator = loader` установлен
 - [ ] Логирование для отладки добавлено
@@ -1390,11 +1399,10 @@ new page.Route('plugin:catalog', function(page) {
 ## Дополнительные ресурсы
 
 - [Официальный пример Movian: async_page_load](https://github.com/Buksa/movian/tree/movian6/plugin_examples/async_page_load)
-- [Документация Movian Page API](https://movian.tv/docs/)
+- [Page API](../plugins/api/page-api.md)
 - [Исходный код плагина Anilibria.tv](https://github.com/Buksa/movian-plugin-anilibria.tv)
 
 ---
 
 **Версия:** 1.0  
 **Дата:** 2025-11-14  
-**Автор:** Anilibria.tv Plugin Team

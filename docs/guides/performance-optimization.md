@@ -2,16 +2,18 @@
 
 ## Overview
 
-This comprehensive guide covers performance optimization techniques for Movian development, including plugin development, UI/skin creation, and core system integration. Following these practices will ensure your Movian extensions run smoothly across all platforms and device capabilities.
+This guide covers performance optimization for Movian plugins, skins, and core code. Results depend on the device, data, and workload.
+
+Code blocks are focused snippets unless they show a complete function; supply route values and helper functions named in each example.
 
 **Target Audience**: Plugin developers, skin creators, and core contributors who want to optimize their code for performance, memory efficiency, and user experience.
 
 **Performance Goals**:
-- **UI Rendering**: Maintain 60 FPS on target devices
-- **Memory Usage**: Keep plugin memory footprint under 50MB, skins under 100MB
-- **Response Time**: UI interactions respond within 100ms
-- **Network Efficiency**: Minimize HTTP requests and bandwidth usage
-- **Battery Impact**: Optimize for mobile and embedded devices
+- Set frame-time and memory budgets for the target device and workload
+- Measure interaction latency and network use under representative conditions
+- Account for battery impact on mobile and embedded devices
+
+Set budgets for a defined device and workload. Revisit them when the dataset, cache state, or device changes.
 
 ## Table of Contents
 
@@ -36,7 +38,7 @@ Movian's performance characteristics are determined by its multi-layered archite
 ```mermaid
 graph TB
     A[JavaScript Plugin Layer] --> B[ECMAScript Runtime]
-    B --> C[Native C/C++ Core]
+    B --> C[Native C/C Core]
     D[View Files] --> E[GLW Rendering Engine]
     E --> F[OpenGL Graphics]
     C --> G[Media Backends]
@@ -61,10 +63,10 @@ graph TB
 
 **Key Metrics to Monitor**:
 
-- **Frame Time**: Time to render one frame (target: < 16.67ms for 60 FPS)
-- **Memory Usage**: RAM consumption (plugin: < 50MB, skin: < 100MB)
+- **Frame Time**: Time required to render one frame
+- **Memory Usage**: RAM consumed by plugins and skins
 - **Network Latency**: Time from request to response
-- **CPU Usage**: Processor utilization (target: < 30% for UI operations)
+- **CPU Usage**: Processor utilization
 - **Battery Drain**: Power consumption on mobile devices
 
 **Measurement Tools**:
@@ -76,18 +78,18 @@ performOperation();
 var duration = Date.now() - startTime;
 console.log('Operation took ' + duration + 'ms');
 
-// Memory usage tracking
-console.log('Memory usage: ' + (process.memoryUsage ? process.memoryUsage().heapUsed : 'N/A'));
+// Plugin code has no memory API; see "Memory Usage Tracking" below.
 ```
 
-### The 80/20 Rule
+### Prioritize Optimization
 
-Focus optimization efforts where they matter most:
+- Profile first, then optimize the actual hotspots
+- Compare the same workload before and after a change
+- Avoid optimizing code without a measured bottleneck
 
-- **80% of performance issues** come from 20% of the code
-- Profile first, optimize second
-- Measure before and after optimization
-- Don't optimize prematurely
+Record the device/build, input data, cache state, and operation being measured. Keep those conditions constant when comparing changes.
+
+Separate plugin execution time from network latency, decoding, and rendering time when investigating a slow page. Otherwise a change to one layer can be mistaken for a gain in another.
 
 ---
 
@@ -97,10 +99,9 @@ Focus optimization efforts where they matter most:
 
 #### Minimize Object Creation
 
-Object creation and garbage collection are expensive operations in JavaScript.
+Creating result objects is appropriate when they are the returned values. In this example, the consumer needs only each item's title and URL.
 
-
-❌ **Bad Practice** - Creates new objects on every call:
+❌ **Bad Practice** - Copies fields a caller may not need:
 ```javascript
 function processItems(items) {
     return items.map(function(item) {
@@ -116,38 +117,23 @@ function processItems(items) {
 }
 ```
 
-✅ **Good Practice** - Reuse objects and minimize allocations:
+✅ **Good Practice** - Copy only the fields this consumer needs:
 ```javascript
-// Reusable object pool
-var objectPool = [];
-var poolSize = 0;
-
-function getObject() {
-    return poolSize > 0 ? objectPool[--poolSize] : {};
-}
-
-function releaseObject(obj) {
-    // Clear properties
-    for (var key in obj) {
-        delete obj[key];
-    }
-    objectPool[poolSize++] = obj;
-}
-
 function processItems(items) {
     var results = [];
     for (var i = 0; i < items.length; i++) {
         var item = items[i];
-        var result = getObject();
-        result.title = item.title;
-        result.url = item.url;
-        results.push(result);
+        results.push({title: item.title, url: item.url});
     }
     return results;
 }
 ```
 
-**Performance Impact**: 40-60% reduction in garbage collection overhead for large datasets.
+Duktape uses reference counting for heap objects; create only required fields and avoid pools that are not actually reused.
+
+Pooling keeps objects reachable. Reuse is safe only after every consumer has finished with an object; otherwise later writes can change data a caller still holds.
+
+Returning an ordinary result object gives each caller independent data. Reuse a scratch object only for synchronous work that does not retain it.
 
 #### Optimize Loop Performance
 
@@ -178,7 +164,7 @@ function processData(data) {
 }
 ```
 
-**Performance Impact**: 20-30% faster for large arrays (1000+ items).
+Caching the array and its length avoids repeated property lookups.
 
 #### Debounce Expensive Operations
 
@@ -218,53 +204,47 @@ function handleSearchInput(query) {
 
 #### Async Operations and Non-Blocking Code
 
-Prevent UI freezing by using asynchronous patterns.
+Plugin JavaScript does not run on the UI thread. A synchronous request still holds up plugin work, and `setTimeout` does not make it non-blocking because timer callbacks share one thread.
 
-❌ **Bad Practice** - Blocks UI thread:
+❌ **Bad Practice** - Waits for requests in turn:
 ```javascript
+var http = require('movian/http');
+var data = http.request(url1);
+```
+
+✅ **Good Practice** - Start requests with callbacks:
+```javascript
+var http = require('movian/http');
+
 function loadContent(page) {
+    // url1, url2, url3 and processData() are supplied by the plugin.
+    var urls = [url1, url2, url3];
+    var results = [];
+    var pending = urls.length;
+    var failed = false;
     page.loading = true;
-    
-    // Blocks for entire duration
-    var data1 = http.request(url1);
-    var data2 = http.request(url2);
-    var data3 = http.request(url3);
-    
-    processData(data1, data2, data3);
-    page.loading = false;
+
+    urls.forEach(function(u, i) {
+        http.request(u, {}, function(err, response) {
+            if (failed) return;
+            if (err) {
+                failed = true;
+                page.error(err);
+                return;
+            }
+            results[i] = response;
+            if (--pending === 0) {
+                page.loading = false;
+                processData(results[0], results[1], results[2]);
+            }
+        });
+    });
 }
 ```
 
-✅ **Good Practice** - Non-blocking with setTimeout:
-```javascript
-function loadContent(page) {
-    page.loading = true;
-    
-    setTimeout(function() {
-        try {
-            var data1 = http.request(url1);
-            
-            setTimeout(function() {
-                try {
-                    var data2 = http.request(url2);
-                    var data3 = http.request(url3);
-                    
-                    processData(data1, data2, data3);
-                } catch (error) {
-                    handleError(page, error);
-                } finally {
-                    page.loading = false;
-                }
-            }, 0);
-        } catch (error) {
-            handleError(page, error);
-            page.loading = false;
-        }
-    }, 0);
-}
-```
+**The three requests run in parallel.**
 
-**Performance Impact**: UI remains responsive during long operations.
+Callbacks can finish in any order; indexed result slots preserve the URL order passed to `processData()`.
 
 ### Efficient Data Structures
 
@@ -304,61 +284,59 @@ function findItem(id) {
 }
 ```
 
-**Performance Impact**: 100x faster for large datasets (1000+ items).
+Lookup by id no longer grows with the number of items.
 
 ### Pagination and Lazy Loading
 
-Load data incrementally to improve perceived performance.
+Use `page.asyncPaginator` to load another page when the user reaches the end of the current list.
 
 ```javascript
+var http = require('movian/http');
+
 function createBrowsePage(page, apiEndpoint) {
     page.type = "directory";
     page.metadata.title = "Browse Content";
-    
+
     var offset = 0;
     var limit = 25;
-    var hasMore = true;
     var isLoading = false;
-    
+
     function loadMoreItems() {
-        if (!hasMore || isLoading) return;
-        
+        if (isLoading) return;
         isLoading = true;
-        
-        setTimeout(function() {
-            try {
-                var response = http.request(apiEndpoint + '?offset=' + offset + '&limit=' + limit);
-                var data = JSON.parse(response.toString());
-                
-                data.items.forEach(function(item) {
-                    page.appendItem(item.url, item.type, {
-                        title: item.title,
-                        icon: item.thumbnail
-                    });
-                });
-                
-                offset += data.items.length;
-                hasMore = data.items.length === limit;
-                page.haveMore(hasMore);
-                
-            } catch (error) {
-                console.error('Failed to load items:', error);
+        page.loading = true;
+
+        http.request(apiEndpoint, {args: {offset: offset, limit: limit}}, function(err, response) {
+            isLoading = false;
+            page.loading = false;
+            if (err) {
+                console.error('Failed to load items: ' + err);
                 page.haveMore(false);
-            } finally {
-                isLoading = false;
+                return;
             }
-        }, 100);
+            var data = JSON.parse(response.toString());
+            data.items.forEach(function(item) {
+                page.appendItem(item.url, item.type, {
+                    title: item.title,
+                    icon: item.thumbnail
+                });
+            });
+            offset += data.items.length;
+            page.haveMore(data.items.length === limit);
+        });
     }
-    
+
     page.asyncPaginator = loadMoreItems;
     loadMoreItems();
 }
 ```
 
+The in-flight flag prevents overlapping page loads, and a short final page disables further pagination. If the first answer arrives almost at once (from the cache or a local server), the list may not be on screen yet and the first `haveMore(true)` is lost: scrolling then loads nothing. In that case call `page.haveMore(true)` once more from `setTimeout()` about half a second after the first batch.
+
 **Benefits**:
-- Faster initial page load (70-90% improvement)
-- Lower memory usage
-- Better user experience
+- Loads the first page before requesting more items
+- Requests the next page as the user reaches the end of the list
+- Avoids scheduling additional synchronous requests with `setTimeout`
 
 
 ---
@@ -367,13 +345,9 @@ function createBrowsePage(page, apiEndpoint) {
 
 ### Widget Hierarchy Optimization
 
-Deep widget nesting is the #1 cause of UI performance issues.
+Every widget contributes layout and render work. The stock flat skin nests up to nine widget/cloner levels in `universe.view` and `pages/home.view`; remove wrappers that do nothing. Frame time also depends on the device, content, and work per frame.
 
-**Performance Impact by Nesting Depth**:
-- 2-3 levels: Excellent (60+ FPS)
-- 4-5 levels: Good (45-60 FPS)
-- 6-7 levels: Poor (30-45 FPS)
-- 8+ levels: Unacceptable (< 30 FPS)
+Depth alone is not an FPS threshold. Keep containers needed for layout, clipping, focus, or styling; remove wrappers that only forward to one child.
 
 ❌ **Bad Practice** - 8 levels deep:
 ```view
@@ -423,11 +397,10 @@ widget(loader, {
   source: select($clone.osdpage > 0, "skin://osd/osd_main.view", "");
 });
 
-// Load heavy components on demand
+// Load the settings view only while it is needed.
 widget(loader, {
   autohide: true;
-  hidden: !$ui.showSettings;
-  source: "skin://pages/settings.view";
+  source: select($ui.showSettings, "skin://pages/settings.view", "");
 });
 
 // Use translate() for multiple conditions
@@ -440,7 +413,9 @@ widget(loader, {
 });
 ```
 
-**Performance Impact**: 50-70% faster initial page load, 40-60% lower memory usage.
+An empty source avoids creating the loaded view until the condition selects it.
+
+Use `hidden` for visibility only; changing `source` controls whether the loader creates the view. `autohide` hides the loader while it has no loaded view.
 
 ### Optimize Cloner Performance
 
@@ -476,14 +451,21 @@ cloner($self.items, container_z, {
 ✅ **Good Practice** - External templates with optimization:
 ```view
 cloner($self.items, loader, {
-  hidden: !$self.enabled;  // Skip disabled items
+  hidden: !$self.enabled;  // hides the item; it is still created
   source: "skin://items/list-item.view";
   time: 0.3;
   noInitialTransform: true;  // Skip initial animation
 });
 ```
 
-**Performance Impact**: 30-50% faster rendering for lists with 100+ items.
+Fewer rendered items mean less widget work per frame; hiding an item does not skip its creation or source loading.
+
+If a disabled item's view should not be created, select an empty source instead of hiding a loaded template:
+```view
+cloner($self.items, loader, {
+  source: select($self.enabled, "skin://items/list-item.view", "");
+});
+```
 
 
 ### Animation Optimization
@@ -528,7 +510,7 @@ widget(container_z, {
 });
 ```
 
-**Performance Impact**: Limiting animations to 1-2 per widget maintains 60 FPS.
+Fewer animated properties require fewer interpolation updates per frame.
 
 ### Reduce Alpha Blending
 
@@ -554,18 +536,18 @@ widget(container_z, {
 });
 ```
 
-**Performance Impact**: 40-60% faster rendering with reduced alpha blending.
+Removing overlapping transparent layers reduces compositing work.
 
 
 ### Use filterConstraint Attributes
 
-Prevent unnecessary layout recalculations with `filterConstraintX` and `filterConstraintY`.
+`filterConstraintX: true` makes the parent ignore the width this widget requests; `filterConstraintY: true` does the same for height. These attributes change layout and are not performance switches.
 
 ✅ **Good Practice**:
 ```view
 widget(container_x, {
   widget(label, {
-    filterConstraintX: true;  // Prevents horizontal layout recalc
+    filterConstraintX: true;  // parent ignores this label's requested width
     caption: $self.dynamicText;
   });
   
@@ -578,11 +560,7 @@ widget(container_x, {
 ```
 
 **When to Use**:
-- Text labels with dynamic content
-- Images with variable dimensions
-- Any widget that changes size at runtime
-
-**Performance Impact**: 20-30% reduction in layout calculation time.
+- A child whose content size must not stretch its parent
 
 ### Image and Asset Optimization
 
@@ -610,11 +588,11 @@ $ui.iconSettings = "skin://icons/ic_settings_48px.svg";
 
 // Usage in components
 widget(icon, {
-  source: $ui.iconPlay;  // Cached reference
+  source: $ui.iconPlay;  // one place to change the path
 });
 ```
 
-**Performance Impact**: 30-50% faster image loading with proper optimization.
+Appropriately sized images can reduce the bytes transferred and decoded.
 
 ---
 
@@ -622,13 +600,15 @@ widget(icon, {
 
 ### HTTP Request Optimization
 
-Network requests are often the slowest part of plugin operations.
+Network requests are often the slowest part of plugin operations. A request without a callback blocks plugin work until it returns; use callbacks for interactive routes. The plugin HTTP API has no timeout option, so check errors and update the page accordingly.
 
 
 #### Batch Requests
 
 ❌ **Bad Practice** - Sequential individual requests:
 ```javascript
+var http = require('movian/http');
+
 function fetchMultipleItems(ids) {
     var results = [];
     for (var i = 0; i < ids.length; i++) {
@@ -637,11 +617,13 @@ function fetchMultipleItems(ids) {
     }
     return results;
 }
-// 10 items = 10 requests = 10 seconds
+// 10 items = 10 round trips
 ```
 
 ✅ **Good Practice** - Batch request:
 ```javascript
+var http = require('movian/http');
+
 function fetchMultipleItems(ids) {
     var response = http.request(API_BASE + '/items/batch', {
         method: 'POST',
@@ -650,10 +632,14 @@ function fetchMultipleItems(ids) {
     });
     return JSON.parse(response.toString());
 }
-// 10 items = 1 request = 1 second
+// 10 items = 1 round trip (only if your server has a batch endpoint)
 ```
 
-**Performance Impact**: 10x faster for batch operations.
+Fewer round trips are possible when the server provides a batch endpoint.
+
+The endpoint and its request format are service-specific. If no batch endpoint exists, a client cannot merge unrelated URLs into one request.
+
+Both examples use synchronous requests; use callbacks for interactive routes that should remain responsive while the server works.
 
 #### Implement Smart Caching
 
@@ -706,6 +692,8 @@ var Cache = {
 };
 
 // Usage
+var http = require('movian/http');
+
 function fetchData(url) {
     var cached = Cache.get(url);
     if (cached) {
@@ -721,68 +709,54 @@ function fetchData(url) {
 }
 ```
 
-**Performance Impact**: 90%+ reduction in network requests for repeated data.
+Repeated URLs are not requested again until `maxAge` expires.
+
+This in-memory cache is local to the plugin context. It does not persist across plugin restarts or share values with other plugin contexts.
 
 
-#### Connection Pooling and Timeouts
+#### Retries
+
+The plugin API has no request timeout option, and this example does not implement a connection pool. Use asynchronous callbacks and timers instead of a busy wait.
 
 ```javascript
+var http = require('movian/http');
+
 var HttpClient = {
-    defaultTimeout: 30000,
     maxRetries: 3,
     retryDelay: 1000,
-    
-    request: function(url, options) {
-        options = options || {};
-        options.timeout = options.timeout || this.defaultTimeout;
-        
-        var retries = 0;
-        var lastError;
-        
-        while (retries < this.maxRetries) {
-            try {
-                return http.request(url, options);
-            } catch (error) {
-                lastError = error;
-                retries++;
-                
-                if (retries < this.maxRetries) {
-                    console.log('Request failed, retrying (' + retries + '/' + this.maxRetries + ')');
-                    // Exponential backoff
-                    var delay = this.retryDelay * Math.pow(2, retries - 1);
-                    this.sleep(delay);
+
+    request: function(url, options, callback) {
+        var self = this;
+        var attempt = 0;
+
+        function run() {
+            http.request(url, options, function(err, response) {
+                if (err && ++attempt < self.maxRetries) {
+                    console.log('Request failed, retrying (' + attempt + '/' + self.maxRetries + ')');
+                    setTimeout(run, self.retryDelay * Math.pow(2, attempt - 1));
+                    return;
                 }
-            }
+                callback(err, response);
+            });
         }
-        
-        throw lastError;
-    },
-    
-    sleep: function(ms) {
-        var start = Date.now();
-        while (Date.now() - start < ms) {
-            // Busy wait (not ideal, but works in Movian)
-        }
+        run();
     }
 };
-```
 
 #### Compress Request/Response Data
 
+Set `compression: true` to request gzip. Movian decompresses gzip, not deflate; a custom `Accept-Encoding` header is unnecessary. This synchronous helper waits for the response in the plugin context, so use the callback form for slow requests.
+
 ```javascript
+var http = require('movian/http');
+
 function fetchCompressedData(url) {
-    var response = http.request(url, {
-        headers: {
-            'Accept-Encoding': 'gzip, deflate'
-        }
-    });
-    
-    // Movian automatically decompresses gzip responses
+    var response = http.request(url, {compression: true});
     return JSON.parse(response.toString());
 }
 ```
 
-**Performance Impact**: 60-80% reduction in bandwidth usage.
+Gzip can reduce transferred bytes when the server supports it.
 
 ### Persistent Storage Optimization
 
@@ -792,14 +766,8 @@ Use Movian's storage APIs efficiently.
 var store = require('movian/store');
 var storage = store.create('my-plugin-data');
 
-// Batch writes instead of individual writes
+// Each property assignment is separate; the store saves the file about 5 seconds after a change.
 function saveMultipleSettings(settings) {
-    // ❌ Bad: Multiple individual writes
-    // storage.setting1 = settings.setting1;
-    // storage.setting2 = settings.setting2;
-    // storage.setting3 = settings.setting3;
-    
-    // ✅ Good: Batch write
     Object.keys(settings).forEach(function(key) {
         storage[key] = settings[key];
     });
@@ -869,33 +837,26 @@ function cacheData(key, data) {
 
 #### Event Listener Cleanup
 
-```javascript
-// ❌ Bad: Event listeners never removed
-function setupPage(page) {
-    page.onEvent('activate', function() {
-        // Handler code
-    });
-    // Page destroyed but listener remains
-}
+`page.onEvent()` registers a handler for events sent to the page's `eventSink` and returns no subscription handle. Its internal property subscription is destroyed with the page. Names are case-sensitive. The standard skin does not send key presses such as `Activate` or `Play` there: your own view must send the event with `deliverEvent()`. To run code when the user selects a row, use `page.appendAction(title, callback)`.
 
-// ✅ Good: Clean up listeners
+```javascript
 function setupPage(page) {
-    var subscription = page.onEvent('activate', function() {
+    // Your own view sends it: deliverEvent($self.eventSink, "refresh")
+    page.onEvent('refresh', function() {
         // Handler code
-    });
-    
-    // Clean up when page is destroyed
-    page.onDestroy(function() {
-        if (subscription && subscription.unsubscribe) {
-            subscription.unsubscribe();
-        }
     });
 }
 ```
 
+Release subscriptions created separately from `page.onEvent()` according to the lifetime of the property they observe.
+
+`page.onEvent()` is scoped to the page root. A native property subscription attached elsewhere has a different lifetime; do not expect it to be cancelled just because a route stops being visible.
+
+For a separately created subscription, retain its handle and destroy it when the observed property or owning resource is done.
+
 ### Optimize String Operations
 
-String concatenation can be expensive for large strings.
+When building output from many fragments, collect the parts and join them once.
 
 ❌ **Bad Practice** - Repeated concatenation:
 ```javascript
@@ -915,50 +876,44 @@ function buildHtml(items) {
     for (var i = 0; i < items.length; i++) {
         parts.push('<div>' + items[i].title + '</div>');
     }
-    return parts.join('');  // Single concatenation
+    return parts.join('');  // Join the collected parts
 }
 ```
 
-**Performance Impact**: 50-70% faster for large strings (1000+ concatenations).
+`join('')` builds the output from collected parts instead of repeated `+=` concatenation.
 
 
 ### Garbage Collection Optimization
 
-Minimize garbage collection pressure by reducing object allocations.
+Duktape uses reference counting for heap objects. Keep only references that are needed; an object pool retains objects and is safe only when callers no longer hold them.
+
+The example releases a scratch object only after the synchronous consumer returns. Do not return pooled objects or retain them in a result array unless ownership is transferred and the pool no longer reuses them.
 
 ```javascript
-// ✅ Reuse objects instead of creating new ones
-var tempObject = {};
-
-function processItem(item) {
-    // Clear previous data
-    for (var key in tempObject) {
-        delete tempObject[key];
-    }
-    
-    // Reuse object
-    tempObject.title = item.title;
-    tempObject.url = item.url;
-    
-    return doSomething(tempObject);
-}
-
-// ✅ Use object pools for frequently created objects
 var ObjectPool = {
     pool: [],
-    
+
     acquire: function() {
         return this.pool.length > 0 ? this.pool.pop() : {};
     },
-    
+
     release: function(obj) {
-        // Clear object
         for (var key in obj) {
             delete obj[key];
         }
         this.pool.push(obj);
     }
 };
+
+function processItems(items) {
+    for (var i = 0; i < items.length; i++) {
+        var scratch = ObjectPool.acquire();
+        scratch.title = items[i].title;
+        scratch.url = items[i].url;
+        doSomething(scratch);  // must not retain this object
+        ObjectPool.release(scratch);
+    }
+}
 ```
 
 ---
@@ -1010,35 +965,25 @@ var result = Profiler.measure('processData', function() {
 
 ### Memory Usage Tracking
 
-```javascript
-var MemoryMonitor = {
-    baseline: 0,
-    
-    setBaseline: function() {
-        this.baseline = this.getCurrentUsage();
-        console.log('[MEMORY] Baseline set: ' + this.baseline + ' bytes');
-    },
-    
-    getCurrentUsage: function() {
-        // Note: Actual memory API may vary by Movian version
-        if (typeof process !== 'undefined' && process.memoryUsage) {
-            return process.memoryUsage().heapUsed;
-        }
-        return 0;
-    },
-    
-    report: function(label) {
-        var current = this.getCurrentUsage();
-        var delta = current - this.baseline;
-        console.log('[MEMORY] ' + label + ': ' + current + ' bytes (delta: ' + delta + ')');
-    }
-};
+Plugin code has no `process.memoryUsage()` API. With Movian's HTTP server enabled, these endpoints expose ECMAScript context memory:
 
-// Usage
-MemoryMonitor.setBaseline();
-loadLargeDataset();
-MemoryMonitor.report('After loading dataset');
+- `http://<device-ip>:42000/api/ecmascript/stats` reports current and peak bytes for each context, plus rooted ECMAScript objects and native-object counts.
+- `http://<device-ip>:42000/api/ecmascript/gc` runs garbage collection in each context and returns `OK`.
+
+A stats response includes blocks like:
+
+```text
+--- plugin-id@origin ------------------------
+  Memory usage, current: 12345 bytes, peak: 23456
+  Rooted Ecmascript objects: 42
 ```
+
+The values are per context; use repeated readings under the same workload to compare changes.
+
+Each `---` block is one ECMAScript context. `current` is active context memory and `peak` is its high-water value; the rooted-object count is a separate count, not a byte total.
+The `/api/ecmascript/gc` endpoint invokes collection for all active contexts. Compare stats under the same workload rather than treating one collection as a standalone leak test.
+
+These values describe ECMAScript allocations, not total process resident memory. The GC endpoint can change the sample by collecting objects, so record whether it was called.
 
 
 ### UI Performance Monitoring
@@ -1053,76 +998,53 @@ widget(label, { caption: fmt("framerate: %d", int($ui.framerate)); });
 
 ### TV and Set-Top Box Optimization
 
-**Characteristics**:
-- Limited CPU/GPU power
-- Remote control input (slower navigation)
-- Large screen, viewed from distance
+Movian views have no `$ui.platform` value, so a skin cannot identify a TV or set-top box directly. Adapt to view properties such as `$ui.aspect`, `$ui.width`, and `$ui.height` instead.
 
-**Optimizations**:
+These values describe the view, not the device category. A desktop window and a television can have the same aspect ratio.
+
 ```view
-// Reduce animation complexity on TV
-$ui.animationQuality = select($ui.platform == "tv", "low", "high");
-
-widget(container_z, {
-  // Simpler animations for TV
-  alpha: select($ui.animationQuality == "low", 
-                $visible ? 1 : 0,  // Instant
-                iir($visible, 4));  // Smooth
-});
-
-// Larger touch targets for remote control
-widget(container_z, {
-  height: select($ui.platform == "tv", 3em, 2em);
-  focusable: true;
+cloner($core.services.stable, container_z, {
+  childTilesX: $ui.aspect > 1 ? 5 : 2;
+  childTilesY: 4;
 });
 ```
 
+The stock Flat skin uses screen aspect ratio when choosing tile counts; it does not infer a device category.
+
+Use viewport dimensions for layout sizing and aspect ratio for tile arrangement. These conditions select layout values; they are not performance guarantees.
+
+Use the same layout rule for a windowed desktop or a large television when their aspect ratios match. Add a user setting when a feature truly needs an explicit choice.
+
 ### Mobile Device Optimization
 
-**Characteristics**:
-- Battery-powered
-- Touch input
-- Variable screen sizes and orientations
+`$ui.aspect` can distinguish landscape from portrait layout, but it does not identify a phone. These conditions change which layout is visible.
 
-**Optimizations**:
+Use the same rule for any device with that aspect ratio. Hiding a widget changes visibility, not whether a non-loader source has already been created.
+
+For content that should not be loaded while hidden, make the source conditional on the relevant property instead of toggling `hidden`.
+
 ```view
-// Adapt layout for orientation
-$ui.orientation = select($ui.aspect > 1, "landscape", "portrait");
-
 widget(container_x, {
-  // Horizontal layout for landscape
-  hidden: $ui.orientation != "landscape";
+  hidden: $ui.aspect <= 1;
 });
 
 widget(container_y, {
-  // Vertical layout for portrait
-  hidden: $ui.orientation != "portrait";
+  hidden: $ui.aspect > 1;
 });
-
-// Reduce background processing on mobile
-$ui.updateInterval = select($ui.platform == "mobile", 5000, 1000);
 ```
 
 ### Desktop Optimization
 
-**Characteristics**:
-- Powerful hardware
-- Mouse and keyboard input
-- Variable window sizes
+There is no `$ui.platform == "desktop"` test. The `blur` attribute takes a value from 0 to 1 on an image widget; a `quad` does not use it.
 
-**Optimizations**:
+If an effect should be optional, drive it from a real setting or view property. Do not infer desktop hardware from screen dimensions.
+
+`blur: 0` leaves an image sharp; values up to `1` apply more blur. Keep the effect on an image widget rather than a `quad`.
+
 ```view
-// Enable advanced features on desktop
-$ui.enableAdvancedEffects = $ui.platform == "desktop";
-
-widget(container_z, {
-  // Advanced visual effects only on desktop
-  hidden: !$ui.enableAdvancedEffects;
-  
-  widget(quad, {
-    // Expensive blur effect
-    blur: 10;
-  });
+widget(image, {
+  source: $self.model.metadata.backdrop;
+  blur: 0.5;
 });
 ```
 
@@ -1148,43 +1070,51 @@ function formatTitle(title) {
 // Profile to find real bottlenecks
 Profiler.start('loadPage');
 loadPage();
-Profiler.end('loadPage');  // Takes 5 seconds - optimize this!
+Profiler.end('loadPage');  // Inspect the measured duration before deciding what to change.
 ```
 
-### Mistake 2: Synchronous Operations in UI Thread
+### Mistake 2: Synchronous Operations in Plugin Code
 
-❌ **Problem**: Blocking UI with long operations.
+❌ **Problem**: A synchronous request holds up the plugin context while it waits; it does not block the UI thread.
 
 ```javascript
+var http = require('movian/http');
+
 function loadContent(page) {
     page.loading = true;
-    
-    // Blocks UI for 10 seconds
     for (var i = 0; i < 10; i++) {
         var data = http.request(url + i);
         processData(data);
     }
-    
     page.loading = false;
 }
 ```
 
-✅ **Solution**: Use async patterns.
+✅ **Solution**: Use callback-based requests rather than wrapping synchronous requests in `setTimeout`.
 
 ```javascript
+var http = require('movian/http');
+
 function loadContent(page) {
+    var i = 0;
     page.loading = true;
-    
-    setTimeout(function() {
-        try {
-            for (var i = 0; i < 10; i++) {
-                var data = http.request(url + i);
-                processData(data);
-            }
-        } finally {
+
+    function next() {
+        if (i === 10) {
             page.loading = false;
+            return;
         }
-    }, 0);
+        http.request(url + i, {}, function(err, response) {
+            if (err) {
+                page.error(err);
+                return;
+            }
+            processData(response);
+            i++;
+            next();
+        });
+    }
+    next();
 }
 ```
 
@@ -1193,6 +1123,8 @@ function loadContent(page) {
 ❌ **Problem**: Repeated expensive operations.
 
 ```javascript
+var http = require('movian/http');
+
 function getItemDetails(id) {
     // Fetches from network every time
     var response = http.request(API_URL + '/items/' + id);
@@ -1203,6 +1135,7 @@ function getItemDetails(id) {
 ✅ **Solution**: Implement caching.
 
 ```javascript
+var http = require('movian/http');
 var cache = {};
 
 function getItemDetails(id) {
@@ -1281,7 +1214,7 @@ function cleanup() {
 
 ### Mistake 6: Not Debouncing User Input
 
-❌ **Problem**: Excessive API calls on every keystroke.
+❌ **Problem**: If your own view reports each keystroke to the plugin, you get one API call per key.
 
 ```javascript
 function handleSearchInput(query) {
@@ -1320,26 +1253,26 @@ Use this checklist to ensure optimal performance:
 - [ ] Debounce user input handlers
 - [ ] Implement pagination for large datasets
 - [ ] Optimize loops and data structures
-- [ ] Clean up event listeners and timers
+- [ ] Stop your timers when their owning page model is destroyed
 - [ ] Limit cache size to prevent memory leaks
 - [ ] Test with slow network conditions
 
 ### UI Performance
-- [ ] Widget hierarchy depth < 5 levels
-- [ ] Use `filterConstraintX/Y` on dynamic content
-- [ ] Implement lazy loading with `autohide: true`
+- [ ] Remove wrapper widgets that do nothing
+- [ ] Use `filterConstraintX/Y` only when a child must not resize its parent
+- [ ] Load expensive view sources conditionally; use `autohide: true` while no view is loaded
 - [ ] Use `noInitialTransform: true` on large lists
-- [ ] Limit animations to 1-2 per widget
-- [ ] Minimize alpha blending (< 3 layers)
+- [ ] Avoid redundant animated properties
+- [ ] Avoid overlapping transparent layers
 - [ ] Optimize image formats and sizes
-- [ ] Cache common assets in global variables
-- [ ] Use external templates for complex items
+- [ ] Keep commonly used asset paths in one place
+- [ ] Use external templates to share layout, not as a guaranteed speed optimization
 - [ ] Test on target devices (TV, mobile, desktop)
 
 ### Memory Management
 - [ ] Implement bounded caches with LRU eviction
-- [ ] Clean up event listeners on destroy
-- [ ] Use object pools for frequent allocations
+- [ ] Release subscriptions created outside `page.onEvent()`
+- [ ] Use object pools only when reuse is safe and justified by profiling
 - [ ] Monitor memory usage during testing
 - [ ] Test for memory leaks over extended use
 - [ ] Limit data structure sizes
@@ -1348,8 +1281,8 @@ Use this checklist to ensure optimal performance:
 ### Network Optimization
 - [ ] Implement smart caching strategy
 - [ ] Batch API requests when possible
-- [ ] Use compression (gzip/deflate)
-- [ ] Set appropriate timeouts
+- [ ] Enable gzip with `compression: true` when supported by the server
+- [ ] Handle callback errors; `http.request` has no timeout option
 - [ ] Implement retry logic with backoff
 - [ ] Minimize payload sizes
 - [ ] Test with slow/unreliable connections
@@ -1357,25 +1290,23 @@ Use this checklist to ensure optimal performance:
 
 ### Performance Targets
 
-**Plugin Performance Targets**:
-- Initial load time: < 2 seconds
-- Page navigation: < 500ms
-- Search response: < 1 second
-- Memory usage: < 50MB
-- Network requests: < 10 per page load
+Choose budgets for the target device and workload, then compare repeated runs with the same data and conditions.
 
-**UI Performance Targets**:
-- Frame rate: 60 FPS (16.67ms per frame)
-- Animation smoothness: No dropped frames
-- Input response: < 100ms
-- Page transition: < 300ms
-- Memory usage: < 100MB for skin
+Record the build, device, data set, and cache state with each comparison. Use the same steps before and after a change, and report memory, latency, and frame time as separate measurements.
 
-**Network Performance Targets**:
-- API response time: < 2 seconds
-- Cache hit rate: > 80%
-- Bandwidth usage: < 1MB per page
-- Concurrent requests: < 5
+**Plugin Measurements**:
+- Startup and page-navigation duration
+- Memory usage and retained objects
+- Request count and response latency
+
+**UI Measurements**:
+- Frame time and layout changes
+- Animation behavior on target devices
+
+**Network Measurements**:
+- Response latency, payload size, cache reuse, and concurrency
+
+Record the request method and response status with latency. A cached response and a network response are different paths and should not be compared as the same run.
 
 ---
 
@@ -1384,9 +1315,13 @@ Use this checklist to ensure optimal performance:
 Performance optimization is an ongoing process that requires:
 
 1. **Measurement**: Profile and measure before optimizing
-2. **Focus**: Optimize the 20% that causes 80% of issues
+2. **Focus**: Optimize the hotspots shown by profiling
 3. **Testing**: Test on target devices and conditions
 4. **Iteration**: Continuously monitor and improve
+
+Use the smallest change that addresses the measured bottleneck. Re-check correctness and user-visible behavior after changing a hot path.
+
+Prefer a simpler implementation when the measured difference is insignificant. Re-test the same route after changing code, data flow, or skin layout.
 
 **Key Takeaways**:
 
@@ -1411,7 +1346,7 @@ Performance optimization is an ongoing process that requires:
 
 ### Performance Tools
 - Profiler utility (included in this guide)
-- Memory monitor (included in this guide)
+- Movian ECMAScript memory statistics (`/api/ecmascript/stats` and `/api/ecmascript/gc`)
 - View syntax check: `mdev check views --skin path/to/skin FILES...`
 - Live frame-rate property: `$ui.framerate`
 
@@ -1421,8 +1356,3 @@ Performance optimization is an ongoing process that requires:
 - Documentation and offline fixture checks: `make test` (there is no separate performance test suite)
 
 ---
-
-**Document Version**: 1.0  
-**Last Updated**: 2024-11-06  
-**Compatibility**: Movian 5.0+
-
