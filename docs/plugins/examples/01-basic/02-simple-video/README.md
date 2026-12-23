@@ -15,4 +15,4 @@ Lists externally hosted, openly licensed sample videos and an audio item. The ho
 
 ## Usage
 
-Run `movian -p <path to this directory>` and open "Simple Video Example" on the home screen. Selecting an item opens its media URL.
+Run `movian -p <path to this directory>` and open "Simple Video" on the home screen. Selecting an item opens its media URL.
