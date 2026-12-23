@@ -288,4 +288,3 @@ See [API v1 to v2 Migration Guide](../guides/api-v1-to-v2-migration.md) for comp
 - **Runtime Implementation**: `src/ecmascript/ecmascript.c`
 
 ---
- 
