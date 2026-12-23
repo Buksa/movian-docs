@@ -1,52 +1,53 @@
-// Advanced Skin - Home Page
-// Grid-based home page with featured content
+// A compact list of the services Movian publishes on the home page.
+#import "skin://advanced.view"
 
-#import "skin://theme.view"
+onEvent(menu, { toggle($clone.showSidebar); });
+onEvent(back, { $clone.showSidebar = false; }, $clone.showSidebar);
+onEvent(cancel, { $clone.showSidebar = false; }, $clone.showSidebar);
+onEvent(left, { $clone.showSidebar = false; }, $clone.showSidebar);
 
-widget(container_y, {
-  style: "PageContainer";
-  
-  // Page header
-  PageHeader(_("Home"));
-  
-  // Main content area
-  widget(container_x, {
-    
-    // Content grid
-    widget(container_y, {
-      filterConstraintY: true;
-      
-      widget(list_y, {
-        id: "homelist";
-        
-        cloner($self.model.nodes, loader, {
-          source: "skin://items/list/" + $self.type + ".view";
-        });
+widget(layer, {
+  widget(container_y, {
+    AdvancedHeader(_("Home"));
+
+    // Keep the page focusable even if the service list is empty.
+    widget(container_x, { height: 2.5em; padding: [0.25em, 0.5em];
+      widget(container_z, { width: 2.5em; focusable: 0.1;
+        onEvent(activate, { $clone.showSidebar = true; });
+        AdvancedFocus();
+        widget(icon, { size: 2em; align: center; source: "skin://icons/ic_menu_48px.svg"; });
       });
-      
-      // Empty state
-      widget(container_y, {
-        hidden: $self.model.nodes.count > 0;
-        align: center;
-        spacing: $ui.spacingLarge;
-        
-        widget(icon, {
-          source: "skin://icons/ic_home_48px.svg";
-          size: 4em;
-          color: $ui.colorTextSecondary;
-          alpha: 0.5;
-        });
-        
-        widget(label, {
-          caption: _("No content available");
-          size: $ui.fontSizeLarge;
-          color: $ui.colorTextSecondary;
-          align: center;
+      space(1);
+    });
+
+    widget(list_y, {
+      padding: [1em, 1em];
+      spacing: 0.5em;
+      cloner($core.services.stable, container_z, {
+        height: 3em;
+        focusable: true;
+        onEvent(activate, navOpen($self.url, void, $self));
+        AdvancedFocus();
+        widget(container_x, {
+          spacing: 1em;
+          widget(icon, {
+            size: 2em;
+            source: $self.icon ?? "skin://icons/ic_folder_48px.svg";
+          });
+          widget(label, { caption: $self.title; });
         });
       });
     });
-    
-    // Scrollbar
-    ScrollBar("homelist");
   });
+
+  widget(quad, {
+    hidden: !$clone.showSidebar;
+    color: 0;
+    alpha: 0.5;
+  });
+  widget(loader, {
+  hidden: !$clone.showSidebar;
+  alpha: iir($clone.showSidebar, 20);
+  source: "skin://components/sidebar.view";
+});
 });

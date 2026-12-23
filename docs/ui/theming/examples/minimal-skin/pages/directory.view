@@ -1,0 +1,20 @@
+// Directory rows use one short view per item type.
+widget(container_y, {
+  padding: 1em;
+  spacing: 0.5em;
+
+  widget(label, {
+    caption: $self.model.metadata.title ?? _("Directory");
+    size: 1.5em;
+  });
+
+  widget(list_y, {
+    id: "directory";
+    navWrap: true;
+    spacing: 0.2em;
+    cloner($self.model.nodes, loader, {
+      alt: "skin://items/list/default.view";
+      source: "skin://items/list/" + $self.type + ".view";
+    });
+  });
+});

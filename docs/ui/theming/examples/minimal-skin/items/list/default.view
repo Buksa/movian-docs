@@ -1,0 +1,14 @@
+// Unknown item types still show their title and can open a destination.
+widget(container_z, {
+  height: 2.5em;
+  focusable: isSet($self.url);
+  onEvent(activate, navOpen($self.url));
+  widget(quad, {
+    color: $ui.color1;
+    alpha: select(isNavFocused(), 0.65, 0.1);
+  });
+  widget(label, {
+    padding: [0.75em, 0.5em];
+    caption: $self.metadata.title ?? $self.title ?? $self.name ?? _("Untitled item");
+  });
+});
