@@ -16,6 +16,7 @@
  *   ScrollableList($data.items);
  */
 
+// ScrollableList expects Movian item nodes supplied by a page-model property.
 #define ListItemSimple(TITLE, SUBTITLE, ICON, ACTION) {
   widget(container_z, {
     height: 4em;
@@ -31,7 +32,7 @@
     
     // Subtle border
     widget(container_y, {
-      valign: bottom;
+      align: bottom;
       
       widget(quad, {
         height: 1;
@@ -101,7 +102,7 @@
     
     // Border
     widget(container_y, {
-      valign: bottom;
+      align: bottom;
       widget(quad, {
         height: 1;
         color: "#333333";
@@ -171,7 +172,7 @@
   });
 }
 
-#define ScrollableList(ITEMS, ITEM_TEMPLATE="simple") {
+#define ScrollableList(ITEMS) {
   widget(container_x, {
     // List container
     widget(list_y, {
@@ -179,13 +180,12 @@
       filterConstraintX: true;
       navWrap: false;
       
-      // Clone items from data source
+      // Clone the supplied Movian property collection; no literal arrays are used.
+      // Each node supplies its display metadata and the URL opened on activation.
+      // GLW macros expand to widgets; they are not expression values.
       cloner(ITEMS, container_z, {
-        // Use simple or detailed template
-        select(ITEM_TEMPLATE == "detailed",
-          ListItemDetailed($self),
-          ListItemSimple($self.title, $self.subtitle, $self.icon, navOpen($self.url))
-        );
+        ListItemSimple($self.metadata.title, $self.metadata.description,
+                       $self.metadata.icon, navOpen($self.url));
       });
       
       // Empty state
@@ -202,7 +202,8 @@
       });
     });
     
-    // Scrollbar
+    // The list owns focus; the adjacent slider reflects its scroll position.
+    // It is focusable only while scrolling is possible.
     widget(slider_y, {
       bind("scrollable_list");
       width: 4;
@@ -240,26 +241,12 @@
   });
 }
 
-// Standalone usage example with sample data
+// Standalone usage example with the current page's item nodes
+// The caller supplies data; the view does not construct an item list.
 widget(container_y, {
-  ScrollableListWithHeader("My List", [
-    {
-      title: "Item 1",
-      subtitle: "Description for item 1",
-      icon: "skin://icons/ic_videocam_48px.svg",
-      url: "page:item1"
-    },
-    {
-      title: "Item 2",
-      subtitle: "Description for item 2",
-      icon: "skin://icons/ic_music_note_48px.svg",
-      url: "page:item2"
-    },
-    {
-      title: "Item 3",
-      subtitle: "Description for item 3",
-      icon: "skin://icons/ic_photo_48px.svg",
-      url: "page:item3"
-    }
-  ]);
+  // Usage: pass the current page's item property; do not pass an array literal.
+  // Each node provides metadata.title, metadata.description, metadata.icon, and url.
+  // The page or route must populate page.model.nodes before this view renders.
+  // Pass another page-model property to reuse the macros with a different collection.
+  ScrollableListWithHeader("My List", $self.model.nodes);
 });

@@ -8,7 +8,7 @@
   "homepage": "https://github.com/yourusername/your-plugin",
   "icon": "logo.png",
   "category": "video",
-  "apiversion": 1,
+  "apiversion": 2,
   "type": "ecmascript",
   "file": "main.js"
 }

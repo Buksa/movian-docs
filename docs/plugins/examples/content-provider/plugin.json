@@ -6,10 +6,10 @@
   "version": "2.0.0",
   "author": "Movian Documentation Team",
   "title": "Content Provider Plugin Example",
-  "synopsis": "Comprehensive example demonstrating professional media content provider patterns",
-  "description": "This plugin demonstrates advanced content provider patterns including robust HTTP API integration, LRU caching, comprehensive error handling, async loading, search functionality, and performance optimization. Based on patterns from successful real-world plugins like anilibria.tv and trakt.",
+  "synopsis": "Example of a media content provider with settings, caching, pagination, and search",
+  "description": "Demonstrates a content-provider service using an API placeholder, in-memory caching, media metadata, pagination, and search.",
   "homepage": "https://movian-docs.github.io/",
   "category": "video",
-  "icon": "logo.png",
-  "minMovianVersion": "5.0.0"
+  "icon": "logo.png"
+
 }

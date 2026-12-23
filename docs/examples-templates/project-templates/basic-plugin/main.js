@@ -5,21 +5,22 @@
  * Customize this file to implement your plugin's functionality.
  */
 
-(function(plugin) {
+(function() {
   'use strict';
 
-  // Plugin metadata
+  var page = require('movian/page');
+  var service = require('movian/service');
+  // API v2 plugins import their modules; Duktape still runs ES5.1.
+  var descriptor = JSON.parse(Plugin.manifest);
+
+  // API v2 exposes the manifest on Plugin; settings are registered by code.
   var PREFIX = "basicplugin";
   var PLUGIN_NAME = "Basic Plugin";
-  var logo = plugin.path + "logo.png";
+  var logo = Plugin.path + "logo.png";
 
   // Service registration
   // Creates a new service entry in Movian's main menu
   service.create(PLUGIN_NAME, PREFIX + ":start", "video", true, logo);
-
-  // Settings (if defined in plugin.json)
-  // Access settings using: store.settingName
-  // Example: var username = store.username || "default";
 
   /**
    * Main route handler
@@ -28,7 +29,6 @@
   new page.Route(PREFIX + ":(.*)$", function(page, path) {
     // Set page type
     page.type = "directory";
-    page.contents = "items";
     
     // Set page metadata
     page.metadata.title = PLUGIN_NAME;
@@ -67,10 +67,9 @@
     page.metadata.title = PLUGIN_NAME + " - Home";
     
     // Add welcome message
-    page.appendPassiveItem("bodytext", null, {
-      bodytext: "Welcome to " + PLUGIN_NAME + "!\n\n" +
-                "This is a basic plugin template. Customize this code to create your own plugin."
-    });
+    page.appendPassiveItem("label", null, { title: "Welcome to " + PLUGIN_NAME + "!" });
+    page.appendPassiveItem("label", null, { title: "This is a basic plugin template." });
+    page.appendPassiveItem("label", null, { title: "Customize this code to create your own plugin." });
     
     // Add sample items
     for (var i = 1; i <= 5; i++) {
@@ -85,13 +84,10 @@
       title: "Information"
     });
     
-    page.appendPassiveItem("bodytext", null, {
-      bodytext: "To customize this plugin:\n" +
-                "1. Edit plugin.json with your details\n" +
-                "2. Modify this main.js file\n" +
-                "3. Add your own functionality\n" +
-                "4. Test in Movian"
-    });
+    page.appendPassiveItem("label", null, { title: "1. Edit plugin.json with your details" });
+    page.appendPassiveItem("label", null, { title: "2. Modify this main.js file" });
+    page.appendPassiveItem("label", null, { title: "3. Add your own functionality" });
+    page.appendPassiveItem("label", null, { title: "4. Test with movian -p <folder>" });
   }
 
   /**
@@ -102,10 +98,8 @@
     
     page.metadata.title = "Item " + itemId;
     
-    page.appendPassiveItem("bodytext", null, {
-      bodytext: "This is item #" + itemId + "\n\n" +
-                "You can add custom content here based on the item ID."
-    });
+    page.appendPassiveItem("label", null, { title: "This is item #" + itemId });
+    page.appendPassiveItem("label", null, { title: "Customize this page for your content." });
     
     // Example: Add sub-items
     page.appendItem(PREFIX + ":start", "directory", {
@@ -116,6 +110,6 @@
   /**
    * Plugin initialization
    */
-  console.log(PLUGIN_NAME + " v" + plugin.getDescriptor().version + " loaded");
+  console.log(PLUGIN_NAME + " v" + descriptor.version + " loaded");
 
-})(this);
+})();

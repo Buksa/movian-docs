@@ -10,14 +10,14 @@ This plugin showcases the fundamental concepts of Movian plugin development usin
 - **Page Routing**: Handling different URLs and navigation
 - **Settings Management**: Creating user-configurable options
 - **Content Management**: Adding items to pages
-- **Asynchronous Loading**: Loading content dynamically
+- **Asynchronous Loading**: Adding paged content after the route opens
 
 ## Features Demonstrated
 
 ### 🔧 Plugin Configuration
 - Modern `plugin.json` with [API](../../../reference/glossary.md#api-application-programming-interface) version 2
 - Proper metadata and categorization
-- Icon and branding setup
+- Icon path setup; `logo.png` is optional and not included
 
 ### 🎛️ Settings System
 - Global plugin settings
@@ -34,13 +34,13 @@ This plugin showcases the fundamental concepts of Movian plugin development usin
 ### 📄 Content Management
 - Static content items
 - Dynamic content generation
-- Different item types (directory, video, separator)
+- Different item types (directory, video, separator, label)
 - Item metadata and icons
 
 ### ⚡ Asynchronous Features
 - Async content loading
 - Pagination with `asyncPaginator`
-- Loading states and progress
+- A one-second delay between example batches
 - Dynamic content updates
 
 ## File Structure
@@ -49,20 +49,17 @@ This plugin showcases the fundamental concepts of Movian plugin development usin
 hello-world/
 ├── plugin.json          # Plugin manifest (API 2)
 ├── main.js              # Main plugin implementation
-├── logo.png             # Plugin icon (optional)
+├── logo.png             # Not included; add one or remove "icon" from plugin.json
 └── README.md            # This documentation
 ```
 
 ## Installation
 
-1. Copy the entire `hello-world` directory to your Movian plugins folder:
-   - **Linux**: `~/.movian/plugins/`
-   - **Windows**: `%APPDATA%\Movian\plugins\`
-   - **macOS**: `~/Library/Application Support/Movian/plugins/`
-
-2. Restart Movian or reload plugins
-
-3. The plugin will appear in the main menu as "Hello World"
+Run the development plugin from its directory:
+```bash
+movian -p /path/to/hello-world
+```
+"Hello World" appears on the home screen. Press Shift+F5 after editing.
 
 ## Code Walkthrough
 
@@ -78,7 +75,7 @@ hello-world/
 ```
 
 Key points:
-- `apiversion: 2` enables modern ECMAScript features
+- `apiversion: 2` selects the API without legacy `showtime`/`plugin` globals; both API versions use ES5.1 JavaScript
 - `type: "ecmascript"` specifies JavaScript plugin
 - `id` must be unique across all plugins
 
@@ -95,7 +92,10 @@ API 2 uses CommonJS-style module imports for better organization.
 ### Service Registration
 
 ```javascript
-service.create("Hello World", PLUGIN_PREFIX + ":start", "video", true, "logo.png");
+var service = require('movian/service');
+var PLUGIN_PREFIX = "hello-world";
+
+service.create("Hello World", PLUGIN_PREFIX + ":start", "video", true, Plugin.path + "logo.png");
 ```
 
 Creates the main entry point in Movian's interface.
@@ -130,11 +130,10 @@ page.asyncPaginator = loadMoreItems;
 
 Built-in support for infinite scrolling and dynamic content.
 
-## Compatibility
+### Compatibility
 
-- **Movian Version**: 5.0+
+- **Checked against**: movian6 sources
 - **API Version**: 2 (ECMAScript)
-- **Platforms**: All supported Movian platforms
 
 ## Extending This Example
 
@@ -161,7 +160,7 @@ var value = storage.myKey;
 
 Create `.view` files for custom UI layouts:
 
-```javascript
+```text
 // In your plugin directory: views/custom.view
 widget(container_y, {
     widget(label, {
@@ -171,10 +170,12 @@ widget(container_y, {
 });
 ```
 
+Attach the view from a route with `page.metadata.glwview = Plugin.path + "views/custom.view";` and `page.type = "directory";`.
+
 ## Best Practices Demonstrated
 
 1. **Consistent Naming**: Use a plugin prefix for all routes
-2. **Error Handling**: Graceful fallbacks for missing data
+2. **Display-only content**: Use passive items for labels and separators
 3. **User Feedback**: Clear titles and descriptions
 4. **Performance**: Efficient async loading patterns
 5. **Modularity**: Clean separation of concerns
@@ -193,7 +194,7 @@ widget(container_y, {
 
 ### Settings Not Saving
 - Settings are automatically persisted by Movian
-- Check setting names don't conflict with other plugins
+- Use a unique ID for `globalSettings` (`Plugin.id` is unique to this plugin instance)
 - Verify callback functions are properly defined
 
 ## Related Documentation

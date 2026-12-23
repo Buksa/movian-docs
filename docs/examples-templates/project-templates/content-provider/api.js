@@ -5,9 +5,14 @@
  * Customize this module to work with your specific API.
  */
 
+var http = require('movian/http');
+var parser = require('./parser');
+
+// Filled by main.js from the plugin settings
+var config = exports.config = {};
+
 // API Configuration
 var API_BASE = "https://api.example.com/v1";
-var API_TIMEOUT = 30000; // 30 seconds
 
 // Cache configuration
 var cache = {};
@@ -17,7 +22,7 @@ var CACHE_DURATION = 3600; // 1 hour in seconds
  * Make HTTP GET request with caching
  */
 function makeRequest(endpoint, useCache) {
-  useCache = useCache !== false && store.enableCache !== false;
+  useCache = useCache !== false && config.enableCache !== false;
   
   var url = API_BASE + endpoint;
   var cacheKey = url;
@@ -41,18 +46,18 @@ function makeRequest(endpoint, useCache) {
     };
 
     // Add API key if configured
-    if (store.apiKey) {
-      headers['Authorization'] = 'Bearer ' + store.apiKey;
+    if (config.apiKey) {
+      headers['Authorization'] = 'Bearer ' + config.apiKey;
     }
 
     var response = http.request(url, {
       method: 'GET',
       headers: headers,
-      timeout: API_TIMEOUT
+      noFail: true
     });
 
-    if (response.statuscode !== 200) {
-      throw new Error("HTTP " + response.statuscode + ": " + response.statusMessage);
+    if (response.statuscode >= 400) {
+      throw new Error("HTTP " + response.statuscode);
     }
 
     var data = JSON.parse(response.toString());
@@ -105,7 +110,7 @@ exports.getCategoryItems = function(categoryId, page, limit) {
   var endpoint = "/categories/" + categoryId + "/items?offset=" + offset + "&limit=" + limit;
   
   var response = makeRequest(endpoint);
-  return response.items || [];
+  return parser.parseMediaItems({ items: response.items || [] });
 };
 
 /**
@@ -114,7 +119,7 @@ exports.getCategoryItems = function(categoryId, page, limit) {
 exports.search = function(query) {
   var endpoint = "/search?q=" + encodeURIComponent(query);
   var response = makeRequest(endpoint, false); // Don't cache search results
-  return response.results || [];
+  return parser.parseMediaItems({ items: response.results || [] });
 };
 
 /**
@@ -123,7 +128,7 @@ exports.search = function(query) {
 exports.getItemDetails = function(itemId) {
   var endpoint = "/items/" + itemId;
   var response = makeRequest(endpoint);
-  return response;
+  return parser.parseMediaItems({ items: [response] })[0];
 };
 
 /**
@@ -131,7 +136,7 @@ exports.getItemDetails = function(itemId) {
  */
 exports.getStreamUrl = function(itemId) {
   var endpoint = "/items/" + itemId + "/stream";
-  var quality = store.quality || "1080p";
+  var quality = config.quality || "1080p";
   
   var response = makeRequest(endpoint + "?quality=" + quality, false);
   return response.url;
