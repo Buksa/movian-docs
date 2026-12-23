@@ -110,7 +110,7 @@ widget(loader, {
 });
 
 widget(loader, {
-    source: translate($type,
+    source: translate($type, "",
                       "video", "video.view",
                       "audio", "audio.view");
 });
@@ -120,7 +120,7 @@ widget(loader, {
 
 ### Navigation
 
-```view
+```text
 $nav.pages                    // Page stack
 $nav.currentpage             // Current page
 $nav.canGoBack              // Back button state
@@ -128,7 +128,7 @@ $nav.canGoBack              // Back button state
 
 ### Media
 
-```view
+```text
 $core.media.current.type     // Media type
 $core.audio.mastervolume     // Volume level
 $core.audio.mastermute       // Mute state
@@ -136,7 +136,7 @@ $core.audio.mastermute       // Mute state
 
 ### UI State
 
-```view
+```text
 $ui.pointerVisible           // Mouse visible
 $ui.touch                    // Touch interface
 $ui.orientation              // landscape/portrait

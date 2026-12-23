@@ -47,8 +47,13 @@ $ui.spacing = 0.5em;
 ### Create Reusable Macros
 
 ```view
-#define Button(CAPTION) { ... }
-#define Card(TITLE, ICON) { ... }
+#define Button(CAPTION) {
+  widget(label, { caption: CAPTION; });
+}
+#define Card(TITLE, ICON) {
+  widget(label, { caption: TITLE; });
+  widget(icon, { source: ICON; });
+}
 ```
 
 ## Testing

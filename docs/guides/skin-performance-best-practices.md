@@ -51,7 +51,7 @@ widget(container_y, {
 });
 ```
 
-**Impact**: Fewer nested widgets mean less layout work; the performance effect has not been measured here.
+**Impact**: Fewer nested widgets mean less layout work.
 
 ### Use filterConstraint Attributes
 
@@ -75,11 +75,11 @@ widget(container_x, {
 **When to Use**:
 - Widgets whose changing requested size must not resize the parent
 
-**Performance impact depends on the layout; it has not been measured here.**
+
 
 ### Lazy Loading with Conditional Rendering
 
-Use conditional loaders to defer loading components until they are needed; the performance effect has not been measured here.
+Use conditional loaders to defer loading components until they are needed.
 
 ✅ **Good Practice**:
 ```view
@@ -100,7 +100,7 @@ widget(loader, {
 
 **Benefits**:
 - Noncritical views can be deferred until their source is selected
-- The effect on load time and memory has not been measured here
+- A view whose source stays empty is never loaded
 
 ### Optimize Cloner Usage
 
@@ -132,7 +132,7 @@ cloner($self.model.nodes, loader, {
 
 **Performance Tips**:
 - Use `loader` with external templates for complex items
-- Use `noInitialTransform: true` only when the initial transform is not wanted; performance impact is not measured here
+- Use `noInitialTransform: true` only when the initial transform is not wanted
 - Keep item templates simple and flat
 - `hidden: !$self.enabled` hides disabled items after their clones are created
 
@@ -168,7 +168,7 @@ widget(icon, {
 
 ### Reduce Alpha Blending
 
-The performance cost of alpha blending has not been measured here. Avoid transparent overlays that are not needed by the design.
+Avoid transparent overlays that the design does not need.
 
 ❌ **Bad Practice**:
 ```view
@@ -244,7 +244,7 @@ ListItem($self.icon, $self.title, navOpen($self.url));
 Use clear, descriptive names that follow a consistent pattern.
 
 ✅ **Good Practice**:
-```view
+```text
 // Global UI variables
 $ui.colorPrimary
 $ui.colorSecondary
@@ -347,7 +347,7 @@ $clone.osdpage = 0;
 **Unload Unused Resources**:
 ```view
 widget(loader, {
-  autohide: true;  // Automatically unload when source is empty
+  autohide: true;  // Hide the loader while its source is empty
   source: select($clone.osdpage > 0, "skin://items/list/default.view", "");
 });
 ```
@@ -457,7 +457,7 @@ alpha: iir($core.media.current.currenttime / $core.media.current.metadata.durati
 
 ### Avoid Unneeded Initial Transforms
 
-Use `noInitialTransform` only when the initial transform is not wanted; performance impact is not measured here:
+Use `noInitialTransform` only when the initial transform is not wanted:
 
 ```view
 cloner($self.model.nodes, loader, {
@@ -647,7 +647,7 @@ widget(container_z, {
   focusable: true;
   onEvent(activate, {
     trace("Activated", $self.title);
-    navOpen($self.url);
+    fireEvent(navOpen($self.url));
   });
 });
 ```
@@ -661,10 +661,10 @@ widget(container_z, {
 
 **Test Checklist**:
 - [ ] Navigation works with keyboard/remote
-- [ ] Touch targets are large enough (44x44 pixels is a rule of thumb, not verified for Movian)
+- [ ] Touch targets are large enough to tap reliably (try them on a touch device)
 - [ ] Text is readable at all screen sizes
-- [ ] Frame rate measured on intended devices (60 FPS is a target, not a guarantee)
-- [ ] Memory usage monitored (no fixed limit verified here)
+- [ ] Frame rate measured on the intended devices
+- [ ] Memory usage monitored
 
 ### Performance Profiling
 
@@ -798,11 +798,11 @@ widget(loader, {
 Use this checklist to ensure optimal performance:
 
 ### Rendering Performance
-- [ ] Keep widget hierarchies shallow (depth < 5 is a rule of thumb, not measured)
+- [ ] Widget hierarchies kept shallow
 - [ ] Use `filterConstraintX/Y` where content must not resize the parent
 - [ ] `autohide: true` on conditional loaders
 - [ ] Use `noInitialTransform` only when the initial transform is not wanted
-- [ ] Minimize unneeded transparent layers (< 3 is a rule of thumb, not measured)
+- [ ] No unneeded transparent layers
 
 ### Memory Usage
 - [ ] Lazy loading for non-critical components
@@ -812,8 +812,8 @@ Use this checklist to ensure optimal performance:
 
 ### Animation Performance
 - [ ] `iir()` used for smooth interpolation
-- [ ] Animation speed appropriate (2-16 range)
-- [ ] Keep simultaneous animations limited (fewer than 5 is a rule of thumb, not measured)
+- [ ] Choose an IIR divisor for the desired smoothing speed
+- [ ] Use only the animations the design needs
 - [ ] Animation triggers optimized
 
 ### Code Quality
@@ -827,8 +827,8 @@ Use this checklist to ensure optimal performance:
 - [ ] Tested on TV/remote control
 - [ ] Tested on desktop/mouse
 - [ ] Tested on mobile/touch
-- [ ] Frame rate measured on intended devices (60 FPS is a target, not a guarantee)
-- [ ] Memory usage monitored (no fixed limit verified here)
+- [ ] Frame rate measured on the intended devices
+- [ ] Memory usage monitored
 
 ---
 
@@ -836,7 +836,7 @@ Use this checklist to ensure optimal performance:
 
 Following these best practices will result in skins that are:
 
-- **Measured**: Frame rate and memory use checked on the intended devices
+- **Profiled**: Use intended devices when measuring frame rate and memory use
 - **Maintainable**: Easy to update and extend
 - **Scalable**: Handles large datasets efficiently
 - **Accessible**: Works well with all input methods
@@ -859,8 +859,8 @@ For more information, see:
 
 ### Example Skins
 - Minimal skin: `docs/ui/theming/examples/minimal-skin/`
-- Advanced skin: `docs/ui/theming/examples/advanced-skin/`
-- Official flat skin: `movian/glwskins/flat/`
+- Advanced skin: `docs/ui/theming/examples/advanced-skin/` (overlay on Flat)
+- Official flat skin: `glwskins/flat/`
 
 ### Documentation
 - [GLW Architecture](../ui/glw-architecture.md)

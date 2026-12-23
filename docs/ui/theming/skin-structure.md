@@ -138,7 +138,7 @@ universe.view
    }
    ```
 
-**Source**: the built-in Flat skin's `theme.view`.
+These are shortened sketches, not the Flat code, and some draw nothing on their own. The full macros with the same names are in the Flat skin's `theme.view`.
 
 Each macro parameter is referenced by its name without a `$` prefix.
 
@@ -148,7 +148,7 @@ Each macro parameter is referenced by its name without a `$` prefix.
 
 **Common Patterns**:
 - Static image backgrounds
-- Content-aware background sources (blur behavior is not verified here)
+- Content-aware backgrounds: Flat shows the page's own background image with the `backdrop` widget
 - Animated or gradient backgrounds
 - Conditional backgrounds based on content type
 
@@ -291,7 +291,7 @@ playdecks/
 - Display current media information
 - Show playback controls (play, pause, skip)
 - Display progress bar and time
-- Show audio/subtitle track selection; the volume indicator is defined in `universe.view`.
+- Offer repeat and shuffle buttons; audio and subtitle track lists are in `osd/`, and the volume indicator is defined in `universe.view`.
 
 **Adaptive Design**: Playdecks often have separate layouts for landscape and portrait orientations.
 
@@ -420,7 +420,7 @@ widget(icon, {
 | **Styles** | Separate style files | Inline styles in pages |
 | **Menus** | Integrated sidebars | Separate command menus |
 | **Items** | Dedicated items/ directory | Items within pages/ subdirs |
-| **Icons** | SVG (Material Design) | Not verified |
+| **Icons** | SVG (Material Design) | PNG, plus Movian's built-in SVG icons |
 | **Complexity** | Higher abstraction | More explicit |
 
 ### Flat Skin Characteristics
@@ -433,14 +433,14 @@ widget(icon, {
 - Integrated navigation with sidebars
 - Material Design icon system
 - Responsive design with orientation awareness
-- Transparency effects; background blur is not verified here
+- Transparency effects
 
 **File Organization**:
 - Clear separation of concerns
 - Dedicated directories for each component type
 - Centralized style management
 
-**Possible Fit (not verified)**: Modern displays, touch interfaces, maintainable codebases
+
 
 ### Old Skin Characteristics
 
@@ -450,7 +450,7 @@ widget(icon, {
 - Self-contained page implementations
 - Explicit styling within pages
 - Command menu system
-- Icon formats not verified
+- PNG icons; the command menu uses Movian's built-in SVG icons.
 - Simpler component hierarchy
 
 **File Organization**:
@@ -458,7 +458,7 @@ widget(icon, {
 - Item renderers within page directories
 - Less abstraction, more direct implementation
 
-**Possible Fit (not verified)**: Legacy systems, simpler customization, learning the basics
+
 
 ## File Relationships and Dependencies
 
@@ -488,9 +488,9 @@ universe.view (Flat entry point)
 ├── dynamically loads: pages/{type}.view
 │   ├── may import: theme.view
 │   ├── may import: styles/style_*.view
-│   └── may load: items/{type}/*.view
+│   ├── may load: items/{type}/*.view
+│   └── may load: ctxmenu/{itemMenu}_details.view
 ├── dynamically loads: popups/{type}.view
-├── dynamically loads: ctxmenu/{itemMenu}_details.view
 ├── dynamically loads: playdecks/{orientation}/{type}.view
 └── conditionally loads: log.view, osk.view, mediainfo.view, sysinfo.view
 ```

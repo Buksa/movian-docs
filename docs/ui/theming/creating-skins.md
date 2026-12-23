@@ -4,7 +4,7 @@ This guide walks through creating a custom skin for Movian from scratch.
 
 ## Overview
 
-A Movian skin is a collection of view files that define the user interface. These examples are not a tested skin; render the screens in Movian to confirm their appearance and behavior.
+A Movian skin is a collection of view files that define the user interface. With your own skin you can:
 
 - Completely redesign the UI
 - Adapt the interface for specific devices
@@ -101,9 +101,11 @@ widget(container_z, {
 
 This example references `background.view`, `loading.view`, and `popups/*.view`, which this guide does not create. Copy the corresponding views from the built-in Flat skin, including files they import, or the background, loading screen, and dialogs may be invisible.
 
+Movian opens `page:home` at startup. Also supply Flat's `pages/home.view` and the files it imports. Start with Flat's `theme.view` so the copied home page and its imported views retain their shared macros. The `universe.view` example sets the default font to `skin://assets/fonts/RobotoCondensed-Regular.ttf`, so copy `RobotoCondensed-Regular.ttf` from Flat's `fonts/` directory into `assets/fonts/`.
+
 ### Step 3: Create theme.view
 
-Define your theme's visual style using macros and styles:
+Add or adapt reusable theme values and macros:
 
 ```view
 // Color Palette
@@ -129,22 +131,6 @@ $ui.spacingLarge = 1.2em;
 $ui.headerHeight = 3em;
 $ui.footerHeight = 2.5em;
 $ui.itemHeight = 4em;
-
-// Styles
-style(ListItem, {
-  height: $ui.itemHeight;
-  focusable: true;
-  onEvent(activate, navOpen($self.url));
-});
-
-style(PageHeader, {
-  height: $ui.headerHeight;
-  color: 0;
-  alpha: 0.2;
-});
-
-// Apply these styles with the widget `style` attribute, for example:
-// style: "ListItem"; or style: "PageHeader";
 
 // Macros
 #define ListItemHighlight() {
@@ -195,6 +181,8 @@ style(PageHeader, {
   });
 }
 ```
+
+The macro definitions above are examples to adapt in the copied theme; keep one definition for each macro name.
 
 ### Step 4: Create Header Component
 
@@ -258,7 +246,7 @@ widget(container_y, {
 
       cloner($self.model.nodes, container_z, {
         focusable: true;
-        onEvent(activate, navOpen($self.url));
+        onEvent(activate, navOpen($self.url, void, $self));
         ListItemHighlight();
 
         widget(container_x, {
@@ -308,8 +296,6 @@ widget(container_y, {
   widget(container_z, {
     height: 4em;
     alpha: iir($ui.pointerVisible, 4);
-    padding: $ui.spacingLarge;
-    spacing: $ui.spacingMedium;
 
     widget(quad, {
       color: 0;
@@ -317,21 +303,24 @@ widget(container_y, {
     });
 
     widget(container_x, {
+      padding: $ui.spacingLarge;
+      spacing: $ui.spacingMedium;
+
       widget(icon, {
         focusable: true;
-        source: select($core.media.current.canPause,
-                       "skin://icons/ic_pause_48px.svg",
-                       "skin://icons/ic_play_arrow_48px.svg");
+        source: translate($self.media.playstatus,
+                          "skin://icons/ic_pause_48px.svg",
+                          "pause", "skin://icons/ic_play_arrow_48px.svg");
         size: 2em;
-        onEvent(activate, deliverEvent($core.media.current.eventSink, "PlayPause"));
+        onEvent(activate, deliverEvent($self.media.eventSink, "PlayPause"));
       });
 
       widget(slider_x, {
         weight: 1.0;
         focusable: true;
         min: 0;
-        bind($core.media.current.currenttime);
-        max: $core.media.current.metadata.duration;
+        bind($self.media.currenttime);
+        max: $self.media.metadata.duration;
 
         widget(container_y, {
           padding: [0, 0.5em];
@@ -343,8 +332,8 @@ widget(container_y, {
       });
 
       widget(label, {
-        caption: value2duration($core.media.current.currenttime) + " / " +
-                 value2duration($core.media.current.metadata.duration);
+        caption: value2duration($self.media.currenttime) + " / " +
+                 value2duration($self.media.metadata.duration);
         size: $ui.fontSizeSmall;
       });
     });
@@ -397,7 +386,7 @@ Use a font file supplied with the skin:
 ```view
 widget(label, {
   caption: "Custom Font Text";
-  font: "skin://assets/fonts/custom-font.ttf";
+  font: "skin://assets/fonts/RobotoCondensed-Regular.ttf";
   size: 1.5em;
 });
 ```
@@ -486,7 +475,7 @@ See [Minimal Skin Example](examples/minimal-skin/README.md) for a minimal skin l
 
 ### Advanced Skin
 
-See [Advanced Skin Example](examples/advanced-skin/README.md) for an advanced skin layout example.
+See [Advanced Skin Example](examples/advanced-skin/README.md), a small overlay that changes selected Flat screens.
 
 ## Resources
 

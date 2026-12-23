@@ -759,7 +759,7 @@ try {
 
 #### XML-RPC Examples
 
-`getBlogPosts` is illustrative; the server's response shape depends on its API. Responses containing `dateTime.iso8601` or `base64` are rejected by `movian/xmlrpc`; WordPress posts commonly carry dates. This was not checked against a live server.
+`getBlogPosts` is illustrative; the server's response shape depends on its API. Responses containing `dateTime.iso8601` or `base64` are rejected by `movian/xmlrpc`.
 
 !!! warning "XML-RPC does not verify certificates"
     `xmlrpc.call()` has no `verifySSL` option and never verifies the server certificate, even over HTTPS. The examples below send a password, so use them only on a network you trust.

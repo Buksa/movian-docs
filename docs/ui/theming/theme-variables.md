@@ -63,7 +63,7 @@ $ui.sizeOffset                // Size adjustment offset
 
 // Layout dimensions
 $ui.universeBottomHeight      // Flat skin's bottom UI height
-$ui.playdeckheight            // mono skin only; Flat uses $ui.universeBottomHeight
+$ui.playdeckheight            // Old and mono skins; Flat uses $ui.universeBottomHeight
 ```
 
 #### Visual State
@@ -100,8 +100,8 @@ $ui.background = "skin://graphics/background.jpg";
 // Old skin only
 $ui.monofont = "dataroot://res/fonts/UbuntuMono-Regular.ttf";
 
-// Flat skin: core font values may be void, so provide a skin fallback.
-$ui.condensedfont = $core.fonts.condensed ?? "skin://fonts/RobotoCondensed-Bold.ttf";
+// Old skin only. Core font values may be void, so it provides a fallback.
+$ui.condensedfont = $core.fonts.condensed ?? "skin://fonts/OpenSans-CondBold.ttf";
 ```
 
 **Source**: the built-in Flat skin's `universe.view` defines colors; the Old skin's `universe.view` defines its background and font variables.
@@ -112,7 +112,7 @@ These values are provided by Movian. Treat them as read-only unless the API docu
 
 #### Core System
 
-```view
+```text
 $core.clock.localtimeofday    // Current time string
 $core.glw.views.standard.*    // Standard view definitions
 $core.fonts.main              // Default main font
@@ -121,7 +121,7 @@ $core.fonts.condensed         // Default condensed font
 
 #### Navigation
 
-```view
+```text
 $nav.currentpage              // Current page object
 $nav.pages                    // Page stack
 $nav.canGoBack                // Can navigate back
@@ -129,7 +129,7 @@ $nav.canGoBack                // Can navigate back
 
 #### Media
 
-```view
+```text
 $core.media.current.type      // Current media type ("tracks", "radio", etc.)
 $core.audio.mastervolume      // Master volume level (dB)
 $core.audio.mastermute        // Audio is muted
@@ -137,7 +137,7 @@ $core.audio.mastermute        // Audio is muted
 
 #### Notifications and Popups
 
-```view
+```text
 $core.notifications.nodes     // Active notifications
 $core.popups                  // Active popup dialogs
 $core.news                    // News items
@@ -145,7 +145,7 @@ $core.news                    // News items
 
 #### Clipboard
 
-```view
+```text
 $core.clipboard.copyprogress  // File copy progress
 $core.clipboard.pasteToModel  // Paste operation target
 ```
@@ -194,9 +194,9 @@ alpha: iir($ui.screensaverActive, 8);
 color: 0.5 + iir(isHovered(), 4);
 ```
 
-**Parameters**: `iir(value, speed, [spring])`
+**Parameters**: `iir(value, divisor, [spring])`
 - `value`: Target value
-- `speed`: Interpolation divisor (higher = slower)
+- `divisor`: Interpolation divisor (higher = slower)
 - `spring`: When true, increases apply immediately and decreases are smoothed
 
 ## Style System
@@ -387,7 +387,7 @@ Macros are defined using `#define` and can accept parameters:
 }
 ```
 
-**Source**: the built-in Flat skin's `theme.view`.
+**Source**: the built-in Flat skin's `theme.view` (`PageHeader` abridged).
 
 #### Interactive Element Macros
 
@@ -548,8 +548,8 @@ widget(label, {
 // Old skin only
 $ui.monofont = "dataroot://res/fonts/UbuntuMono-Regular.ttf";
 
-// Flat fallback font
-$ui.condensedfont = $core.fonts.condensed ?? "skin://fonts/RobotoCondensed-Bold.ttf";
+// Old skin fallback font
+$ui.condensedfont = $core.fonts.condensed ?? "skin://fonts/OpenSans-CondBold.ttf";
 
 // Use in styles
 style(playdeckText, {
@@ -595,7 +595,7 @@ widget(underscan, {
 
 ### IIR Smoothing
 
-Performance impact from IIR expressions has not been measured here.
+
 
 ```view
 // Smooth fade in/out
@@ -705,7 +705,7 @@ style(HeaderText, {
 
 1. **Limit Continuously Changing Expressions**: Keep expressions using `monotime()` or `sinewave()` to a minimum
 2. **Cache Computed Values**: Store expensive calculations in variables
-3. **Use IIR for desired smoothing**: The performance impact has not been measured here.
+3. **Use IIR for desired smoothing**
 4. **Avoid Deep Nesting**: Keep expression complexity reasonable
 
 ### Maintainability

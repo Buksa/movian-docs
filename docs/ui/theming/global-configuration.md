@@ -267,7 +267,7 @@ The `universe.view` file integrates with multiple core Movian systems through va
 
 ### System Integration Variables Reference
 
-Movian exposes namespaces for system state and event handling. Check each property before writing to it; not every core value is a read-only state field.
+Movian publishes system state under these namespaces. Read the values, and send actions to an `eventSink` with `deliverEvent()`.
 
 #### Navigation System (`$nav.*`)
 
@@ -343,9 +343,6 @@ widget(bar, {
 ```view
 widget(container_x, {
   alpha: iir($core.audio.mastermute, 7);  // Smooth fade
-  widget(icon, {
-    source: "skin://icons/ic_volume_off_48px.svg";
-  });
   widget(label, {
     caption: _("Audio muted");
   });
@@ -359,7 +356,7 @@ The media system provides information about currently playing media.
 **`$core.media.current.type`**  
 **Type**: String  
 **Description**: Type of currently playing media  
-**Flat playdeck types**: `"tracks"` and `"radio"`. Video controls are in `pages/video.view`.
+**Values**: `"tracks"`, `"radio"`, `"video"`, `"tv"`. Flat loads a playdeck only for `"tracks"` and `"radio"`; video controls are in `pages/video.view`.
 **Example**:
 ```view
 widget(loader, {
@@ -535,6 +532,8 @@ cloner($core.clipboard.copyprogress, container_z, {
   // Progress bar UI
   widget(bar, {
     fill: $self.completed / $self.total;
+    color1: 1;
+    color2: 1;
   });
   widget(label, {
     caption: fmt(_("Copying %d files"), $self.files);
@@ -697,7 +696,7 @@ widget(container_y, {
 });
 ```
 
-**Purpose**: Requests higher-priority property updates; performance effect is not measured here.  
+**Purpose**: Requests higher-priority property updates.
 **Usage**: Apply only where higher-priority updates are needed.
 
 ## Best Practices
@@ -712,9 +711,9 @@ widget(container_y, {
 ### Performance Optimization
 
 1. **Use IIR filters** when smooth animations are desired.
-2. **Use `expediteSubscriptions`** only when higher-priority updates are needed; performance impact is not measured.
+2. **Use `expediteSubscriptions`** only where a late property update is visible.
 3. **Use `autohide`** on conditional loaders to avoid displaying an empty loader.
-4. **Clamp values** to the intended range when a bounded value is required; this does not prevent every overflow.
+4. Use `clamp(value, min, max)` when a value must stay within a range.
 
 ### Maintainability
 
