@@ -10,42 +10,22 @@ Movian follows a carefully orchestrated startup sequence that initializes [compo
 
 ```mermaid
 graph TD
-    A[Application Start] --> B[Parse Command Line]
-    B --> C[Initialize Global Config]
-    C --> D[Unicode & Property System]
-    D --> E[Callout Framework]
-    E --> F[Network Layer Early Init]
-    F --> G[Logging System]
-    G --> H[Settings System]
-    H --> I[Notifications]
-    I --> J[Create Cache/Persistent Paths]
-    J --> K[Database Init]
-    K --> L[Blob Cache]
-    L --> M[Metadata System]
-    M --> N[Keyring]
-    N --> O[LibAV Init]
-    O --> P[Graphics Init Group]
-    P --> Q[GLW Settings]
-    Q --> R[Media Subsystem]
-    R --> S[Service Registry]
-    S --> T[Backend Handlers]
-    T --> U[Navigator Init]
-    U --> V[Audio System]
-    V --> W[Plugin Manager]
-    W --> X[Device ID Generation]
-    X --> Y[Software Update Thread]
-    Y --> Z[I18N System]
-    Z --> AA[Video Settings]
-    AA --> BB[IPC Init Group]
-    BB --> CC[Service Discovery]
-    CC --> DD[API Init Group]
-    DD --> EE[Async I/O Start]
-    EE --> FF[Run Control]
+    A[parse_opts in platform main] --> D[Unicode and Property System]
+    D --> E[Callout] --> F[asyncio early init + INIT_GROUP_NET]
+    F --> G[Logging] --> H[Settings] --> I[Notifications]
+    I --> J[Cache path] --> K[Database] --> L[Blob Cache]
+    L --> J2[Persistent path] --> K2[KV store] --> M[Metadata]
+    M --> M2[Subtitles] --> N[Keyring] --> O[libav] --> P[INIT_GROUP_GRAPHICS]
+    P --> Q[GLW Settings] --> R[Media] --> S[Service Registry] --> T[Backends]
+    T --> U[Navigator] --> V[Audio] --> W[Plugin Manager] --> X[Device ID]
+    X --> Y[Threads: geothread, swinst] --> Z[I18N] --> AA[Video Settings]
+    AA --> BB[INIT_GROUP_IPC] --> CC[Service Discovery] --> DD[INIT_GROUP_API]
+    DD --> EE[asyncio start] --> FF[Run Control]
 ```
 
 #### Detailed Initialization Steps
 
-**1. Basic Setup** (`main.c:main_init()` lines 380-400)
+**1. Basic Setup** (`src/main.c`, `main_init()`)
 ```c
 // Initialize mutexes and global state
 hts_mutex_init(&gconf.state_mutex);
@@ -60,7 +40,7 @@ prop_init();
 init_global_info();
 ```
 
-**2. Network and Logging** (lines 400-420)
+**2. Network and Logging**
 ```c
 // Callout framework for delayed execution
 callout_init();
@@ -74,7 +54,7 @@ trace_init();
 prop_init_late();
 ```
 
-**3. Core Services** (lines 420-460)
+**3. Core Services**
 ```c
 // Settings management
 settings_init();
@@ -95,9 +75,18 @@ db_init();
 
 // Blob cache for efficient data storage
 blobcache_init();
+
+// Persistent storage path
+if(gconf.persistent_path != NULL &&
+   fa_makedirs(gconf.persistent_path, errbuf, sizeof(errbuf))) {
+  // Handle persistent path creation failure
+}
+
+// Per-item key/value store
+kvstore_init();
 ```
 
-**4. Media and Plugin Systems** (lines 460-520)
+**4. Media and Plugin Systems**
 ```c
 // Metadata handling
 #if ENABLE_METADATA
@@ -150,31 +139,26 @@ plugins_init(gconf.devplugins);
 
 ### Phase 2: Background Services
 
-**Software Update Thread** (`main.c:swthread()` lines 150-220)
+**Software Update Thread** (`swthread()`)
 ```c
 static void *swthread(void *aux)
 {
 #if ENABLE_PLUGINS
-  // Initialize plugin system phase 2
-  plugins_init2();
+  plugins_load_all();          // installed plugins
 #endif
-
-  // Upgrade system initialization
   upgrade_init();
   usage_start();
 
   if(!gconf.disable_upgrades) {
-    // Plugin repository updates (with retries)
 #if ENABLE_PLUGINS
     for(int i = 0; i < 10; i++) {
       if(!plugins_upgrade_check())
         break;
-      navigator_can_start(); // Signal navigator ready
-      sleep(i + 1);
+      navigator_can_start();
+      sleep(i + i);
     }
 #endif
-
-    // Application upgrade checks
+    navigator_can_start();
     for(int i = 0; i < 10; i++) {
       if(!upgrade_refresh())
         break;
@@ -183,52 +167,55 @@ static void *swthread(void *aux)
   } else {
     navigator_can_start();
   }
-
-  // Load site news and updates
-  load_site_news();
-
-  // Continuous update loop (12-hour intervals)
-  // ... periodic update logic
+  // Then, unless upgrades are disabled: recheck every 12 hours
+  // or when swrefresh() is called
 }
 ```
 
 ### Phase 3: Plugin Loading (`plugins.c`)
 
-**Plugin Discovery** (`plugins_init()` lines 1200-1250)
+**Plugin Discovery** (`plugins_init()`)
 ```c
+// Source excerpt: core globals and helpers are defined elsewhere.
 void plugins_init(char **devplugs)
 {
-  // Initialize plugin view settings
   plugins_view_settings_init();
-  
   hts_mutex_init(&plugin_mutex);
   plugins_setup_root_props();
 
-  // Load development plugins if specified
-  if(devplugs != NULL) {
+  if(gconf.plugin_repo)                  // --plugin-repo
+    plugin_repo_create(gconf.plugin_repo, NULL, 0);
+
+  hts_mutex_lock(&plugin_mutex);
+  if(devplugs != NULL) {                 // -p <path>
+    const char *path;
     for(; (path = *devplugs) != NULL; devplugs++) {
-      if(plugin_load(path, errbuf, sizeof(errbuf),
-                     PLUGIN_LOAD_FORCE | PLUGIN_LOAD_DEBUG)) {
-        TRACE(TRACE_ERROR, "plugins", "Unable to load dev plugin: %s", path);
-      }
+      char errbuf[200];
+      char buf[PATH_MAX];
+      if(!fa_normalize(path, buf, sizeof(buf)))
+        path = buf;
+      plugin_load(path, "dev", errbuf, sizeof(errbuf),
+                  PLUGIN_LOAD_FORCE | PLUGIN_LOAD_DEBUG);
     }
   }
+  hts_mutex_unlock(&plugin_mutex);
+  plguin_repo_load();                    // source spelling
 }
 ```
 
-**Installed Plugin Loading** (`plugins_init2()` lines 1180-1190)
+**Installed Plugin Loading** (`plugins_load_all()`)
 ```c
-void plugins_init2(void)
+void plugins_load_all(void)
 {
   hts_mutex_lock(&plugin_mutex);
-  plugin_load_installed(); // Load from installedplugins/ directory
+  plugin_load_installed();               // <persistent>/installedplugins/
   hts_mutex_unlock(&plugin_mutex);
 }
 ```
 
 ### Phase 4: Navigation System (`navigator.c`)
 
-**Navigator Initialization** (`nav_init()` lines 320-340)
+**Navigator Initialization** (`nav_init()`)
 ```c
 void nav_init(void)
 {
@@ -242,7 +229,7 @@ void nav_init(void)
 }
 ```
 
-**Navigator Creation** (`nav_create()` lines 240-320)
+**Navigator Creation** (`nav_create()`)
 ```c
 static navigator_t *nav_create(void)
 {
@@ -256,7 +243,8 @@ static navigator_t *nav_create(void)
   nav->nav_prop_root = prop_create(all_navigators, NULL);
   nav->nav_prop_pages = prop_create(nav->nav_prop_root, "pages");
   nav->nav_prop_curpage = prop_create(nav->nav_prop_root, "currentpage");
-  
+  prop_t *eventsink = prop_create(nav->nav_prop_root, "eventSink");
+
   // Set up event handling
   nav->nav_eventsink = prop_subscribe(0,
     PROP_TAG_CALLBACK_EVENT, nav_eventsink, nav,
@@ -286,7 +274,7 @@ sequenceDiagram
     Navigator->>Navigator: Create nav_page_t
     Navigator->>Backend: backend_open()
     Backend->>Plugin: Plugin handler (if applicable)
-    Plugin->>Backend: Content/UI data
+    Plugin->>Backend: Fills page.model properties
     Backend->>Navigator: Page content ready
     Navigator->>GLW: Update current page
     GLW->>User: Render new content
@@ -312,20 +300,17 @@ sequenceDiagram
 
 ```mermaid
 graph TD
-    A[Plugin ZIP File] --> B[Extract plugin.json]
-    B --> C[Parse Manifest]
-    C --> D[Validate Plugin ID]
-    D --> E[Check Dependencies]
-    E --> F[Load Plugin Code]
-    F --> G{Plugin Type?}
-    G -->|ECMAScript| H[Load JavaScript]
-    G -->|Views| I[Register View Files]
-    G -->|Native| J[Load Native Code]
-    H --> K[Initialize Plugin]
+    A[Plugin ZIP or directory] --> B[Read plugin.json]
+    B --> C[Require id and type]
+    C --> D[Check blacklist]
+    D --> E{type?}
+    E -->|ecmascript| H[Run the JavaScript file]
+    E -->|views| I[No code to run]
+    E -->|bitcode| J[Load native bitcode]
+    H --> K[Register glwviews]
     I --> K
     J --> K
-    K --> L[Register Services]
-    L --> M[Plugin Ready]
+    K --> M[Plugin Ready]
 ```
 
 ## Shutdown Sequence
@@ -334,23 +319,18 @@ graph TD
 
 ```mermaid
 graph TD
-    A[Shutdown Request] --> B[Set Exit Code]
-    B --> C[Start Shutdown Thread]
-    C --> D[Send ACTION_STOP Event]
-    D --> E[Flush Caches]
-    E --> F[Call arch_stop_req()]
-    F --> G{Arch Response?}
-    G -->|PROGRESSING| H[Wait for Completion]
-    G -->|NOT_HANDLED| I[Continue Shutdown]
-    G -->|CALLER_MUST_HANDLE| J[Call main_fini()]
-    H --> K[Monitor Progress]
-    I --> J
-    J --> L[arch_exit()]
+    A[app_shutdown] --> B[Set exit code]
+    B --> C[Start a 5 s forced-exit thread and the shutdown thread]
+    C --> D[Send ACTION_STOP] --> E[Flush caches] --> F[arch_stop_req]
+    F --> G{Result}
+    G -->|IS_PROGRESSING| H[Platform main loop stops, then calls main_fini - this is Linux]
+    G -->|IS_NOT_HANDLED| I[Application keeps running, e.g. standby]
+    G -->|CALLER_MUST_HANDLE| J[Shutdown thread calls main_fini and arch_exit]
 ```
 
 ### Component Finalization (`main_fini()`)
 
-**Shutdown Order** (`main.c:main_fini()` lines 680-720)
+**Shutdown Order** (`src/main.c`, `main_fini()`)
 ```c
 void main_fini(void)
 {
@@ -392,25 +372,20 @@ void main_fini(void)
 
 Movian uses initialization groups to manage component dependencies:
 
-### INIT_GROUP_NET (Network Layer)
-- Basic networking setup
-- Socket initialization
-- Protocol handlers
+### INIT_GROUP_NET
+Network and TLS setup, network status, early parts of BitTorrent and usage reporting.
 
-### INIT_GROUP_GRAPHICS (Graphics System)
-- O[navigator](../reference/glossary.md#navigator)text setup
-- GLW initialization
-- Platform-specific graphics
+### INIT_GROUP_GRAPHICS
+The FreeType-based vector rasterizer. The GLW UI is started later by the platform `main`.
 
-### INIT_GROUP_IPC (Inter-Process Communication)
-- D-Bus integration (Linux)
-- Platform messaging systems
-- External API interfaces
+### INIT_GROUP_IPC
+Input and inter-process interfaces: stdin, input devices, CEC, LIRC (which ones exist depends on the platform).
 
-### INIT_GROUP_API (External APIs)
-- Web services integration
-- Third-party API clients
-- Remote service connections
+### INIT_GROUP_API
+JavaScript engine, HTTP control API, screenshot, metadata services (TMDB, TVDB, Last.fm) and others.
+
+### INIT_GROUP_ASYNCIO
+Network servers and discovery on the asyncio thread.
 
 ## Error Handling and Recovery
 
@@ -421,23 +396,27 @@ Movian uses initialization groups to manage component dependencies:
 - **Plugin Errors**: Skip problematic plugins, continue startup
 
 ### Runtime Error Recovery
-- **Service Failures**: Automatic service restart
-- **Plugin Crashes**: Plugin isolation and recovery
-- **Network Issues**: Retry mechanisms and offline mode
+- **Plugin errors**: a JavaScript exception is logged; the plugin is not restarted
+- **Network issues**: the plugin repository and upgrade checks are retried up to 10 times
 - **Memory Issues**: Garbage collection and cache cleanup
 
 ## Performance Considerations
 
 ### Startup Optimization
-- **Lazy Loading**: Defer non-critical initialization
-- **Parallel Initialization**: Independent components start concurrently
-- **Cache Warming**: Pre-load frequently used resources
-- **Plugin Prioritization**: Load essential plugins first
+- **Deferred work**: installed plugins, repository and upgrade checks run on a background thread
+
+`main_init()` runs subsystem initializers in order. It starts `geothread` and
+`swinst` after the core systems and plugin manager are initialized. `geothread`
+requests country metadata; `swinst` loads installed plugins and checks their
+repository and application upgrades. Each startup upgrade check retries at most
+ten times. `navigator_can_start()` runs when checks finish or upgrades are
+disabled. Later, `swthread` waits up to 12 hours for `swrefresh` before checking
+again. This is deferred work, not parallel initialization of components.
 
 ### Memory Management
 - **Reference Counting**: Property system memory tracking
 - **Pool Allocation**: Efficient memory allocation patterns
 - **Cache Limits**: Bounded cache sizes with LRU eviction
-- **Plugin Isolation**: Separate memory spaces for plugins
+- **Plugin Isolation**: each JavaScript plugin has its own Duktape heap (same process)
 
-This lifecycle ensures reliable startup, stable operation, and clean shutdown while maintaining the flexibility to handle various error conditions and platform-specific requirements.[lifecycle](../reference/glossary.md#lifecycle)[Property system](../reference/glossary.md#property-system)[Reference Counting](../reference/glossary.md#reference-counting)[components](../reference/glossary.md#component)[API](../reference/glossary.md#api-application-programming-interface)[APIs](../reference/glossary.md#api-application-programming-interface)[API](../reference/glossary.md#api-application-programming-interface)[GLW](../reference/glossary.md#glw-opengl-widget)[OpenGL](../reference/glossary.md#opengl)[component](../reference/glossary.md#component)[initialization groups](../reference/glossary.md#initialization-group)[Initialization Groups](../reference/glossary.md#initialization-group)
+This lifecycle describes the initialization order, deferred background work, and shutdown paths implemented by Movian.
