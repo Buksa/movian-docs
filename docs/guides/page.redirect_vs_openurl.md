@@ -30,9 +30,9 @@ lang: ru
 ### Проблема
 
 ```javascript
-// ❌ ПРОБЛЕМА: История навигации не работает
+// ❌ redirect заменяет текущую страницу
 page.redirect("myapp:video:123");
-// При нажатии "Назад" пропускает предыдущую страницу
+// "Назад" вернёт на страницу ПЕРЕД ней, а не на неё
 ```
 
 ### Решение
@@ -60,7 +60,7 @@ navigation.openUrl("myapp:video:123");
 ```
 📍 redirect - Замена страницы:
 [Главная] → [Аниме] → redirect → [Плеер]
-                └─ уничтожена
+                └─ содержимое заменено
 Назад: [Плеер] → [Главная] ❌ (пропустили Аниме)
 
 📍 openUrl - Навигация вперёд:
@@ -118,8 +118,8 @@ function getNavigatorEventSink() {
  * 
  * @param {string} url - URL для открытия
  * @param {Object} options - Опции (необязательно)
- * @param {string} options.view - Тип представления (video, directory, etc)
- * @param {string} options.how - Способ открытия (newTab, newPage, etc)
+ * @param {string} options.view - Имя запрошенного вида (читает только скин mono; в flat не действует)
+ * @param {string} options.how - Режим запуска видео: beginning, resume, continuous
  * @param {string} options.parenturl - URL родительской страницы
  * @returns {boolean} true если успешно, false если ошибка
  * 
@@ -166,7 +166,7 @@ exports.openUrl = openUrl;
 ### Шаг 2: Использовать в коде
 
 ```javascript
-// В любом файле плагина
+// В главном файле плагина; из файла в lib/ пишите require('./navigation')
 var navigation = require('./lib/navigation');
 
 // Открыть URL
@@ -187,8 +187,8 @@ navigation.openUrl("myapp:page:123");
 |----------|-----|--------------|----------|
 | `url` | string | ✅ Да | URL для открытия |
 | `options` | object | ❌ Нет | Дополнительные опции |
-| `options.view` | string | ❌ Нет | Тип представления (video, directory) |
-| `options.how` | string | ❌ Нет | Способ открытия (newTab, newPage) |
+| `options.view` | string | ❌ Нет | Имя запрошенного вида (читает mono; в flat не действует) |
+| `options.how` | string | ❌ Нет | Режим запуска видео: `beginning`, `resume`, `continuous` |
 | `options.parenturl` | string | ❌ Нет | URL родительской страницы |
 
 #### Возвращает
@@ -204,8 +204,8 @@ navigation.openUrl("myapp:video:123");
 // С типом представления
 navigation.openUrl("myapp:video:123", { view: "video" });
 
-// Открыть в новой вкладке
-navigation.openUrl("myapp:settings", { how: "newTab" });
+// Начать видео сначала
+navigation.openUrl("myapp:video:123", { how: "beginning" });
 
 // С контекстом родителя
 navigation.openUrl("myapp:episode:5", {
@@ -239,6 +239,7 @@ if (eventSink) {
 ### Пример 1: Автоматическое продолжение просмотра
 
 ```javascript
+var page = require('movian/page');
 var popup = require('native/popup');
 var navigation = require('./lib/navigation');
 
@@ -275,11 +276,11 @@ function resumePlayback(page, items) {
   }, 1000);
 }
 
-new page.Route(/^myapp:series:(.*)$/, function(page, id) {
+new page.Route("^myapp:series:(.*)$", function(page, id) {
   page.type = 'directory';
   page.metadata.title = 'Эпизоды';
   
-  // ... загрузка эпизодов в items ...
+  var items = [];  // сюда складывайте результат page.appendItem(url, 'video', meta)
   
   resumePlayback(page, items);
   
@@ -300,9 +301,10 @@ new page.Route(/^myapp:series:(.*)$/, function(page, id) {
 ### Пример 2: Проверка авторизации
 
 ```javascript
+var page = require('movian/page');
 var navigation = require('./lib/navigation');
 
-new page.Route(/^myapp:premium:(.*)$/, function(page, contentId) {
+new page.Route("^myapp:premium:(.*)$", function(page, contentId) {
   
   // Проверка авторизации
   if (!isLoggedIn()) {
@@ -317,15 +319,14 @@ new page.Route(/^myapp:premium:(.*)$/, function(page, contentId) {
   page.loading = false;
 });
 
-new page.Route(/^myapp:login$/, function(page) {
+new page.Route("^myapp:login[?]return=(.*)$", function(page, returnUrl) {
   page.type = 'directory';
   page.metadata.title = 'Авторизация';
   
   page.appendAction("Войти", function() {
     if (login(username, password)) {
-      // ✅ openUrl - возвращаем к контенту с сохранением истории
-      var returnUrl = getQueryParam('return') || 'myapp:home';
-      navigation.openUrl(returnUrl);
+      // redirect заменяет страницу логина контентом
+      page.redirect(returnUrl);
     }
   });
   
@@ -337,17 +338,18 @@ new page.Route(/^myapp:login$/, function(page) {
 
 1. Пользователь пытается открыть премиум контент
 2. Не авторизован → `redirect` на логин (страница премиум не в истории)
-3. После успешного логина → `openUrl` открывает премиум контент (добавляется в историю)
-4. Кнопка "Назад" не возвращает на страницу логина ✅
+3. После успешного логина `redirect` заменяет страницу логина контентом
+4. Кнопка "Назад" возвращает на страницу перед логином, а не на логин ✅
 
 ---
 
 ### Пример 3: Обработка ошибок контента
 
 ```javascript
+var page = require('movian/page');
 var navigation = require('./lib/navigation');
 
-new page.Route(/^myapp:player:(.*)$/, function(page, videoId) {
+new page.Route("^myapp:player:(.*)$", function(page, videoId) {
   var video = getVideo(videoId);
   
   // Проверка существования
@@ -434,9 +436,9 @@ if (!contentExists) {
 #### 2. Окончание потока контента
 
 ```javascript
-// Плейлист закончился - возврат к списку
+// Плейлист закончился: закрыть текущую страницу и вернуться к предыдущей
 if (!hasNextVideo) {
-  page.redirect("myapp:playlist"); // ✅
+  page.root.close = true;   // navigator.c:500-515
 }
 ```
 
@@ -459,7 +461,7 @@ if (!hasNextVideo) {
 
 ```
 Открыли: Главная → Список → Детали → Плеер
-"Назад": Вернулись на заглавную (пропустили Детали) ❌
+"Назад": Вернулись на Список (страницы Детали в истории нет) ❌
 ```
 
 **Причина:**
@@ -482,7 +484,8 @@ navigation.openUrl(details.url);
 **Симптомы:**
 
 ```
-[NAV] Error: navigator.eventSink not found
+[NAV] Error getting navigator eventSink: …
+[NAV] Cannot open URL: navigator eventSink not found
 ```
 
 **Причина:**
@@ -503,13 +506,13 @@ if (!success) {
 
 ---
 
-### Проблема 3: Событие отправляется но ничего не происходит
+### Проблема 3: Открывается страница с ошибкой вместо содержимого
 
 **Симптомы:**
 
 ```
 [NAV] Opened URL: myapp:test
-// Но страница не открывается
+// Movian открывает страницу ошибки "No handler for URL"
 ```
 
 **Причина:**
@@ -520,8 +523,10 @@ if (!success) {
 **Решение:**
 
 ```javascript
+var page = require('movian/page');
+
 // Проверить что Route существует
-new page.Route(/^myapp:test$/, function(page) {
+new page.Route("^myapp:test$", function(page) {
   console.log("Route handler called"); // Добавить лог
   page.type = 'directory';
   page.loading = false;
@@ -544,7 +549,7 @@ page.redirect("myapp:newpage");
 **Шаг 2: Отправка события в C**
 
 ```javascript
-// page.js:348
+// page.js:409
 prop.sendEvent(this.root.eventSink, "redirect", url);
 // Отправляет EVENT_REDIRECT в page.root.eventSink
 ```
@@ -561,18 +566,31 @@ if(event_is_type(e, EVENT_REDIRECT)) {
 **Шаг 4: Функция page_redirect модифицирует текущую страницу**
 
 ```c
-static void page_redirect(nav_page_t *np, const char *url)
+static void
+page_redirect(nav_page_t *np, const char *url)
 {
-  // np - это указатель на СУЩЕСТВУЮЩУЮ страницу в истории
-  
-  page_unsub(np);              // Отписаться от событий старого URL
-  prop_destroy_childs(...);     // Очистить содержимое
-  mystrset(&np->np_url, url);   // ЗАМЕНИТЬ URL на новый
-  nav_page_setup_prop(np, ...); // Пересоздать свойства
-  nav_open_backend(np);         // Открыть новый контент
-  
-  // np->np_history_link НЕ ИЗМЕНЯЕТСЯ!
-  // Страница остаётся в том же месте истории
+  navigator_t *nav = np->np_nav;
+  TRACE(TRACE_DEBUG, "navigator", "Following redirect to %s", url);
+
+  if(nav->nav_page_current == np)
+    prop_unlink(nav->nav_prop_curpage);
+
+  prop_t *p = np->np_prop_root;
+
+  page_unsub(np);
+  prop_destroy_childs(np->np_prop_root);
+  mystrset(&np->np_url, url);
+
+  nav_page_setup_prop(np, NULL);          // создаёт новый np_prop_root
+
+  if(prop_set_parent_ex(np->np_prop_root, nav->nav_prop_pages, p, NULL))
+    abort();
+
+  if(nav->nav_page_current == np)
+    nav_select(nav, np, NULL);
+  prop_destroy(p);
+
+  nav_open_backend(np);
 }
 ```
 
@@ -609,7 +627,8 @@ nav_back(navigator_t *nav)
   if(np != NULL &&
      (prev = TAILQ_PREV(np, nav_page_queue, np_history_link)) != NULL) {
     
-    // Есть предыдущая страница - вернуться на неё
+     // Есть предыдущая страница - вернуться на неё
+    const int doclose = np->np_direct_close || gconf.enable_nav_always_close;
     nav_select(nav, prev, NULL);
     
     if(doclose)
@@ -617,6 +636,7 @@ nav_back(navigator_t *nav)
       
   } else {
     // НЕТ предыдущей страницы - отправить ACTION_SYSTEM_HOME
+    // Android переводит на домашний экран системы; другие платформы его не обрабатывают.
     event_t *e = event_create_action(ACTION_SYSTEM_HOME);
     prop_t *eventsink = prop_create_r(nav->nav_prop_root, "eventSink");
     prop_send_ext_event(eventsink, e);
@@ -656,10 +676,10 @@ nav_back(nav);
 // Пользователь нажимает "Назад" ещё раз:
 nav_back(nav);
 // prev = TAILQ_PREV(np, ...) // prev = NULL (нет предыдущей)
-// event_create_action(ACTION_SYSTEM_HOME); // Отправка события "Домой" ✅
+// event_create_action(ACTION_SYSTEM_HOME); // Android: домашний экран системы
 ```
 
-**Важно:** Если страница создана через `redirect` и является ПЕРВОЙ в истории (например, после очистки истории), то нажатие "Назад" отправит `ACTION_SYSTEM_HOME` - возврат к главному экрану системы Movian.
+**Важно:** Если страница после `redirect` — первая в истории, нажатие "Назад" отправит `ACTION_SYSTEM_HOME`: на Android это переход на домашний экран системы, на других платформах ничего не происходит.
 
 ---
 
@@ -758,9 +778,9 @@ redirect("page:error"):
                                ^
                                np->np_url = "page:error" (изменён!)
 
-Назад: [A] → [B] (история сократилась на 1 элемент)
+Назад: [A] → [B(current)] → [C] (без закрытия страница остаётся в истории «вперёд»)
 Ещё Назад: [A] (текущая страница)
-Ещё Назад: ACTION_SYSTEM_HOME (возврат к главному экрану Movian) 🏠
+Ещё Назад: ACTION_SYSTEM_HOME (Android: домашний экран системы; другие платформы: нет действия)
 
 
 📍 Особый случай - redirect на первой странице:
@@ -774,7 +794,7 @@ redirect("myapp:error"):
                   ^
                   np->np_url = "myapp:error" (изменён!)
 
-Назад: prev = NULL → ACTION_SYSTEM_HOME (сразу возврат к Movian Home) 🏠
+Назад: prev = NULL → ACTION_SYSTEM_HOME (Android: домашний экран системы; другие платформы: нет действия)
 
 
 📍 openUrl - Создание новой страницы:
@@ -791,7 +811,7 @@ openUrl("page:d"):
                     вернулись на C
 Ещё Назад: [A] → [B] (текущая страница)
 Ещё Назад: [A] (текущая страница)
-Ещё Назад: ACTION_SYSTEM_HOME (возврат к главному экрану Movian) 🏠
+Ещё Назад: ACTION_SYSTEM_HOME (Android: домашний экран системы; другие платформы: нет действия)
 ```
 
 ---
@@ -890,22 +910,26 @@ static void
 page_redirect(nav_page_t *np, const char *url)
 {
   navigator_t *nav = np->np_nav;
-  
   TRACE(TRACE_DEBUG, "navigator", "Following redirect to %s", url);
-  
-  // 1. Отписаться от всех событий текущей страницы
+
+  if(nav->nav_page_current == np)
+    prop_unlink(nav->nav_prop_curpage);
+
+  prop_t *p = np->np_prop_root;
+
   page_unsub(np);
-  
-  // 2. Удалить все дочерние свойства
   prop_destroy_childs(np->np_prop_root);
-  
-  // 3. Изменить URL текущей страницы
   mystrset(&np->np_url, url);
-  
-  // 4. Пересоздать свойства страницы
-  nav_page_setup_prop(np, NULL);
-  
-  // 5. Открыть новый контент в той же странице
+
+  nav_page_setup_prop(np, NULL);          // создаёт новый np_prop_root
+
+  if(prop_set_parent_ex(np->np_prop_root, nav->nav_prop_pages, p, NULL))
+    abort();
+
+  if(nav->nav_page_current == np)
+    nav_select(nav, np, NULL);
+  prop_destroy(p);
+
   nav_open_backend(np);
 }
 ```
@@ -917,7 +941,7 @@ page_redirect(nav_page_t *np, const char *url)
 
 ### Вызов из JavaScript
 
-**page.redirect()** в `page.js` (строка 341):
+**page.redirect()** в `page.js` (строка 402):
 
 ```javascript
 Page.prototype.redirect = function(url) {
@@ -1015,4 +1039,3 @@ page.redirect(url);
 **Версия документа:** 1.0  
 **Последнее обновление:** 2025-11-20  
 **Источники:** navigator.c, event.c, es_prop.c из Movian  
-**Лицензия:** MIT
