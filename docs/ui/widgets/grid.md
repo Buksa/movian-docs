@@ -69,7 +69,7 @@ widget(array, {
 
 **Properties:**
 - **childTilesX**: Number of columns
-- **childTilesY**: Number of rows
+- **childTilesY**: Rows per visible page; used only together with `childTilesX`
 - **Xspacing** / **Yspacing**: Horizontal and vertical gaps in pixels
 
 Without tile counts, `array` uses 100 px cells; with only `childTilesX`, cells are square.
@@ -106,7 +106,7 @@ Controls number of columns in grid:
 widget(array, {
   childTilesX: 5;
   cloner($self.model.nodes, container_z, {
-    widget(label, { caption: $self.title; });
+    widget(label, { caption: $self.metadata.title; });
   });
 });
 ```
@@ -282,10 +282,12 @@ Navigation in grids requires proper focus handling:
 widget(container_y, {
   navWrap: true;
   widget(container_x, {
+    navWrap: true;
     widget(label, { caption: "1"; focusable: true; });
     widget(label, { caption: "2"; focusable: true; });
   });
   widget(container_x, {
+    navWrap: true;
     widget(label, { caption: "3"; focusable: true; });
     widget(label, { caption: "4"; focusable: true; });
   });
@@ -295,11 +297,9 @@ widget(container_y, {
 **Behavior:**
 - Up/Down moves between rows
 - Left/Right moves within row
-- Focus wraps when `navWrap: true`
+- Focus wraps inside each container that has `navWrap: true`, when the global focus-wrap setting is on
 
 ### Focus Memory
-
-Grids can remember column position:
 
 The `id` attribute names a widget; it does not remember a column. `navPositional` is available for position-based navigation, but its behavior for this grid example has not been tested.
 
@@ -338,7 +338,7 @@ widget(list_y, {
     homogenous: true;
     widget(container_z, {
       focusable: true;
-      widget(image, { source: "poster1.jpg"; aspect: 0.667; });
+      widget(image, { source: "poster1.jpg"; });
       widget(container_y, {
         align: bottom;
         widget(label, { caption: "Movie Title"; });
@@ -346,7 +346,7 @@ widget(list_y, {
     });
     widget(container_z, {
       focusable: true;
-      widget(image, { source: "poster2.jpg"; aspect: 0.667; });
+      widget(image, { source: "poster2.jpg"; });
       widget(container_y, {
         align: bottom;
         widget(label, { caption: "Movie Title"; });
