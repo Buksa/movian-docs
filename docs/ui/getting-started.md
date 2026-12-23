@@ -4,7 +4,7 @@ This guide introduces you to Movian's UI system and helps you create your first 
 
 ## Overview
 
-Movian's UI is built using the GLW (OpenGL Widget) system, which uses XML-like view files to define layouts and components. Understanding the UI system allows you to:
+Movian's UI is built using the GLW (OpenGL Widget) system, which uses view files to define layouts and components. Understanding the UI system allows you to:
 
 - Create custom skins and themes
 - Modify existing UI layouts
@@ -15,14 +15,16 @@ Movian's UI is built using the GLW (OpenGL Widget) system, which uses XML-like v
 
 ### View Files (.view)
 
-View files are XML-like documents that define UI structure:
+View files are text files with a `widget(type, { name: value; })` syntax (not XML):
 
-```xml
-<widget type="container_x">
-  <widget type="label">
-    <caption>Hello, Movian!</caption>
-  </widget>
-</widget>
+Each `widget()` call names a class and contains its attributes and child widget calls.
+
+```
+widget(container_x, {
+  widget(label, {
+    caption: "Hello, Movian!";
+  });
+});
 ```
 
 ### GLW Rendering Engine
@@ -36,13 +38,15 @@ The GLW engine processes view files and renders them using OpenGL, providing:
 
 ### Skins and Themes
 
-Skins are collections of view files that define the entire UI appearance. Themes customize colors, fonts, and styling within a skin.
+Skins are collections of view files that define the entire UI appearance. A skin's `theme.view` holds its shared macros and styles; there is no separate theme selector.
 
 ## Your First View File
 
 ### 1. Create a Simple View
 
-Create a file named `hello.view`:
+Create a file named `hello.view`.
+
+The outermost widget call creates the view root; nested calls define its children.
 
 ```
 widget(container_y, {
@@ -79,70 +83,84 @@ widget(container_y, {
 Reference your view file from a plugin:
 
 ```javascript
+var page = require('movian/page');
+
 new page.Route("myplugin:page", function(page) {
-  page.type = "directory";
+  page.type = "raw";
   page.metadata.title = "Custom UI";
   
   // Load custom view
-  page.metadata.glwview = plugin.path + "views/hello.view";
+  page.metadata.glwview = Plugin.path + "views/hello.view";
   
   page.loading = false;
 });
 ```
 
+Keep the referenced view file inside the plugin's resource path so `Plugin.path` resolves it.
+
 ## Common UI Patterns
 
 ### Creating a List
 
-```xml
-<widget type="list_y">
-  <cloner>
-    <widget type="container_x" height="50">
-      <widget type="image">
-        <source>$self.icon</source>
-        <width>40</width>
-      </widget>
-      
-      <widget type="label">
-        <caption>$self.title</caption>
-      </widget>
-    </widget>
-  </cloner>
-</widget>
+Use `cloner(source, widget_class, { … })` to repeat one widget for each source node.
+
+```
+widget(list_y, {
+  cloner($self.model.nodes, container_x, {
+    height: 3em;
+    focusable: true;
+    spacing: 0.5em;
+
+    widget(image, {
+      width: 3em;
+      source: $self.metadata.icon;
+    });
+
+    widget(label, {
+      caption: $self.metadata.title;
+    });
+  });
+});
 ```
 
 ### Adding Images
 
-```xml
-<widget type="image">
-  <source>http://example.com/image.png</source>
-  <width>200</width>
-  <height>150</height>
-</widget>
+The image's source and dimensions are attributes inside the `widget(image, { … })` call.
+
+```
+widget(image, {
+  source: "http://example.com/image.png";
+  width: 200;
+  height: 150;
+});
 ```
 
 ### Creating Buttons
 
-```xml
-<widget type="container_x" focusable="true">
-  <onEvent>
-    <action>navOpen($self.url)</action>
-  </onEvent>
-  
-  <widget type="label">
-    <caption>Click Me</caption>
-  </widget>
-</widget>
+A button needs `focusable: true` so navigation can reach its activation handler.
+
+```
+widget(container_x, {
+  height: 2em;
+  focusable: true;
+  onEvent(activate, navOpen("page:about"));
+
+  widget(label, {
+    caption: "Click Me";
+  });
+});
 ```
 
 ### Using Variables
 
-```xml
-<widget type="label">
-  <caption>$page.metadata.title</caption>
-  <color>$ui.color.text</color>
-  <size>$ui.size.large</size>
-</widget>
+The current page model is accessed through `$self.model`.
+
+```
+widget(label, {
+  caption: $self.model.metadata.title;
+  color: [1.0, 0.5, 0.0];
+  size: 1.5em;
+});
 ```
 
 ## Widget Types
@@ -152,7 +170,7 @@ new page.Route("myplugin:page", function(page) {
 - `container_x`: Horizontal layout
 - `container_y`: Vertical layout
 - `container_z`: Layered layout (stacking)
-- `array`: Grid layout
+- `array`: Grid layout with scrolling
 
 ### Display Widgets
 
@@ -165,97 +183,71 @@ new page.Route("myplugin:page", function(page) {
 
 - `list_y`: Vertical scrollable list
 - `list_x`: Horizontal scrollable list
-- `grid`: Grid layout with scrolling
-- `deck`: Swipeable card deck
+- `deck`: Shows one child at a time (page switcher)
 
 ### Special Widgets
 
-- `backdrop`: Background image with blur
-- `loader`: Loading indicator
-- `slider`: Progress bar or slider
-- `text`: Multi-line text display
+- `backdrop`: Image variant for backgrounds (blur only if you set the `blur` attribute)
+- `loader`: Loads another view file (`source:`)
+- `throbber`: Loading indicator
+- `slider_x` / `slider_y`: Sliders; `bar`: progress bar
+- `text`: Editable text field (input). For multi-line text use `label` with `maxlines`
 
 ## Styling and Layout
 
 ### Sizing
 
-```xml
-<widget type="label">
-  <width>200</width>
-  <height>50</height>
-  <minWidth>100</minWidth>
-  <maxWidth>300</maxWidth>
-</widget>
 ```
+widget(label, { width: 200; height: 50; caption: "text"; });
+```
+
+`maxWidth` works on text widgets only; there is no `minWidth`.
 
 ### Alignment
 
-```xml
-<widget type="container_x">
-  <align>center</align>
-  <valign>center</valign>
-</widget>
+```
+widget(container_x, { align: center; });
 ```
 
 ### Spacing and Padding
 
-```xml
-<widget type="container_y">
-  <spacing>10</spacing>
-  <padding>20, 10, 20, 10</padding>
-</widget>
+```
+widget(container_y, { spacing: 10; padding: [20, 10, 20, 10]; });
 ```
 
 ### Colors
 
-```xml
-<widget type="label">
-  <!-- RGB format (0.0 to 1.0) -->
-  <color>1.0, 0.5, 0.0</color>
-  
-  <!-- RGBA format with alpha -->
-  <color>1.0, 1.0, 1.0, 0.8</color>
-</widget>
+```
+widget(label, { color: [1.0, 0.5, 0.0]; });
+widget(label, { color: [1.0, 1.0, 1.0]; alpha: 0.8; });
 ```
 
 ## Event Handling
 
 ### Navigation Events
 
-```xml
-<widget type="container_x" focusable="true">
-  <onEvent>
-    <action>navOpen("page:url")</action>
-  </onEvent>
-</widget>
+```
+widget(container_x, { focusable: true; onEvent(activate, navOpen("page:about")); });
 ```
 
 ### Focus Events
 
-```xml
-<widget type="label">
-  <focusedColor>1.0, 1.0, 0.0</focusedColor>
-  <unfocusedColor>0.7, 0.7, 0.7</unfocusedColor>
-</widget>
+```
+widget(label, { focusable: true; color: select(isFocused(), [1.0, 1.0, 0.0], [0.7, 0.7, 0.7]); caption: "focus me"; });
 ```
 
 ## Expressions and Logic
 
 ### Conditional Display
 
-```xml
-<widget type="label">
-  <hidden>${!$page.metadata.title}</hidden>
-  <caption>$page.metadata.title</caption>
-</widget>
+```
+widget(label, { hidden: !isSet($self.model.metadata.title); caption: $self.model.metadata.title; });
 ```
 
 ### Computed Values
 
-```xml
-<widget type="label">
-  <caption>${$item.count + " items"}</caption>
-</widget>
+```
+widget(label, { caption: fmt("%d items", count($self.model.nodes)); });
 ```
 
 ## Next Steps
@@ -295,9 +287,9 @@ Now that you understand the basics, explore:
 
 ### View Not Rendering
 
-- Check XML syntax
+- Check syntax: every `{` and `(` is closed, and each attribute ends with `;`
 - Verify widget types are correct
-- Check for missing closing tags
+- Run `mdev check views FILE` (checks parsing and names only)
 - Review Movian logs for errors
 
 ### Layout Issues

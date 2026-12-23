@@ -1,4 +1,4 @@
-# Macro Inheritance and Customization Guide
+# Macro Customization Guide
 
 ## Overview
 
@@ -6,7 +6,7 @@ Movian's macro system provides powerful mechanisms for code reuse and customizat
 
 ## Table of Contents
 
-1. [Understanding Macro Inheritance](#understanding-macro-inheritance)
+1. [Macro Customization](#macro-customization)
 2. [Overriding Default Macros](#overriding-default-macros)
 3. [Creating Custom Macros](#creating-custom-macros)
 4. [Macro Parameterization](#macro-parameterization)
@@ -15,7 +15,7 @@ Movian's macro system provides powerful mechanisms for code reuse and customizat
 
 ---
 
-## Understanding Macro Inheritance
+## Macro Customization
 
 ### Macro Definition Order
 
@@ -40,8 +40,7 @@ Macros in Movian follow a simple override rule: **the last definition wins**. Wh
 
 Macros are visible in:
 - The file where they're defined
-- Any file that imports the defining file
-- Files imported after the macro definition
+- Files included or imported after the definition by the same view file (not views loaded by a `loader`)
 
 **Example Structure**:
 ```
@@ -161,9 +160,9 @@ Sometimes you want to keep the original macro but add additional functionality. 
 }
 ```
 
-### Conditional Override
+### Override With a Condition
 
-Override macros based on runtime conditions:
+The macro definition is unconditional; expressions inside it can respond to runtime state:
 
 ```view
 #import "skin://theme.view"
@@ -187,7 +186,47 @@ Override macros based on runtime conditions:
 
 ### Simple Custom Macros
 
+These examples use custom `$ui` variables. Define them in your skin's `universe.view`; this set covers the variables used below:
+
+```view
+$ui.color1 = "#4192ff";
+$ui.color2 = "#306cbe";
+$ui.colorText = "#ffffff";
+$ui.colorTextSecondary = "#aaaaaa";
+$ui.colorSurface = "#2a2a2a";
+$ui.colorAccent = "#ff6b35";
+$ui.colorPrimary = "#4192ff";
+$ui.colorSecondary = "#306cbe";
+$ui.spacingSmall = 0.5em;
+$ui.spacingNormal = 1em;
+$ui.spacingLarge = 1.5em;
+$ui.spacingXLarge = 2em;
+$ui.fontSizeSmall = 0.8em;
+$ui.fontSizeNormal = 1em;
+$ui.fontSizeLarge = 1.2em;
+$ui.fontSizeXLarge = 1.5em;
+$ui.brightness = 128;
+$ui.shadowAlpha = 0.3;
+$ui.shadowOffset = 2;
+$ui.cardAlpha = 0.95;
+$ui.borderWidth = 1;
+$ui.borderAlpha = 0.5;
+$ui.cardPadding = 1.5em;
+$ui.showDialog = false;
+```
+
+If `EVENT` is `void`, `onEvent()` adds no handler.
+
 Create macros for frequently used patterns:
+
+```view
+#define ButtonHighlight() {
+  widget(quad, {
+    additive: true;
+    alpha: 0.2 * isHovered() + 0.3 * isNavFocused();
+  });
+}
+```
 
 **Card Component**:
 ```view
@@ -280,18 +319,18 @@ Create flexible macros with multiple configuration options:
 **Usage Examples**:
 ```view
 // Simple usage with defaults
-IconButton("skin://icons/ic_play_48px.svg");
+IconButton("skin://icons/ic_play_arrow_48px.svg");
 
 // Custom size and color
 IconButton("skin://icons/ic_pause_48px.svg", 3em, "#ff0000");
 
 // With event handler
-IconButton("skin://icons/ic_stop_48px.svg", 2em, $ui.color1, {
-  $core.media.current.stop();
-});
+IconButton("skin://icons/ic_stop_48px.svg", 2em, $ui.color1,
+           deliverEvent($core.media.current.eventSink, "Stop"));
 
 // Disabled state
-IconButton("skin://icons/ic_forward_48px.svg", 2em, $ui.colorText, void, false);
+IconButton("skin://icons/ic_skip_next_48px.svg", 2em, $ui.colorText,
+           deliverEvent($core.media.current.eventSink, "NextTrack"), false);
 ```
 
 ### Macros with Conditional Content
@@ -316,7 +355,7 @@ Create macros that adapt based on parameters:
       
       // Icon only shown if provided
       widget(icon, {
-        hidden: !ICON;
+        hidden: isVoid(ICON);
         width: 2em;
         source: ICON;
         color: select(isNavFocused(), $ui.color1, $ui.colorTextSecondary);
@@ -371,7 +410,7 @@ Build complex macros from simpler ones:
 }
 
 // Dialog macro using button macro
-#define Dialog(TITLE, MESSAGE, OK_EVENT, CANCEL_EVENT=void) {
+#define Dialog(TITLE, MESSAGE, OK_EVENT, CANCEL_EVENT, CANCEL_ENABLED=false) {
   widget(container_z, {
     // Dimmed background
     widget(quad, {
@@ -392,7 +431,7 @@ Build complex macros from simpler ones:
           color: $ui.colorText;
         });
         
-        space($ui.spacingLarge);
+        widget(dummy, { height: $ui.spacingLarge; });
         
         // Message
         widget(label, {
@@ -402,7 +441,7 @@ Build complex macros from simpler ones:
           maxlines: 5;
         });
         
-        space($ui.spacingXLarge);
+        widget(dummy, { height: $ui.spacingXLarge; });
         
         // Buttons
         widget(container_x, {
@@ -411,7 +450,7 @@ Build complex macros from simpler ones:
           
           // Cancel button (if provided)
           widget(container_y, {
-            hidden: !CANCEL_EVENT;
+            hidden: !CANCEL_ENABLED;
             DialogButton(_("Cancel"), CANCEL_EVENT, false);
           });
           
@@ -427,15 +466,16 @@ Build complex macros from simpler ones:
 **Usage**:
 ```view
 Dialog(
-  _("Confirm Delete"),
-  _("Are you sure you want to delete this item?"),
+  _("Open Settings"),
+  _("Go to settings?"),
   {
-    deleteItem();
+    fireEvent(navOpen("settings:"));
     $ui.showDialog = false;
   },
   {
     $ui.showDialog = false;
-  }
+  },
+  true
 );
 ```
 
@@ -474,7 +514,7 @@ Use default values for optional parameters:
 Button("Click Me");
 
 // Custom event
-Button("Save", { saveData(); });
+Button("Open Settings", navOpen("settings:"));
 
 // Custom size
 Button("Large Button", void, true, 20em, 3em);
@@ -510,13 +550,13 @@ ConditionalWidget(
   {
     // Show pause button
     IconButton("skin://icons/ic_pause_48px.svg", 3em, $ui.color1, {
-      $core.media.current.pause();
+      fireEvent(deliverEvent($core.media.current.eventSink, "Pause"));
     });
   },
   {
     // Show play button
-    IconButton("skin://icons/ic_play_48px.svg", 3em, $ui.color1, {
-      $core.media.current.unpause();
+    IconButton("skin://icons/ic_play_arrow_48px.svg", 3em, $ui.color1, {
+      fireEvent(deliverEvent($core.media.current.eventSink, "Play"));
     });
   }
 );
@@ -593,7 +633,7 @@ Pass variable references for two-way binding:
 **Usage**:
 ```view
 // Bind to global variable
-Slider(_("Volume"), 0, 100, 5, $core.audio.mastervolume, "%");
+Slider(_("Volume"), -75, 12, 1, $core.audio.mastervolume, "dB");
 
 // Bind to local variable
 Slider(_("Brightness"), 0, 255, 10, $ui.brightness);
@@ -646,7 +686,7 @@ Pass parameters through multiple macro layers:
 **Usage**:
 ```view
 NavigationItem(_("Settings"), "skin://icons/ic_settings_48px.svg", "settings:");
-ActionItem(_("Refresh"), "skin://icons/ic_refresh_48px.svg", { refreshData(); });
+  ActionItem(_("Settings"), "skin://icons/ic_settings_48px.svg", navOpen("settings:"));
 ```
 
 ---
@@ -664,6 +704,7 @@ Create macros that adapt to application state:
     spacing: $ui.spacingSmall;
     align: center;
     focusable: true;
+    onEvent(activate, deliverEvent($core.media.current.eventSink, "PlayPause"));
     
     widget(container_z, {
       width: 3em;
@@ -680,11 +721,6 @@ Create macros that adapt to application state:
         align: center;
       });
       
-      onEvent(activate, {
-        select($core.media.current.playstatus == "play",
-               $core.media.current.pause(),
-               $core.media.current.unpause());
-      });
     });
     
     widget(label, {
@@ -698,44 +734,36 @@ Create macros that adapt to application state:
 
 ### Responsive Macros
 
-Create macros that adapt to screen size and orientation:
+Create macros that adapt to screen width:
 
 ```view
-#define ResponsiveGrid(ITEMS, CAPTION_FIELD) {
-  widget(grid, {
-    // Adjust columns based on screen width
-    columns: select($ui.width > 1920, 6,
-                    $ui.width > 1280, 5,
-                    $ui.width > 960, 4,
-                    $ui.width > 640, 3,
-                    2);
-    
-    spacing: select($ui.width > 1280, 2em, 1em);
+#import "skin://theme.view"
+
+#define ResponsiveGrid(ITEMS) {
+  widget(array, {
+    childTilesX: select($ui.width > 1280, 5, select($ui.width > 640, 3, 2));
+    childTilesY: 3;
+    Xspacing: 1em;
+    Yspacing: 1em;
     
     cloner(ITEMS, container_z, {
-      // Adjust item size based on orientation
-      height: select($ui.orientation == "landscape", 15em, 20em);
-      
       focusable: true;
       onEvent(activate, navOpen($self.url));
       
-      GridItemBevel();
-      GridItemHighlight();
-      
       widget(container_y, {
         widget(image, {
-          source: $self.icon;
+          source: $self.metadata.icon;
           align: center;
         });
         
         widget(label, {
-          caption: $self[CAPTION_FIELD];
+          caption: $self.metadata.title;
           align: center;
-          size: select($ui.width > 1280,
-                       $ui.fontSizeLarge,
-                       $ui.fontSizeNormal);
         });
       });
+      
+      GridItemBevel();
+      GridItemHighlight();
     });
   });
 }
@@ -754,8 +782,8 @@ Create macros that respect theme variables:
       alpha: $ui.shadowAlpha ?? 0.3;
       margin: [$ui.shadowOffset ?? 2,
                $ui.shadowOffset ?? 2,
-               -($ui.shadowOffset ?? 2),
-               -($ui.shadowOffset ?? 2)];
+               0 - ($ui.shadowOffset ?? 2),
+               0 - ($ui.shadowOffset ?? 2)];
     });
     
     // Background with theme color
@@ -808,12 +836,12 @@ Create macros that generate other macros:
 }
 
 // Primary button
-#define PrimaryButton(CAPTION, EVENT) {
+#define PrimaryButton(CAPTION, EVENT, ENABLED=true) {
   widget(container_z, {
     height: 2.5em;
     width: 10em;
-    focusable: true;
-    onEvent(activate, EVENT);
+    focusable: ENABLED;
+    onEvent(activate, EVENT, ENABLED);
     
     widget(quad, {
       color: $ui.colorPrimary;
@@ -831,12 +859,12 @@ Create macros that generate other macros:
 }
 
 // Secondary button (same structure, different color)
-#define SecondaryButton(CAPTION, EVENT) {
+#define SecondaryButton(CAPTION, EVENT, ENABLED=true) {
   widget(container_z, {
     height: 2.5em;
     width: 10em;
-    focusable: true;
-    onEvent(activate, EVENT);
+    focusable: ENABLED;
+    onEvent(activate, EVENT, ENABLED);
     
     widget(quad, {
       color: $ui.colorSecondary;
@@ -862,7 +890,7 @@ Create macros that generate other macros:
 
 **Use Clear, Descriptive Names**:
 ```view
-// Good
+// Outline only; not valid view code.
 #define NavigationButton(CAPTION, URL) { ... }
 #define MediaControlBar() { ... }
 #define SettingsListItem(CAPTION, VALUE, EVENT) { ... }
@@ -875,7 +903,7 @@ Create macros that generate other macros:
 
 **Use Consistent Prefixes**:
 ```view
-// UI component macros
+// Outline only; not valid view code.
 #define UIButton(...) { ... }
 #define UICard(...) { ... }
 #define UIDialog(...) { ... }
@@ -895,7 +923,7 @@ Create macros that generate other macros:
 
 **Order Parameters by Importance**:
 ```view
-// Required first, optional last
+// Outline only; not valid view code.
 #define Button(
   CAPTION,              // Required: what to display
   EVENT=void,           // Optional: what to do
@@ -907,6 +935,7 @@ Create macros that generate other macros:
 
 **Group Related Parameters**:
 ```view
+// Outline only; not valid view code.
 #define StyledText(
   // Content parameters
   CAPTION,
@@ -927,15 +956,15 @@ Create macros that generate other macros:
 
 **Document Macro Purpose and Parameters**:
 ```view
-// NavigationButton - Creates a button that navigates to a URL
-// Parameters:
-//   CAPTION - Button label text
-//   ICON - Icon source path (optional)
-//   URL - Target URL for navigation
-//   ENABLED - Whether button is enabled (default: true)
-// Usage:
-//   NavigationButton(_("Settings"), "skin://icons/ic_settings_48px.svg", "settings:");
-#define NavigationButton(CAPTION, ICON=void, URL, ENABLED=true) {
+  // NavigationButton - Creates a button that navigates to a URL
+  // Parameters:
+  //   CAPTION - Button label text
+  //   URL - Target URL for navigation
+  //   ICON - Icon source path (optional)
+  //   ENABLED - Whether button is enabled (default: true)
+  // Usage:
+  //   NavigationButton(_("Settings"), "settings:", "skin://icons/ic_settings_48px.svg");
+  #define NavigationButton(CAPTION, URL, ICON=void, ENABLED=true) {
   widget(container_z, {
     height: 2.5em;
     focusable: ENABLED;
@@ -950,7 +979,7 @@ Create macros that generate other macros:
       spacing: $ui.spacingNormal;
       
       widget(icon, {
-        hidden: !ICON;
+        hidden: isVoid(ICON);
         width: 2em;
         source: ICON;
       });
@@ -1017,9 +1046,11 @@ Create macros that generate other macros:
 
 ### 5. Performance Considerations
 
-**Avoid Excessive Nesting**:
+**Container Nesting**:
+
+Every extra wrapper adds a level to the widget tree and makes the view harder to read.
 ```view
-// Less efficient - many nested containers
+// More wrappers
 #define HeavyWidget(CONTENTS) {
   widget(container_z, {
     widget(container_y, {
@@ -1032,7 +1063,7 @@ Create macros that generate other macros:
   });
 }
 
-// More efficient - minimal nesting
+// Fewer wrappers
 #define LightWidget(CONTENTS) {
   widget(container_z, {
     CONTENTS;
@@ -1050,7 +1081,7 @@ Create macros that generate other macros:
   });
 }
 
-// Less efficient - always renders
+// One extra container; no visibility benefit
 #define AlwaysIcon(ICON, CONDITION) {
   widget(container_z, {
     widget(icon, {
@@ -1065,11 +1096,13 @@ Create macros that generate other macros:
 
 **Keep Macros Focused**:
 ```view
+// Outline only; not valid view code.
 // Good - single responsibility
 #define IconButton(ICON, EVENT) { ... }
 #define TextButton(CAPTION, EVENT) { ... }
 #define IconTextButton(ICON, CAPTION, EVENT) { ... }
 
+// Outline only; not valid view code.
 // Avoid - too many responsibilities
 #define UniversalButton(
   ICON=void,
@@ -1085,6 +1118,7 @@ Create macros that generate other macros:
 
 **Version Your Macros**:
 ```view
+// Outline only; not valid view code.
 // Original version
 #define Button(CAPTION, EVENT) { ... }
 
@@ -1099,7 +1133,7 @@ Create macros that generate other macros:
 
 ### 7. Testing Macros
 
-**Create Test Pages**:
+**Create Test Pages** (the snippets below are illustrative; the named macros must be defined or imported in the test view):
 ```view
 // test_macros.view
 #import "skin://theme.view"
@@ -1114,11 +1148,11 @@ widget(container_y, {
     size: 2em;
   });
   
-  PrimaryButton("Primary", { print("Primary clicked"); });
-  SecondaryButton("Secondary", { print("Secondary clicked"); });
-  PrimaryButton("Disabled", void, false);
+  PrimaryButton("Primary", { trace("Primary", "clicked"); });
+  SecondaryButton("Secondary", { trace("Secondary", "clicked"); });
+  PrimaryButton("Disabled", { trace("Primary", "clicked"); }, false);
   
-  space(2em);
+  widget(dummy, { height: 2em; });
   
   widget(label, {
     caption: "List Item Tests";
@@ -1126,7 +1160,7 @@ widget(container_y, {
   });
   
   ListItem("Simple Item");
-  ListItem("Item with Icon", "skin://icons/ic_star_48px.svg");
+  ListItem("Item with Icon",   "skin://icons/ic_favorite_48px.svg");
   ListItem("Disabled Item", void, void, false);
 });
 ```
@@ -1139,6 +1173,7 @@ widget(container_y, {
 
 **Problem**:
 ```view
+// Outline only; OtherMacro is not defined here.
 #define MyMacro(CONTENTS) {
   widget(container_y, {
     // CONTENTS might conflict with nested macro
@@ -1149,6 +1184,7 @@ widget(container_y, {
 
 **Solution**:
 ```view
+// Outline only; OtherMacro is not defined here.
 #define MyMacro(OUTER_CONTENTS) {
   widget(container_y, {
     OtherMacro(OUTER_CONTENTS);
@@ -1160,7 +1196,7 @@ widget(container_y, {
 
 **Problem**:
 ```view
-// Macro requires all parameters
+// Outline only; not valid view code.
 #define Button(CAPTION, WIDTH, HEIGHT, COLOR) { ... }
 
 // Usage is verbose
@@ -1169,7 +1205,7 @@ Button("Click", 10em, 2.5em, $ui.color1);
 
 **Solution**:
 ```view
-// Provide sensible defaults
+// Outline only; not valid view code.
 #define Button(CAPTION, WIDTH=10em, HEIGHT=2.5em, COLOR=$ui.color1) { ... }
 
 // Usage is simpler
@@ -1181,7 +1217,7 @@ Button("Custom", 15em);
 
 **Problem**:
 ```view
-// Forgot to import original
+// Outline only; not valid view code.
 #define ListItemHighlight() {
   // This creates a new macro, doesn't override
   ...
@@ -1190,7 +1226,7 @@ Button("Custom", 15em);
 
 **Solution**:
 ```view
-// Always import first
+// Outline only; not valid view code.
 #import "skin://theme.view"
 
 // Now this overrides
@@ -1199,39 +1235,17 @@ Button("Custom", 15em);
 }
 ```
 
-### 4. Circular Dependencies
+### 4. Mutually Recursive Macros
 
-**Problem**:
-```view
-// file1.view
-#import "skin://file2.view"
-#define Macro1() { Macro2(); }
+**Problem**: A macro must not call itself, directly or through another macro; recursive expansion does not terminate.
 
-// file2.view
-#import "skin://file1.view"
-#define Macro2() { Macro1(); }
-```
-
-**Solution**:
-```view
-// Create a common file
-// common.view
-#define BaseMacro() { ... }
-
-// file1.view
-#import "skin://common.view"
-#define Macro1() { BaseMacro(); }
-
-// file2.view
-#import "skin://common.view"
-#define Macro2() { BaseMacro(); }
-```
+**Solution**: Break the cycle: move the common part into a third macro that calls neither of the two.
 
 ---
 
 ## Summary
 
-Macro inheritance and customization in Movian provides powerful tools for creating maintainable, reusable UI components:
+Macro customization in Movian provides tools for creating maintainable, reusable UI components:
 
 1. **Override macros** by importing and redefining them
 2. **Create custom macros** for your specific use cases

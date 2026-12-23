@@ -21,7 +21,7 @@
     width: 3em;
     height: 3em;
     focusable: true;
-    onEvent(activate, deliverEvent(MEDIA, "playpause"));
+    onEvent(activate, deliverEvent(MEDIA.eventSink, "PlayPause"));
     
     // Background
     widget(quad, {
@@ -32,61 +32,37 @@
     
     // Icon
     widget(icon, {
-      source: select(MEDIA.canPause, 
-                     "skin://icons/ic_pause_48px.svg",
-                     "skin://icons/ic_play_arrow_48px.svg");
+      source: translate(MEDIA.playstatus,
+                        "skin://icons/ic_pause_48px.svg",
+                        "pause", "skin://icons/ic_play_arrow_48px.svg");
       color: 1;
     });
   });
 }
 
 #define SeekBar(MEDIA) {
-  widget(container_z, {
-    height: 3em;
-    filterConstraintX: true;
+  widget(slider_x, {
+    height: 2em;
+    max: MEDIA.metadata.duration;
+    bind(MEDIA.currenttime);
     focusable: true;
+    clickable: true;
+    alwaysGrabKnob: true;
+    knobOverEdges: true;
     
-    // Background track
+    widget(icon, {
+      source: "skin://icons/dot.png";
+      color: select(isNavFocused(), "#4192ff", 1);
+    });
+    
     widget(container_y, {
-      align: center;
-      
+      space(1);
       widget(quad, {
-        height: 0.3em;
-        color: "#666666";
+        height: 3;
+        alpha: 0.9;
+        additive: true;
       });
-    });
-    
-    // Progress bar
-    widget(container_x, {
-      // Played portion
-      widget(container_y, {
-        width: MEDIA.currenttime / MEDIA.duration;
-        align: center;
-        
-        widget(quad, {
-          height: 0.3em;
-          color: "#4192ff";
-        });
-      });
-      
-      // Seek handle
-      widget(container_y, {
-        width: 0;
-        align: center;
-        
-        widget(quad, {
-          width: 1em;
-          height: 1em;
-          color: "#4192ff";
-          alpha: 0.5 + 0.5 * isNavFocused();
-        });
-      });
-    });
-    
-    // Seek on click/drag
-    onEvent(activate, {
-      var pos = getMouseX() / getWidth();
-      deliverEvent(MEDIA, "seek", MEDIA.duration * pos);
+      space(1);
     });
   });
 }
@@ -96,7 +72,7 @@
     spacing: 0.5em;
     
     widget(label, {
-      caption: formatTime(MEDIA.currenttime);
+      caption: value2duration(MEDIA.currenttime);
       size: 0.9em;
       alpha: 0.8;
     });
@@ -108,7 +84,7 @@
     });
     
     widget(label, {
-      caption: formatTime(MEDIA.duration);
+      caption: value2duration(MEDIA.metadata.duration);
       size: 0.9em;
       alpha: 0.8;
     });
@@ -120,54 +96,35 @@
     spacing: 0.5em;
     width: 8em;
     
-    // Mute button
+    // Toggle the global audio mute state.
     widget(container_z, {
-      width: 2em;
+      width: 3em;
       height: 2em;
       focusable: true;
-      onEvent(activate, deliverEvent(MEDIA, "volumeToggleMute"));
+      onEvent(activate, event("VolumeMuteToggle"));
       
-      widget(icon, {
-        source: select(MEDIA.audio.muted,
-                      "skin://icons/ic_volume_off_48px.svg",
-                      "skin://icons/ic_volume_up_48px.svg");
+      widget(label, {
+        caption: select($core.audio.mastermute, "Unmute", "Mute");
+        align: center;
+        size: 0.8em;
         color: select(isNavFocused(), 1, 0.8);
       });
     });
     
-    // Volume slider
-    widget(container_z, {
-      filterConstraintX: true;
+    // The global master-volume property is measured in dB.
+    widget(slider_x, {
+      width: 4em;
       height: 2em;
+      min: -75;
+      max: 12;
+      bind($core.audio.mastervolume);
       focusable: true;
+      clickable: true;
+      knobOverEdges: true;
       
-      // Background
-      widget(container_y, {
-        align: center;
-        
-        widget(quad, {
-          height: 0.3em;
-          color: "#666666";
-        });
-      });
-      
-      // Volume level
-      widget(container_x, {
-        widget(container_y, {
-          width: MEDIA.audio.volume;
-          align: center;
-          
-          widget(quad, {
-            height: 0.3em;
-            color: "#4192ff";
-          });
-        });
-      });
-      
-      // Adjust volume on click
-      onEvent(activate, {
-        var vol = getMouseX() / getWidth();
-        deliverEvent(MEDIA, "volumeSet", vol);
+      widget(icon, {
+        source: "skin://icons/dot.png";
+        color: select(isNavFocused(), "#4192ff", 1);
       });
     });
   });
@@ -178,12 +135,10 @@
     width: 2.5em;
     height: 2.5em;
     focusable: true;
-    onEvent(activate, deliverEvent(MEDIA, "fullscreenToggle"));
+      onEvent(activate, deliverEvent($ui.eventSink, "FullscreenToggle"));
     
     widget(icon, {
-      source: select(MEDIA.fullscreen,
-                    "skin://icons/ic_fullscreen_exit_48px.svg",
-                    "skin://icons/ic_fullscreen_48px.svg");
+      source: "skin://icons/ic_fullscreen_48px.svg";
       color: select(isNavFocused(), 1, 0.8);
     });
   });
@@ -232,17 +187,53 @@
   });
 }
 
-// Helper function to format time
-#define formatTime(seconds) {
-  var h = Math.floor(seconds / 3600);
-  var m = Math.floor((seconds % 3600) / 60);
-  var s = Math.floor(seconds % 60);
-  
-  if (h > 0) {
-    return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
-  }
-  return m + ":" + (s < 10 ? "0" : "") + s;
-}
+/*
+Integration contract
+--------------------
+- Pass a current media property root, normally `$self.media`.
+- `PlaybackControls()` defaults its argument to `$self.media`.
+- The media root must expose `eventSink` and `playstatus`.
+- The media root must expose `currenttime` and `metadata.duration`.
+- `currenttime` and `metadata.duration` are measured in seconds.
+- The seek slider binds directly to `MEDIA.currenttime`.
+- Its maximum comes from `MEDIA.metadata.duration`.
+- The media core observes `currenttime` changes and seeks accordingly.
+- The slider uses the standard GLW focus and drag behavior.
+- No pointer-coordinate helper is needed for seeking.
+- `TimeDisplay` formats current time and duration with `value2duration()`.
+- `PlayButton` dispatches the core `PlayPause` action.
+- The action goes through the media object's `eventSink`.
+- `PlayButton` uses the current `playstatus` property to choose its icon.
+- `VolumeControl` sends the global mute-toggle action.
+- `FullscreenButton` dispatches `FullscreenToggle`.
+- This template does not assume a fullscreen state property.
+- `VolumeControl` changes the global audio master volume.
+- The master volume property is `$core.audio.mastervolume`.
+- Its supported slider range is -75 through 12 dB.
+- The slider binds to the property rather than estimating volume.
+- Mute toggling is sent as `VolumeMuteToggle`.
+- The mute label reads `$core.audio.mastermute`.
+- Volume is global, not a per-media audio-track setting.
+- Each interactive control is focusable through GLW.
+- The sliders and buttons use the current skin's widget classes.
+- The seek and volume knobs use `skin://icons/dot.png`.
+- The other button icons use `skin://icons/` assets.
+- Replace icon sources when integrating a different skin.
+- Keep the controls inside the active media view.
+- If the media root can be absent, hide the component until it exists.
+- Do not pass a title or page model in place of the media root.
+- `PlaybackControls` composes the smaller button and display macros.
+- The standalone block below shows one valid way to mount it.
+- `slider_x` handles the seek range; no pointer-coordinate calculation is required.
+- The range follows `metadata.duration`, and its current position follows `currenttime`.
+- Both values are in seconds, so `value2duration()` receives the core values directly.
+- The play icon is shown while `playstatus` is `pause`, the pause icon otherwise, while `eventSink` handles the `PlayPause` action.
+- Fullscreen has a distinct UI-level event target: `$ui.eventSink`.
+- Volume changes global audio properties and affects the whole application.
+- The mute caption reads the same global `mastermute` property that the toggle changes.
+- `$self.media` is available on a video page; other page types need their own media root.
+- The standalone block does not include a `video` widget; the host provides video rendering.
+*/
 
 // Standalone usage example
 widget(container_z, {
@@ -257,7 +248,7 @@ widget(container_z, {
   
   // Playback controls overlay
   widget(container_y, {
-    valign: bottom;
+    align: bottom;
     
     PlaybackControls($self.media);
   });

@@ -1,6 +1,6 @@
 # Text Widgets
 
-Text widgets display and edit text content in Movian's user interface. They support rich formatting, multiple fonts, and various display modes.
+Text widgets display and edit text content in Movian's user interface. Examples that name font files use assets from your skin.
 
 ## Overview
 
@@ -9,7 +9,7 @@ Movian provides two primary text widget types:
 - **label** - Read-only text display
 - **text** - Editable text input field
 
-**Source Reference:** `movian/src/ui/glw/glw_text_bitmap.c`
+**Source Reference:** `gtb_set_int`, `gtb_set_em`, `gtb_set_float`, `glw_text_bitmap_event`, and `bind_to_property`
 
 ## Widget Types
 
@@ -19,24 +19,26 @@ Displays static or dynamic text content.
 
 **Properties:**
 - **caption**: Text content to display
-- **font**: Font family name
-- **size**: Font size (in em units or pixels)
-- **maxLines**: Maximum number of lines to display
+- **font**: Font file path or URL
+- **size**: Font size in em units or pixels
+- **maxlines**: Maximum number of lines to display
 - **maxWidth**: Maximum width in pixels
 - **color**: Text color [R, G, B]
 - **padding**: Internal padding [left, top, right, bottom]
-- **alignment**: Text alignment (left, center, right, justified)
+- **align**: Text alignment (left, center, right, justified)
 
 **Example:**
-```xml
-<label caption="Hello World" 
-       font="sans-serif"
-       size="1.2"
-       color="1.0,1.0,1.0"
-       alignment="center"/>
+```view
+widget(label, {
+  caption: "Hello World";
+  font: "skin://fonts/RobotoCondensed-Regular.ttf";
+  size: 1.2em;
+  color: [1.0, 1.0, 1.0];
+  align: center;
+});
 ```
 
-**Source:** `glw_text_bitmap.c:1480-1510`
+**Source:** `glw_label`, `gtb_set_em`, `glw_text_bitmap_set_float3`
 
 ### text
 
@@ -44,20 +46,22 @@ Editable text input field with cursor and keyboard support.
 
 **Properties:**
 - All label properties plus:
-- **description**: Placeholder/hint text
+- **description**: Title of the on-screen keyboard
 - **password**: Hide input characters (boolean)
 - **fileRequest**: Enable file picker (boolean)
 - **dirRequest**: Enable directory picker (boolean)
 
 **Example:**
-```xml
-<text caption="Enter name"
-      description="Your name"
-      size="1.0"
-      focusable="true"/>
+```view
+widget(text, {
+  caption: "Enter name";
+  description: "Enter your name";
+  size: 1em;
+  focusable: true;
+});
 ```
 
-**Source:** `glw_text_bitmap.c:1520-1550`
+**Source:** `glw_text`, `gtb_set_rstr`, `gtb_set_em`
 
 ## Common Properties
 
@@ -65,130 +69,144 @@ Editable text input field with cursor and keyboard support.
 
 The text content to display or edit.
 
-```xml
-<label caption="Static Text"/>
+```view
+widget(label, { caption: "Static Text"; });
 ```
 
 **Type:** String  
 **Binding:** Can be bound to a property for dynamic updates  
-**HTML Support:** Supports basic HTML tags when bound to rich text properties
+**HTML Support:** Rich-text values support basic tags; single-quoted literals are also parsed as rich text.
 
-**Source:** `glw_text_bitmap.c:900-950`
+**Source:** `bind_to_property`, `gtb_caption_refresh`
 
 ### font
 
-Specifies the font family to use.
+Specifies a font file path or URL.
 
-```xml
-<label caption="Text" font="sans-serif"/>
+```view
+widget(label, {
+  caption: "Text";
+  font: "skin://fonts/RobotoCondensed-Regular.ttf";
+});
 ```
 
-**Type:** String  
-**Default:** System default font  
-**Common Values:** "sans-serif", "serif", "monospace"
+**Type:** String (font file path or URL)<br>
+**Default:** System default font
 
-**Source:** `glw_text_bitmap.c:1200-1220`
+**Source:** `gtb_set_rstr`
 
 ### size
 
 Controls the font size.
 
-```xml
-<label caption="Large Text" size="1.5"/>
+```view
+widget(label, { caption: "Large Text"; size: 1.5em; });
+widget(label, { caption: "24 px text"; size: 24; });
 ```
 
-**Type:** Float (em units) or Integer (pixels)  
-**Default:** 1.0 (current system size)  
-**Scale:** Relative to root font size
+A numeric `size` without `em` is pixels.
 
-**Source:** `glw_text_bitmap.c:1350-1370`
+**Type:** Em multiplier or integer pixels<br>
+**Default:** `1em` (current system size)
+
+**Source:** `gtb_set_em`, `gtb_set_int`
 
 ### sizeScale
 
 Alternative way to specify size as a multiplier.
 
-```xml
-<label caption="Text" sizeScale="1.2"/>
+```view
+widget(label, { caption: "Text"; sizeScale: 1.2; });
 ```
 
 **Type:** Float  
 **Default:** 1.0  
-**Equivalent to:** size attribute
+**Equivalent to:** `size: 1.2em`
 
-**Source:** `glw_text_bitmap.c:1380-1400`
+**Source:** `gtb_set_float`
 
-### maxLines
+### maxlines
 
 Limits the number of text lines displayed.
 
-```xml
-<label caption="Long text..." maxLines="3"/>
+```view
+widget(label, {
+  caption: "Long text...";
+  maxlines: 3;
+});
 ```
 
 **Type:** Integer  
 **Default:** 1  
-**Behavior:** Text wraps to fit within line limit
+**Behavior:** Wraps to fit within the line limit
 
-**Source:** `glw_text_bitmap.c:1420-1440`
+**Source:** `gtb_set_int`
 
 ### maxWidth
 
 Sets maximum width for text rendering.
 
-```xml
-<label caption="Text" maxWidth="400"/>
+```view
+widget(label, {
+  caption: "Text";
+  maxWidth: 400;
+  maxlines: 5;
+});
 ```
 
 **Type:** Integer (pixels)  
 **Default:** Unlimited  
-**Behavior:** Text wraps at specified width
+**Behavior:** Text wraps at the specified width when `maxlines` is greater than 1.
 
-**Source:** `glw_text_bitmap.c:1410-1420`
+**Source:** `gtb_set_int`
 
 ### color (RGB)
 
 Sets the text color.
 
-```xml
-<label caption="Red Text" color="1.0,0.0,0.0"/>
+```view
+widget(label, {
+  caption: "Red Text";
+  color: [1.0, 0.0, 0.0];
+});
 ```
 
 **Type:** Three floats [R, G, B] (0.0 to 1.0)  
 **Default:** [1.0, 1.0, 1.0] (white)
 
-**Source:** `glw_text_bitmap.c:1100-1120`
+**Source:** `glw_text_bitmap_set_float3`
 
 ### padding
 
 Internal padding around text content.
 
-```xml
-<label caption="Text" padding="10,5,10,5"/>
+```view
+widget(label, {
+  caption: "Text";
+  padding: [10, 5, 10, 5];
+});
 ```
 
 **Type:** Four integers [left, top, right, bottom]  
 **Default:** [0, 0, 0, 0]  
 **Effect:** Adds space around text within widget bounds
 
-**Source:** `glw_text_bitmap.c:1140-1160`
+**Source:** `gtb_set_int16_4`
 
-### alignment
+### align
 
 Controls text alignment within the widget.
 
-```xml
-<label caption="Centered" alignment="center"/>
+```view
+widget(label, {
+  caption: "Centered";
+  align: center;
+});
 ```
 
-**Values:**
-- `left` - Left-aligned
-- `center` - Centered
-- `right` - Right-aligned
-- `justified` - Justified (multi-line only)
-- `top`, `bottom` - Vertical alignment
-
+**Values:** `left`, `center`, `right`, `justified`, `top`, `bottom`, `topLeft`, `topRight`, `bottomLeft`, `bottomRight`<br>
 **Default:** left  
-**Source:** `glw_text_bitmap.c:1250-1280`
+**Source:** `set_align`
 
 ## Text Formatting Flags
 
@@ -196,8 +214,8 @@ Controls text alignment within the widget.
 
 Renders text in bold weight.
 
-```xml
-<label caption="Bold Text" bold="true"/>
+```view
+widget(label, { caption: "Bold Text"; bold: true; });
 ```
 
 **Type:** Boolean  
@@ -207,8 +225,8 @@ Renders text in bold weight.
 
 Renders text in italic style.
 
-```xml
-<label caption="Italic Text" italic="true"/>
+```view
+widget(label, { caption: "Italic Text"; italic: true; });
 ```
 
 **Type:** Boolean  
@@ -218,69 +236,79 @@ Renders text in italic style.
 
 Adds an outline effect to text.
 
-```xml
-<label caption="Outlined" outline="true"/>
+```view
+widget(label, { caption: "Outlined"; outline: true; });
 ```
 
 **Type:** Boolean  
-**Default:** false  
-**Effect:** Improves readability on complex backgrounds
+**Default:** false
+
+**Source:** `mod_text_flags`
 
 ### shadow
 
 Adds a drop shadow to text.
 
-```xml
-<label caption="Shadow Text" shadow="true"/>
+```view
+widget(label, { caption: "Shadow Text"; shadow: true; });
 ```
 
 **Type:** Boolean  
-**Default:** false  
-**Effect:** Subtle shadow for depth
+**Default:** false
 
-**Source:** `glw_text_bitmap.c:1300-1330`
+**Source:** `mod_flags2` (`GLW2_SHADOW`), `gtb_update_epilogue`
 
 ### ellipsize
 
 Truncates text with ellipsis (...) when it exceeds bounds.
 
-```xml
-<label caption="Very long text..." ellipsize="true" maxLines="1"/>
+```view
+widget(label, {
+  caption: "Very long text...";
+  ellipsize: true;
+  maxlines: 1;
+});
 ```
 
 **Type:** Boolean  
 **Default:** false  
 **Behavior:** Adds "..." at truncation point
 
-**Source:** `glw_text_bitmap.c:1290-1300`
+**Source:** `mod_text_flags`, `gtb_set_int`
 
 ## Background Properties
 
-### backgroundColor
+### bgcolor
 
-Sets a background color for the text widget.
+Sets a background color for the text widget. The background is drawn only when `bgalpha` is above 0.
 
-```xml
-<label caption="Text" backgroundColor="0.2,0.2,0.2"/>
+```view
+widget(label, {
+  caption: "Text";
+  bgcolor: [0.2, 0.2, 0.2];
+  bgalpha: 0.8;
+});
 ```
 
 **Type:** Three floats [R, G, B]  
 **Default:** Transparent
 
-### backgroundAlpha
+### bgalpha
 
 Controls background opacity.
 
-```xml
-<label caption="Text" 
-       backgroundColor="0.0,0.0,0.0"
-       backgroundAlpha="0.8"/>
+```view
+widget(label, {
+  caption: "Text";
+  bgcolor: [0.0, 0.0, 0.0];
+  bgalpha: 0.8;
+});
 ```
 
-**Type:** Float (0.0 to 1.0)  
+**Type:** Float<br>
 **Default:** 0.0 (transparent)
 
-**Source:** `glw_text_bitmap.c:1130-1140`
+**Source:** `gtb_set_float`
 
 ## Text Input (text widget)
 
@@ -289,7 +317,7 @@ Controls background opacity.
 The `text` widget supports:
 - Cursor positioning with arrow keys
 - Character insertion and deletion
-- Copy/paste operations
+- Paste from the clipboard
 - On-screen keyboard integration
 
 **Keyboard Events:**
@@ -299,179 +327,174 @@ The `text` widget supports:
 - `ACTION_ACTIVATE` - Open on-screen keyboard
 - `ACTION_PASTE` - Paste from clipboard
 
-**Source:** `glw_text_bitmap.c:800-900`
+**Source:** `glw_text_bitmap_event`
 
 ### Password Mode
 
-Hides input characters for secure entry.
+Masks text input. With `oskPassword`, the most recently entered character stays visible (the on-screen keyboard view uses this); without it every character is masked.
 
-```xml
-<text caption="" 
-      description="Enter password"
-      password="true"/>
+```view
+widget(text, {
+  caption: "";
+  description: "Enter password";
+  password: true;
+  focusable: true;
+});
 ```
 
 **Type:** Boolean  
-**Effect:** Displays asterisks (*) instead of actual characters
+**Effect:** `password` masks all characters; `oskPassword` leaves the last one visible.
 
-**Source:** `glw_text_bitmap.c:1050-1070`
+**Source:** `mod_text_flags`, `glw_text_bitmap_get_text`
 
 ### File/Directory Picker
 
-Enables file or directory selection dialogs.
+Enables file or directory selection dialogs for a bound text widget.
 
-```xml
-<text caption="/path/to/file"
-      description="Select file"
-      fileRequest="true"/>
+```view
+widget(text, {
+  description: "Select file";
+  fileRequest: true;
+  bind($self.path);
+  focusable: true;
+});
 ```
 
 **Properties:**
 - `fileRequest` - Enable file picker
 - `dirRequest` - Enable directory picker
 
-**Source:** `glw_text_bitmap.c:850-880`
+**Source:** `mod_text_flags`, `glw_text_bitmap_event`
 
 ## Property Binding
 
 Text widgets can be bound to properties for dynamic updates.
 
-```xml
-<label>
-  <bind property="title"/>
-</label>
+```view
+widget(label, {
+  bind($self.metadata.title);
+});
 ```
 
 **Behavior:**
-- Automatically updates when property changes
-- Supports rich text (HTML) properties
-- Two-way binding for text input widgets
+- Updates when the bound property changes
+- Supports rich-text properties
+- Text input widgets can update their bound property
 
-**Source:** `glw_text_bitmap.c:950-1000`
+**Source:** `bind_to_property`, `update_text`
 
 ## Text Rendering
 
 ### Rendering Pipeline
 
-1. **Text Parsing**: Unicode text is parsed and formatted
-2. **Layout**: Text is laid out with wrapping and alignment
-3. **Rasterization**: Text is rendered to a texture bitmap
-4. **Caching**: Rendered texture is cached for performance
-5. **Display**: Texture is drawn to screen
+Text is parsed, laid out, rasterized, and drawn as a texture. Asynchronous scheduling and texture-cache behavior are implementation details not documented here.
 
-**Source:** `glw_text_bitmap.c:200-400`
+**Source:** `glw_text_bitmap_layout`, `glw_text_bitmap_render`
 
 ### Performance Optimization
 
-- Text is rendered asynchronously on a background thread
-- Rendered textures are cached until text or size changes
-- Texture resolution adapts to widget size
-- Rescaling triggers re-render for optimal quality
-
-**Source:** `glw_text_bitmap.c:600-700`
+This guide includes no rendering, caching, or quality measurements.
 
 ### Text States
 
-Text widgets progress through rendering states:
-- `IDLE` - No content
-- `QUEUED_FOR_DIMENSIONING` - Measuring text size
-- `DIMENSIONING` - Calculating layout
-- `NEED_RENDER` - Requires rendering
-- `QUEUED_FOR_RENDERING` - Waiting for render thread
-- `RENDERING` - Being rendered
-- `VALID` - Rendered and ready
-
-**Source:** `glw_text_bitmap.c:100-120`
+Internal render-state names are not part of the skin authoring API.
 
 ## Advanced Features
 
 ### Multi-line Text
 
-```xml
-<label caption="Line 1&#10;Line 2&#10;Line 3"
-       maxLines="5"
-       alignment="left"/>
+```view
+widget(label, {
+  caption: "Line 1\nLine 2\nLine 3";
+  maxlines: 5;
+  align: left;
+});
 ```
 
-**Line Breaks:** Use `&#10;` or `\n` for line breaks  
-**Wrapping:** Automatic word wrapping when maxWidth is set
+`\n` inserts line breaks in ordinary strings. `&#10;` is parsed in rich text only; wrapping at `maxWidth` requires `maxlines` greater than 1.
 
 ### Rich Text (HTML)
 
 When bound to rich text properties, basic HTML is supported:
 
-```xml
-<label>
-  <bind property="richText"/>
-</label>
+```view
+widget(label, {
+  bind($self.metadata.richText);
+});
 ```
 
-**Supported Tags:**
-- `<b>` - Bold
-- `<i>` - Italic
-- `<br>` - Line break
-- HTML entities (`&amp;`, `&lt;`, etc.)
+**Supported Tags:** `<b>`, `<i>`, `<br>`, `<font>`, `<hr>`, `<center>`, and HTML entities.
 
-**Source:** `glw_text_bitmap.c:920-940`
+Single-quoted string literals are parsed as rich text too.
+
+**Source:** `gtb_caption_refresh`
 
 ### Dynamic Sizing
 
 Text widgets automatically adjust constraints based on content:
 
-```xml
-<label caption="Dynamic"
-       maxLines="1"/>
-<!-- Widget height adjusts to font size -->
+```view
+widget(label, {
+  caption: "Dynamic";
+  maxlines: 1;
+});
 ```
 
 **Constraint Behavior:**
-- Single-line labels constrain both width and height
+- Single-line labels without `ellipsize` also constrain width
 - Multi-line labels constrain only height
-- Width constraint removed when wrapping is enabled
 
-**Source:** `glw_text_bitmap.c:500-550`
+**Source:** `gtb_set_constraints`
 
 ## Common Patterns
 
 ### Title Text
 
-```xml
-<label caption="Movie Title"
-       font="sans-serif"
-       size="2.0"
-       bold="true"
-       alignment="center"
-       shadow="true"/>
+```view
+widget(label, {
+  caption: "Movie Title";
+  font: "skin://fonts/RobotoCondensed-Bold.ttf";
+  size: 2em;
+  bold: true;
+  align: center;
+  shadow: true;
+});
 ```
 
 ### Body Text
 
-```xml
-<label caption="Description text..."
-       maxLines="5"
-       maxWidth="600"
-       size="1.0"
-       alignment="justified"/>
+```view
+widget(label, {
+  caption: "Description text...";
+  maxlines: 5;
+  maxWidth: 600;
+  size: 1em;
+  align: justified;
+});
 ```
 
 ### Input Field
 
-```xml
-<text caption=""
-      description="Enter text"
-      focusable="true"
-      padding="10,5,10,5"
-      backgroundColor="0.1,0.1,0.1"
-      backgroundAlpha="0.8"/>
+```view
+widget(text, {
+  caption: "";
+  description: "Enter text";
+  focusable: true;
+  padding: [10, 5, 10, 5];
+  bgcolor: [0.1, 0.1, 0.1];
+  bgalpha: 0.8;
+});
 ```
 
 ### Truncated Label
 
-```xml
-<label caption="Very long filename.txt"
-       maxLines="1"
-       ellipsize="true"
-       maxWidth="300"/>
+```view
+widget(label, {
+  caption: "Very long filename.txt";
+  maxlines: 1;
+  ellipsize: true;
+  maxWidth: 300;
+});
 ```
 
 ## Troubleshooting
@@ -486,16 +509,13 @@ Text widgets automatically adjust constraints based on content:
 ### Text Truncated
 
 - Increase maxWidth
-- Increase maxLines
+- Increase `maxlines`
 - Check parent container constraints
 - Enable ellipsize for intentional truncation
 
 ### Poor Text Quality
 
-- Text automatically re-renders at optimal resolution
-- Avoid scaling text widgets after render
-- Use appropriate font sizes
-- Enable outline for better readability
+- Use `size`/`sizeScale` values supported by the text widget.
 
 ## See Also
 

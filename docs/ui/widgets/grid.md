@@ -1,36 +1,42 @@
 # Grid Layouts
 
-Grid layouts arrange widgets in a two-dimensional grid pattern with rows and columns. While Movian doesn't have a dedicated "grid" widget, grid layouts are achieved through combinations of containers and specialized widgets.
+!!! warning "No grid widget in Movian 6"
+    Movian 6 does not register a `grid` widget. Use `array` for automatic two-dimensional layout.
+
+Grid layouts arrange widgets in a two-dimensional grid pattern with rows and columns. They can be built with nested containers or the registered `array` widget.
 
 ## Overview
 
 Grid layouts in Movian can be created using:
 
 - **Nested Containers** - container_y with container_x children
-- **Array Widget** - Specialized grid layout widget
-- **Cloner with Containers** - Dynamic grid generation
+- **Array Widget** - Registered widget for two-dimensional layouts
+- **Cloner with `array`** - Dynamic grid generation
 
-**Source Reference:** `movian/src/ui/glw/glw_array.c`, `movian/src/ui/glw/glw_container.c`
+**Source Reference:** `glw_array_layout`, `glw_array_set_int`, and the container layout functions
 
 ## Grid Patterns
 
 ### Nested Container Grid
 
-The most common approach uses nested containers:
+One way to build a small grid is to nest containers:
 
-```xml
-<container_y spacing="10">
-  <container_x spacing="10">
-    <widget width="100" height="100"/>
-    <widget width="100" height="100"/>
-    <widget width="100" height="100"/>
-  </container_x>
-  <container_x spacing="10">
-    <widget width="100" height="100"/>
-    <widget width="100" height="100"/>
-    <widget width="100" height="100"/>
-  </container_x>
-</container_y>
+```view
+widget(container_y, {
+  spacing: 10;
+  widget(container_x, {
+    spacing: 10;
+    widget(quad, { width: 100; height: 100; });
+    widget(quad, { width: 100; height: 100; });
+    widget(quad, { width: 100; height: 100; });
+  });
+  widget(container_x, {
+    spacing: 10;
+    widget(quad, { width: 100; height: 100; });
+    widget(quad, { width: 100; height: 100; });
+    widget(quad, { width: 100; height: 100; });
+  });
+});
 ```
 
 **Advantages:**
@@ -43,47 +49,52 @@ The most common approach uses nested containers:
 - Manual row management
 - Not dynamic
 
-**Source:** `glw_container.c:1-50`
+**Source:** `glw_container_x_layout` and `glw_container_y_layout`
 
 ### Array Widget
 
 The array widget provides automatic grid layout:
 
-```xml
-<array columns="4" spacing="10">
-  <widget/>
-  <widget/>
-  <widget/>
-  <!-- Automatically arranged in 4 columns -->
-</array>
+```view
+widget(array, {
+  childTilesX: 4;
+  childTilesY: 3;
+  Xspacing: 10;
+  Yspacing: 10;
+  cloner($self.model.nodes, container_z, {
+    widget(image, { source: $self.metadata.icon; });
+  });
+});
 ```
 
 **Properties:**
-- **columns**: Number of columns
-- **spacing**: Gap between items
-- **childWidth**: Fixed width for all children
-- **childHeight**: Fixed height for all children
+- **childTilesX**: Number of columns
+- **childTilesY**: Rows per visible page; used only together with `childTilesX`
+- **Xspacing** / **Yspacing**: Horizontal and vertical gaps in pixels
 
-**Source:** `glw_array.c:1-100`
+Without tile counts, `array` uses 100 px cells; with only `childTilesX`, cells are square.
+
+**Source:** `glw_array_layout`, `glw_array_set_int`
 
 ### Dynamic Grid with Cloner
 
-For data-driven grids, use cloner with containers:
+For data-driven grids, use an `array` with a cloner:
 
-```xml
-<list_y>
-  <cloner>
-    <container_x spacing="10">
-      <image source="$item.thumb" width="200" height="150"/>
-    </container_x>
-  </cloner>
-</list_y>
+```view
+widget(array, {
+  childTilesX: 4;
+  Xspacing: 10;
+  Yspacing: 10;
+  cloner($self.model.nodes, container_z, {
+    widget(image, { source: $self.metadata.thumbnail; });
+  });
+});
 ```
 
 **Behavior:**
-- Items automatically arranged
-- Rows created as needed
-- Scrollable for large datasets
+- Items are arranged into rows and columns
+- Rows are created as needed
+- The array is scrollable
 
 ## Grid Properties
 
@@ -91,29 +102,33 @@ For data-driven grids, use cloner with containers:
 
 Controls number of columns in grid:
 
-```xml
-<array columns="5">
-  <!-- 5 items per row -->
-</array>
+```view
+widget(array, {
+  childTilesX: 5;
+  cloner($self.model.nodes, container_z, {
+    widget(label, { caption: $self.metadata.title; });
+  });
+});
 ```
 
 **Type:** Integer  
-**Default:** Varies by widget  
+**Default:** As many 100 px cells as fit<br>
 **Effect:** Determines grid width
 
 ### Spacing
 
 Gap between grid cells:
 
-```xml
-<array columns="4" spacing="15">
-  <!-- 15px gap between items -->
-</array>
+```view
+widget(array, {
+  childTilesX: 4;
+  Xspacing: 15;
+  Yspacing: 15;
+});
 ```
 
 **Type:** Integer (pixels)  
-**Applies to:** Both horizontal and vertical gaps  
-**Alternative:** Use separate spacing for rows/columns with nested containers
+**Applies to:** Both horizontal and vertical gaps
 
 ### Cell Sizing
 
@@ -121,44 +136,34 @@ Gap between grid cells:
 
 All cells same size:
 
-```xml
-<array columns="3" 
-       childWidth="150" 
-       childHeight="150">
-  <!-- All cells 150x150 -->
-</array>
+```view
+widget(array, {
+  childTilesX: 3;
+  childTilesY: 2;
+  Xspacing: 10;
+  Yspacing: 10;
+});
 ```
 
-**Type:** Integer (pixels)  
-**Effect:** Uniform grid cells
+Cell width is the available width divided by `childTilesX`; when `childTilesY` is set, cell height is the available height divided by `childTilesY` (after spacing gaps).
 
 #### Flexible Size
 
-Cells adapt to content:
+With no tile-count attributes, cells use default 100 px squares:
 
-```xml
-<container_y>
-  <container_x>
-    <widget/>  <!-- Size based on content -->
-    <widget/>
-  </container_x>
-</container_y>
+```view
+widget(array, {
+  widget(quad, { color: [1, 0, 0]; });
+  widget(quad, { color: [0, 1, 0]; });
+  widget(quad, { color: [0, 0, 1]; });
+});
 ```
 
-**Behavior:** Each cell sizes independently
+With only `childTilesX`, cells are square too.
 
 #### Aspect Ratio
 
-Maintain cell aspect ratios:
-
-```xml
-<array columns="4">
-  <image aspect="1.5"/>  <!-- 3:2 ratio -->
-  <image aspect="1.5"/>
-</array>
-```
-
-**Effect:** Cells maintain specified aspect
+Array cell dimensions come from its tile counts and available area. An image's `aspect` attribute does not set the array cell size.
 
 ## Layout Algorithms
 
@@ -178,80 +183,88 @@ Items flow left-to-right, top-to-bottom:
 
 Items stretch to fill available width:
 
-```xml
-<container_y>
-  <container_x homogenous="true">
-    <widget/>
-    <widget/>
-    <widget/>
-  </container_x>
-</container_y>
+```view
+widget(container_x, {
+  widget(label, { caption: "One"; weight: 1; });
+  widget(label, { caption: "Two"; weight: 1; });
+  widget(label, { caption: "Three"; weight: 1; });
+});
 ```
 
-**Effect:** Equal-width columns filling container
+Equal weights distribute the available width; `homogenous` instead gives fixed-width children the width of the largest child.
 
-**Source:** `glw_container.c:180-200`
+**Source:** `glw_container_x_layout`, `glw_container_x_constraints`
 
 ### Masonry Layout
 
 Variable height items in columns:
 
-```xml
-<container_x>
-  <container_y weight="1.0">
-    <widget height="100"/>
-    <widget height="150"/>
-  </container_y>
-  <container_y weight="1.0">
-    <widget height="120"/>
-    <widget height="180"/>
-  </container_y>
-</container_x>
+```view
+widget(container_x, {
+  widget(container_y, {
+    weight: 1;
+    widget(quad, { height: 100; color: [1, 0, 0]; });
+    widget(quad, { height: 150; color: [0, 1, 0]; });
+  });
+  widget(container_y, {
+    weight: 1;
+    widget(quad, { height: 120; color: [0, 0, 1]; });
+    widget(quad, { height: 180; color: [1, 1, 0]; });
+  });
+});
 ```
 
-**Effect:** Pinterest-style layout
+This manually places items in columns; it does not balance a masonry layout automatically.
 
 ## Scrollable Grids
 
 ### Vertical Scrolling Grid
 
-```xml
-<list_y spacing="10">
-  <container_x spacing="10">
-    <image source="thumb1.jpg" width="200"/>
-    <image source="thumb2.jpg" width="200"/>
-    <image source="thumb3.jpg" width="200"/>
-  </container_x>
-  <container_x spacing="10">
-    <image source="thumb4.jpg" width="200"/>
-    <image source="thumb5.jpg" width="200"/>
-    <image source="thumb6.jpg" width="200"/>
-  </container_x>
-  <!-- More rows... -->
-</list_y>
+```view
+widget(list_y, {
+  spacing: 10;
+  widget(container_x, {
+    spacing: 10;
+    height: 150;
+    widget(image, { source: "thumb1.jpg"; width: 200; });
+    widget(image, { source: "thumb2.jpg"; width: 200; });
+    widget(image, { source: "thumb3.jpg"; width: 200; });
+  });
+  widget(container_x, {
+    spacing: 10;
+    height: 150;
+    widget(image, { source: "thumb4.jpg"; width: 200; });
+    widget(image, { source: "thumb5.jpg"; width: 200; });
+    widget(image, { source: "thumb6.jpg"; width: 200; });
+  });
+});
 ```
 
 **Behavior:**
 - Vertical scrolling
 - Rows remain intact
-- Efficient rendering
+
 
 ### Horizontal Scrolling Grid
 
-```xml
-<list_x spacing="10">
-  <container_y spacing="10">
-    <widget height="100"/>
-    <widget height="100"/>
-    <widget height="100"/>
-  </container_y>
-  <container_y spacing="10">
-    <widget height="100"/>
-    <widget height="100"/>
-    <widget height="100"/>
-  </container_y>
-  <!-- More columns... -->
-</list_x>
+```view
+widget(list_x, {
+  spacing: 10;
+  widget(container_y, {
+    spacing: 10;
+    width: 100;
+    widget(quad, { height: 100; color: [1, 0, 0]; });
+    widget(quad, { height: 100; color: [0, 1, 0]; });
+    widget(quad, { height: 100; color: [0, 0, 1]; });
+  });
+  widget(container_y, {
+    spacing: 10;
+    width: 100;
+    widget(quad, { height: 100; color: [1, 1, 0]; });
+    widget(quad, { height: 100; color: [1, 0, 1]; });
+    widget(quad, { height: 100; color: [0, 1, 1]; });
+  });
+});
 ```
 
 **Behavior:**
@@ -265,152 +278,143 @@ Variable height items in columns:
 
 Navigation in grids requires proper focus handling:
 
-```xml
-<container_y>
-  <container_x>
-    <widget focusable="true"/>
-    <widget focusable="true"/>
-  </container_x>
-  <container_x>
-    <widget focusable="true"/>
-    <widget focusable="true"/>
-  </container_x>
-</container_y>
+```view
+widget(container_y, {
+  navWrap: true;
+  widget(container_x, {
+    navWrap: true;
+    widget(label, { caption: "1"; focusable: true; });
+    widget(label, { caption: "2"; focusable: true; });
+  });
+  widget(container_x, {
+    navWrap: true;
+    widget(label, { caption: "3"; focusable: true; });
+    widget(label, { caption: "4"; focusable: true; });
+  });
+});
 ```
 
 **Behavior:**
 - Up/Down moves between rows
 - Left/Right moves within row
-- Focus wraps at edges (optional)
+- Focus wraps inside each container that has `navWrap: true`, when the global focus-wrap setting is on
 
 ### Focus Memory
 
-Grids can remember column position:
-
-```xml
-<container_y>
-  <container_x id="row1">
-    <!-- Focus remembers column -->
-  </container_x>
-  <container_x id="row2">
-    <!-- Returns to same column -->
-  </container_x>
-</container_y>
-```
-
-**Effect:** Maintains horizontal position when moving vertically
+The `id` attribute names a widget; it does not remember a column. To move by screen position instead, set `navPositional: true` on a container: an arrow key then goes to the nearest focusable widget inside it in that direction. Flat's on-screen keyboard uses this to move between key rows.
 
 ## Common Patterns
 
 ### Photo Grid
 
-```xml
-<list_y spacing="10" padding="10,10,10,10">
-  <container_x spacing="10">
-    <image source="photo1.jpg" 
-           width="200" 
-           height="150"
-           focusable="true"/>
-    <image source="photo2.jpg" 
-           width="200" 
-           height="150"
-           focusable="true"/>
-    <image source="photo3.jpg" 
-           width="200" 
-           height="150"
-           focusable="true"/>
-  </container_x>
-  <container_x spacing="10">
-    <image source="photo4.jpg" 
-           width="200" 
-           height="150"
-           focusable="true"/>
-    <image source="photo5.jpg" 
-           width="200" 
-           height="150"
-           focusable="true"/>
-    <image source="photo6.jpg" 
-           width="200" 
-           height="150"
-           focusable="true"/>
-  </container_x>
-</list_y>
+```view
+widget(list_y, {
+  spacing: 10;
+  padding: [10, 10, 10, 10];
+  widget(container_x, {
+    spacing: 10;
+    height: 150;
+    widget(image, { source: "photo1.jpg"; width: 200; focusable: true; });
+    widget(image, { source: "photo2.jpg"; width: 200; focusable: true; });
+    widget(image, { source: "photo3.jpg"; width: 200; focusable: true; });
+  });
+  widget(container_x, {
+    spacing: 10;
+    height: 150;
+    widget(image, { source: "photo4.jpg"; width: 200; focusable: true; });
+    widget(image, { source: "photo5.jpg"; width: 200; focusable: true; });
+    widget(image, { source: "photo6.jpg"; width: 200; focusable: true; });
+  });
+});
 ```
 
 ### Movie Poster Grid
 
-```xml
-<list_y spacing="15">
-  <container_x spacing="15" homogenous="true">
-    <container_z focusable="true">
-      <image source="poster1.jpg" aspect="0.667"/>
-      <container_y alignment="bottom">
-        <label caption="Movie Title"/>
-      </container_y>
-    </container_z>
-    <container_z focusable="true">
-      <image source="poster2.jpg" aspect="0.667"/>
-      <container_y alignment="bottom">
-        <label caption="Movie Title"/>
-      </container_y>
-    </container_z>
-  </container_x>
-</list_y>
+```view
+widget(list_y, {
+  spacing: 15;
+  widget(container_x, {
+    spacing: 15;
+    homogenous: true;
+    widget(container_z, {
+      focusable: true;
+      widget(image, { source: "poster1.jpg"; });
+      widget(container_y, {
+        align: bottom;
+        widget(label, { caption: "Movie Title"; });
+      });
+    });
+    widget(container_z, {
+      focusable: true;
+      widget(image, { source: "poster2.jpg"; });
+      widget(container_y, {
+        align: bottom;
+        widget(label, { caption: "Movie Title"; });
+      });
+    });
+  });
+});
 ```
 
 ### Icon Grid
 
-```xml
-<container_y spacing="20" alignment="center">
-  <container_x spacing="20" alignment="center">
-    <container_z focusable="true">
-      <icon source="app1.png" size="96"/>
-      <label caption="App 1" alignment="center"/>
-    </container_z>
-    <container_z focusable="true">
-      <icon source="app2.png" size="96"/>
-      <label caption="App 2" alignment="center"/>
-    </container_z>
-  </container_x>
-  <container_x spacing="20" alignment="center">
-    <container_z focusable="true">
-      <icon source="app3.png" size="96"/>
-      <label caption="App 3" alignment="center"/>
-    </container_z>
-    <container_z focusable="true">
-      <icon source="app4.png" size="96"/>
-      <label caption="App 4" alignment="center"/>
-    </container_z>
-  </container_x>
-</container_y>
+```view
+widget(container_y, {
+  spacing: 20;
+  align: center;
+  widget(container_x, {
+    spacing: 20;
+    align: center;
+    widget(container_y, {
+      focusable: true;
+      widget(icon, { source: "app1.png"; size: 96; });
+      widget(label, { caption: "App 1"; align: center; });
+    });
+    widget(container_y, {
+      focusable: true;
+      widget(icon, { source: "app2.png"; size: 96; });
+      widget(label, { caption: "App 2"; align: center; });
+    });
+  });
+  widget(container_x, {
+    spacing: 20;
+    align: center;
+    widget(container_y, {
+      focusable: true;
+      widget(icon, { source: "app3.png"; size: 96; });
+      widget(label, { caption: "App 3"; align: center; });
+    });
+    widget(container_y, {
+      focusable: true;
+      widget(icon, { source: "app4.png"; size: 96; });
+      widget(label, { caption: "App 4"; align: center; });
+    });
+  });
+});
 ```
 
 ### Responsive Grid
 
-```xml
-<container_y spacing="10">
-  <container_x spacing="10" homogenous="true">
-    <widget weight="1.0"/>
-    <widget weight="1.0"/>
-    <widget weight="1.0"/>
-  </container_x>
-  <!-- Adapts to container width -->
-</container_y>
+```view
+widget(array, {
+  childTilesX: $ui.width > 1920 ? 6 : 4;
+  cloner($self.model.nodes, container_z, {
+    widget(image, { source: $self.metadata.icon; });
+  });
+});
 ```
 
 ### Data-Driven Grid
 
-```xml
-<list_y spacing="10">
-  <cloner source="$items">
-    <container_x spacing="10">
-      <image source="$item.thumbnail" 
-             width="150" 
-             height="150"
-             focusable="true"/>
-    </container_x>
-  </cloner>
-</list_y>
+```view
+widget(array, {
+  childTilesX: 4;
+  Xspacing: 10;
+  Yspacing: 10;
+  cloner($self.model.nodes, container_z, {
+    widget(image, { source: $self.metadata.thumbnail; focusable: true; });
+  });
+});
 ```
 
 ## Advanced Techniques
@@ -419,46 +423,38 @@ Grids can remember column position:
 
 Adjust columns based on screen size:
 
-```javascript
-// In view file
-var columns = screenWidth > 1920 ? 6 : 4;
-```
-
-```xml
-<array columns="$columns">
-  <!-- Responsive column count -->
-</array>
+```view
+widget(array, {
+  childTilesX: $ui.width > 1920 ? 6 : 4;
+  cloner($self.model.nodes, container_z, {
+    widget(image, { source: $self.metadata.icon; });
+  });
+});
 ```
 
 ### Lazy Loading
 
 Load grid items on demand:
 
-```xml
-<list_y>
-  <cloner source="$visibleItems">
-    <!-- Only visible items loaded -->
-  </cloner>
-</list_y>
-```
-
-**Benefit:** Improved performance for large grids
+`array`, `list_x`, and `list_y` ask the model for more items when you scroll near the end (pagination). Every delivered item gets a widget; this behavior is not a performance benchmark.
 
 ### Staggered Grid
 
 Offset rows for visual interest:
 
-```xml
-<container_y>
-  <container_x padding="0,0,0,0">
-    <widget/>
-    <widget/>
-  </container_x>
-  <container_x padding="50,0,0,0">
-    <widget/>
-    <widget/>
-  </container_x>
-</container_y>
+```view
+widget(container_y, {
+  widget(container_x, {
+    padding: [0, 0, 0, 0];
+    widget(quad, { width: 100; height: 100; color: [1, 0, 0]; });
+    widget(quad, { width: 100; height: 100; color: [0, 1, 0]; });
+  });
+  widget(container_x, {
+    padding: [50, 0, 0, 0];
+    widget(quad, { width: 100; height: 100; color: [0, 0, 1]; });
+    widget(quad, { width: 100; height: 100; color: [1, 1, 0]; });
+  });
+});
 ```
 
 **Effect:** Zigzag or offset pattern
@@ -469,56 +465,58 @@ Offset rows for visual interest:
 
 Only render visible grid cells:
 
-```xml
-<list_y>
-  <!-- List automatically clips invisible rows -->
-  <container_x>
-    <!-- Row items -->
-  </container_x>
-</list_y>
+```view
+widget(list_y, {
+  widget(container_x, {
+    height: 150;
+    widget(image, { source: "thumb1.jpg"; width: 200; });
+    widget(image, { source: "thumb2.jpg"; width: 200; });
+  });
+});
 ```
 
-**Benefit:** Reduces rendering overhead
+`list_y` does not draw off-screen rows, but the widgets for delivered items are still created.
 
 ### Fixed Sizes
 
 Use fixed sizes when possible:
 
-```xml
-<array columns="4" 
-       childWidth="200" 
-       childHeight="150">
-  <!-- Fixed sizes improve performance -->
-</array>
+```view
+widget(array, {
+  childTilesX: 4;
+  childTilesY: 3;
+  Xspacing: 10;
+  Yspacing: 10;
+});
 ```
 
-**Benefit:** Faster layout calculation
+
 
 ### Avoid Deep Nesting
 
 Keep grid structure shallow:
 
-```xml
-<!-- Good -->
-<list_y>
-  <container_x>
-    <widget/>
-  </container_x>
-</list_y>
+```view
+// Shallower nesting
+widget(list_y, {
+  widget(container_x, {
+    widget(quad, { width: 100; height: 100; });
+  });
+});
 
-<!-- Avoid -->
-<list_y>
-  <container_z>
-    <container_y>
-      <container_x>
-        <widget/>
-      </container_x>
-    </container_y>
-  </container_z>
-</list_y>
+// Deeper nesting
+widget(list_y, {
+  widget(container_z, {
+    widget(container_y, {
+      widget(container_x, {
+        widget(quad, { width: 100; height: 100; });
+      });
+    });
+  });
+});
 ```
 
-**Benefit:** Reduced layout complexity
+The shallower example is easier to read.
 
 ## Troubleshooting
 
@@ -545,15 +543,13 @@ Keep grid structure shallow:
 
 ### Performance Problems
 
-- Reduce visible items
-- Use fixed sizes
-- Simplify cell layouts
-- Enable lazy loading
+- Check the layout and property data first
+- Profile before making performance changes; the examples here are not benchmarks
 
 ## See Also
 
 - [Container Widgets](container.md) - Layout containers
 - [List Widgets](list.md) - Scrollable lists
-- [Array Widget](../view-files/elements-reference.md#list-widgets) - Grid widget
+- [Array Widget](../view-files/elements-reference.md#array) - Registered two-dimensional layout widget
 - [Cloner Widget](../view-files/elements-reference.md#cloner) - Dynamic content
 - [View File Syntax](../view-files/syntax-reference.md) - Complete syntax reference

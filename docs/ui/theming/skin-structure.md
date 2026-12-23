@@ -22,6 +22,7 @@ skin-name/
 ├── log.view              # Debug log window
 ├── sysinfo.view          # System information overlay
 ├── osk.view              # On-screen keyboard
+├── osk/                  # On-screen keyboard layouts
 ├── mediainfo.view        # Media information overlay (optional)
 │
 ├── fonts/                # Font files (.ttf)
@@ -35,7 +36,7 @@ skin-name/
 ├── playdecks/            # Media player controls
 ├── osd/                  # On-screen display elements
 ├── styles/               # Style definitions
-└── ctxmenu/              # Context menu implementations (optional)
+└── ctxmenu/              # Flat item-menu detail panels
 ```
 
 ## Core Files
@@ -77,7 +78,7 @@ universe.view
 
 ### theme.view - Theme Definitions and Macros
 
-**Purpose**: Defines reusable UI components, macros, and theme-specific styling patterns.
+**Purpose**: Defines reusable UI components, macros, and theme-specific styling patterns. Import it in each view file that uses its macros; an import in `universe.view` does not expose macros to separately loaded page views.
 
 **Key Responsibilities**:
 - Define preprocessor macros for common UI patterns
@@ -88,24 +89,58 @@ universe.view
 **Common Macro Types**:
 
 1. **Visual Effects**:
-   ```c
-   #define ListItemBevel() { ... }
-   #define GridItemHighlight() { ... }
+   ```view
+   #define ListItemBevel() {
+     widget(quad, {
+       alpha: 0.1;
+       additive: true;
+     });
+   }
+
+   #define GridItemHighlight() {
+     widget(quad, {
+       alpha: 0.2 * isNavFocused();
+     });
+   }
    ```
 
 2. **Layout Components**:
-   ```c
-   #define PageHeader(TITLE) { ... }
-   #define ScrollBar(TARGET, TOP_PAD, BOTTOM_PAD) { ... }
+   ```view
+   #define PageHeader(TITLE) {
+     widget(label, {
+       caption: TITLE;
+     });
+   }
+
+   #define ScrollBar(TARGET) {
+     widget(slider_y, {
+       bind(TARGET);
+     });
+   }
    ```
 
 3. **Interactive Elements**:
-   ```c
-   #define BackButton(ENABLED, EVENT) { ... }
-   #define SearchBar(URLPREFIX, TEXT, ICON) { ... }
+   ```view
+   #define BackButton(ENABLED, EVENT) {
+     widget(container_z, {
+       clickable: ENABLED;
+       onEvent(activate, EVENT);
+     });
+   }
+
+   #define SearchBar(URLPREFIX, TEXT, ICON) {
+     widget(container_z, {
+       focusable: true;
+       onEvent(activate, navOpen(URLPREFIX + TEXT));
+       widget(icon, { source: ICON; });
+       widget(label, { caption: TEXT; });
+     });
+   }
    ```
 
-**Source Reference**: `movian/glwskins/flat/theme.view`
+These are shortened sketches, not the Flat code, and some draw nothing on their own. The full macros with the same names are in the Flat skin's `theme.view`.
+
+Each macro parameter is referenced by its name without a `$` prefix.
 
 ### background.view - Background Rendering
 
@@ -113,7 +148,7 @@ universe.view
 
 **Common Patterns**:
 - Static image backgrounds
-- Blurred content-based backgrounds
+- Content-aware backgrounds: Flat shows the page's own background image with the `backdrop` widget
 - Animated or gradient backgrounds
 - Conditional backgrounds based on content type
 
@@ -161,9 +196,7 @@ page-type.view
 └── Item menu loaders (conditional)
 ```
 
-**Source Reference**: 
-- `movian/glwskins/flat/pages/`
-- `movian/glwskins/old/pages/`
+**Source**: the built-in Flat and Old skins' `pages/` directories.
 
 ### items/ - Item Renderer Components
 
@@ -198,14 +231,16 @@ pages/
 
 **Purpose**: Navigation bars, sidebars, and menu systems.
 
-**Common Components**:
+**Example Components**:
 
 | File | Purpose |
 |------|---------|
-| `navbar.view` | Navigation bar (usually left side) |
-| `sidebar.view` | Sidebar menu (usually right side) |
+| `navbar.view` | Navigation bar |
+| `sidebar.view` | Sidebar menu |
 | `sidebar_common.view` | Shared sidebar components |
 | `sidebar_include.view` | Sidebar content includes |
+
+Placement varies by skin and layout.
 
 **Menu Patterns**:
 - Expandable/collapsible navigation
@@ -213,7 +248,7 @@ pages/
 - Dynamic menu item generation
 - Context-sensitive menu options
 
-**Source Reference**: `movian/glwskins/flat/menu/`
+**Source**: the built-in Flat skin's `menu/` directory.
 
 ### popups/ - Popup Dialog Implementations
 
@@ -237,7 +272,7 @@ pages/
 - Action buttons (OK, Cancel, etc.)
 - Focus trapping within dialog
 
-**Source Reference**: `movian/glwskins/flat/popups/`
+**Source**: the built-in Flat skin's `popups/` directory.
 
 ### playdecks/ - Media Player Controls
 
@@ -249,15 +284,14 @@ playdecks/
 ├── landscape/     # Horizontal layout controls
 │   ├── tracks.view
 │   └── radio.view
-└── portrait/      # Vertical layout controls (optional)
+└── portrait/      # Vertical layout controls
 ```
 
 **Playdeck Responsibilities**:
 - Display current media information
 - Show playback controls (play, pause, skip)
 - Display progress bar and time
-- Show audio/subtitle track selection
-- Provide volume controls
+- Offer repeat and shuffle buttons; audio and subtitle track lists are in `osd/`, and the volume indicator is defined in `universe.view`.
 
 **Adaptive Design**: Playdecks often have separate layouts for landscape and portrait orientations.
 
@@ -274,10 +308,10 @@ styles/
 ```
 
 **Style Definition Pattern**:
-```c
-style(StyleName, {
-  property: value;
-  property: expression;
+```view
+style(ListItem, {
+  height: 2em;
+  focusable: true;
 });
 ```
 
@@ -287,24 +321,24 @@ style(StyleName, {
 - Text styles (fonts, sizes, colors)
 - Interactive element styles (focus, hover states)
 
-**Source Reference**: `movian/glwskins/flat/styles/`
+**Source**: the built-in Flat skin's `styles/` directory.
 
 ### osd/ - On-Screen Display Elements
 
 **Purpose**: Temporary overlays that appear during playback or interaction.
 
-**Common OSD Elements**:
-- Volume indicators
-- Playback status
-- Subtitle display
-- Buffering indicators
-- Quick settings overlays
+**Menus shown over video**:
+- Main OSD menu
+- Audio and subtitle track lists
+- Audio, video, and subtitle settings
+
+The volume indicator is defined in `universe.view`, not in `osd/`.
 
 ### ctxmenu/ - Context Menu Implementations
 
-**Purpose**: Right-click or long-press context menus (legacy pattern).
+**Purpose**: Item-menu detail panels in the Flat skin: `default_details.view`, `home_details.view`, `plugin_details.view`, and `video_details.view`.
 
-**Note**: The `flat` skin uses a different approach with integrated item menus, while the `old` skin has a dedicated `cmdmenu/` directory for command menus.
+The Old skin uses `cmdmenu/` for command menus.
 
 ## Asset Organization
 
@@ -326,7 +360,7 @@ fonts/
 ```
 
 **Usage**:
-```c
+```view
 setDefaultFont("skin://fonts/RobotoCondensed-Regular.ttf");
 ```
 
@@ -369,7 +403,7 @@ icons/
 ```
 
 **Usage**:
-```c
+```view
 widget(icon, {
   source: "skin://icons/ic_home_48px.svg";
   size: 2em;
@@ -386,7 +420,7 @@ widget(icon, {
 | **Styles** | Separate style files | Inline styles in pages |
 | **Menus** | Integrated sidebars | Separate command menus |
 | **Items** | Dedicated items/ directory | Items within pages/ subdirs |
-| **Icons** | SVG (Material Design) | Mixed PNG/SVG |
+| **Icons** | SVG (Material Design) | PNG, plus Movian's built-in SVG icons |
 | **Complexity** | Higher abstraction | More explicit |
 
 ### Flat Skin Characteristics
@@ -399,14 +433,14 @@ widget(icon, {
 - Integrated navigation with sidebars
 - Material Design icon system
 - Responsive design with orientation awareness
-- Blur and transparency effects
+- Transparency effects
 
 **File Organization**:
 - Clear separation of concerns
 - Dedicated directories for each component type
 - Centralized style management
 
-**Best For**: Modern displays, touch interfaces, maintainable codebases
+
 
 ### Old Skin Characteristics
 
@@ -416,7 +450,7 @@ widget(icon, {
 - Self-contained page implementations
 - Explicit styling within pages
 - Command menu system
-- Mixed icon formats
+- PNG icons; the command menu uses Movian's built-in SVG icons.
 - Simpler component hierarchy
 
 **File Organization**:
@@ -424,20 +458,20 @@ widget(icon, {
 - Item renderers within page directories
 - Less abstraction, more direct implementation
 
-**Best For**: Legacy systems, simpler customization, learning the basics
+
 
 ## File Relationships and Dependencies
 
 ### Include and Import Patterns
 
 **Direct Includes**:
-```c
+```view
 #include "skin://theme.view"
 ```
-Includes are processed at compile time and insert the file contents directly.
+Includes are processed when the view file is loaded and insert the file contents directly.
 
 **Dynamic Loading**:
-```c
+```view
 widget(loader, {
   source: "skin://pages/" + $self.model.type + ".view";
 });
@@ -447,15 +481,15 @@ Loaders dynamically load view files at runtime based on content type.
 ### Dependency Graph
 
 ```
-universe.view (entry point)
-├── includes: theme.view (macros and definitions)
+universe.view (Flat entry point)
 ├── loads: background.view
+│   └── loads: screensaver.view
 ├── loads: loading.view
-├── loads: screensaver.view
 ├── dynamically loads: pages/{type}.view
-│   ├── may include: theme.view
-│   ├── may include: styles/style_*.view
-│   └── may load: items/{type}/*.view
+│   ├── may import: theme.view
+│   ├── may import: styles/style_*.view
+│   ├── may load: items/{type}/*.view
+│   └── may load: ctxmenu/{itemMenu}_details.view
 ├── dynamically loads: popups/{type}.view
 ├── dynamically loads: playdecks/{orientation}/{type}.view
 └── conditionally loads: log.view, osk.view, mediainfo.view, sysinfo.view
@@ -464,14 +498,14 @@ universe.view (entry point)
 ### Resource References
 
 **Skin-Relative Paths**:
-```c
+```view
 source: "skin://icons/ic_home_48px.svg"
 source: "skin://fonts/RobotoCondensed-Regular.ttf"
-source: "skin://graphics/background.jpg"
+source: "skin://background.view"
 ```
 
-**Absolute Paths** (for system resources):
-```c
+**Built-in Resource Paths**:
+```view
 source: "dataroot://res/svg/Alert.svg"
 source: "dataroot://res/fonts/UbuntuMono-Regular.ttf"
 ```
@@ -517,7 +551,9 @@ source: "dataroot://res/fonts/UbuntuMono-Regular.ttf"
 
 ### Page Header Pattern
 
-```c
+```view
+#import "skin://theme.view"  // provides BackButton
+
 #define PageHeader(TITLE) {
   widget(container_z, {
     height: 3em;
@@ -541,33 +577,36 @@ source: "dataroot://res/fonts/UbuntuMono-Regular.ttf"
 
 ### Item Menu Pattern
 
-```c
+```view
 onEvent(itemMenu, { $clone.itemMenu = void; }, $clone.itemMenu);
 onEvent(back,     { $clone.itemMenu = void; }, $clone.itemMenu);
 onEvent(cancel,   { $clone.itemMenu = void; }, $clone.itemMenu);
 
 widget(loader, {
-  hidden: !$clone.itemMenu;
-  source: select($clone.itemMenu, 
-                 "popups/itemmenu.view", 
+  hidden: isVoid($clone.itemMenu);
+  source: select($clone.itemMenu,
+                 "skin://ctxmenu/" + $clone.itemMenu + "_details.view",
                  "");
 });
 ```
 
 ### Conditional Overlay Pattern
 
-```c
+```view
+// Skin-defined overlay flag; set it from the page or UI state.
+$ui.showOverlay = false;
+
 widget(loader, {
   autohide: true;
   time: 0.1;
   effect: blend;
-  source: select($ui.showOverlay, "overlay.view", "");
+  source: select($ui.showOverlay, "skin://popups/message.view", "");
 });
 ```
 
 ### Responsive Layout Pattern
 
-```c
+```view
 $ui.orientation = select($ui.aspect > 1, "landscape", "portrait");
 
 widget(loader, {
@@ -577,14 +616,7 @@ widget(loader, {
 
 ## Skin Metadata
 
-While not always present in the skin directory itself, skins may be accompanied by metadata files:
-
-- **Skin name and version**
-- **Author information**
-- **Compatibility requirements**
-- **Description and screenshots**
-
-This metadata is typically managed by Movian's skin selection system.
+Movian reads no skin metadata. The Skin setting lists the built-in skins (`flat` and `old`); start another skin with `--skin <path>`.
 
 ## Conclusion
 

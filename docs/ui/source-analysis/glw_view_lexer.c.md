@@ -55,54 +55,64 @@ The lexer recognizes several multi-character operators:
 if(src[0] == '&' && src[1] == '&') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_BOOLEAN_AND);
   src+=2;
+  continue;
 }
 
 if(src[0] == '|' && src[1] == '|') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_BOOLEAN_OR);
   src+=2;
+  continue;
 }
 
 if(src[0] == '^' && src[1] == '^') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_BOOLEAN_XOR);
   src+=2;
+  continue;
 }
 
 // Comparison operators
 if(src[0] == '=' && src[1] == '=') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_EQ);
   src+=2;
+  continue;
 }
 
 if(src[0] == '!' && src[1] == '=') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_NEQ);
   src+=2;
+  continue;
 }
 
 // Assignment operators
 if(src[0] == '?' && src[1] == '=') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_COND_ASSIGNMENT);
   src+=2;
+  continue;
 }
 
 if(src[0] == '<' && src[1] == '-') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_LINK_ASSIGNMENT);
   src+=2;
+  continue;
 }
 
 if(src[0] == ':' && src[1] == '=') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_REF_ASSIGNMENT);
   src+=2;
+  continue;
 }
 
 if(src[0] == '_' && src[1] == '=' && src[2] == '_') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_DEBUG_ASSIGNMENT);
   src+=3;
+  continue;
 }
 
 // Null coalescing
 if(src[0] == '?' && src[1] == '?') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_NULL_COALESCE);
   src+=2;
+  continue;
 }
 ```
 
@@ -130,7 +140,7 @@ if(src[0] == '?' && src[1] == '?') {
 | `/` | `TOKEN_DIVIDE` | Division |
 | `%` | `TOKEN_MODULO` | Modulo |
 | `?` | `TOKEN_QUESTIONMARK` | Ternary condition |
-| `:` | `TOKEN_COLON` | Ternary separator |
+| `:` | `TOKEN_COLON` | Attribute assignment (`name: value`) and ternary separator |
 
 ## Literal Values
 
@@ -140,12 +150,14 @@ if(src[0] == '?' && src[1] == '?') {
 if(src[0] == 'v' && src[1] == 'o' && src[2] == 'i' && src[3] == 'd') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_VOID);
   src+=4;
+  continue;
 }
 
 if(src[0] == 't' && src[1] == 'r' && src[2] == 'u' && src[3] == 'e') {
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_INT);
   src+=4;
   prev->t_int = 1;
+  continue;
 }
 
 if(src[0] == 'f' && src[1] == 'a' && src[2] == 'l' && src[3] == 's' &&
@@ -153,6 +165,7 @@ if(src[0] == 'f' && src[1] == 'a' && src[2] == 'l' && src[3] == 's' &&
   prev = lexer_add_token_simple(gr, prev, f, line, TOKEN_INT);
   src+=5;
   prev->t_int = 0;
+  continue;
 }
 ```
 
@@ -160,6 +173,7 @@ if(src[0] == 'f' && src[1] == 'a' && src[2] == 'l' && src[3] == 's' &&
 - `void` → `TOKEN_VOID`
 - `true` → `TOKEN_INT` with value 1
 - `false` → `TOKEN_INT` with value 0
+- These are matched as prefixes: an identifier must not start with `void`, `true` or `false`
 
 ### String Literals
 ```c
@@ -183,6 +197,7 @@ if(*src == '"' || *src == '\'') {
   if(stop == '\'')
     prev->t_rstrtype = PROP_STR_RICH;
   src++;
+  continue;
 }
 ```
 
@@ -191,8 +206,8 @@ if(*src == '"' || *src == '\'') {
 - `'single quoted'` → `TOKEN_RSTRING` with `PROP_STR_RICH`
 
 **Escape Sequences**:
-- Standard C-style escaping supported
-- `\"`, `\'`, `\\`, `\n`, `\t`, etc.
+- Only `\n` and `\\` are processed. Any other backslash pair (including `\"`, `\'`, `\t`) is removed from the string.
+- To use a quote inside a string, quote with the other kind: `"it's"` or `'say "hi"'` (single quotes make a rich-text string).
 - Processed by `deescape_cstyle()`
 
 ### Numeric Literals
@@ -208,7 +223,12 @@ static token_t *lexer_add_token_float(glw_root_t *gr, token_t *prev, rstr_t *f, 
     start++;
     sign = -1.0;
   }
-  
+
+  if(start == end) {
+    t->t_float = -1.0;
+    return t;
+  }
+
   // Parse integer part
   n = 0;
   while(start < end) {
@@ -241,7 +261,7 @@ static token_t *lexer_add_token_float(glw_root_t *gr, token_t *prev, rstr_t *f, 
 ```
 
 **Numeric Formats**:
-- Integers: `123`, `-456`
+- Integers and decimals are both lexed as `TOKEN_FLOAT`: `123`, `-456`, `3.14`, `-2.5`
 - Floats: `3.14`, `-2.5`, `0.5`
 - Optional `f` suffix: `3.14f`
 - Negative numbers: `-123`, `-3.14`
@@ -261,13 +281,15 @@ if(lex_isalpha(*src)) {
     src++;
 
   prev = lexer_add_token_string(gr, prev, f, line, start, src, TOKEN_IDENTIFIER);
+  continue;
 }
 ```
 
 **Identifier Rules**:
 - Must start with letter or underscore: `[a-zA-Z_]`
-- Can contain letters, digits, underscores: `[a-zA-Z0-9_]*`
+- Can contain letters, digits, underscores, and hyphens: `[a-zA-Z0-9_-]*`
 - Case sensitive
+- A hyphen directly before a digit starts a number; write binary subtraction with spaces.
 - Examples: `width`, `myProperty`, `_private`, `item2`
 
 ## Comments
@@ -343,6 +365,8 @@ case '.' : ty = TOKEN_DOT;                      break;
 ```
 
 ### Special Tokens
+- `$` property references use a valid root, for example `$self.title`
+- `#` starts preprocessor directives such as `#include`, `#import`, and `#define`
 ```c
 case '#' : ty = TOKEN_HASH;                     break;
 case '$' : ty = TOKEN_DOLLAR;                   break;
@@ -350,9 +374,8 @@ case '&' : ty = TOKEN_AMPERSAND;                break;
 ```
 
 **Usage**:
-- `$` - Property reference prefix: `$model.title`
+- `$` - Property reference prefix: `$self.title`
 - `&` - Canonical property reference (deprecated): `&property`
-- `#` - Hash symbol (context-dependent usage)
 - `.` - Property chain separator: `foo.bar.baz`
 
 ## Token Structure
@@ -384,24 +407,22 @@ Each token contains:
 token_t *glw_view_load1(glw_root_t *gr, rstr_t *url, errorinfo_t *ei, token_t *prev,
                        int may_unlock)
 {
+  char errbuf[256];
   rstr_t *p = glw_resolve_path(url, prev->file, gr, NULL);
-
   if(may_unlock)
     glw_unlock(gr);
-
   buf_t *b = fa_load(rstr_get(p),
-                     FA_LOAD_ERRBUF(errbuf, sizeof(errbuf)),
-                     NULL);
-
+                     FA_LOAD_ERRBUF(errbuf, sizeof(errbuf)), NULL);
   if(may_unlock)
     glw_lock(gr);
-
   if(b == NULL) {
     snprintf(ei->error, sizeof(ei->error), "Unable to open \"%s\" -- %s",
              rstr_get(p), errbuf);
+    snprintf(ei->file, sizeof(ei->file), "%s", rstr_get(prev->file));
+    ei->line = prev->line;
+    rstr_release(p);
     return NULL;
   }
-
   token_t *last = glw_view_lexer(gr, buf_cstr(b), ei, p, prev);
   buf_release(b);
   rstr_release(p);
@@ -457,7 +478,7 @@ return NULL;
 #define lex_isalnum(v) (lex_isalpha(v) || lex_isdigit(v))
 ```
 
-**Note**: The digit macro includes `-` for negative number handling, but this is only used in specific contexts to avoid conflicts with the subtraction operator.
+**Note**: The digit macro includes `-`, so a `-` directly before a digit is read as part of a number and `-` inside a name is part of the name. Put spaces around binary minus.
 
 ## Integration Points
 
@@ -479,7 +500,7 @@ return NULL;
 
 ### Single-Pass Processing
 - Lexer processes input in a single forward pass
-- No backtracking or lookahead beyond 3 characters
+- Lookahead extends to 4 characters (`false`)
 - Efficient character-by-character processing
 
 ### Memory Management
@@ -491,7 +512,7 @@ return NULL;
 
 🟢 **Verified**: All information directly from source code analysis  
 **Version**: Based on Movian source as of 2024-11-06  
-**Completeness**: Complete analysis of all token types and lexical rules
+**Coverage**: Includes the token and lexical rules described above
 
 ## See Also
 

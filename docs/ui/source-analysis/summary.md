@@ -1,12 +1,13 @@
-# GLW View System: Complete Source Analysis Summary
+# GLW View System Source Summary
 
-**Status**: 🟢 Comprehensive analysis complete  
+**Status**: Source-based summary of GLW view processing; selected analyses are linked below.
 **Last Updated**: 2024  
-**Movian Version**: 4.8+
+**Based on**: movian6 08cbfc5fd
 
 ## Overview
+This summary is based on movian6 08cbfc5fd; it does not claim that every subsystem has been comprehensively analyzed.
 
-This document consolidates the findings from the complete source code analysis of the GLW (OpenGL Widget) view system. It provides a high-level understanding of how view files are processed from raw text to rendered widgets, covering the entire pipeline from file loading through preprocessing, lexing, parsing, evaluation, and rendering.
+This document summarizes the source analysis of the GLW view system.
 
 ## View File Processing Pipeline
 
@@ -54,16 +55,13 @@ graph TB
 
 **Key Features**:
 - Smooth transitions with configurable effects
-- Frame-rate independent animation
+- Animation assumes 60 fps
 - Automatic child lifecycle management
 - Scope propagation for data binding
 
 **Usage Example**:
-```xml
-<loader source="$page.model.viewUrl"
-        args="$page.model.data"
-        time="0.3"
-        effect="blend"/>
+```view
+widget(loader, { args: $self.model.data; time: 0.3; effect: blend; source: $self.model.viewUrl; });
 ```
 
 ### 2. Preprocessing System
@@ -84,23 +82,18 @@ graph TB
 - `#import "file.view"` - Import file (once only)
 
 **Macro Features**:
-- Named arguments: `widget(name="test", width=100)`
-- Positional arguments: `widget("test", 100)`
-- Default values: `#define widget(name, width=100) { ... }`
+- Named arguments: `Box(name="test", w=100)`
+- Positional arguments: `Box("test", 100)`
+- Default values: `#define Box(name, w=100) { ... }`
 - Nested macro calls
 - Recursive expansion
 
 **Usage Example**:
 ```c
-#define button(label, width=100) {
-  container_x {
-    width = $width;
-    label { caption = $label; }
-  }
-}
+#define Box(name, w=100) { widget(container_x, { id: name; width: w; }); }
 
-button("Click Me")
-button("Wide Button", 200)
+Box("myBox");
+Box("wideBox", 200);
 ```
 
 ### 3. Lexical Analysis
@@ -117,39 +110,34 @@ button("Wide Button", 200)
 
 **Token Categories**:
 - **Structural**: `{`, `}`, `(`, `)`, `[`, `]`, `,`, `;`
-- **Operators**: `=`, `+`, `-`, `*`, `/`, `&&`, `||`, `==`, `!=`, `<`, `>`
+- **Operators**: `=`, `?=`, `:=`, `<-`, `_=_`, `??`, `^^`, `!`, `%`, `?`, `+`, `-`, `*`, `/`, `&&`, `||`, `==`, `!=`, `<`, `>`
 - **Values**: integers, floats, strings, identifiers
-- **Special**: `$` (variables), `#` (preprocessor), `:` (attributes)
+- **Special**: `$` (property references), `#` (preprocessor directives), `:` (attribute assignment)
 
 **Output**: Token chain ready for preprocessing
 
 ### 4. Parsing System
 
 **File**: `glw_view_parser.c`  
-**Purpose**: Build widget tree from tokens
+**Purpose**: Build expression (RPN) trees; widgets are created later when the evaluator runs `widget()`
 
 **Key Responsibilities**:
-- Parse widget definitions
-- Build widget hierarchy
-- Resolve widget types
+- Parse view expressions and build RPN trees
+- Resolve function and attribute names (widget classes are resolved by the evaluator)
 - Parse attribute assignments
 - Handle blocks and expressions
 
 **Widget Definition Syntax**:
-```xml
-widgettype {
-  attribute = value;
-  attribute = expression;
-  
-  childwidget {
-    ...
-  }
-}
+```
+widget(container_y, {
+  spacing: 10;
+  widget(label, { caption: "x"; });
+});
 ```
 
 **Supported Constructs**:
 - Widget instantiation
-- Attribute assignment (=, ?=, &=, !=, ~=)
+- Attribute assignment (`:` / `=`, `?=`, `:=`, `_=_`, `<-`)
 - Property references ($variable)
 - Nested widgets
 - Cloner patterns
@@ -168,16 +156,17 @@ widgettype {
 - Support dynamic attributes
 
 **Attribute Types**:
-- **Integer**: width, height, align, etc.
+- **Integer**: width, height, zoffset, etc.
 - **Float**: alpha, blur, saturation, etc.
 - **String**: id, source, caption, etc.
-- **Color**: color, backgroundColor, etc.
+- **Enum**: align, effect
+- **Color**: color, color1, color2, bgcolor, etc.
 - **Expression**: Evaluated dynamically
 - **Property**: Property bindings
 
 **Attribute Resolution**:
 ```
-"width" → GLW_ATTRIB_WIDTH → int value → widget->width
+"width" → set_int → glw_set_width() → w->glw_req_size_x
 ```
 
 ### 6. Expression Evaluation
@@ -193,15 +182,15 @@ widgettype {
 - Update bindings dynamically
 
 **Expression Types**:
-- **Arithmetic**: `$width * 2 + 10`
-- **Logical**: `$enabled && $visible`
-- **Comparison**: `$count > 0`
-- **Ternary**: `$condition ? value1 : value2`
-- **Function calls**: `translate($text)`
-- **Property access**: `$page.model.title`
+- **Arithmetic**: `$self.model.width * 2 + 10`
+- **Logical**: `$view.enabled && $view.visible`
+- **Comparison**: `$view.count > 0`
+- **Ternary**: `$self.enabled ? value1 : value2`
+- **Function calls**: `translate($self.type, "Other", "video", "Video")`
+- **Property access**: `$self.model.metadata.title`
 
 **Evaluation Modes**:
-- **Static**: Evaluated once at parse time
+**Static**: Evaluated once when the view is instantiated, not at parse time.
 - **Dynamic**: Re-evaluated when properties change
 - **RPN**: Reverse Polish Notation for efficiency
 
@@ -239,7 +228,7 @@ widgettype {
 
 2. **File Loading** (`glw_view_loader.c`)
    ```
-   set_source() → glw_view_create() → glw_view_load1()
+   set_source() → glw_view_create() → gcv_load()
    ```
    - Resolves file path
    - Reads file content
@@ -262,12 +251,12 @@ widgettype {
    - Imports definitions
 
 5. **Parsing** (`glw_view_parser.c`)
-   ```
-   Expanded Tokens → Parser → Widget Tree
-   ```
-   - Creates widget instances
-   - Builds hierarchy
-   - Parses attributes
+    ```
+    Expanded Tokens → Parser → Expression (RPN) Trees
+    ```
+    - Parses blocks and expressions
+    - Resolves names and attributes
+    - Widget instances are created later by the evaluator's `widget()` function
 
 6. **Attribute Resolution** (`glw_view_attrib.c`)
    ```
@@ -314,6 +303,7 @@ widgettype {
 ### Token Structure
 
 ```c
+// excerpt
 typedef struct token {
   token_type_t type;        // Token type
   struct token *next;       // Next token in chain
@@ -323,13 +313,11 @@ typedef struct token {
   int line;                // Line number
   
   union {
-    int t_int;             // Integer value
-    float t_float;         // Float value
-    rstr_t *t_rstring;     // String value
-    prop_t *t_prop;        // Property reference
-    glw_attribute_t t_attrib; // Attribute ID
-    // ... other type-specific fields
+    const struct token_attrib *t_attrib;
+    struct glw_prop_sub *t_propsubr;
+    int t_prop_name_id;
   };
+// Value storage is a separate union in token_t.
 } token_t;
 ```
 
@@ -337,10 +325,10 @@ typedef struct token {
 
 ```c
 typedef struct glw {
-  glw_class_t *glw_class;   // Widget class
-  glw_t *glw_parent;        // Parent widget
-  
-  TAILQ_HEAD(, glw) glw_childs; // Children
+  const glw_class_t *glw_class; // Widget class
+  glw_t *glw_parent;            // Parent widget
+
+  struct glw_queue glw_childs;  // Children
   TAILQ_ENTRY(glw) glw_parent_link;
   
   glw_scope_t *glw_scope;   // Variable scope
@@ -356,20 +344,23 @@ typedef struct glw {
 
 ```c
 typedef struct glw_scope {
-  int refcount;
-  struct {
-    prop_t *p;              // Property
-    prop_sub_t *s;          // Subscription
-  } gs_roots[GLW_ROOT_num];
+  int gs_refcount;
+  int gs_num_roots;
+  struct backend *gs_backend;
+  struct event *gs_event;
+  prop_root_t gs_roots[GLW_ROOT_static];
 } glw_scope_t;
 ```
 
 **Scope Roots**:
-- `GLW_ROOT_SELF` - $self (current item)
-- `GLW_ROOT_PARENT` - $parent (parent scope)
-- `GLW_ROOT_ARGS` - $args (arguments)
-- `GLW_ROOT_CLONE` - $clone (cloner context)
-- `GLW_ROOT_VIEW` - $view (view context)
+- `GLW_ROOT_SELF` - `$self`
+- `GLW_ROOT_PARENT` - `$parent` (inside `cloner()`, this is the `$self` of the view that declared the cloner)
+- `GLW_ROOT_VIEW` - `$view`
+- `GLW_ROOT_ARGS` - `$args`
+- `GLW_ROOT_CLONE` - `$clone`
+- `GLW_ROOT_CORE` - `$core`
+- `GLW_ROOT_PARENTVIEW` - `$parentview`
+- Inside `cloner()`, `$parent` is the `$self` of the view that declared the cloner, not the parent widget or list.
 
 ## Key Concepts
 
@@ -378,14 +369,14 @@ typedef struct glw_scope {
 **Concept**: Link widget attributes to property values
 
 **Mechanism**:
-1. Parse property reference: `$page.model.title`
+1. Parse property reference: `$self.model.metadata.title`
 2. Resolve property path
 3. Create subscription
 4. Update attribute when property changes
 
 **Example**:
-```xml
-<label caption="$page.model.title"/>
+```
+widget(label, { caption: $self.model.metadata.title; });
 ```
 
 **Flow**:
@@ -405,23 +396,27 @@ Property Change → Subscription Callback → Attribute Update → Widget Refres
 5. Insert into token stream
 
 **Example**:
-```c
-#define card(title, image) {
-  container_y {
-    image { source = $image; }
-    label { caption = $title; }
-  }
+```
+#define Card(title, icon) {
+  widget(container_y, {
+    widget(image, { source: icon; });
+    widget(label, { caption: title; });
+  });
 }
 
-card("My Title", "icon.png")
+widget(container_y, {
+  Card("My Title", "icon.png");
+});
 ```
 
 **Expansion**:
-```xml
-container_y {
-  image { source = "icon.png"; }
-  label { caption = "My Title"; }
-}
+```
+widget(container_y, {
+  widget(container_y, {
+    widget(image, { source: "icon.png"; });
+    widget(label, { caption: "My Title"; });
+  });
+});
 ```
 
 ### Dynamic Loading
@@ -436,9 +431,8 @@ container_y {
 5. Destroy old view when hidden
 
 **Example**:
-```xml
-<loader source="$page.model.viewUrl"
-        args="$page.model.data"/>
+```view
+widget(loader, { args: $self.model.data; source: $self.model.viewUrl; });
 ```
 
 **Flow**:
@@ -457,12 +451,12 @@ Property Change → Load View → Parse → Create Widgets → Transition → Di
 4. Changes propagate through bindings
 
 **Example**:
-```xml
-<!-- Parent -->
-<loader source="item.view" args="$item"/>
+```view
+// Parent:
+widget(loader, { args: $self; source: "item.view"; });
 
-<!-- item.view -->
-<label caption="$args.title"/>
+// item.view:
+widget(label, { caption: $args.title; });
 ```
 
 ## Performance Considerations
@@ -477,16 +471,12 @@ Property Change → Load View → Parse → Create Widgets → Transition → Di
 ### Subscription Management
 
 - **Lazy Evaluation**: Expressions evaluated only when needed
-- **Subscription Batching**: Multiple updates batched per frame
-- **Suspension**: Inactive widgets suspend subscriptions
+- **Suspension**: Outgoing children of loaders/containers stop receiving updates
 - **Cleanup**: Subscriptions released when widgets destroyed
 
 ### Rendering Optimization
 
-- **Dirty Tracking**: Only re-render changed widgets
-- **Culling**: Skip rendering of off-screen widgets
-- **Batching**: Batch similar rendering operations
-- **Caching**: Cache computed layouts
+- Frames are skipped when nothing changed; clipped geometry is cached
 
 ### Preprocessing Optimization
 
@@ -498,52 +488,52 @@ Property Change → Load View → Parse → Create Widgets → Transition → Di
 
 ### Conditional Rendering
 
-```xml
-<container_y alpha="$enabled ? 1.0 : 0.3">
-  <label caption="$title"/>
-</container_y>
+```view
+widget(container_y, { alpha: $self.enabled ? 1.0 : 0.3; widget(label, { caption: $self.title; }); });
 ```
 
 ### List Rendering
 
-```xml
-<list_y>
-  <cloner source="$items">
-    <container_x>
-      <label caption="$self.title"/>
-    </container_x>
-  </cloner>
-</list_y>
+```
+widget(list_y, {
+  cloner($self.model.nodes, container_x, {
+    height: 2em;
+    widget(label, { caption: $self.metadata.title; });
+  });
+});
 ```
 
 ### Reusable Components
 
-```c
-#define listItem(title, subtitle) {
-  container_x {
-    container_y {
-      label { caption = $title; }
-      label { caption = $subtitle; }
-    }
-  }
+```
+#define ListItem(title, subtitle) {
+  widget(container_x, {
+    widget(container_y, {
+      widget(label, { caption: title; });
+      widget(label, { caption: subtitle; });
+    });
+  });
 }
+
+widget(container_y, {
+  ListItem("Title", "Subtitle");
+});
 ```
 
 ### Dynamic Content
 
-```xml
-<loader source="$page.model.contentView"
-        args="$page.model.contentData"
-        time="0.3"/>
+```
+widget(loader, { args: $self.model.contentData; time: 0.3; source: $self.model.contentView; });
 ```
 
 ### Event Handling
 
-```xml
-<container_x focusable="true"
-             onEvent(activate, navOpen($self.url))>
-  <label caption="$self.title"/>
-</container_x>
+```
+widget(container_x, {
+  focusable: true;
+  onEvent(activate, navOpen($self.url));
+  widget(label, { caption: $self.title; });
+});
 ```
 
 ## Error Handling
@@ -552,27 +542,26 @@ Property Change → Load View → Parse → Create Widgets → Transition → Di
 
 - Unterminated strings
 - Invalid characters
-- Malformed numbers
+- No dedicated malformed-number error is reported by the lexer
 
 ### Preprocessor Errors
 
 - Invalid macro syntax
 - Missing files
-- Circular includes
+- Circular `#include` is not detected; use `#import`
 - Argument count mismatch
 
 ### Parser Errors
 
 - Unexpected tokens
 - Unmatched braces
-- Invalid widget types
 - Malformed expressions
 
 ### Runtime Errors
+- Unknown widget classes are reported by the evaluator (`widget: No such widget: …`)
 
-- Property not found
 - Type mismatches
-- Division by zero
+- Integer `x % 0` is not checked; avoid it
 - Invalid function calls
 
 ### Error Reporting
@@ -585,7 +574,7 @@ All errors include:
 
 **Example**:
 ```
-Error views/main.view:42: Unexpected token '}' after expression
+Error views/main.view:42: Unexpected '}'
 ```
 
 ## Debugging Techniques
@@ -608,25 +597,18 @@ glw_view_print_tree(token_chain, 0);
 ### Debug Logging
 
 Enable GLW debug flag:
-```xml
-<widget debug="true">
+```
+widget(loader, { id: "main"; debug: true; source: "content.view"; });
 ```
 
 **Output**:
 ```
-GLW: myWidget: Loader loading views/content.view
-GLW: myWidget: Property subscription created for $page.model.title
-GLW: myWidget: Attribute width set to 100
+main: Loader loading …
 ```
 
 ### Property Inspection
 
-Use debug assignment:
-```xml
-<label caption!="$page.model.title"/>
-```
-
-Logs property value changes.
+Enable `debug: true;` on the widget to log its property subscriptions. `_=_` does not log ordinary attribute value changes.
 
 ### View File Validation
 
@@ -667,7 +649,6 @@ views/
 
 - Use specific property paths
 - Avoid complex expressions in bindings
-- Cache computed values
 - Use conditional rendering wisely
 
 ### Performance
@@ -700,21 +681,20 @@ Plugins can:
 ```javascript
 page.appendItem("", "separator", {
   title: "My Item",
-  viewUrl: "plugin://myplugin/views/item.view"
+  viewUrl: Plugin.path + "views/item.view"
 });
 ```
 
 ### Property System
 
 Views bind to properties:
-- Page properties ($page.*)
-- Global properties ($global.*)
-- Plugin properties ($self.*)
+- `$self.*`: Current page or cloned item
+- `$core.*` / `$global.*`: Global property tree
 
 **Example**:
-```xml
-<label caption="$page.model.title"/>
-<image source="$global.settings.theme.icon"/>
+```
+widget(label, { caption: $self.model.metadata.title; });
+widget(label, { caption: $core.app.version; });
 ```
 
 ### Event System
@@ -725,20 +705,20 @@ Views can:
 - Trigger plugin actions
 
 **Example**:
-```xml
-<container_x onEvent(activate, navOpen($self.url))>
+```
+widget(container_x, {
+  focusable: true;
+  onEvent(activate, navOpen($self.url));
+});
 ```
 
 ### Theme System
 
-Views can:
-- Reference theme variables
-- Override theme styles
-- Adapt to different themes
+Views can share values via `#define` and `style()` in a skin's `theme.view`; there is no theme object with `$ui.color.*` properties.
 
 **Example**:
-```xml
-<label color="$ui.color.text"/>
+```view
+widget(label, { color: [0.9, 0.9, 0.9]; });
 ```
 
 ## Related Documentation
@@ -775,16 +755,8 @@ The GLW view system is a sophisticated framework for creating dynamic, data-driv
 
 This analysis provides the foundation for working effectively with Movian's view system, whether you're creating plugins, customizing themes, or contributing to the core system.
 
-## Version History
-
-- **2024**: Complete source analysis of view system
-  - Loader system documented
-  - Preprocessing system documented
-  - Support utilities documented
-  - Complete pipeline documented
-
 ## See Also
 
-- [Movian GitHub Repository](https://github.com/andoma/movian)
-- [GLW Source Code](https://github.com/andoma/movian/tree/master/src/ui/glw)
-- [View File Examples](https://github.com/andoma/movian/tree/master/glwskins)
+- [Movian GitHub Repository](https://github.com/Buksa/movian/tree/movian6)
+- [GLW Source Code](https://github.com/Buksa/movian/tree/movian6/src/ui/glw)
+- [View File Examples](https://github.com/Buksa/movian/tree/movian6/glwskins)

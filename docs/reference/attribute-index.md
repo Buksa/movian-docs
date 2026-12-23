@@ -42,7 +42,7 @@ This document provides a comprehensive quick-reference index of all GLW widget a
 | `color2` | float[3] | RGB | Tertiary color | `color2 = [0.0,1.0,1.0];` |
 | `bgcolor` | float[3]/hex | RGB or #RRGGBB | Background color | `bgcolor = "#000000";` |
 | `blur` | float | 0.0+ | Blur amount | `blur = 5.0;` |
-| `saturation` | float | 0.0-1.0 | Color saturation | `saturation = 0.5;` |
+| `saturation` | float | 0.0-1.0 | Wash toward white (0 unchanged, 1 white) | `saturation = 0.5;` |
 | `cornerRadius` | float | 0.0+ | Corner rounding | `cornerRadius = 10;` |
 
 ### Content & Media

@@ -428,6 +428,8 @@ widget(container_z, {
     widget(video, {
       id: "videowidget";
       primary: true;
+      itemModel: $self.previous.itemModel;  // Without it, playing a file crashes Movian
+      parentModel: $self.previous.parentModel;
       source: $self.source;
       focusable: 0.1;
       injectEventsFrom($self.control);

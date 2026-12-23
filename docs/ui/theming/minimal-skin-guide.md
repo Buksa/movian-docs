@@ -285,7 +285,7 @@ alpha: iir($condition, 4);
 **Examples:**
 ```view
 // Lower value reacts faster
-alpha: iir($visible, 2);
+alpha: iir($view.visible, 2);
 
 // Higher value reacts more slowly
 color: iir(isHovered(), 8);

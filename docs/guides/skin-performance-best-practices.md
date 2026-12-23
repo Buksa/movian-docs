@@ -23,7 +23,7 @@ Creating a high-performance, maintainable Movian skin requires careful attention
 
 **Minimize Nesting Depth**
 
-Deep widget hierarchies increase rendering overhead and layout calculation time.
+Deep widget hierarchies require more layout work.
 
 ❌ **Bad Practice**:
 ```view
@@ -51,17 +51,17 @@ widget(container_y, {
 });
 ```
 
-**Impact**: Reducing nesting from 6 levels to 2 levels can improve rendering performance by 40-60% on low-end devices.
+**Impact**: Fewer nested widgets mean less layout work.
 
 ### Use filterConstraint Attributes
 
-The `filterConstraintX` and `filterConstraintY` attributes prevent unnecessary layout recalculations when content changes.
+The `filterConstraintX` and `filterConstraintY` attributes tell a parent to ignore this widget's requested width or height, so a changing child request does not resize that parent.
 
 ✅ **Good Practice**:
 ```view
 widget(container_x, {
   widget(label, {
-    filterConstraintX: true;  // Prevents horizontal layout recalculation
+    filterConstraintX: true;  // parent ignores this label's requested width
     caption: $self.dynamicText;
   });
   
@@ -73,15 +73,13 @@ widget(container_x, {
 ```
 
 **When to Use**:
-- Text labels with dynamic content
-- Images with variable dimensions
-- Any widget that might change size during runtime
+- Widgets whose changing requested size must not resize the parent
 
-**Performance Gain**: 20-30% reduction in layout calculation time for dynamic content.
+
 
 ### Lazy Loading with Conditional Rendering
 
-Load components only when needed to reduce initial rendering time and memory usage.
+Use conditional loaders to defer loading components until they are needed.
 
 ✅ **Good Practice**:
 ```view
@@ -101,17 +99,16 @@ widget(loader, {
 ```
 
 **Benefits**:
-- Faster initial page load (50-70% improvement)
-- Lower memory footprint
-- Smoother navigation
+- Noncritical views can be deferred until their source is selected
+- A view whose source stays empty is never loaded
 
 ### Optimize Cloner Usage
 
-The `cloner()` widget creates instances for each item in a collection. Optimize its usage for large lists.
+The `cloner()` function creates instances for each item in a collection. Keep its child view simple, especially for large lists.
 
 ❌ **Bad Practice**:
 ```view
-cloner($self.items, container_z, {
+cloner($self.model.nodes, container_z, {
   // Complex nested structure for each item
   widget(container_z, {
     widget(container_y, {
@@ -125,19 +122,19 @@ cloner($self.items, container_z, {
 
 ✅ **Good Practice**:
 ```view
-cloner($self.items, loader, {
+cloner($self.model.nodes, loader, {
   // Load item template from separate file
-  source: "skin://items/list/item.view";
+  source: "skin://items/list/default.view";
   time: 0.3;
-  noInitialTransform: true;  // Skip initial animation for better performance
+  noInitialTransform: true;  // Do not apply the initial transform
 });
 ```
 
 **Performance Tips**:
 - Use `loader` with external templates for complex items
-- Set `noInitialTransform: true` for large lists
+- Use `noInitialTransform: true` only when the initial transform is not wanted
 - Keep item templates simple and flat
-- Use `hidden: !$self.enabled` to skip disabled items
+- `hidden: !$self.enabled` hides disabled items after their clones are created
 
 ### Image and Icon Optimization
 
@@ -158,20 +155,20 @@ widget(image, {
 });
 ```
 
-**Icon Caching**:
+**Keep Shared Paths in One Place**:
 ```view
-// Reuse common icons through variables
+// Keep common icon paths in one place
 $ui.iconPlay = "skin://icons/ic_play_arrow_48px.svg";
 $ui.iconPause = "skin://icons/ic_pause_48px.svg";
 
 widget(icon, {
-  source: $ui.iconPlay;  // Cached reference
+  source: $ui.iconPlay;  // one place to change the icon path
 });
 ```
 
 ### Reduce Alpha Blending
 
-Alpha blending is computationally expensive. Minimize transparent overlays.
+Avoid transparent overlays that the design does not need.
 
 ❌ **Bad Practice**:
 ```view
@@ -221,6 +218,8 @@ widget(container_z, {
 
 ✅ **Good Practice** (Macro):
 ```view
+#import "skin://theme.view"
+
 #define ListItem(ICON, CAPTION, EVENT) {
   widget(container_z, {
     height: 2em;
@@ -245,7 +244,7 @@ ListItem($self.icon, $self.title, navOpen($self.url));
 Use clear, descriptive names that follow a consistent pattern.
 
 ✅ **Good Practice**:
-```view
+```text
 // Global UI variables
 $ui.colorPrimary
 $ui.colorSecondary
@@ -262,10 +261,10 @@ ListItemHighlight()
 PlaydeckButton()
 ScrollBar()
 
-// File names (kebab-case)
-osd-main.view
-playdeck-video.view
-sidebar-action.view
+// Existing flat-skin file names (snake_case)
+osd_main.view
+playdeck_include.view
+style_sidebar.view
 ```
 
 ### Separation of Concerns
@@ -285,8 +284,7 @@ skin/
 │   ├── osd_main.view
 │   └── osd_settings_subs.view
 ├── playdecks/             # Media controls
-│   ├── playdeck_video.view
-│   └── playdeck_audio.view
+│   └── playdeck_include.view
 ├── popups/                # Modal dialogs
 │   ├── auth.view
 │   └── message.view
@@ -312,7 +310,7 @@ widget(quad, {
   color: $ui.color1;  // Reference global variable
 });
 
-alpha: iir($visible, $ui.animSpeed);  // Use global animation speed
+alpha: iir(isNavFocused(), $ui.animSpeed);  // Use global animation speed
 ```
 
 **Benefits**:
@@ -328,9 +326,9 @@ Add comments for non-obvious code, especially complex expressions.
 ```view
 // Calculate sidebar width based on screen aspect ratio
 // Wider screens get larger sidebar for better usability
-$ui.sidebarWidth = select($ui.aspect > 1.5, 20em, 15em);
+$ui.sidebarWidth = select($ui.width / $ui.height > 1.5, 20em, 15em);
 
-// Smooth fade-in animation with 4x interpolation speed
+// Move a quarter of the distance toward the target each frame
 // Hidden when alpha drops below 0.01 to save rendering
 alpha: iir($clone.osdpage > 0, 4);
 hidden: iir($clone.osdpage > 0, 3) < 0.01;
@@ -349,17 +347,17 @@ $clone.osdpage = 0;
 **Unload Unused Resources**:
 ```view
 widget(loader, {
-  autohide: true;  // Automatically unload when source is empty
-  source: select($ui.showComponent, "component.view", "");
+  autohide: true;  // Hide the loader while its source is empty
+  source: select($clone.osdpage > 0, "skin://items/list/default.view", "");
 });
 ```
 
 **Limit Cloner Scope**:
 ```view
-cloner($self.items, loader, {
-  // Only clone visible/enabled items
+cloner($self.model.nodes, loader, {
+  // If each node has an enabled property, disabled clones are still created and then hidden
   hidden: !$self.enabled;
-  source: "item.view";
+  source: "skin://items/list/default.view";
 });
 ```
 
@@ -381,22 +379,6 @@ skin/
 - Icons: `ic_<name>_<size>px.svg` (e.g., `ic_play_48px.svg`)
 - Images: `<purpose>_<variant>.png` (e.g., `background_dark.png`)
 
-### Preload Critical Resources
-
-Load essential resources early to avoid delays:
-
-```view
-// universe.view - Preload common icons
-$ui.iconPlay = "skin://icons/ic_play_arrow_48px.svg";
-$ui.iconPause = "skin://icons/ic_pause_48px.svg";
-$ui.iconSettings = "skin://icons/ic_settings_48px.svg";
-
-// Preload background
-widget(loader, {
-  source: "background.view";
-  priority: high;
-});
-```
 
 ---
 
@@ -408,24 +390,29 @@ The `iir()` (Infinite Impulse Response) function provides smooth, natural animat
 
 ✅ **Good Practice**:
 ```view
-// Smooth fade-in/out
-alpha: iir($visible, 4);
+// Smooth fade-in/out (1/4 of the distance per frame)
+alpha: iir(isNavFocused(), 4);
 
-// Smooth color transition
-color: iir(isNavFocused(), 8, true);
+// Appears at once, then fades out smoothly
+alpha: iir(isNavFocused(), 8, true);
 
-// Smooth scaling
-scaling: [iir($highlighted, 6), iir($highlighted, 6), 1];
+// Scaling belongs to a displacement widget
+widget(displacement, {
+  scaling: [1.2 - iir(isNavFocused(), 6) * 0.2,
+            1.2 - iir(isNavFocused(), 6) * 0.2,
+            1];
+  widget(quad, { alpha: 0.8; });
+});
 ```
 
 **Parameters**:
-- `iir(target, speed)`: Interpolate to target value
-- `iir(target, speed, absolute)`: Use absolute interpolation (for colors)
+- `iir(value, n)`: move `1/n` of the way to `value` each frame; larger `n` is slower
+- `iir(value, n, true)`: rise to the target immediately and fade down smoothly
 
 **Speed Guidelines**:
-- Fast animations: 8-16 (button highlights, hover effects)
-- Normal animations: 4-6 (fades, transitions)
-- Slow animations: 2-3 (background changes, large movements)
+- Fast animations: 2-4 (button highlights, hover effects)
+- Normal animations: 4-8 (fades, transitions)
+- Slow animations: 8-16 (background changes, large movements)
 
 ### Avoid Animation Overload
 
@@ -433,46 +420,50 @@ Too many simultaneous animations can cause performance issues.
 
 ❌ **Bad Practice**:
 ```view
-// Animating everything simultaneously
-alpha: iir($visible, 4);
-scaling: [iir($scale, 4), iir($scale, 4), 1];
-rotation: iir($rotation, 4);
-color: iir($color, 4, true);
-// Too many animations on one widget
+// Animating several properties at once
+widget(displacement, {
+  scaling: [1.2 - iir(isNavFocused(), 4) * 0.2,
+            1.2 - iir(isNavFocused(), 4) * 0.2,
+            1];
+  widget(quad, {
+    alpha: iir(isNavFocused(), 4);
+  });
+});
+// Keep only animations needed by the design
 ```
 
 ✅ **Good Practice**:
 ```view
 // Focus on key animations
-alpha: iir($visible, 4);
+alpha: iir(isNavFocused(), 4);
 // Simple, effective animation
 ```
 
-### Optimize Animation Triggers
+### Smooth Frequent Updates
 
-Avoid triggering animations on every frame.
+Expressions update when their referenced properties change, not necessarily every frame.
 
 ❌ **Bad Practice**:
 ```view
-// Recalculates every frame
-alpha: $self.media.current.currenttime / $self.media.current.metadata.duration;
+// Changes in steps as playback time updates
+alpha: $core.media.current.currenttime / $core.media.current.metadata.duration;
 ```
 
 ✅ **Good Practice**:
 ```view
-// Use iir() to smooth updates
-alpha: iir($self.media.current.currenttime / $self.media.current.metadata.duration, 8);
+// Smooth the changing playback progress
+alpha: iir($core.media.current.currenttime / $core.media.current.metadata.duration, 8);
 ```
 
-### Use noInitialTransform for Lists
+### Avoid Unneeded Initial Transforms
 
-Skip initial animations for better performance with large lists:
+Use `noInitialTransform` only when the initial transform is not wanted:
 
 ```view
-cloner($self.items, loader, {
-  source: "item.view";
+cloner($self.model.nodes, loader, {
+  source: "skin://items/list/default.view";
   time: 0.3;
-  noInitialTransform: true;  // Skip animation on initial load
+  noInitialTransform: true;  // Do not apply the initial transform
 });
 ```
 
@@ -488,15 +479,15 @@ Choose the right container for your layout needs:
 - **`container_y`**: Vertical layout (top to bottom)
 - **`container_z`**: Stacked layout (z-order)
 - **`list_x`/`list_y`**: Scrollable lists
-- **`grid`**: Grid layout
+- **`array`**: Grid layout (`childTilesX` / `childTilesY`)
 
 ✅ **Good Practice**:
 ```view
 // Use list_y for scrollable vertical content
 widget(list_y, {
   id: "mylist";
-  cloner($self.items, loader, {
-    source: "item.view";
+  cloner($self.model.nodes, loader, {
+    source: "skin://items/list/default.view";
   });
 });
 
@@ -641,18 +632,23 @@ skin: Fix focus navigation in sidebar
 
 ## Testing and Debugging
 
-### Enable Debug Overlays
+### Enable Debug Logging
 
-Use Movian's built-in debugging features:
+Use a widget's debug flag to print container constraint calculations to the console:
 
 ```view
-// Show widget boundaries (development only)
-$ui.showDebugBorders = true;
+// Print container constraint calculations to the console (development only)
+widget(container_x, {
+  debug: true;
+});
 
-// Log navigation events
-onEvent(activate, {
-  print("Activated: " + $self.title);
-  navOpen($self.url);
+// Log an activation with the available trace() function
+widget(container_z, {
+  focusable: true;
+  onEvent(activate, {
+    trace("Activated", $self.title);
+    fireEvent(navOpen($self.url));
+  });
 });
 ```
 
@@ -665,56 +661,42 @@ onEvent(activate, {
 
 **Test Checklist**:
 - [ ] Navigation works with keyboard/remote
-- [ ] Touch targets are large enough (minimum 44x44 pixels)
+- [ ] Touch targets are large enough to tap reliably (try them on a touch device)
 - [ ] Text is readable at all screen sizes
-- [ ] Animations are smooth (60 FPS target)
-- [ ] Memory usage is acceptable (< 100MB for skin)
+- [ ] Frame rate measured on the intended devices
+- [ ] Memory usage monitored
 
 ### Performance Profiling
 
 **Monitor Key Metrics**:
 ```view
-// Log rendering time (development only)
-$ui.renderTime = changed($ui.frame, 1000, 0);
-
-widget(label, {
-  caption: fmt("FPS: %d", 1000 / $ui.renderTime);
-  hidden: !$ui.showDebug;
-});
+widget(label, { caption: fmt("framerate: %d", int($ui.framerate)); });
 ```
 
 ### Validation Scripts
 
-Use the provided validation tools:
-
-```bash
-# Validate skin structure
-./docs/tests/run-skin-structure-validation.sh path/to/skin
-
-# Validate macro usage
-./docs/tests/run-macro-validation.sh path/to/skin
-```
+Run `mdev check views --skin path/to/skin path/to/skin/universe.view` to parse one view file against that skin. The checker does not prove the view works: it does not verify whether an attribute is supported by its widget, function argument counts, property existence, or live rendering. Open each changed screen in Movian to check its behavior.
 
 ---
 
 ## Common Pitfalls
 
-### Pitfall 1: Circular Dependencies
+### Pitfall 1: Recursive `#include`
 
 ❌ **Problem**:
 ```view
 // file1.view
-#import "skin://file2.view"
+#include "skin://file2.view"
 
 // file2.view
-#import "skin://file1.view"  // Circular dependency!
+#include "skin://file1.view"  // Repeated includes can recurse
 ```
 
 ✅ **Solution**:
-Extract shared code to a third file:
+Use `#import` for shared code; a file is imported only once:
 ```view
 // shared.view
-#define SharedMacro() { ... }
+#define SharedMacro() { widget(quad, { alpha: 0.1; }); }
 
 // file1.view
 #import "skin://shared.view"
@@ -739,7 +721,7 @@ widget(container_y, {
 widget(container_y, {
   widget(container_z, {
     focusable: true;  // Make container focusable
-    onEvent(activate, doSomething());
+    onEvent(activate, navOpen("page:home"));
     
     widget(label, { caption: "Text"; });
   });
@@ -773,7 +755,7 @@ widget(container_y, {
 ❌ **Problem**:
 ```view
 widget(loader, {
-  source: "expensive-component.view";  // Always loaded!
+  source: "skin://items/list/default.view";  // Always loaded
 });
 ```
 
@@ -781,7 +763,7 @@ widget(loader, {
 ```view
 widget(loader, {
   autohide: true;
-  source: select($visible, "expensive-component.view", "");
+  source: select($clone.osdpage > 0, "skin://items/list/default.view", "");
 });
 ```
 
@@ -791,7 +773,7 @@ widget(loader, {
 ```view
 // Overly complex macro with too many parameters
 #define ComplexWidget(P1, P2, P3, P4, P5, P6, P7, P8, P9, P10) {
-  // 200 lines of code
+  widget(label, { caption: P1; });
 }
 ```
 
@@ -799,7 +781,11 @@ widget(loader, {
 ```view
 // Simple, focused macros
 #define SimpleWidget(CAPTION, EVENT) {
-  // 10-20 lines of code
+  widget(container_z, {
+    focusable: true;
+    onEvent(activate, EVENT);
+    widget(label, { caption: CAPTION; });
+  });
 }
 
 // Compose simple macros for complex UIs
@@ -812,22 +798,22 @@ widget(loader, {
 Use this checklist to ensure optimal performance:
 
 ### Rendering Performance
-- [ ] Widget hierarchy depth < 5 levels
-- [ ] `filterConstraintX/Y` used on dynamic content
+- [ ] Widget hierarchies kept shallow
+- [ ] Use `filterConstraintX/Y` where content must not resize the parent
 - [ ] `autohide: true` on conditional loaders
-- [ ] `noInitialTransform: true` on large lists
-- [ ] Minimal alpha blending (< 3 transparent layers)
+- [ ] Use `noInitialTransform` only when the initial transform is not wanted
+- [ ] No unneeded transparent layers
 
 ### Memory Usage
 - [ ] Lazy loading for non-critical components
 - [ ] Images optimized (appropriate format and size)
 - [ ] Unused resources unloaded
-- [ ] Cloner scope limited to visible items
+- [ ] Keep cloned item views simple
 
 ### Animation Performance
 - [ ] `iir()` used for smooth interpolation
-- [ ] Animation speed appropriate (2-16 range)
-- [ ] < 5 simultaneous animations per widget
+- [ ] Choose an IIR divisor for the desired smoothing speed
+- [ ] Use only the animations the design needs
 - [ ] Animation triggers optimized
 
 ### Code Quality
@@ -841,8 +827,8 @@ Use this checklist to ensure optimal performance:
 - [ ] Tested on TV/remote control
 - [ ] Tested on desktop/mouse
 - [ ] Tested on mobile/touch
-- [ ] Performance profiled (60 FPS target)
-- [ ] Memory usage monitored (< 100MB)
+- [ ] Frame rate measured on the intended devices
+- [ ] Memory usage monitored
 
 ---
 
@@ -850,7 +836,7 @@ Use this checklist to ensure optimal performance:
 
 Following these best practices will result in skins that are:
 
-- **Performant**: Smooth 60 FPS rendering on all devices
+- **Profiled**: Use intended devices when measuring frame rate and memory use
 - **Maintainable**: Easy to update and extend
 - **Scalable**: Handles large datasets efficiently
 - **Accessible**: Works well with all input methods
@@ -867,14 +853,14 @@ For more information, see:
 ## Additional Resources
 
 ### Performance Tools
-- Skin structure validator: `docs/tests/skin-structure-validator.js`
-- Macro validator: `docs/tests/macro-validator.js`
+- View syntax check: `mdev check views --skin path/to/skin FILES...`
+- Live frame-rate property: `$ui.framerate`
 - Skin template generator: `tools/generate-skin-template.js`
 
 ### Example Skins
 - Minimal skin: `docs/ui/theming/examples/minimal-skin/`
-- Advanced skin: `docs/ui/theming/examples/advanced-skin/`
-- Official flat skin: `movian/glwskins/flat/`
+- Advanced skin: `docs/ui/theming/examples/advanced-skin/` (overlay on Flat)
+- Official flat skin: `glwskins/flat/`
 
 ### Documentation
 - [GLW Architecture](../ui/glw-architecture.md)

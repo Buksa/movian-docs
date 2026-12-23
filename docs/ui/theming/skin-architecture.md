@@ -18,7 +18,7 @@ The `universe.view` file serves as the **root container** and **orchestration la
 - **Event Handling**: Managing global event handlers and user interactions
 - **Layout Structure**: Establishing the fundamental z-order and spatial organization
 
-**Source Reference**: `movian/glwskins/flat/universe.view`
+**Source Reference**: `glwskins/flat/universe.view`
 
 ### Architectural Structure
 
@@ -106,11 +106,10 @@ widget(loader, {
 - Component loaded immediately when parent is created
 - No conditional logic
 - Used for essential, always-visible components
-- Examples: background, theme definitions
+- Examples: background
 
 **Use Cases**:
 - Background layers
-- Global theme imports
 - Essential UI scaffolding
 
 #### 2. Conditional Loading
@@ -168,7 +167,7 @@ widget(loader, {
 
 **Characteristics**:
 - `time`: Transition duration in seconds
-- `effect`: Transition type (`blend`, `slide`, etc.)
+- `effect`: Transition type (`blend`, `flipHorizontal`, `flipVertical`, `slideHorizontal`, `slideVertical`)
 - Smooth appearance/disappearance
 - Combines with conditional loading
 
@@ -180,7 +179,7 @@ widget(loader, {
 
 ### Dynamic Component Loading with Cloner
 
-The `cloner` widget enables **data-driven component replication**:
+The `cloner()` function enables **data-driven component replication**:
 
 ```view
 cloner($nav.pages, container_z, {
@@ -194,9 +193,9 @@ cloner($nav.pages, container_z, {
 **How Cloner Works**:
 
 1. **Data Source**: `$nav.pages` - array of page objects
-2. **Container Type**: `container_z` - how cloned items are arranged
+2. **Container Type**: `container_z` - the widget created for each item; the surrounding widget arranges the clones
 3. **Template**: Widget structure to replicate for each item
-4. **Context**: Each clone has access to `$self` (current item) and `$parent` (container)
+4. **Context**: Each clone has `$self` for its item; `$parent` refers to the `$self` from the view where `cloner()` is written
 
 **Dynamic Path Construction**:
 ```view
@@ -235,9 +234,9 @@ cloner($core.clipboard.copyprogress, container_z, {
 
 ### Overview
 
-The page management system is the core of Movian's navigation and content display architecture. It manages a stack of pages, handles navigation transitions, provides visual feedback during loading, and ensures smooth user experience through sophisticated layering and animation techniques.
+The page management system manages navigation history, loads page views, and reports whether the current page is loading.
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 68-82)
+**Source Reference**: `glwskins/flat/universe.view` (lines 62-79)
 
 ### Complete Page System Architecture
 
@@ -249,7 +248,6 @@ widget(layer, {
   alpha: iir(1 - $ui.screensaverActive, 8);
   
   widget(playfield, {
-    effect: blend;
     noInitialTransform: true;
     alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66;
     
@@ -267,21 +265,20 @@ widget(layer, {
 
 #### Purpose and Functionality
 
-The `cloner($nav.pages, container_z, { ... })` pattern is the heart of Movian's page system. It creates a **data-driven navigation stack** where each page in the navigation history is represented as a widget in a z-ordered container.
+The `cloner($nav.pages, container_z, { ... })` pattern creates one widget for each page item. The surrounding `playfield` controls which pages are drawn and transitions between them.
 
 #### How It Works
 
 **Data Source**: `$nav.pages`
 - **Type**: Array of page objects maintained by Movian's core navigation system
 - **Content**: Each element represents a page in the navigation stack
-- **Order**: Index 0 is the oldest page (bottom of stack), last index is current page (top of stack)
-- **Dynamic**: Automatically updated when user navigates forward or backward
+- **Order**: Index 0 is the oldest page; the last index is current
+- **Dynamic**: Updated when the user navigates forward or backward
 
 **Container Type**: `container_z`
-- **Purpose**: Stacks pages in z-order (depth)
-- **Behavior**: Children are layered on top of each other
-- **Visibility**: All pages remain in memory and rendered (with varying alpha)
-- **Performance**: Enables instant back navigation without reloading
+- **Purpose**: Creates one widget for each page item
+- **Arrangement**: The surrounding `playfield` manages page order and transitions
+- **Visibility**: Pages remain in memory; only the current page is drawn except during a transition
 
 **Template Structure**:
 ```view
@@ -302,21 +299,13 @@ Within the cloner template, special variables provide access to page data:
 $self.model.type          // Page type: "directory", "video", "settings", etc.
 $self.model.metadata      // Page metadata (background, custom view)
 $self.model.contents      // Content type: "tracks", "album", "images"
-$self.model.loading       // Loading state (boolean)
+$self.model.loading       // 1 while the page is loading, otherwise 0
 $self.url                 // Page URL
 ```
 
-**`$parent` - Container Reference**:
-```view
-$parent.model             // Parent container model
-$parent.url               // Parent URL
-```
+**`$parent` - Parent view context**: `$parent` is the `$self` value from the view where `cloner()` is written. For a page cloner in `universe.view`, it is not a page object and has no page `model` or `url` fields.
 
-**`$clone` - Clone-Specific State**:
-```view
-$clone.index              // Index in the cloner array
-$clone.total              // Total number of clones
-```
+**`$clone` - Private storage for this clone**: use it for state you attach to the clone. To read the current position, call `cloneIndex()`.
 
 #### Dynamic Page Loading
 
@@ -332,10 +321,7 @@ source: "skin://pages/" + $self.model.type + ".view";
 - User opens settings → `$self.model.type = "settings"` → loads `"skin://pages/settings.view"`
 
 **Fallback Mechanism**:
-If a specific page type view doesn't exist, Movian may:
-1. Use a default/generic page view
-2. Display an error page
-3. Fall back to a simpler representation
+If the page view file does not exist, the loader shows a view load error. There is no fallback.
 
 #### Navigation Stack Behavior
 
@@ -343,22 +329,22 @@ If a specific page type view doesn't exist, Movian may:
 1. User navigates to new page
 2. New page object added to `$nav.pages` array
 3. Cloner creates new widget for the page
-4. Playfield animates transition (blend effect)
-5. Previous page remains in stack (dimmed)
+4. The playfield cross-fades during the transition
+5. The previous page remains in memory; only the current page is drawn except during the transition
 
 **Backward Navigation**:
 1. User presses back button
 2. Current page removed from `$nav.pages` array
 3. Cloner destroys current page widget
 4. Playfield animates to previous page
-5. Previous page becomes active (alpha restored)
+5. The previous page becomes current and is drawn
 
 **Stack Visualization**:
 ```
 $nav.pages = [
-  { type: "home", ... },        // Index 0 - Bottom layer (most dimmed)
-  { type: "directory", ... },   // Index 1 - Middle layer (dimmed)
-  { type: "video", ... }        // Index 2 - Top layer (current, full alpha)
+  { type: "home", ... },        // kept in memory, not drawn
+  { type: "directory", ... },   // kept in memory, not drawn
+  { type: "video", ... }        // current page; drawn
 ]
 ```
 
@@ -376,10 +362,9 @@ The `$nav.currentpage.model.loading` variable provides **real-time loading state
 - **`model`**: Page's data model
 - **`loading`**: Boolean or numeric loading state
 
-**Type**: Boolean (0 or 1) or numeric (0.0 to 1.0)
-- `0` or `false` - Page fully loaded
-- `1` or `true` - Page currently loading
-- May represent loading progress (0.0 to 1.0)
+**Type**: Integer (0 or 1)
+- `0` - Page is not loading
+- `1` - Page is loading
 
 #### Loading Indicator Implementation
 
@@ -401,7 +386,7 @@ widget(loader, {
    ```view
    hidden: iir($nav.currentpage.model.loading, 8) < 0.001;
    ```
-   - `iir(..., 8)` - Smooth interpolation with speed 8
+   - `iir(..., 8)` - Smooth interpolation with divisor 8
    - `< 0.001` - Hidden when value nearly zero
    - **Effect**: Loading indicator fades out smoothly after loading completes
 
@@ -409,9 +394,7 @@ widget(loader, {
    ```view
    zoffset: -999;
    ```
-   - Places loading indicator behind main content
-   - Prevents blocking interaction with loaded content
-   - Visible through transparent areas
+  - Places the loading indicator behind main content
 
 3. **Opacity Animation**:
    ```view
@@ -420,7 +403,7 @@ widget(loader, {
    - Alpha directly tied to loading state
    - Smooth fade in when loading starts
    - Smooth fade out when loading completes
-   - Speed 8 provides quick but smooth transition
+   - Uses divisor 8
 
 4. **Custom Loading View**:
    ```view
@@ -438,32 +421,30 @@ widget(loader, {
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Idle: Page loaded
-    Idle --> Loading: User navigates
-    Loading --> Idle: Content ready
-    Loading --> Error: Load failed
-    Error --> Idle: Retry/dismiss
+  [*] --> Idle: loading = 0
+  Idle --> Loading: loading = 1
+  Loading --> Idle: loading = 0
 ```
 
-**Timeline Example**:
+**Illustrative timeline only; these timestamps are not runtime guarantees**:
 ```
-t=0.0s: User clicks link
+t=0.0s: User activates a link
         $nav.currentpage.model.loading = 1
         Loading indicator alpha: 0 → 1 (smooth)
 
-t=0.5s: Network request in progress
+t=0.5s: Example loading state remains `1`
         $nav.currentpage.model.loading = 1
         Loading indicator visible
 
-t=2.0s: Content received, parsing
+t=2.0s: Example loading state remains `1`
         $nav.currentpage.model.loading = 1
         Loading indicator still visible
 
-t=2.5s: Page ready
+t=2.5s: Example loading state changes to `0`
         $nav.currentpage.model.loading = 0
         Loading indicator alpha: 1 → 0 (smooth)
 
-t=3.0s: Fade complete
+t=3.0s: Example transition has completed
         Loading indicator hidden
 ```
 
@@ -471,17 +452,9 @@ t=3.0s: Fade complete
 
 **In Page Views**:
 ```view
-// Show loading spinner in page
-widget(container_z, {
-  widget(loader, {
-    alpha: $self.model.loading;
-    source: "spinner.view";
-  });
-  
-  widget(container_y, {
-    alpha: 1 - $self.model.loading;
-    // Page content...
-  });
+// Show a spinner while the page is loading
+widget(throbber, {
+  alpha: $self.model.loading;
 });
 ```
 
@@ -496,11 +469,9 @@ widget(container_y, {
 
 **Progress Indication**:
 ```view
-// Show progress bar
-widget(bar, {
-  fill: $nav.currentpage.model.loading;
-  color1: $ui.color1;
-  color2: $ui.color2;
+// Show a spinner while the page is loading
+widget(throbber, {
+  hidden: !$nav.currentpage.model.loading;
 });
 ```
 
@@ -508,27 +479,24 @@ widget(bar, {
 
 #### Purpose and Functionality
 
-The `getLayer()` function returns the **depth of the current page** in the navigation stack, enabling visual effects that differentiate between active and background pages.
+`getLayer()` returns the number of visible layers from an enclosing `layer()` widget that are above this widget. It does not count navigation history.
 
 #### Function Details
 
 **Signature**: `getLayer()`
 - **Parameters**: None
-- **Returns**: Integer representing page depth
-  - `0` - Current/active page (top of stack)
-  - `1` - Previous page (one level back)
-  - `2` - Two pages back
-  - `n` - n pages back in history
+- **Returns**: Number of visible layers above this widget
+  - `0` - Nothing is above this widget
+  - `1` or more - It is covered by a popup, the log window, or the on-screen keyboard
 
-**Context**: Must be called within a page widget context (inside cloner template)
+**Context**: Must be called inside a widget below an enclosing `layer()` widget
 
 #### Layer-Based Alpha Dimming
 
-The primary use of `getLayer()` is to **dim background pages** for visual hierarchy:
+The Flat skin uses `getLayer()` to dim page content while a popup, log window, or on-screen keyboard covers it:
 
 ```view
 widget(playfield, {
-  effect: blend;
   noInitialTransform: true;
   alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66;
   
@@ -544,23 +512,23 @@ widget(playfield, {
 alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66;
 ```
 
-1. **`getLayer()`** - Get page depth (0, 1, 2, ...)
+1. **`getLayer()`** - Get the number of visible layers above this widget
 2. **`clamp(getLayer(), 0, 1)`** - Limit to range [0, 1]
-   - Current page (0) → 0
-   - Background pages (1+) → 1
-3. **`iir(..., 7)`** - Smooth interpolation with speed 7
+   - No visible layer above (0) → 0
+   - Covered by one or more visible layers (1+) → 1
+3. **`iir(..., 7)`** - Smooth interpolation with divisor 7
    - Prevents abrupt alpha changes
-   - Creates smooth fade during navigation
+   - Creates a smooth fade as an overlay opens or closes
 4. **`* 0.66`** - Multiply by 66%
-   - Background pages dimmed by 66%
+   - Covered page content is dimmed by 66%
 5. **`1 - ...`** - Invert for alpha calculation
-   - Current page: `1 - 0 = 1.0` (fully opaque)
-   - Background pages: `1 - 0.66 = 0.34` (34% opacity)
+  - Uncovered content: `1 - 0 = 1.0`
+  - Covered content: `1 - 0.66 = 0.34`
 
 **Visual Effect**:
-- **Current page**: 100% opacity (fully visible)
-- **Background pages**: 34% opacity (dimmed)
-- **Transition**: Smooth fade when navigating
+- **Uncovered content**: 100% opacity
+- **Page area under an overlay**: 34% opacity while the overlay is visible
+- **Transition**: The page area fades as a visible layer opens or closes
 
 #### Global Style Application
 
@@ -573,41 +541,42 @@ style(PageContainer, {
 ```
 
 **Purpose**:
-- Applies to all widgets with `PageContainer` style
-- Provides consistent dimming across all page types
-- Speed 4 (faster than playfield) for responsive feel
-- 90% dimming (more aggressive than playfield)
+- Applies to widgets with the `PageContainer` style
+- Dims covered page content; it does not dim navigation history
+- Uses divisor 4 for the `iir()` expression
 
 **Usage in Pages**:
 ```view
-// In any page view file
+// In a page view, this container dims when a visible layer covers it
 widget(container_y, {
   style: "PageContainer";
-  // This container will automatically dim when page is in background
 });
 ```
 
-#### Advanced Layer-Based Effects
+#### Effects for Covered Content
 
-**Blur Background Pages**:
+**Blur Covered Content**:
 ```view
 widget(backdrop, {
-  blur: getLayer() > 0 ? 5 : 0;
+  blur: select(getLayer() > 0, 5, 0);
   source: $self.model.metadata.background;
 });
 ```
 
-**Scale Background Pages**:
+**Scale Covered Content**:
 ```view
-widget(container_z, {
-  scale: 1 - getLayer() * 0.1;  // Shrink background pages by 10%
+widget(displacement, {
+  scaling: [1, 1, 1] * (1 - clamp(getLayer(), 0, 1) * 0.1);
+  widget(container_y, {
+    widget(label, { caption: "Covered content"; });
+  });
 });
 ```
 
-**Disable Interaction on Background Pages**:
+**Disable Interaction on Covered Content**:
 ```view
 widget(container_y, {
-  focusable: getLayer() == 0;  // Only current page is focusable
+  focusable: getLayer() == 0;  // Only uncovered content is focusable
   clickable: getLayer() == 0;
 });
 ```
@@ -615,8 +584,8 @@ widget(container_y, {
 **Conditional Rendering**:
 ```view
 widget(loader, {
-  // Only load expensive components for current page
-  source: getLayer() == 0 ? "detailed-view.view" : "simple-view.view";
+  // Choose content based on whether a visible layer covers this widget
+  source: select(getLayer() == 0, "detailed-view.view", "simple-view.view");
 });
 ```
 
@@ -624,40 +593,32 @@ widget(loader, {
 
 #### Layer Widget
 
-**Purpose**: Manages z-order and page stacking at the container level
+**Purpose**: Tracks visible layers above the content inside it
 
 **Attributes**:
-- `filterConstraintY: true` - Constrains layout calculations for performance
-  - Prevents layout recalculation propagation
-  - Improves rendering performance for page stack
+- `filterConstraintY: true` - The parent ignores the height requested by this widget
 - `alpha: iir(1 - $ui.screensaverActive, 8)` - Fades out during screensaver
   - Smooth transition when screensaver activates
-  - Speed 8 for quick but smooth fade
+  - Uses divisor 8
 
 **Responsibilities**:
 - Contains the entire page system
 - Manages screensaver integration
-- Provides performance optimization boundary
+- Provides the `getLayer()` context for tracking visible layers
 
 #### Playfield Widget
 
-**Purpose**: Provides smooth page transitions and navigation effects
+**Purpose**: Hosts page content and provides its built-in cross-fade transition
 
 **Attributes**:
-- `effect: blend` - Smooth blending between pages
-  - Cross-fade animation during navigation
-  - Hardware-accelerated transitions
-- `noInitialTransform: true` - Prevents initial animation
-  - Pages appear instantly on first load
-  - Improves perceived performance
-- `alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66` - Dims background pages
-  - Creates visual hierarchy
-  - Focuses attention on current page
+- The cross-fade between pages is built into `playfield`
+- `noInitialTransform: true` - Prevents the initial transform on newly loaded content
+- `alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66` - Dims page content while another visible layer is above it
 
 **Responsibilities**:
 - Manages page transition animations
-- Applies visual effects to page stack
-- Handles navigation gestures (swipe, etc.)
+- Applies covered-content dimming
+- The cross-fade between pages is built into `playfield`
 
 ### Page Types and Organization
 
@@ -698,7 +659,7 @@ When a page is opened:
 1. Movian core creates a page model with a `type` property
 2. The cloner template constructs the path: `"skin://pages/" + type + ".view"`
 3. The loader widget loads the corresponding view file
-4. If file doesn't exist, fallback mechanisms may apply
+4. If the file does not exist, the loader shows a view load error. There is no fallback.
 
 **Example Flow**:
 - User navigates to a directory
@@ -735,7 +696,7 @@ Movian's popup and overlay system provides modal dialogs, system windows, and on
 2. **System Windows** - Conditional overlays like log window and on-screen keyboard
 3. **Notification Overlays** - Non-modal status displays
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 83-93)
+**Source Reference**: `glwskins/flat/universe.view` (lines 79-81)
 
 ### Popup Architecture
 
@@ -819,7 +780,7 @@ $self.reason            // Reason text (auth popup)
 
 **Purpose**: Display messages with customizable buttons
 
-**Source Reference**: `movian/glwskins/flat/popups/message.view`
+**Source Reference**: `glwskins/flat/popups/message.view`
 
 **Structure**:
 ```view
@@ -878,7 +839,7 @@ widget(popup, {
 
 **Purpose**: Username/password input for authentication
 
-**Source Reference**: `movian/glwskins/flat/popups/auth.view`
+**Source Reference**: `glwskins/flat/popups/auth.view`
 
 **Key Features**:
 ```view
@@ -1071,7 +1032,6 @@ widget(popup, {
 
 **Resume Dialog** (`resume.view`):
 - Media playback resume
-- Position selection
 - Continue/restart options
 - Playback state management
 
@@ -1079,7 +1039,7 @@ widget(popup, {
 
 Popups follow a consistent structure defined in `popups/common.view`:
 
-**Source Reference**: `movian/glwskins/flat/popups/common.view`
+**Source Reference**: `glwskins/flat/popups/common.view`
 
 #### PopupBackdrop Macro
 
@@ -1111,7 +1071,7 @@ Creates the semi-transparent background and shadow effect:
 - Black quads create shadow borders (0.2em)
 - Gradient backdrop provides depth
 - 50% alpha for semi-transparency
-- Layout constraints for performance
+- `filterConstraintX/Y` stop the parent from using this widget's requested size.
 
 #### Popup Button Macros
 
@@ -1254,7 +1214,7 @@ widget(text, {
 
 System window overlays are conditional UI components that appear on demand, managed through state variables. Unlike modal popups, these windows can be toggled by user actions or system events and provide specialized functionality.
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 88-93)
+**Source Reference**: `glwskins/flat/universe.view` (lines 83-91)
 
 ### Log Window System
 
@@ -1262,7 +1222,7 @@ System window overlays are conditional UI components that appear on demand, mana
 
 The log window provides real-time access to system logs and debug information, essential for troubleshooting and development.
 
-**Source Reference**: `movian/glwskins/flat/log.view`
+**Source Reference**: `glwskins/flat/log.view`
 
 #### Conditional Loading Pattern
 
@@ -1464,7 +1424,7 @@ widget(container_z, {
 
 The on-screen keyboard provides text input for devices without physical keyboards (TVs, set-top boxes, tablets).
 
-**Source Reference**: `movian/glwskins/flat/osk.view`
+**Source Reference**: `glwskins/flat/osk.view`
 
 #### Conditional Loading Pattern
 
@@ -1494,44 +1454,40 @@ widget(layer, {
 
 1. **State Variable**: `$ui.osk.show` (boolean)
    - Managed automatically by Movian core
-   - Set to `true` when text input widget gains focus
+   - Set to `true` when the user activates a text widget (Enter/OK)
    - Set to `false` when keyboard dismissed
 
 2. **Conditional Source**: `select($ui.osk.show, "osk.view", "")`
    - If `$ui.osk.show` is true → load `"osk.view"`
    - If `$ui.osk.show` is false → load `""` (nothing)
 
-3. **Automatic Activation**:
-   - User focuses text input widget
-   - Core detects need for keyboard
-   - `$ui.osk.show` automatically set to `true`
-   - Keyboard appears
-   - User submits or cancels
-   - `$ui.osk.show` automatically set to `false`
-   - Keyboard disappears
+3. **Activation and Closing**:
+   - The OSK opens when the user activates a text widget (Enter/OK)
+   - Core sets `$ui.osk.show` to `true` while the OSK is open
+   - The OSK closes when the user submits or cancels
+   - Core sets `$ui.osk.show` to `false` when it closes
 
 #### OSK State Management
 
 **Global OSK Variables**:
+
+The OSK view initializes and updates the shift state:
+
 ```view
 $ui.osk.shift = 0;
 $ui.osk.caps = 0;
 $ui.osk.shifted = $ui.osk.shift ^^ $ui.osk.caps;
-$ui.osk.title = "...";
-$ui.osk.text = "...";
-$ui.osk.password = false;
-$ui.osk.eventSink = ...;
 ```
 
 **State Variables**:
-- `$ui.osk.show` - Keyboard visibility (managed by core)
-- `$ui.osk.shift` - Temporary shift state (next character only)
-- `$ui.osk.caps` - Caps lock state (persistent)
-- `$ui.osk.shifted` - Combined shift state (XOR of shift and caps)
-- `$ui.osk.title` - Dialog title text
-- `$ui.osk.text` - Current input text (bound to text widget)
-- `$ui.osk.password` - Password masking mode
-- `$ui.osk.eventSink` - Event sink for OK/Cancel responses
+- `$ui.osk.show` - Keyboard visibility; the core sets this when it opens or closes the OSK
+- `$ui.osk.shift` - Temporary shift state (next character only), maintained by the OSK view
+- `$ui.osk.caps` - Caps lock state (persistent), maintained by the OSK view
+- `$ui.osk.shifted` - Combined shift state (XOR of shift and caps), maintained by the OSK view
+- `$ui.osk.title` - Title supplied by the core when opening the OSK
+- `$ui.osk.text` - Input supplied by the core and updated by the text widget
+- `$ui.osk.password` - Password mode supplied by the core
+- `$ui.osk.eventSink` - Event sink supplied by the core for submit/cancel responses
 
 #### OSK Implementation
 
@@ -1757,27 +1713,18 @@ ACTION_ICON("skin://icons/ic_check_48px.svg",
 
 #### OSK Integration
 
-**Automatic Activation**:
-- Any `text` widget with `focusable: true` can trigger OSK
-- Core detects when text input needs keyboard
-- OSK automatically shown on focus
-- OSK automatically hidden on blur
+**Activation and Closing**:
+- The OSK opens when a text widget is activated with Enter/OK; focus or mouse click alone does not open it
+- It closes when the user submits or cancels
 
 **Manual Activation** (from plugins):
 ```javascript
-// JavaScript plugin code
-showKeyboard({
-  title: "Enter search query",
-  text: currentText,
-  password: false
-}).then(function(result) {
-  if (result.ok) {
-    // User entered text
-    var enteredText = result.text;
-  } else {
-    // User cancelled
-  }
-});
+var popup = require('native/popup');
+var res = popup.textDialog('Enter search query', true, true);
+
+if (res && !res.rejected) {
+  var enteredText = res.input;
+}
 ```
 
 ### System Window Characteristics
@@ -1808,17 +1755,15 @@ showKeyboard({
    - Proper stacking for modal behavior
 
 5. **Autohide Attribute**:
-   - Automatic show/hide based on source
-   - Lifecycle management
-   - Performance optimization
+   - Shows or hides the loader based on its source
 
 ## Playdeck System and Media Adaptation
 
 ### Overview
 
-The **playdeck system** is Movian's adaptive media player UI that provides context-aware controls and information display for active media playback. The system automatically adapts to both **media type** (tracks vs. radio) and **device orientation** (landscape vs. portrait), ensuring optimal user experience across different playback scenarios and screen configurations.
+The **playdeck system** provides controls and information for active media playback. It selects a view by **media type** (tracks or radio) and **device orientation** (landscape or portrait).
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 108-113), `movian/glwskins/flat/playdecks/`
+**Source Reference**: `glwskins/flat/universe.view` (lines 106-112), `glwskins/flat/playdecks/`
 
 ### Core Architecture
 
@@ -1838,8 +1783,7 @@ widget(loader, {
 
 **Location in Hierarchy**:
 - Positioned within the main `underscan` container
-- Rendered above page content but below popups
-- Z-order ensures visibility without blocking critical UI elements
+- Drawn after the layer that holds pages and popups, at the bottom of the screen
 
 **Key Attributes**:
 - `autohide: true` - Automatically shows/hides based on media playback state
@@ -1865,7 +1809,7 @@ graph TB
     
     F --> J[Full Controls + Seek]
     G --> J
-    H --> K[Simplified Controls]
+    H --> K[Same buttons, no seek bar]
     I --> K
 ```
 
@@ -1909,14 +1853,13 @@ translate(value, default, match1, result1, match2, result2, ...)
 
 **`"radio"` - Radio Stream Playback**:
 - **Use Case**: Internet radio, live streams, continuous broadcasts
-- **Features**: Simplified controls without seeking
+- **Features**: The same button set as tracks, without a seek bar or time display
 - **UI Elements**:
   - Play/pause toggle
   - Station information
   - Current program/song info
   - Album artwork (if available)
   - No seek bar (streams are live)
-  - Limited skip functionality
 
 **`""` (empty) - No Media**:
 - **Condition**: No active media playback
@@ -1976,7 +1919,7 @@ playdecks/
 
 The `playdeck_include.view` file provides **reusable macros and components** shared across all playdeck variants, ensuring consistent behavior and reducing code duplication.
 
-**Source Reference**: `movian/glwskins/flat/playdecks/playdeck_include.view`
+**Source Reference**: `glwskins/flat/playdecks/playdeck_include.view`
 
 **Import Pattern**:
 ```view
@@ -2046,7 +1989,7 @@ PLAYDECK_BUTTON("skin://icons/ic_skip_next_48px.svg",
 ```
 
 **Differences from PLAYDECK_BUTTON**:
-- **Faster Animation**: `iir(ENABLED, 4)` vs. `iir(ENABLED, 8)` - quicker response
+- **Faster Animation**: divisor 4 responds faster than divisor 8; smaller divisors transition faster
 - **Binary Opacity**: Fully visible when enabled, fully hidden when disabled
 - **No Minimum Opacity**: Disabled buttons completely invisible
 
@@ -2152,7 +2095,7 @@ PLAYDECK_BUTTON_TOGGLE("dataroot://res/svg/Repeat.svg",
    - Icon: Skip next icon
 
 5. **Repeat Toggle**:
-   - Cycles through repeat modes
+   - Turns repeat on and off
    - Visual indication of active state
    - Icon: Repeat symbol
 
@@ -2255,7 +2198,7 @@ deliverEvent($core.media.current.eventSink, "EventName")
 - **`"NextTrack"`**: Skip to next track
 - **`"PreviousTrack"`**: Skip to previous track
 - **`"Stop"`**: Stop playback
-- **`"Seek"`**: Seek to position (with parameter)
+- **`"SeekForward"` / `"SeekReverse"`**: Move the seek position without a parameter
 
 **Example Usage**:
 ```view
@@ -2266,7 +2209,7 @@ onEvent(activate, deliverEvent($core.media.current.eventSink, "PlayPause"));
 
 #### Tracks View (Landscape)
 
-**Source Reference**: `movian/glwskins/flat/playdecks/landscape/tracks.view`
+**Source Reference**: `glwskins/flat/playdecks/landscape/tracks.view`
 
 **Layout Strategy**: Horizontal bar at bottom of screen with controls on left, metadata in center, seek bar, and album art on right.
 
@@ -2368,7 +2311,7 @@ widget(container_z, {
       padding: [0, -4em, 0, 0];
       widget(image, {
         zoffset: 100;
-        source: $core.media.current.metadata.album_art);
+        source: $core.media.current.metadata.album_art;
       });
     });
   });
@@ -2450,7 +2393,7 @@ widget(container_z, {
 
 #### Radio View (Landscape)
 
-**Source Reference**: `movian/glwskins/flat/playdecks/landscape/radio.view`
+**Source Reference**: `glwskins/flat/playdecks/landscape/radio.view`
 
 **Differences from Tracks View**:
 - **No Seek Bar**: Radio streams are live, seeking not applicable
@@ -2471,7 +2414,7 @@ widget(label, {
 
 #### Tracks View (Portrait)
 
-**Source Reference**: `movian/glwskins/flat/playdecks/portrait/tracks.view`
+**Source Reference**: `glwskins/flat/playdecks/portrait/tracks.view`
 
 **Layout Strategy**: Vertical stacking with background artwork, centered controls, and metadata overlay.
 
@@ -2485,7 +2428,7 @@ widget(label, {
      source: $core.media.current.metadata.album_art;
    });
    ```
-   - Full-width background image
+   - Background image on the left, keeping its aspect ratio
    - 50% opacity for subtle effect
    - Aspect ratio maintained
 
@@ -2536,7 +2479,7 @@ widget(label, {
 
 #### Radio View (Portrait)
 
-**Source Reference**: `movian/glwskins/flat/playdecks/portrait/radio.view`
+**Source Reference**: `glwskins/flat/playdecks/portrait/radio.view`
 
 **Similar to Portrait Tracks** but:
 - No seek bar or time displays
@@ -2592,14 +2535,10 @@ alpha: 0.7 * iir(ENABLED, 8) + 0.3;
 
 **Adding Custom Controls**:
 ```view
-#define PLAYDECK_BUTTON_ROW() {
-  // Standard controls...
-  
-  // Add custom button
-  PLAYDECK_BUTTON("skin://icons/custom_icon.svg",
-                  deliverEvent($core.media.current.eventSink, "CustomEvent"),
-                  $core.media.current.customCapability);
-}
+// Add this control inside PLAYDECK_BUTTON_ROW() in playdeck_include.view
+PLAYDECK_BUTTON("skin://icons/ic_stop_48px.svg",
+                deliverEvent($core.media.current.eventSink, "Stop"),
+                true);
 ```
 
 **Alternative Metadata Display**:
@@ -2622,9 +2561,19 @@ widget(slider_x, {
   bind($core.media.current.currenttime);
   max: $core.media.current.metadata.duration;
   
-  widget(quad, {
-    color: $ui.color1;  // Custom color
-    height: 5;          // Thicker bar
+  // The first child is the knob.
+  widget(icon, {
+    source: "skin://icons/dot.png";
+  });
+  
+  // The second child is the track.
+  widget(container_y, {
+    space(1);
+    widget(quad, {
+      color: $ui.color1;
+      height: 5;
+    });
+    space(1);
   });
 });
 ```
@@ -2648,43 +2597,44 @@ widget(deck, {
 
 ### Performance Considerations
 
-**Efficient Updates**:
+**Update Patterns**:
 - Bind directly to media variables: `bind($core.media.current.currenttime)`
-- Use `iir()` for smooth interpolation without excessive updates
-- Conditional rendering with `hidden` instead of conditional loading
+- Use `iir()` for smooth changes
+- Use `hidden` for an existing component that should remain loaded; use a loader for conditional source selection
 
 **Resource Management**:
 - Album artwork loaded on-demand
 - Automatic cleanup when media stops (via `autohide`)
 - Shared macros reduce code duplication
 
-**Rendering Optimization**:
-- Z-order management prevents unnecessary redraws
-- `filterConstraintX/Y` limits layout recalculation
-- Hardware-accelerated transitions with `effect: blend`
+**Layout and Rendering Attributes**:
+- `filterConstraintX/Y` changes how parent layout constraints are applied; it is not a speed setting
+
 
 ## Notification System
 
 ### Overview
 
-The notification system provides **non-intrusive, temporary user feedback** through toast-style messages that appear at the bottom of the screen. Notifications are managed by the core system and automatically appear/disappear based on application events.
+The notification system provides **non-intrusive user feedback** through messages placed in the bottom column. Core notification properties include text, type, and an optional icon; automatic removal depends on the delay supplied by the caller.
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 114-127)
+**Source Reference**: `glwskins/flat/universe.view` (lines 114-145)
 
 ### Notification Architecture: `cloner($core.notifications.nodes, container_z, { ... })`
 
 #### Core Implementation
 
 ```view
-cloner($core.notifications.nodes, container_z, {
-  widget(quad, {
-    color: 0;
-    alpha: 0.6;
-  });
-  
-  widget(label, {
-    padding: [2em, 0.5em];
-    caption: $self.text;
+widget(container_y, {
+  cloner($core.notifications.nodes, container_z, {
+    widget(quad, {
+      color: 0;
+      alpha: 0.6;
+    });
+
+    widget(label, {
+      padding: [2em, 0.5em];
+      caption: $self.text;
+    });
   });
 });
 ```
@@ -2694,26 +2644,23 @@ cloner($core.notifications.nodes, container_z, {
 **Data Source**: `$core.notifications.nodes`
 - **Type**: Array of notification objects managed by Movian core
 - **Content**: Each element represents an active notification message
-- **Lifecycle**: Notifications automatically added by system events, removed after timeout
-- **Z-Order**: Rendered above main content but below critical system overlays
-- **Location**: Positioned at bottom of screen within underscan area
+- **Lifecycle**: Core adds and removes notifications; a nonzero delay supplied by the caller sets the removal timer
+- **Location**: Notifications occupy the bottom column within underscan
 
-**Container Type**: `container_z`
-- **Purpose**: Stacks multiple notifications vertically
-- **Behavior**: Multiple notifications can be visible simultaneously
-- **Ordering**: Newer notifications appear on top of older ones
-- **Auto-Layout**: Vertical stacking with automatic spacing
+**Per-item container**: `container_z`
+- **Purpose**: Contains one notification's background and text
+- **Parent container**: `container_y` stacks notification items vertically
+- **Ordering**: New items are appended at the bottom
 
 #### Notification Context Variables
 
 Within the notification cloner template, the `$self` variable provides access to notification data:
 
 **`$self` - Current Notification Object**:
-```view
+```text
 $self.text              // Notification message text (string)
-$self.icon              // Optional icon identifier (string, may be undefined)
-$self.timeout           // Display duration in seconds (number, managed by core)
-$self.type              // Notification type: "info", "warning", "error" (string, optional)
+$self.icon              // Optional icon path
+$self.type              // Notification type: "info", "warning", or "error"
 ```
 
 **Primary Property**: `$self.text`
@@ -2739,7 +2686,7 @@ widget(quad, {
 **Text Layer**:
 ```view
 widget(label, {
-  padding: [2em, 0.5em];    // [vertical, horizontal] padding
+  padding: [2em, 0.5em];    // [horizontal, vertical] padding
   caption: $self.text;       // Notification message
 });
 ```
@@ -2765,7 +2712,7 @@ sequenceDiagram
     Array->>Cloner: Trigger cloner update
     Cloner->>UI: Create notification widget
     UI->>UI: Display notification
-    Note over UI: Auto-dismiss after timeout
+    Note over UI: Removal timer exists only when a nonzero delay was supplied
     Core->>Array: Remove notification object
     Array->>Cloner: Trigger cloner update
     Cloner->>UI: Destroy notification widget
@@ -2773,20 +2720,12 @@ sequenceDiagram
 
 **Timeline Example**:
 ```
-t=0.0s: System event occurs (e.g., file saved)
-        Core adds notification to $core.notifications.nodes
-        Cloner creates widget
-        Notification appears at bottom of screen
+t=0.0s: Caller adds a notification to $core.notifications.nodes
+        Cloner creates a widget
+        The caller may supply a nonzero delay in seconds
 
-t=0.1s: Fade-in animation (if implemented)
-        Notification fully visible
-
-t=3.0s: Display duration (typical timeout)
-        Notification remains visible
-
-t=3.0s: Core removes notification from array
-        Cloner destroys widget
-        Notification disappears (may have fade-out)
+t=caller-supplied delay: Core removes the notification from the array
+        Cloner destroys the widget
 ```
 
 #### Notification Use Cases
@@ -2857,9 +2796,9 @@ cloner($core.notifications.nodes, container_z, {
 cloner($core.notifications.nodes, container_z, {
   widget(container_z, {
     widget(quad, {
-      color: select($self.type == "error", [1, 0, 0],
-                    $self.type == "warning", [1, 1, 0],
-                    0);
+      color: translate($self.type, 0,
+                       "error", [1, 0, 0],
+                       "warning", [1, 1, 0]);
       alpha: 0.6;
     });
     
@@ -2871,7 +2810,8 @@ cloner($core.notifications.nodes, container_z, {
 });
 ```
 
-**Animated Appearance**:
+**Optional Alpha Styling**:
+This expression changes only the transparency; it does not animate the notification.
 ```view
 cloner($core.notifications.nodes, container_z, {
   widget(container_z, {
@@ -2898,12 +2838,12 @@ widget(underscan, {
   widget(container_z, {
     // Pages and main content...
     
-    // Notifications appear above pages
+    // One container_z per notification; this container_y stacks them
     cloner($core.notifications.nodes, container_z, {
       // Notification implementation...
     });
     
-    // Clipboard progress appears after notifications
+    // One container_z per copy operation; this container_y stacks them
     cloner($core.clipboard.copyprogress, container_z, {
       // Progress implementation...
     });
@@ -2912,10 +2852,10 @@ widget(underscan, {
 ```
 
 **Z-Order Positioning**:
-- Notifications render **above page content**
-- Notifications render **below popups and critical overlays**
-- Multiple notifications stack vertically
-- Bottom-aligned within underscan area
+- Notifications and clipboard progress are in the bottom column, below the playdeck
+- That bottom column follows the layer containing pages, popups, log, and keyboard in `universe.view`
+- Multiple notifications stack vertically in the parent `container_y`
+- The column is aligned at the bottom of the underscan area
 
 ## Progress Indicator System
 
@@ -2923,40 +2863,40 @@ widget(underscan, {
 
 The progress indicator system provides **real-time visual feedback** for long-running operations through progress bars and status messages. Unlike notifications, progress indicators remain visible throughout the operation and update dynamically as work progresses.
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 128-154)
+**Source Reference**: `glwskins/flat/universe.view` (lines 128-154)
 
 ### Clipboard Progress: `cloner($core.clipboard.copyprogress, container_z, { ... })`
 
 #### Core Implementation
 
 ```view
-cloner($core.clipboard.copyprogress, container_z, {
-  quad({
-    color: 0;
-    alpha: 0.6;
-  });
-  
-  hbox({
-    margin: [2em, 0.5em];
-    spacing: 2em;
-    
-    label({
-      caption: fmt(_("Copying %d files"), $self.files);
+widget(container_y, {
+  cloner($core.clipboard.copyprogress, container_z, {
+    widget(quad, {
+      color: 0;
+      alpha: 0.6;
     });
     
-    vbox({
-      space(1);
-      zbox({
-        quad({
-          color: 0;
-        });
-        bar({
-          fill: $self.completed / $self.total;
-          color1: 1;
-          color2: 1;
-        });
+    widget(container_x, {
+      padding: [2em, 0.5em]; // [horizontal, vertical]
+      spacing: 2em;
+
+      widget(label, {
+        caption: fmt(_("Copying %d files"), $self.files);
       });
-      space(1);
+
+      widget(container_y, {
+        space(1);
+        widget(container_z, {
+          widget(quad, { color: 0; });
+          widget(bar, {
+            fill: $self.completed / $self.total;
+            color1: 1;
+            color2: 1;
+          });
+        });
+        space(1);
+      });
     });
   });
 });
@@ -2965,31 +2905,25 @@ cloner($core.clipboard.copyprogress, container_z, {
 #### How the Progress System Works
 
 **Data Source**: `$core.clipboard.copyprogress`
-- **Type**: Array of active copy/move operations managed by Movian core
-- **Content**: Each element represents an ongoing file operation
-- **Lifecycle**: Added when operation starts, removed when operation completes
-- **Updates**: Progress values updated in real-time as operation proceeds
-- **Z-Order**: Rendered above notifications but below critical system overlays
+- **Type**: Array of active clipboard file-copy operations managed by Movian core
+- **Content**: Each element represents one copy operation
+- **Lifecycle**: Added when a copy starts, removed when it completes
+- **Updates**: `completed` and `total` contain byte counts; `completed` advances as chunks are copied
 
-**Container Type**: `container_z`
-- **Purpose**: Stacks multiple progress indicators if multiple operations are active
-- **Behavior**: Each operation gets its own progress bar
-- **Ordering**: Newer operations appear on top
-- **Auto-Layout**: Vertical stacking with automatic spacing
+**Per-item container**: `container_z`
+- **Purpose**: Contains one progress bar
+- **Parent container**: `container_y` stacks progress items vertically
+- **Ordering**: New items are appended at the bottom
 
 #### Progress Context Variables
 
 Within the progress cloner template, the `$self` variable provides access to operation data:
 
 **`$self` - Current Progress Object**:
-```view
-$self.files             // Total number of files to copy (integer)
-$self.completed         // Number of files completed (integer)
-$self.total             // Total bytes to copy (integer, bytes)
-$self.bytesCompleted    // Bytes copied so far (integer, bytes)
-$self.currentFile       // Name of file currently being copied (string, optional)
-$self.speed             // Transfer speed in bytes/second (number, optional)
-$self.timeRemaining     // Estimated time remaining in seconds (number, optional)
+```text
+$self.files             // Total number of files
+$self.completed         // Bytes copied so far
+$self.total             // Total bytes to copy
 ```
 
 **Primary Properties**:
@@ -3012,7 +2946,7 @@ quad({
 **2. Horizontal Layout Container**:
 ```view
 hbox({
-  margin: [2em, 0.5em];    // [vertical, horizontal] margin
+  margin: [2em, 0.5em];    // [horizontal, vertical] margin
   spacing: 2em;             // Space between label and progress bar
   // ...
 });
@@ -3073,17 +3007,11 @@ fill: $self.completed / $self.total;
 
 **Example Calculations**:
 ```
-Scenario 1: 50 MB of 100 MB copied
-  fill = 50 / 100 = 0.5 (50% filled)
-
-Scenario 2: 750 MB of 1000 MB copied
-  fill = 750 / 1000 = 0.75 (75% filled)
-
-Scenario 3: Just started (1 MB of 500 MB)
-  fill = 1 / 500 = 0.002 (0.2% filled)
-
-Scenario 4: Nearly complete (999 MB of 1000 MB)
-  fill = 999 / 1000 = 0.999 (99.9% filled)
+Illustrative byte-count examples; transfer durations vary:
+- 50 MB of 100 MB copied: `fill = 0.5` (50%)
+- 750 MB of 1000 MB copied: `fill = 0.75` (75%)
+- 1 MB of 500 MB copied: `fill = 0.002` (0.2%)
+- 999 MB of 1000 MB copied: `fill = 0.999` (99.9%)
 ```
 
 **Bar Colors**:
@@ -3123,9 +3051,9 @@ sequenceDiagram
     Cloner->>UI: Destroy progress widget
 ```
 
-**Timeline Example**:
+**Illustrative Progress Timeline**:
 ```
-t=0.0s: User initiates file copy
+t=0.0s: A copy begins (illustrative)
         Core adds progress object to array
         Progress bar appears: "Copying 10 files" [0%]
 
@@ -3142,14 +3070,14 @@ t=4.0s: Nearly complete (95 MB of 100 MB)
         $self.completed = 95000000
         Progress bar: [95%]
 
-t=4.5s: Operation complete
+t=caller-defined: Operation completes
         Core removes progress object
         Progress bar disappears
 ```
 
 #### Customization Patterns
 
-**Enhanced Progress with Speed and Time**:
+**Progress with Byte Counts**:
 ```view
 cloner($core.clipboard.copyprogress, container_z, {
   widget(container_z, {
@@ -3180,22 +3108,11 @@ cloner($core.clipboard.copyprogress, container_z, {
         spacing: 2em;
         
         widget(label, {
-          caption: fmt(_("%d of %d MB"), 
-                      $self.completed / 1048576,
-                      $self.total / 1048576);
+          caption: fmt(_("%d of %d MB"),
+                      int($self.completed / 1048576),
+                      int($self.total / 1048576));
         });
         
-        widget(label, {
-          caption: fmt(_("Speed: %d MB/s"), $self.speed / 1048576);
-          hidden: !$self.speed;
-        });
-        
-        widget(label, {
-          caption: fmt(_("Time remaining: %d:%02d"),
-                      $self.timeRemaining / 60,
-                      $self.timeRemaining % 60);
-          hidden: !$self.timeRemaining;
-        });
       });
     });
   });
@@ -3265,7 +3182,7 @@ cloner($core.clipboard.copyprogress, container_z, {
         // Percentage overlay
         widget(label, {
           align: center;
-          caption: fmt("%d%%", ($self.completed * 100) / $self.total);
+          caption: fmt("%d%%", int(($self.completed * 100) / $self.total));
           shadow: true;
         });
       });
@@ -3295,42 +3212,94 @@ widget(underscan, {
 });
 ```
 
-**Z-Order Positioning**:
-- Progress indicators render **above notifications**
-- Progress indicators render **above page content**
-- Progress indicators render **below popups and critical overlays**
-- Multiple progress bars stack vertically if multiple operations are active
+**Positioning**:
+- The parent `container_y` stacks progress entries vertically
+- The bottom column is drawn after the layer containing pages, popups, log, and keyboard
+- Multiple progress entries appear at the bottom of that column
 
-#### Other Progress Indicator Use Cases
+#### Plugin-Defined Progress Example
 
-The same pattern can be applied to other long-running operations:
+The core publishes no generic progress properties for downloads, library indexing, or uploads. A plugin can publish its own nodes under `prop.global.<pluginName>`; a skin reads them as `$core.<pluginName>`. The example uses `docsdemo` / `$core.docsdemo`; `BASE` is a placeholder for your own HTTP server that serves `big.bin`.
 
-**Download Progress**:
-```view
-cloner($core.downloads.active, container_z, {
-  // Similar structure with download-specific variables
-  label({ caption: fmt(_("Downloading: %s"), $self.filename); });
-  bar({ fill: $self.bytesReceived / $self.totalBytes; });
-});
+The plugin's `main.js` creates one node per transfer and updates `completed` as it copies chunks with `native/fs`:
+
+```javascript
+var prop = require('movian/prop');
+var fs = require('native/fs');
+var BASE = 'http://127.0.0.1:18931';
+var CHUNK = 65536;
+var root = prop.global.docsdemo;
+
+fs.mkdirs(Core.storagePath);
+
+function bytes(n) {
+    return Duktape.Buffer ? new Duktape.Buffer(n).valueOf() : new ArrayBuffer(n);
+}
+
+function transfer(title, total) {
+    var node = prop.createRoot();
+    node.title = title;
+    node.total = total;
+    node.completed = 0;
+    prop.setParent(node, root.transfers);
+    return node;
+}
+
+function download(name, done) {
+    var src = fs.open(BASE + '/' + name, 'r');
+    var total = fs.fsize(src);
+    var node = transfer('Downloading ' + name, total);
+    var fd = fs.open(Core.storagePath + '/' + name, 'w');
+    var buf = bytes(CHUNK);
+    var pos = 0;
+
+    function next() {
+        var n = fs.read(src, buf, 0, Math.min(CHUNK, total - pos), pos);
+        fs.write(fd, buf, 0, n, pos);
+        pos += n;
+        node.completed = pos;
+        if (n > 0 && pos < total) { setTimeout(next, 0); return; }
+        Core.resourceDestroy(fd);
+        Core.resourceDestroy(src);
+        try {
+            done(name, node);
+        } finally {
+            prop.destroy(node);
+        }
+    }
+    next();
+}
+
+setTimeout(function () {
+    download('big.bin', function () { console.log('download done'); });
+}, 3000);
 ```
 
-**Library Scan Progress**:
-```view
-cloner($core.library.scanProgress, container_z, {
-  label({ caption: fmt(_("Scanning: %d items"), $self.itemsScanned); });
-  bar({ fill: $self.itemsScanned / $self.totalItems; });
-});
-```
+Opening an HTTP URL through `native/fs` requires `"entitlements": {"bypassFileACLRead": true}` in `plugin.json`. `native/fs.read` blocks the plugin while it waits; the sample schedules the next chunk with `setTimeout` so other plugin work can run between reads. For uploads, POST file chunks with `movian/http` and advance `completed` only after each successful response. For a scan, a plugin can count only its own items; core library indexing has no progress property.
 
-**Upload Progress**:
+In `universe.view`, a `cloner` renders the transfer nodes under `$core.docsdemo.transfers`:
+
 ```view
-cloner($core.uploads.active, container_z, {
-  label({ caption: fmt(_("Uploading: %s"), $self.filename); });
-  bar({ fill: $self.bytesSent / $self.totalBytes; });
+widget(container_y, {
+  cloner($core.docsdemo.transfers, container_x, {
+    height: 34;
+    spacing: 20;
+    widget(label, {
+      width: 420;
+      caption: fmt("%s: %d of %d", $self.title, int($self.completed), int($self.total));
+    });
+    widget(bar, {
+      fill: $self.completed / $self.total;
+      color1: [0.2, 0.9, 0.4];
+      color2: [0.2, 0.9, 0.4];
+    });
+  });
 });
 ```
 
 ## System Overlays
+
+**IIR interpolation note**: In `iir(value, divisor, spring)`, a larger divisor is slower. With `spring: true`, values rise immediately and fall smoothly.
 
 ### Audio Volume Display
 
@@ -3374,10 +3343,10 @@ widget(container_x, {
 alpha: iir(changed($core.audio.mastervolume, 2, true), 7);
 ```
 
-- `changed(variable, timeout, initial)` - Detects changes
-- Returns 1.0 when changed, fades to 0.0 after timeout
-- `timeout: 2` - 2 seconds before fade
-- `iir(..., 7)` - Smooth fade with speed 7
+- `changed(value, seconds, suppressFirst)` returns 1 while the value is considered changed, then 0 after the supplied seconds
+- With `suppressFirst: true`, the initial value is not treated as a change
+- `2` is the delay selected by this example, not a default
+- `iir(..., 7)` uses divisor 7; larger divisors are slower
 
 ### Mute Indicator
 
@@ -3613,7 +3582,7 @@ onEvent(activate, deliverEvent($self.eventSink, "OK"));
 bind($view.searchQuery);
 ```
 
-## Performance Optimization Patterns
+## Layout and Interpolation Patterns
 
 ### Layout Constraints
 
@@ -3626,9 +3595,8 @@ widget(layer, {
 ```
 
 **Purpose**:
-- Limit layout recalculation propagation
-- Improve rendering performance
-- Reduce unnecessary updates
+- The parent ignores this widget's requested width when `filterConstraintX` is set and requested height when `filterConstraintY` is set
+- These attributes affect layout; they are not speed settings
 
 ### Smooth Interpolation
 
@@ -3638,9 +3606,9 @@ alpha: iir($nav.currentpage.model.loading, 8);
 
 **`iir()` Function**:
 - Infinite Impulse Response filter
-- Smooth value transitions
-- Parameters: `iir(target_value, speed, absolute)`
-- Higher speed = faster transition
+- Parameters: `iir(value, divisor, spring)`
+- A larger divisor produces a slower transition
+- With `spring: true`, values rise immediately and fall smoothly
 
 ### Conditional Rendering
 
@@ -3651,11 +3619,8 @@ widget(loader, {
 });
 ```
 
-**Benefits**:
-- Components not loaded when hidden
-- Memory savings
-- Faster rendering
-- Automatic lifecycle management
+**Notes**:
+- The source expression selects a component path or an empty string
 
 ### No Initial Transform
 
@@ -3667,10 +3632,8 @@ widget(loader, {
 ```
 
 **Purpose**:
-- Skip initial animation
-- Instant appearance
-- Used for page transitions
-- Improves perceived performance
+- Skip the loader's initial transform
+
 
 ## Best Practices
 
@@ -3697,7 +3660,7 @@ widget(loader, {
 
 ### Performance
 
-1. **Use Constraints**: Apply `filterConstraintX/Y` where appropriate
+1. **Use Layout Filters**: Apply `filterConstraintX/Y` only when the parent should ignore the requested dimension
 2. **Smooth Transitions**: Use `iir()` for all animated values
 3. **Lazy Loading**: Load components only when needed
 4. **Optimize Cloners**: Minimize complexity in cloner templates
@@ -3732,7 +3695,7 @@ widget(label, {
 1. Variable scope (`$ui.*`, `$self.*`, `$clone.*`)
 2. Binding vs assignment (`:=` vs `=`)
 3. Event handler conditions
-4. `iir()` speed (may be too slow)
+4. `iir()` divisor (a larger divisor produces a slower transition)
 
 **Debug Pattern**:
 ```view
@@ -3744,16 +3707,16 @@ widget(label, {
 ### Performance Issues
 
 **Check**:
-1. Missing `filterConstraintX/Y`
+1. Whether the parent layout should ignore a requested dimension
 2. Complex expressions in frequently-updated properties
 3. Too many active cloners
 4. Large images without size constraints
 
-**Optimization**:
+**Layout and subscription example**:
 ```view
 widget(container_y, {
-  filterConstraintY: true;  // Add constraints
-  expediteSubscriptions: true;  // Optimize bindings
+  filterConstraintY: true;  // Parent ignores this widget's requested height
+  expediteSubscriptions: true;  // Give property updates higher priority
   // ...
 });
 ```
@@ -3762,20 +3725,20 @@ widget(container_y, {
 
 ### Overview
 
-Movian's notification system provides **non-intrusive, temporary user feedback** for system events, background operations, and status updates. Unlike modal popups that require user interaction, notifications appear briefly to inform users of events and automatically disappear, maintaining workflow continuity.
+Movian notifications provide **non-modal messages** for system and plugin events. A caller may specify a nonzero delay in seconds; otherwise the notification is not removed automatically.
 
 The notification system consists of two primary components:
 
 1. **User Notifications** - General system messages and event notifications
 2. **Progress Indicators** - Visual feedback for long-running operations
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 114-145)
+**Source Reference**: `glwskins/flat/universe.view` (lines 114-145)
 
 ### Architecture and Integration
 
 #### Location in UI Hierarchy
 
-Notifications are positioned in the bottom section of the screen, above the playdeck but below popups:
+The flat skin's bottom column is ordered as playdeck, notifications, and clipboard copy progress. In the source hierarchy, this column follows the layer containing pages, popups, log, and keyboard.
 
 ```view
 widget(container_y, {
@@ -3787,7 +3750,9 @@ widget(container_y, {
     // Playdeck system
     widget(loader, {
       autohide: true;
-      source: translate($core.media.current.type, ...);
+      source: translate($core.media.current.type, "",
+                        "tracks", "playdecks/" + $ui.orientation + "/tracks.view",
+                        "radio", "playdecks/" + $ui.orientation + "/radio.view");
     });
     
     // User notifications
@@ -3804,41 +3769,41 @@ widget(container_y, {
 ```
 
 **Positioning Strategy**:
-- **Bottom Alignment**: Notifications appear at bottom of screen
-- **Above Playdeck**: Visible even during media playback
-- **Below Popups**: Don't interfere with modal dialogs
+- **Bottom Alignment**: The column is placed at the bottom of the underscan area
+- **Bottom-column order**: Playdeck, notifications, then clipboard copy progress
 - **Dynamic Height**: `delta($ui.universeBottomHeight, getHeight())` tracks total height
 
-**Z-Order Hierarchy** (bottom to top):
+**Drawing order (bottom to top)**:
 ```
 1. Background
 2. Pages
-3. Playdeck
-4. Notifications ← Here
-5. Popups
-6. System Overlays (volume, clock)
+3. Popups, log, and keyboard layer
+4. Bottom column: playdeck, notifications, clipboard copy progress
+5. Volume, information displays, and clock
 ```
 
 ### User Notifications: `cloner($core.notifications.nodes, ...)`
 
 #### Purpose and Functionality
 
-User notifications provide **temporary, non-modal messages** for system events, plugin notifications, and status updates.
+User notifications provide **non-modal messages** for system events, plugin notifications, and status updates. A nonzero caller-supplied delay schedules removal; there is no default duration.
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 114-123)
+**Source Reference**: `glwskins/flat/universe.view` (lines 114-123)
 
 #### Implementation
 
 ```view
-cloner($core.notifications.nodes, container_z, {
-  widget(quad, {
-    color: 0;
-    alpha: 0.6;
-  });
+widget(container_y, {
+  cloner($core.notifications.nodes, container_z, {
+    widget(quad, {
+      color: 0;
+      alpha: 0.6;
+    });
 
-  widget(label, {
-    padding: [2em, 0.5em];
-    caption: $self.text;
+    widget(label, {
+      padding: [2em, 0.5em]; // [horizontal, vertical]
+      caption: $self.text;
+    });
   });
 });
 ```
@@ -3848,15 +3813,14 @@ cloner($core.notifications.nodes, container_z, {
 **Data Source**: `$core.notifications.nodes`
 - **Type**: Array of notification objects managed by Movian core
 - **Content**: Each element represents an active notification
-- **Lifecycle**: Notifications added when triggered, automatically removed after timeout
-- **Automatic Management**: Core handles creation, display duration, and removal
+- **Lifecycle**: Core removes a notification after a nonzero caller-supplied delay; a notification without a delay is not automatically timed out
+- **Automatic Management**: Core manages the timer when a nonzero delay is supplied
 
 **Notification Object Properties**:
-```view
+```text
 $self.text              // Notification message text
-$self.type              // Notification type (info, warning, error)
-$self.timeout           // Display duration (managed by core)
-$self.icon              // Optional icon (if supported)
+$self.type              // Notification type (info, warning, or error)
+$self.icon              // Optional icon, present when supplied
 ```
 
 **Visual Structure**:
@@ -3875,7 +3839,7 @@ $self.icon              // Optional icon (if supported)
 2. **Message Text**:
    ```view
    widget(label, {
-     padding: [2em, 0.5em];    // Vertical: 2em, Horizontal: 0.5em
+     padding: [2em, 0.5em];    // Horizontal: 2em, Vertical: 0.5em
      caption: $self.text;
    });
    ```
@@ -3887,28 +3851,21 @@ $self.icon              // Optional icon (if supported)
 
 **Timeline Example**:
 ```
-t=0.0s: Event occurs (e.g., file saved, download complete)
-        Core creates notification object
-        Object added to $core.notifications.nodes array
-        Cloner creates notification widget
-        Notification appears at bottom of screen
+t=0.0s: Caller adds a notification to $core.notifications.nodes
+        The caller may supply a nonzero delay in seconds
+        Cloner creates the notification widget
 
-t=0.1s: Notification fully visible
-        User continues working (no interaction required)
-
-t=3.0s: Timeout expires (typical duration)
-        Core removes notification from array
-        Cloner automatically destroys widget
-        Notification fades out and disappears
+t=caller-supplied delay: Core removes the notification from the array
+        Cloner removes the corresponding widget
 ```
+If no delay is given, the notification is not removed automatically.
 
 **State Diagram**:
 ```mermaid
 stateDiagram-v2
     [*] --> Created: Event triggers
     Created --> Visible: Added to array
-    Visible --> Visible: Display duration
-    Visible --> Removed: Timeout expires
+    Visible --> Removed: Nonzero caller-supplied delay elapses
     Removed --> [*]: Widget destroyed
 ```
 
@@ -3928,38 +3885,42 @@ stateDiagram-v2
 
 **Plugin Notifications** (from JavaScript):
 ```javascript
-// JavaScript plugin code
-showNotification("Download complete: " + filename, 3000);
-showNotification("Error: " + errorMessage, 5000, "error");
+// notify(text, delaySeconds[, icon]); this API creates info notifications
+var popup = require('movian/popup');
+popup.notify("Download complete: " + filename, 3);
+popup.notify("Error: " + errorMessage, 5);
 ```
 
 #### Multiple Notification Handling
 
-When multiple notifications are active, they stack vertically:
+Each cloner item is a `container_z`; the parent `container_y` stacks notification items vertically:
 
 ```view
-cloner($core.notifications.nodes, container_z, {
-  // Each notification is a separate container_z
-  // Stacked vertically by parent container_y
+widget(container_y, {
+  cloner($core.notifications.nodes, container_z, {
+    widget(label, {
+      caption: $self.text;
+    });
+  });
 });
 ```
 
 **Stacking Behavior**:
-- **Newest on Top**: Latest notifications appear above older ones
+- **Newest at Bottom**: New notifications are appended below older ones
 - **Automatic Layout**: Parent `container_y` handles vertical spacing
-- **Independent Lifecycle**: Each notification has its own timeout
-- **Smooth Transitions**: Notifications fade in/out independently
+- **Independent Lifecycle**: Each notification has its own caller-supplied delay
+- **Transitions**: No appearance animation is guaranteed
 
 **Visual Example**:
 ```
 ┌─────────────────────────────────┐
-│ Download complete: video.mp4    │  ← Newest (3s remaining)
+│ Connected to network            │  ← Oldest
 └─────────────────────────────────┘
 ┌─────────────────────────────────┐
-│ File saved successfully         │  ← Older (1s remaining)
+│ File saved successfully         │  ← Older
 └─────────────────────────────────┘
 ┌─────────────────────────────────┐
-│ Connected to network            │  ← Oldest (about to disappear)
+│ Download complete: video.mp4    │  ← Newest
 └─────────────────────────────────┘
 ```
 
@@ -3969,38 +3930,40 @@ cloner($core.notifications.nodes, container_z, {
 
 Progress indicators provide **visual feedback for long-running operations**, showing both progress percentage and operation details. Unlike simple notifications, progress indicators remain visible until the operation completes.
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 125-145)
+**Source Reference**: `glwskins/flat/universe.view` (lines 125-145)
 
 #### Implementation
 
 ```view
-cloner($core.clipboard.copyprogress, container_z, {
-  quad({
-    color: 0;
-    alpha: 0.6;
-  });
-
-  hbox({
-    margin: [2em, 0.5em];
-    spacing: 2em;
-
-    label({
-      caption: fmt(_("Copying %d files"), $self.files);
+widget(container_y, {
+  cloner($core.clipboard.copyprogress, container_z, {
+    quad({
+      color: 0;
+      alpha: 0.6;
     });
 
-    vbox({
-      space(1);
-      zbox({
-        quad({
-          color: 0;
-        });
-        bar({
-          fill: $self.completed / $self.total;
-          color1: 1;
-          color2: 1;
-        });
+    hbox({
+      margin: [2em, 0.5em]; // [horizontal, vertical]
+      spacing: 2em;
+
+      label({
+        caption: fmt(_("Copying %d files"), $self.files);
       });
-      space(1);
+
+      vbox({
+        space(1);
+        zbox({
+          quad({
+            color: 0;
+          });
+          bar({
+            fill: $self.completed / $self.total;
+            color1: 1;
+            color2: 1;
+          });
+        });
+        space(1);
+      });
     });
   });
 });
@@ -4009,18 +3972,16 @@ cloner($core.clipboard.copyprogress, container_z, {
 #### How It Works
 
 **Data Source**: `$core.clipboard.copyprogress`
-- **Type**: Array of progress operation objects
-- **Content**: Each element represents an active long-running operation
-- **Lifecycle**: Added when operation starts, removed when complete
-- **Real-time Updates**: Progress values update continuously
+- **Type**: Array of active clipboard file-copy operations
+- **Content**: Each element represents a copy operation
+- **Lifecycle**: Added when a copy starts, removed when it completes
+- **Updates**: `completed` and `total` contain byte counts; `completed` advances as chunks are copied
 
 **Progress Object Properties**:
-```view
-$self.files             // Number of files being processed
-$self.completed         // Number of bytes/items completed
-$self.total             // Total bytes/items to process
-$self.operation         // Operation type (copy, move, delete, etc.)
-$self.currentFile       // Current file being processed (optional)
+```text
+$self.files             // Number of files being copied
+$self.completed         // Bytes copied so far
+$self.total             // Total bytes to copy
 ```
 
 **Visual Structure**:
@@ -4103,12 +4064,11 @@ fill: $self.completed / $self.total;
 
 **Real-time Updates**:
 - `$self.completed` updates continuously during operation
-- Bar widget automatically re-renders with new fill value
-- Smooth visual progress indication
+- The `fill` expression reads the current byte counts
 
 #### Progress Indicator Lifecycle
 
-**Timeline Example**:
+**Example timeline**:
 ```
 t=0.0s: User initiates file copy operation
         Core creates progress object
@@ -4145,38 +4105,29 @@ stateDiagram-v2
     Complete --> [*]: Widget removed
 ```
 
-#### Use Cases
+#### Other Progress Indicator Use Cases
 
-**File Operations**:
-- **Copy**: Copying files between directories
-- **Move**: Moving files to new location
-- **Delete**: Deleting multiple files
-- **Download**: Downloading files from network
-
-**Media Operations**:
-- **Transcoding**: Converting media formats
-- **Scanning**: Scanning media library
-- **Indexing**: Building search indexes
-
-**Network Operations**:
-- **Upload**: Uploading files to server
-- **Sync**: Synchronizing with remote service
-- **Backup**: Creating backups
+The core `$core.clipboard.copyprogress` property tracks clipboard file-copy operations. Other progress indicators require plugin-owned properties; the core does not provide generic download, upload, scan, sync, or backup progress fields. (The plugin-defined example above demonstrates one way to publish custom progress properties.)
 
 #### Multiple Progress Indicators
 
-Like notifications, multiple progress indicators can be active simultaneously:
+Each cloner item is a `container_z`; the parent `container_y` stacks progress items:
 
 ```view
-cloner($core.clipboard.copyprogress, container_z, {
-  // Each operation is a separate container_z
-  // Stacked vertically by parent container_y
+widget(container_y, {
+  cloner($core.clipboard.copyprogress, container_z, {
+    widget(bar, {
+      fill: $self.completed / $self.total;
+      color1: 1;
+      color2: 1;
+    });
+  });
 });
 ```
 
 **Stacking Behavior**:
 - **Independent Operations**: Each has its own progress tracking
-- **Vertical Stacking**: Newest operations appear on top
+- **Vertical Stacking**: New operations are appended at the bottom of the parent `container_y`
 - **Simultaneous Display**: Multiple operations visible at once
 - **Individual Completion**: Each disappears when its operation completes
 
@@ -4195,7 +4146,7 @@ cloner($core.clipboard.copyprogress, container_z, {
 #### Design Principles
 
 1. **Non-Intrusive**: Don't block user workflow
-2. **Temporary**: Automatically disappear after timeout
+2. **Caller-Supplied Delay**: A nonzero delay schedules removal; there is no default duration
 3. **Informative**: Provide clear, concise messages
 4. **Consistent**: Use standard styling and positioning
 5. **Stackable**: Support multiple simultaneous notifications
@@ -4206,28 +4157,27 @@ cloner($core.clipboard.copyprogress, container_z, {
 - **Background**: Black quad with 60% opacity
 - **Text Color**: White (default)
 - **Padding**: Generous spacing for readability
-- **Position**: Bottom of screen, above playdeck
-- **Z-Order**: Below popups, above content
+- **Position**: Bottom column, with playdeck before notifications and clipboard progress
+- **Drawing order**: the bottom column is drawn over pages, popups, the log window and the keyboard
 
 **Differentiation**:
 - **Notifications**: Simple text message
-- **Progress**: Text + progress bar
+- **Progress**: Clipboard file count, byte counts, and progress bar
 
 #### Performance Considerations
 
-**Efficient Rendering**:
+**Property Update Priority**:
 ```view
 expediteSubscriptions: true;
 ```
-- Applied to parent container
-- Optimizes data binding updates
-- Reduces rendering overhead for frequent updates
+- Applied to a widget whose property updates should have higher priority
+- This is a scheduling priority, not a measured rendering optimization
 
 **Automatic Cleanup**:
 - Core manages notification lifecycle
 - Widgets automatically destroyed when removed from array
 - No manual cleanup required
-- Memory efficient
+
 
 #### Integration with Core System
 
@@ -4235,8 +4185,8 @@ expediteSubscriptions: true;
 - Create notification/progress objects
 - Add to appropriate array (`$core.notifications.nodes` or `$core.clipboard.copyprogress`)
 - Update progress values in real-time
-- Remove objects after timeout or completion
-- Manage display duration and timing
+- Remove notifications after a nonzero caller-supplied delay and progress objects when copy operations finish
+- Use caller-supplied delays; no default notification duration is described here
 
 **Skin Responsibilities**:
 - Define visual appearance
@@ -4282,7 +4232,7 @@ cloner($core.notifications.nodes, container_z, {
     widget(icon, {
       source: translate($self.type, "",
                         "info", "skin://icons/ic_info_48px.svg",
-                        "warning", "skin://icons/ic_warning_48px.svg",
+                        "warning", "skin://icons/ic_error_48px.svg",
                         "error", "skin://icons/ic_error_48px.svg");
       size: 1.5em;
     });
@@ -4323,7 +4273,7 @@ cloner($core.clipboard.copyprogress, container_z, {
     });
     
     label({
-      caption: fmt("%d%%", ($self.completed / $self.total) * 100);
+      caption: fmt("%d%%", int(($self.completed * 100) / $self.total));
       width: 3em;
       align: right;
     });
@@ -4331,7 +4281,7 @@ cloner($core.clipboard.copyprogress, container_z, {
 });
 ```
 
-**With Current File Display**:
+**Progress Summary**:
 ```view
 cloner($core.clipboard.copyprogress, container_z, {
   quad({ color: 0; alpha: 0.6; });
@@ -4345,9 +4295,10 @@ cloner($core.clipboard.copyprogress, container_z, {
     });
     
     label({
-      caption: $self.currentFile;
+      caption: fmt(_("%d of %d MB"),
+                   int($self.completed / 1048576),
+                   int($self.total / 1048576));
       alpha: 0.7;
-      size: 0.8em;
       maxlines: 1;
       ellipsize: true;
     });
@@ -4370,39 +4321,39 @@ cloner($core.clipboard.copyprogress, container_z, {
 
 1. **Keep Messages Brief**: Short, clear text
 2. **Use Localization**: Wrap text in `_()` for translation
-3. **Provide Context**: Include relevant details (file count, operation type)
+3. **Provide Context**: Include details available from the notification or plugin-owned properties
 4. **Avoid Overuse**: Don't spam users with notifications
-5. **Appropriate Duration**: 3-5 seconds for most notifications
+5. **Appropriate Duration**: Choose a caller-supplied delay; there is no default duration
 
 #### Progress Indicator Design
 
 1. **Show Progress**: Always include visual progress bar
-2. **Provide Details**: Show operation type and item count
-3. **Update Frequently**: Ensure smooth progress updates
+2. **Provide Details**: Show available data, such as clipboard copy file count or plugin-owned details
+3. **Update from Source Data**: Publish the available progress values as they change
 4. **Complete Feedback**: Brief notification when operation completes
 5. **Error Handling**: Show error notifications if operation fails
 
 #### Performance
 
-1. **Optimize Bindings**: Use `expediteSubscriptions: true`
+1. **Update Priority**: `expediteSubscriptions: true` gives this widget's property updates higher priority. It changes update priority only.
 2. **Minimize Complexity**: Keep notification UI simple
 3. **Efficient Updates**: Avoid expensive operations in notification widgets
 4. **Automatic Cleanup**: Rely on core for lifecycle management
 
 ## Summary
 
-Movian's skin architecture provides a powerful, flexible system for complete UI customization:
+Movian's skin architecture provides a system for UI customization:
 
 - **universe.view** serves as the root orchestrator
 - **Component loading** supports static, conditional, and animated patterns
 - **Page system** enables dynamic, type-based content display
 - **Popup system** provides modal dialogs and user interaction
 - **Playdeck system** adapts media controls to orientation and media type
-- **Notification system** offers non-intrusive user feedback through temporary messages and progress indicators
+- **Notification system** offers non-modal user feedback, with clipboard file-copy progress indicators
 - **System overlays** provide audio, info, and status displays
-- **Performance patterns** ensure smooth, responsive UI
 
-Understanding these architectural patterns enables creation of sophisticated, professional-quality Movian skins that integrate seamlessly with the core system.
+
+These examples cover the main parts of the flat skin architecture.
 
 ## See Also
 

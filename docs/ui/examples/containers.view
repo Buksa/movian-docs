@@ -1,8 +1,8 @@
 // Container Widgets Example
 // Demonstrates container_x, container_y, container_z usage
 
-// Example 1: Horizontal Container (container_x)
-widget(container_y, {
+// Root: scrollable vertical list
+widget(list_y, {
     spacing: 2em;
     padding: 2em;
     
@@ -15,6 +15,7 @@ widget(container_y, {
     
     // Horizontal container example
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -52,6 +53,7 @@ widget(container_y, {
     
     // Vertical container example
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -60,23 +62,27 @@ widget(container_y, {
             bold: true;
         });
         
-        widget(container_y, {
-            spacing: 0.5em;
-            width: 10em;
-            
-            widget(quad, {
-                color: "#FF0000";
-                height: 2em;
-            });
-            
-            widget(quad, {
-                color: "#00FF00";
-                height: 2em;
-            });
-            
-            widget(quad, {
-                color: "#0000FF";
-                height: 2em;
+        widget(container_x, {
+            height: 8em;
+            widget(container_y, {
+                focusable: true;
+                spacing: 0.5em;
+                width: 10em;
+
+                widget(quad, {
+                    color: "#FF0000";
+                    height: 2em;
+                });
+
+                widget(quad, {
+                    color: "#00FF00";
+                    height: 2em;
+                });
+
+                widget(quad, {
+                    color: "#0000FF";
+                    height: 2em;
+                });
             });
         });
         
@@ -89,6 +95,7 @@ widget(container_y, {
     
     // Z-axis container example (layering)
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -97,29 +104,31 @@ widget(container_y, {
             bold: true;
         });
         
-        widget(container_z, {
-            width: 15em;
-            height: 10em;
-            
-            // Background layer
-            widget(quad, {
-                color: "#333333";
-            });
-            
-            // Middle layer - semi-transparent overlay
-            widget(quad, {
-                color: "#FF0000";
-                alpha: 0.5;
-                margin: [1em, 1em];
-            });
-            
-            // Top layer - text
-            widget(label, {
-                caption: "Layered Content";
-                align: center;
-                sizeScale: 1.5;
-                color: 1.0;
-                outline: true;
+        widget(container_x, {
+            widget(container_z, {
+                width: 15em;
+                height: 10em;
+
+                // Background layer
+                widget(quad, {
+                    color: "#333333";
+                });
+
+                // Middle layer - semi-transparent overlay
+                widget(quad, {
+                    color: "#FF0000";
+                    alpha: 0.5;
+                    margin: [1em, 1em];
+                });
+
+                // Top layer - text
+                widget(label, {
+                    caption: "Layered Content";
+                    align: center;
+                    sizeScale: 1.5;
+                    color: 1.0;
+                    outline: true;
+                });
             });
         });
         
@@ -132,6 +141,7 @@ widget(container_y, {
     
     // Nested containers example
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -141,6 +151,7 @@ widget(container_y, {
         });
         
         widget(container_y, {
+            focusable: true;
             spacing: 1em;
             
             // Row 1
@@ -217,6 +228,7 @@ widget(container_y, {
     
     // Container with alignment
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -226,6 +238,7 @@ widget(container_y, {
         });
         
         widget(container_y, {
+            focusable: true;
             spacing: 1em;
             
             // Left aligned
@@ -240,7 +253,7 @@ widget(container_y, {
                 
                 widget(label, {
                     caption: "Left aligned";
-                    padding: [0, 1em];
+                    padding: [1em, 0];
                 });
             });
             
@@ -256,7 +269,7 @@ widget(container_y, {
                 
                 widget(label, {
                     caption: "Center aligned";
-                    padding: [0, 1em];
+                    padding: [1em, 0];
                 });
             });
             
@@ -272,7 +285,7 @@ widget(container_y, {
                 
                 widget(label, {
                     caption: "Right aligned";
-                    padding: [0, 1em];
+                    padding: [1em, 0];
                 });
             });
         });
@@ -280,6 +293,7 @@ widget(container_y, {
     
     // Container with spacing and padding
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -288,55 +302,58 @@ widget(container_y, {
             bold: true;
         });
         
-        widget(container_z, {
-            width: 20em;
-            
-            // Background to show padding
-            widget(quad, {
-                color: "#222222";
-            });
-            
-            // Container with padding
-            widget(container_y, {
-                padding: 1em;
-                spacing: 0.5em;
+        widget(container_x, {
+            widget(container_z, {
+                width: 20em;
                 
-                widget(container_z, {
-                    height: 2em;
-                    
-                    widget(quad, {
-                        color: "#FF0000";
-                    });
-                    
-                    widget(label, {
-                        caption: "Item 1";
-                        align: center;
-                    });
+                // Background to show padding
+                widget(quad, {
+                    color: "#222222";
                 });
                 
-                widget(container_z, {
-                    height: 2em;
-                    
-                    widget(quad, {
-                        color: "#00FF00";
+                // Container with padding
+                widget(container_y, {
+                    focusable: true;
+                    padding: 1em;
+                    spacing: 0.5em;
+
+                    widget(container_z, {
+                        height: 2em;
+
+                        widget(quad, {
+                            color: "#FF0000";
+                        });
+
+                        widget(label, {
+                            caption: "Item 1";
+                            align: center;
+                        });
                     });
-                    
-                    widget(label, {
-                        caption: "Item 2";
-                        align: center;
+
+                    widget(container_z, {
+                        height: 2em;
+
+                        widget(quad, {
+                            color: "#00FF00";
+                        });
+
+                        widget(label, {
+                            caption: "Item 2";
+                            align: center;
+                        });
                     });
-                });
-                
-                widget(container_z, {
-                    height: 2em;
-                    
-                    widget(quad, {
-                        color: "#0000FF";
-                    });
-                    
-                    widget(label, {
-                        caption: "Item 3";
-                        align: center;
+
+                    widget(container_z, {
+                        height: 2em;
+
+                        widget(quad, {
+                            color: "#0000FF";
+                        });
+
+                        widget(label, {
+                            caption: "Item 3";
+                            align: center;
+                        });
                     });
                 });
             });

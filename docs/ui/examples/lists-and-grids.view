@@ -1,7 +1,8 @@
 // Lists and Grids Example
 // Demonstrates list_x, list_y, and cloner for data presentation
+// Use as a page view; the cloner source is `$self.model.nodes`.
 
-widget(container_y, {
+widget(list_y, {
     spacing: 2em;
     padding: 2em;
     
@@ -35,18 +36,19 @@ widget(container_y, {
                 padding: 0.5em;
                 
                 // Static list items
+                // Add onEvent() to make these items perform an action.
                 widget(container_z, {
                     height: 3em;
                     focusable: true;
                     
                     widget(quad, {
                         color: "#444444";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                     });
                     
                     widget(label, {
                         caption: "List Item 1";
-                        padding: [0, 1em];
+                        padding: [1em, 0];
                         align: left;
                     });
                 });
@@ -57,12 +59,12 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#444444";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                     });
                     
                     widget(label, {
                         caption: "List Item 2";
-                        padding: [0, 1em];
+                        padding: [1em, 0];
                         align: left;
                     });
                 });
@@ -73,12 +75,12 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#444444";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                     });
                     
                     widget(label, {
                         caption: "List Item 3";
-                        padding: [0, 1em];
+                        padding: [1em, 0];
                         align: left;
                     });
                 });
@@ -89,12 +91,12 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#444444";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                     });
                     
                     widget(label, {
                         caption: "List Item 4";
-                        padding: [0, 1em];
+                        padding: [1em, 0];
                         align: left;
                     });
                 });
@@ -105,12 +107,12 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#444444";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                     });
                     
                     widget(label, {
                         caption: "List Item 5";
-                        padding: [0, 1em];
+                        padding: [1em, 0];
                         align: left;
                     });
                 });
@@ -153,7 +155,7 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#FF6600";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                     });
                     
                     widget(label, {
@@ -168,7 +170,7 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#FF6600";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                     });
                     
                     widget(label, {
@@ -183,7 +185,7 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#FF6600";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                     });
                     
                     widget(label, {
@@ -198,7 +200,7 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#FF6600";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                     });
                     
                     widget(label, {
@@ -213,7 +215,7 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#FF6600";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                     });
                     
                     widget(label, {
@@ -254,21 +256,21 @@ widget(container_y, {
                 padding: 0.5em;
                 
                 // Cloner creates items from data source
-                cloner($page.model.items, container_z, {
+                cloner($self.model.nodes, container_z, {
                     height: 4em;
                     focusable: true;
                     
                     widget(quad, {
-                        color: $self.color || "#444444";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                        color: "#444444";
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                     });
                     
                     widget(container_x, {
-                        padding: [0, 1em];
+                        padding: [1em, 0];
                         spacing: 1em;
                         
                         widget(image, {
-                            source: $self.icon || "dataroot://resources/svg/Movie.svg";
+                            source: $self.metadata.icon ?? "dataroot://res/svg/Movie.svg";
                             width: 3em;
                             height: 3em;
                         });
@@ -277,15 +279,15 @@ widget(container_y, {
                             spacing: 0.2em;
                             
                             widget(label, {
-                                caption: $self.title || "Untitled";
+                                caption: $self.metadata.title ?? "Untitled";
                                 bold: true;
                             });
                             
                             widget(label, {
-                                caption: $self.subtitle || "";
+                                caption: $self.metadata.description ?? "";
                                 sizeScale: 0.9;
                                 color: 0.7;
-                                hidden: !$self.subtitle;
+                                hidden: !$self.metadata.description;
                             });
                         });
                     });
@@ -296,7 +298,7 @@ widget(container_y, {
         });
         
         widget(label, {
-            caption: "List items generated from $page.model.items using cloner";
+            caption: "List items generated from $self.model.nodes using cloner";
             sizeScale: 0.9;
             color: 0.7;
         });
@@ -332,7 +334,7 @@ widget(container_y, {
                         
                         widget(quad, {
                             color: "#FF0000";
-                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                         });
                         
                         widget(container_y, {
@@ -340,7 +342,7 @@ widget(container_y, {
                             spacing: 0.3em;
                             
                             widget(image, {
-                                source: "dataroot://resources/svg/Movie.svg";
+                                source: "dataroot://res/svg/Movie.svg";
                                 height: 3em;
                                 aspectConstraint: true;
                                 align: center;
@@ -359,7 +361,7 @@ widget(container_y, {
                         
                         widget(quad, {
                             color: "#00FF00";
-                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                         });
                         
                         widget(container_y, {
@@ -367,7 +369,7 @@ widget(container_y, {
                             spacing: 0.3em;
                             
                             widget(image, {
-                                source: "dataroot://resources/svg/Movie.svg";
+                                source: "dataroot://res/svg/Movie.svg";
                                 height: 3em;
                                 aspectConstraint: true;
                                 align: center;
@@ -386,7 +388,7 @@ widget(container_y, {
                         
                         widget(quad, {
                             color: "#0000FF";
-                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                         });
                         
                         widget(container_y, {
@@ -394,7 +396,7 @@ widget(container_y, {
                             spacing: 0.3em;
                             
                             widget(image, {
-                                source: "dataroot://resources/svg/Movie.svg";
+                                source: "dataroot://res/svg/Movie.svg";
                                 height: 3em;
                                 aspectConstraint: true;
                                 align: center;
@@ -418,7 +420,7 @@ widget(container_y, {
                         
                         widget(quad, {
                             color: "#FFFF00";
-                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                         });
                         
                         widget(container_y, {
@@ -426,7 +428,7 @@ widget(container_y, {
                             spacing: 0.3em;
                             
                             widget(image, {
-                                source: "dataroot://resources/svg/Settings.svg";
+                                source: "dataroot://res/svg/Settings.svg";
                                 height: 3em;
                                 aspectConstraint: true;
                                 align: center;
@@ -445,7 +447,7 @@ widget(container_y, {
                         
                         widget(quad, {
                             color: "#FF00FF";
-                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                         });
                         
                         widget(container_y, {
@@ -453,7 +455,7 @@ widget(container_y, {
                             spacing: 0.3em;
                             
                             widget(image, {
-                                source: "dataroot://resources/svg/Settings.svg";
+                                source: "dataroot://res/svg/Settings.svg";
                                 height: 3em;
                                 aspectConstraint: true;
                                 align: center;
@@ -472,7 +474,7 @@ widget(container_y, {
                         
                         widget(quad, {
                             color: "#00FFFF";
-                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4, true);
+                            alpha: 0.6 + 0.4 * iir(isNavFocused() + isHovered(), 4);
                         });
                         
                         widget(container_y, {
@@ -480,7 +482,7 @@ widget(container_y, {
                             spacing: 0.3em;
                             
                             widget(image, {
-                                source: "dataroot://resources/svg/Settings.svg";
+                                source: "dataroot://res/svg/Settings.svg";
                                 height: 3em;
                                 aspectConstraint: true;
                                 align: center;
@@ -532,50 +534,50 @@ widget(container_y, {
                     widget(container_z, {
                         height: 3em;
                         focusable: true;
-                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4, true); });
-                        widget(label, { caption: "Scrollable Item 1"; padding: [0, 1em]; });
+                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4); });
+                        widget(label, { caption: "Scrollable Item 1"; padding: [1em, 0]; });
                     });
                     
                     widget(container_z, {
                         height: 3em;
                         focusable: true;
-                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4, true); });
-                        widget(label, { caption: "Scrollable Item 2"; padding: [0, 1em]; });
+                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4); });
+                        widget(label, { caption: "Scrollable Item 2"; padding: [1em, 0]; });
                     });
                     
                     widget(container_z, {
                         height: 3em;
                         focusable: true;
-                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4, true); });
-                        widget(label, { caption: "Scrollable Item 3"; padding: [0, 1em]; });
+                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4); });
+                        widget(label, { caption: "Scrollable Item 3"; padding: [1em, 0]; });
                     });
                     
                     widget(container_z, {
                         height: 3em;
                         focusable: true;
-                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4, true); });
-                        widget(label, { caption: "Scrollable Item 4"; padding: [0, 1em]; });
+                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4); });
+                        widget(label, { caption: "Scrollable Item 4"; padding: [1em, 0]; });
                     });
                     
                     widget(container_z, {
                         height: 3em;
                         focusable: true;
-                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4, true); });
-                        widget(label, { caption: "Scrollable Item 5"; padding: [0, 1em]; });
+                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4); });
+                        widget(label, { caption: "Scrollable Item 5"; padding: [1em, 0]; });
                     });
                     
                     widget(container_z, {
                         height: 3em;
                         focusable: true;
-                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4, true); });
-                        widget(label, { caption: "Scrollable Item 6"; padding: [0, 1em]; });
+                        widget(quad, { color: "#444444"; alpha: 0.6 + 0.4 * iir(isNavFocused(), 4); });
+                        widget(label, { caption: "Scrollable Item 6"; padding: [1em, 0]; });
                     });
                 });
             });
             
             // Scrollbar
             widget(slider_y, {
-                bind: "scrollableList";
+                bind("scrollableList");
                 width: 24;
                 focusable: 0.2 * canScroll();
                 alpha: iir(canScroll(), 16);

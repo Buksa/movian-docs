@@ -1,7 +1,9 @@
 // Interactive Elements Example
 // Demonstrates focusable widgets, event handling, and user interaction
+// Use `$view` for view-local state; `$self.model.nodes` is page data.
 
-widget(container_y, {
+// Root: scrollable vertical list
+widget(list_y, {
     spacing: 2em;
     padding: 2em;
     
@@ -33,7 +35,7 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#FF6600";
-                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                 });
                 
                 widget(label, {
@@ -48,7 +50,7 @@ widget(container_y, {
                     alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
                 });
                 
-                onEvent(activate, navOpen("page:button1"));
+                onEvent(activate, navOpen("page:home"));
             });
             
             // Button 2
@@ -59,7 +61,7 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#0066FF";
-                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                 });
                 
                 widget(label, {
@@ -74,7 +76,7 @@ widget(container_y, {
                     alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
                 });
                 
-                onEvent(activate, navOpen("page:button2"));
+                onEvent(activate, navOpen("page:home"));
             });
             
             // Button 3
@@ -85,7 +87,7 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#00CC66";
-                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                 });
                 
                 widget(label, {
@@ -100,7 +102,7 @@ widget(container_y, {
                     alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
                 });
                 
-                onEvent(activate, navOpen("page:button3"));
+                onEvent(activate, navOpen("page:home"));
             });
         });
         
@@ -132,11 +134,11 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#333333";
-                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                 });
                 
                 widget(image, {
-                    source: "dataroot://resources/svg/Play.svg";
+                    source: "dataroot://res/svg/Play.svg";
                     margin: [0.8em, 0.8em];
                     color: 0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed());
                 });
@@ -147,7 +149,10 @@ widget(container_y, {
                     alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
                 });
                 
-                onEvent(activate, navOpen("action:play"));
+                onEvent(activate, {
+                    $view.iconAction = "Play";
+                    fireEvent(event("Play"));
+                });
             });
             
             // Pause button
@@ -158,11 +163,11 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#333333";
-                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                 });
                 
                 widget(image, {
-                    source: "dataroot://resources/svg/Pause.svg";
+                    source: "dataroot://res/svg/Pause.svg";
                     margin: [0.8em, 0.8em];
                     color: 0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed());
                 });
@@ -173,7 +178,10 @@ widget(container_y, {
                     alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
                 });
                 
-                onEvent(activate, navOpen("action:pause"));
+                onEvent(activate, {
+                    $view.iconAction = "Pause";
+                    fireEvent(event("Pause"));
+                });
             });
             
             // Settings button
@@ -184,11 +192,11 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#333333";
-                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                 });
                 
                 widget(image, {
-                    source: "dataroot://resources/svg/Settings.svg";
+                    source: "dataroot://res/svg/Settings.svg";
                     margin: [0.8em, 0.8em];
                     color: 0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed());
                 });
@@ -199,12 +207,14 @@ widget(container_y, {
                     alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
                 });
                 
-                onEvent(activate, navOpen("settings:start"));
+                onEvent(activate, {
+                    $view.iconAction = "Settings";
+                });
             });
         });
         
         widget(label, {
-            caption: "Icon-based buttons with visual feedback";
+            caption: $view.iconAction ? "Last action: " + $view.iconAction : "Icon-based buttons with visual feedback";
             sizeScale: 0.9;
             color: 0.7;
         });
@@ -230,12 +240,12 @@ widget(container_y, {
                 height: 3em;
                 
                 widget(quad, {
-                    color: $page.model.toggle1 ? "#00CC00" : "#CC0000";
-                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                    color: $view.toggle1 ? "#00CC00" : "#CC0000";
+                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                 });
                 
                 widget(label, {
-                    caption: $page.model.toggle1 ? "Enabled" : "Disabled";
+                    caption: $view.toggle1 ? "Enabled" : "Disabled";
                     align: center;
                 });
                 
@@ -246,7 +256,7 @@ widget(container_y, {
                 });
                 
                 onEvent(activate, {
-                    $page.model.toggle1 = !$page.model.toggle1;
+                    $view.toggle1 = !$view.toggle1;
                 });
             });
             
@@ -257,12 +267,12 @@ widget(container_y, {
                 height: 3em;
                 
                 widget(quad, {
-                    color: $page.model.toggle2 ? "#0066FF" : "#666666";
-                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                    color: $view.toggle2 ? "#0066FF" : "#666666";
+                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                 });
                 
                 widget(label, {
-                    caption: $page.model.toggle2 ? "Active" : "Inactive";
+                    caption: $view.toggle2 ? "Active" : "Inactive";
                     align: center;
                 });
                 
@@ -273,7 +283,7 @@ widget(container_y, {
                 });
                 
                 onEvent(activate, {
-                    $page.model.toggle2 = !$page.model.toggle2;
+                    $view.toggle2 = !$view.toggle2;
                 });
             });
         });
@@ -313,15 +323,15 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#444444";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                     });
                     
                     widget(container_x, {
-                        padding: [0, 1em];
+                        padding: [1em, 0];
                         spacing: 1em;
                         
                         widget(image, {
-                            source: "dataroot://resources/svg/Movie.svg";
+                            source: "dataroot://res/svg/Movie.svg";
                             width: 3em;
                             height: 3em;
                             color: 0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed());
@@ -349,7 +359,7 @@ widget(container_y, {
                         alpha: 0.6 * (isHovered() + isNavFocused() + isPressed());
                     });
                     
-                    onEvent(activate, navOpen("movie:1"));
+                    onEvent(activate, navOpen("page:home"));
                 });
                 
                 // List item 2
@@ -359,15 +369,15 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#444444";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                     });
                     
                     widget(container_x, {
-                        padding: [0, 1em];
+                        padding: [1em, 0];
                         spacing: 1em;
                         
                         widget(image, {
-                            source: "dataroot://resources/svg/Movie.svg";
+                            source: "dataroot://res/svg/Movie.svg";
                             width: 3em;
                             height: 3em;
                             color: 0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed());
@@ -395,7 +405,7 @@ widget(container_y, {
                         alpha: 0.6 * (isHovered() + isNavFocused() + isPressed());
                     });
                     
-                    onEvent(activate, navOpen("movie:2"));
+                    onEvent(activate, navOpen("page:home"));
                 });
                 
                 // List item 3
@@ -405,15 +415,15 @@ widget(container_y, {
                     
                     widget(quad, {
                         color: "#444444";
-                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                        alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                     });
                     
                     widget(container_x, {
-                        padding: [0, 1em];
+                        padding: [1em, 0];
                         spacing: 1em;
                         
                         widget(image, {
-                            source: "dataroot://resources/svg/Movie.svg";
+                            source: "dataroot://res/svg/Movie.svg";
                             width: 3em;
                             height: 3em;
                             color: 0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed());
@@ -441,7 +451,7 @@ widget(container_y, {
                         alpha: 0.6 * (isHovered() + isNavFocused() + isPressed());
                     });
                     
-                    onEvent(activate, navOpen("movie:3"));
+                    onEvent(activate, navOpen("page:home"));
                 });
             });
         });
@@ -474,7 +484,7 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#FF6600";
-                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed(), 4, true);
+                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed(), 4);
                 });
                 
                 widget(label, {
@@ -482,7 +492,7 @@ widget(container_y, {
                     align: center;
                 });
                 
-                onEvent(activate, navOpen("event:activate"));
+                onEvent(activate, navOpen("page:home"));
             });
             
             // Cancel event
@@ -493,7 +503,7 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#CC0000";
-                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed(), 4, true);
+                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed(), 4);
                 });
                 
                 widget(label, {
@@ -501,12 +511,13 @@ widget(container_y, {
                     align: center;
                 });
                 
-                onEvent(cancel, navOpen("event:cancel"));
+                onEvent(activate, navOpen("page:home"));
+                onEvent(cancel, navOpen("page:home"));
             });
         });
         
         widget(label, {
-            caption: "Different event types: activate (Enter/Click), cancel (Back/Escape)";
+            caption: "Different event types: activate (Enter/Click), cancel (Escape)";
             sizeScale: 0.9;
             color: 0.7;
         });
@@ -533,7 +544,7 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#00CC00";
-                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed(), 4, true);
+                    alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed(), 4);
                 });
                 
                 widget(label, {
@@ -541,7 +552,9 @@ widget(container_y, {
                     align: center;
                 });
                 
-                onEvent(activate, navOpen("action:enabled"));
+                onEvent(activate, {
+                    $view.allowAction = !$view.allowAction;
+                });
             });
             
             // Disabled button (not focusable)
@@ -564,22 +577,22 @@ widget(container_y, {
             
             // Conditionally enabled
             widget(container_z, {
-                focusable: $page.model.allowAction;
+                focusable: $view.allowAction;
                 width: 10em;
                 height: 3em;
                 
                 widget(quad, {
-                    color: $page.model.allowAction ? "#0066FF" : "#666666";
-                    alpha: $page.model.allowAction ? (0.6 + 0.4 * iir(isNavFocused() + isPressed(), 4, true)) : 0.3;
+                    color: $view.allowAction ? "#0066FF" : "#666666";
+                    alpha: $view.allowAction ? (0.6 + 0.4 * iir(isNavFocused() + isPressed(), 4)) : 0.3;
                 });
                 
                 widget(label, {
                     caption: "Conditional";
                     align: center;
-                    color: $page.model.allowAction ? 1.0 : 0.5;
+                    color: $view.allowAction ? 1.0 : 0.5;
                 });
                 
-                onEvent(activate, navOpen("action:conditional"));
+                onEvent(activate, navOpen("page:home"));
             });
         });
         
@@ -653,9 +666,9 @@ widget(container_y, {
                 });
                 
                 widget(label, {
-                    caption: "Scale";
+                    caption: "Text size";
                     align: center;
-                    sizeScale: 1.0 + 0.2 * iir(isNavFocused(), 4, true);
+                    sizeScale: 1.0 + 0.2 * iir(isNavFocused(), 4);
                 });
             });
         });

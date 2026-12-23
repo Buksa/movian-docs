@@ -1,8 +1,7 @@
 # GLW View Elements Reference
 
-**Status**: 🟢 Verified from source code analysis  
+
 **Last Updated**: 2024-11-06  
-**Movian Version**: 4.8+
 
 ## Overview
 
@@ -25,16 +24,16 @@ Widgets that contain and layout other widgets.
 
 **Common Attributes**:
 - `spacing` - Space between children
-- `align` - Vertical alignment of children
+- `align` - Horizontal placement of children when they do not fill the width
 - `padding` - Internal padding
 
 **Example**:
-```xml
-<container_x spacing="10">
-  <label caption="Left"/>
-  <label caption="Center"/>
-  <label caption="Right"/>
-</container_x>
+```view
+widget(container_x, { spacing: 10;
+  widget(label, { caption: "Left"; });
+  widget(label, { caption: "Center"; });
+  widget(label, { caption: "Right"; });
+});
 ```
 
 #### container_y
@@ -48,16 +47,16 @@ Widgets that contain and layout other widgets.
 
 **Common Attributes**:
 - `spacing` - Space between children
-- `align` - Horizontal alignment of children
+- `align` - Vertical placement of children when they do not fill the height
 - `padding` - Internal padding
 
 **Example**:
-```xml
-<container_y spacing="5">
-  <label caption="Top"/>
-  <label caption="Middle"/>
-  <label caption="Bottom"/>
-</container_y>
+```view
+widget(container_y, { spacing: 5;
+  widget(label, { caption: "Top"; });
+  widget(label, { caption: "Middle"; });
+  widget(label, { caption: "Bottom"; });
+});
 ```
 
 #### container_z
@@ -70,15 +69,14 @@ Widgets that contain and layout other widgets.
 - Useful for overlays and layers
 
 **Common Attributes**:
-- `zoffset` - Z-axis offset for layering
-- `alpha` - Transparency for blending
+- `alpha` - Transparency for blending (generic attribute)
 
 **Example**:
-```xml
-<container_z>
-  <image source="background.png"/>
-  <label caption="Overlay Text"/>
-</container_z>
+```view
+widget(container_z, {
+  widget(image, { source: "skin://graphics/border-tiny.png"; });
+  widget(label, { caption: "Overlay Text"; });
+});
 ```
 
 ### List Widgets
@@ -96,18 +94,17 @@ Scrollable containers for dynamic content.
 
 **Common Attributes**:
 - `spacing` - Space between items
-- `childTilesX` - Number of visible tiles
-- `scrollThreshold` - Scroll trigger distance
+- `padding` - Internal padding
+- `scrollThresholdTop` / `scrollThresholdBottom` - Scroll trigger distances
 
 **Example**:
-```xml
-<list_x spacing="10">
-  <cloner source="$items">
-    <container_x>
-      <label caption="$self.title"/>
-    </container_x>
-  </cloner>
-</list_x>
+```view
+widget(list_x, {
+  spacing: 10;
+  cloner($self.model.nodes, container_x, {
+    widget(label, { caption: $self.metadata.title; });
+  });
+});
 ```
 
 #### list_y
@@ -121,16 +118,17 @@ Scrollable containers for dynamic content.
 
 **Common Attributes**:
 - `spacing` - Space between items
-- `childTilesY` - Number of visible tiles
-- `scrollThreshold` - Scroll trigger distance
+- `padding` - Internal padding
+- `scrollThresholdTop` / `scrollThresholdBottom` - Scroll trigger distances
 
 **Example**:
-```xml
-<list_y spacing="5">
-  <cloner source="$items">
-    <label caption="$self.title"/>
-  </cloner>
-</list_y>
+```view
+widget(list_y, {
+  spacing: 5;
+  cloner($self.model.nodes, container_x, {
+    widget(label, { caption: $self.metadata.title; });
+  });
+});
 ```
 
 ### Content Widgets
@@ -149,7 +147,7 @@ Widgets that display content.
 
 **Common Attributes**:
 - `caption` - Text to display
-- `font` - Font family
+- `font` - Font file path or URL
 - `size` - Font size
 - `color` - Text color
 - `align` - Text alignment
@@ -160,11 +158,13 @@ Widgets that display content.
 - `outline` - Text outline
 
 **Example**:
-```xml
-<label caption="Hello World"
-       size="24"
-       color="#FFFFFF"
-       bold="true"/>
+```view
+widget(label, {
+  caption: "Hello World";
+  size: 24;
+  color: "#FFFFFF";
+  bold: true;
+});
 ```
 
 #### image
@@ -174,23 +174,26 @@ Widgets that display content.
 **Features**:
 - Image loading from various sources
 - Scaling and aspect ratio control
-- Border and bevel effects
+- Border effects
 - Color tinting
+- May contain a child widget
 
 **Common Attributes**:
 - `source` - Image URL/path
 - `color` - Tint color
-- `saturation` - Color saturation
+- `saturation` - Washes the image toward white (0 = unchanged, 1 = white)
 - `alpha` - Transparency
 - `aspectConstraint` - Maintain aspect ratio
 - `fixedSize` - Don't scale image
-- `bevelLeft/Right/Top/Bottom` - Bevel edges
+- `bevelLeft/Right/Top/Bottom` - Accepted, but have no visible effect in Movian 6
 
 **Example**:
-```xml
-<image source="icon.png"
-       aspectConstraint="true"
-       alpha="0.8"/>
+```view
+widget(image, {
+  source: "skin://graphics/border-tiny.png";
+  aspectConstraint: true;
+  alpha: 0.8;
+});
 ```
 
 #### quad
@@ -200,17 +203,37 @@ Widgets that display content.
 **Features**:
 - Simple colored quad
 - Useful for backgrounds and separators
-- Supports gradients via color1/color2
 
 **Common Attributes**:
 - `color` - Fill color
-- `color1` - Gradient start color
-- `color2` - Gradient end color
 - `alpha` - Transparency
 
 **Example**:
-```xml
-<quad color="#FF0000" alpha="0.5"/>
+```view
+widget(quad, {
+  color: "#FF0000";
+  alpha: 0.5;
+});
+```
+
+`color1`, `color2`, and `fill` belong to the `bar` widget.
+
+#### bar
+
+**Purpose**: Gradient bar.
+
+**Attributes**:
+- `color1` - Start color
+- `color2` - End color
+- `fill` - Filled fraction
+
+**Example**:
+```view
+widget(bar, {
+  color1: [1, 0, 0];
+  color2: [0, 0, 1];
+  fill: 0.5;
+});
 ```
 
 #### video
@@ -229,10 +252,13 @@ Widgets that display content.
 - `audioVolume` - Volume level
 
 **Example**:
-```xml
-<video source="$page.model.videoUrl"
-       primary="true"
-       audioVolume="1.0"/>
+```view
+widget(video, {
+  source: $self.source;
+  itemModel: $self.previous.itemModel;  // Without it, playing a file crashes Movian
+  parentModel: $self.previous.parentModel;
+  primary: true;
+});
 ```
 
 ### Dynamic Widgets
@@ -244,10 +270,9 @@ Widgets for dynamic content loading and generation.
 **Purpose**: Dynamically load view files at runtime
 
 **Features**:
-- Load views based on property values
-- Smooth transitions between views
-- Scope propagation to loaded views
-- Fallback URL support
+- Load a view from a source URL or property
+- Pass `args` into the loaded view as `$args`
+- Use `alt` as a fallback source
 
 **Common Attributes**:
 - `source` - View file URL to load
@@ -258,141 +283,128 @@ Widgets for dynamic content loading and generation.
 - `autohide` - Hide when no content
 
 **Example**:
-```xml
-<loader source="$page.model.viewUrl"
-        args="$page.model.data"
-        time="0.3"
-        effect="blend"/>
+```view
+widget(loader, {
+  source: $self.model.viewUrl;
+  args: $self.model.data;
+  time: 0.3;
+  effect: blend;
+});
 ```
 
-**Source Reference**: `movian/src/ui/glw/glw_view_loader.c`
+**Source Reference**: `src/ui/glw/glw_view_loader.c`
 
 #### cloner
 
-**Purpose**: Clone widgets for each item in a collection
+**Purpose**: Clone widgets for each item in a collection.
+
+The second argument names the widget class to clone; the third argument is the cloned template block.
 
 **Features**:
 - Dynamic widget generation
 - Data binding with `$self`
 - Pagination support
-- Efficient updates
+- Clone entries follow changes to the source collection
 
-**Common Attributes**:
-- `source` - Property containing items
-- (Children define template to clone)
+**Common Attributes**: none; `cloner()` is a function, not a widget.
+
+The source must be a collection property, the second argument a widget class, and the third a block cloned for each item. Valid parents are `array`, `clist`, `container_x`, `container_y`, `container_z`, `coverflow`, `deck`, `freefloat`, `layer`, `list_x`, `list_y`, `playfield`, and `slideshow`; other parents cause the core to abort.
 
 **Example**:
-```xml
-<cloner source="$items">
-  <container_x>
-    <image source="$self.icon"/>
-    <label caption="$self.title"/>
-  </container_x>
-</cloner>
+```view
+widget(list_y, {
+  cloner($self.model.nodes, container_x, {
+    widget(image, { source: $self.metadata.icon; });
+    widget(label, { caption: $self.metadata.title; });
+  });
+});
 ```
 
 **Context Variables**:
 - `$self` - Current item
-- `$clone` - Cloner context
+- `$clone` - Scratch properties private to the clone; use `cloneIndex()` to read its zero-based index.
 
 ### Interactive Widgets
 
 Widgets that handle user input.
 
-#### slider
+#### slider_x / slider_y
 
-**Purpose**: Slider control for numeric input
+**Purpose**: Horizontal and vertical slider controls.
 
-**Features**:
-- Horizontal or vertical orientation
-- Min/max/step configuration
-- Value binding
-
-**Common Attributes**:
-- `value` - Current value
-- `min` - Minimum value
-- `max` - Maximum value
-- `step` - Increment step
+The range is `0` to `1` by default; `min`, `max`, and `step` can set it explicitly. Bind the slider to a property with `bind()`, and put the handle widget first in the slider's children.
 
 **Example**:
-```xml
-<slider value="$settings.volume"
-        min="0"
-        max="100"
-        step="1"/>
+```view
+widget(slider_x, {
+  bind($core.audio.mastervolume);
+  min: -75;
+  max: 12;
+  step: 1;
+  widget(quad, { color: [1, 1, 1]; });
+});
 ```
 
 #### button
 
-**Purpose**: Clickable button widget
+!!! warning "Not in movian6"
 
-**Features**:
-- Focus and activation handling
-- Visual feedback
-- Event handling
+    There is no `button` widget. Use a focusable container with an `onEvent()` statement:
 
-**Common Attributes**:
-- `focusable` - Can receive focus
-- `onEvent` - Event handlers
-
-**Example**:
-```xml
-<button focusable="true"
-        onEvent(activate, navOpen($self.url))>
-  <label caption="Click Me"/>
-</button>
+```view
+widget(container_z, {
+  focusable: true;
+  onEvent(activate, navOpen($self.url));
+  widget(label, { caption: "Click Me"; });
+});
 ```
-
-**Note**: Often implemented as a focusable container with custom styling.
 
 ### Layout Widgets
 
-Specialized layout containers.
-
 #### grid
 
-**Purpose**: Grid layout for items
+!!! warning "Not in movian6"
 
-**Features**:
-- Multi-column/row layout
-- Automatic item positioning
-- Scrollable grid
+    There is no `grid` widget. Use `array`, which lays out children in a grid. Its `childTilesX`/`childTilesY`, `Xspacing`, and `Yspacing` attributes control layout; generic `spacing` is not handled by `array`.
 
-**Common Attributes**:
-- `childTilesX` - Number of columns
-- `childTilesY` - Number of rows
-- `spacing` - Space between items
-- `Xspacing` - Horizontal spacing
-- `Yspacing` - Vertical spacing
-
-**Example**:
-```xml
-<grid childTilesX="4" childTilesY="3" spacing="10">
-  <cloner source="$items">
-    <image source="$self.thumbnail"/>
-  </cloner>
-</grid>
+```view
+widget(array, {
+  childTilesX: 4;
+  childTilesY: 3;
+  Xspacing: 10;
+  Yspacing: 10;
+  cloner($self.model.nodes, container_z, {
+    widget(image, { source: $self.metadata.icon; });
+  });
+});
 ```
+
+#### array
+
+`array` arranges child widgets in rows and columns. Set `childTilesX`, optionally with `childTilesY` (ignored on its own), and use `Xspacing` / `Yspacing` for grid spacing.
 
 #### deck
 
-**Purpose**: Stack of widgets with one visible at a time
+**Purpose**: Select one child view at a time.
 
 **Features**:
-- Card-style navigation
-- Smooth transitions
-- Page management
+- Children can be selected through navigation
+- Optional transitions when switching children
+- `effect` selects the transition type
+- `time` sets the transition duration
 
 **Common Attributes**:
 - `effect` - Transition effect
 - `time` - Transition duration
 
 **Example**:
-```xml
-<deck effect="slideHorizontal" time="0.3">
-  <container_y id="page1">...</container_y>
-  <container_y id="page2">...</container_y>
-</deck>
+```view
+widget(deck, {
+  effect: slideHorizontal;
+  time: 0.3;
+  widget(container_y, { id: "page1"; });
+  widget(container_y, { id: "page2"; });
+});
 ```
 
 ### Effect Widgets
@@ -401,67 +413,42 @@ Widgets that apply visual effects.
 
 #### backdrop
 
-**Purpose**: Apply backdrop effects to children
+An image drawn behind its child. The backdrop accepts `source`, `border`, `color`, and `alphaSelf` attributes.
 
-**Features**:
-- Blur effects
-- Color overlays
-- Visual filtering
-
-**Common Attributes**:
-- `blur` - Blur amount
-- `alpha` - Transparency
-- `color` - Overlay color
-
-**Example**:
-```xml
-<backdrop blur="10" alpha="0.8">
-  <container_y>
-    <!-- Content with blurred background -->
-  </container_y>
-</backdrop>
+```view
+widget(backdrop, {
+  source: "skin://graphics/border-tiny.png";
+  border: [0, 0, 0, 0];
+  color: [1, 1, 1];
+  alphaSelf: 1;
+  widget(label, { caption: "Overlay"; });
+});
 ```
 
 #### mirror
 
-**Purpose**: Mirror/reflect child widgets
+Mirror reflects its child downwards; it defines no widget-specific attributes.
 
-**Features**:
-- Reflection effects
-- Axis control
-
-**Common Attributes**:
-- `axis` - Mirror axis
-
-**Example**:
-```xml
-<mirror axis="y">
-  <image source="logo.png"/>
-</mirror>
+```view
+widget(mirror, {
+  widget(image, {
+    source: "skin://graphics/sadpanda.png";
+  });
+});
 ```
-
-### Text Input Widgets
-
-Widgets for text entry.
 
 #### text_input
 
-**Purpose**: Single-line text input field
+!!! warning "Not in movian6"
 
-**Features**:
-- Text entry and editing
-- Password mode
-- Value binding
+    Only `text` is editable; `label` does not handle typing. Make it focusable and `bind()` it to a property; `password: true` hides the text.
 
-**Common Attributes**:
-- `value` - Current text value
-- `password` - Password mode (hidden text)
-- `focusable` - Can receive focus
-
-**Example**:
-```xml
-<text_input value="$settings.username"
-            focusable="true"/>
+```view
+widget(text, {
+  focusable: true;
+  password: true;
+  bind($self.value);
+});
 ```
 
 ### Special Widgets
@@ -470,68 +457,52 @@ Specialized widgets for specific purposes.
 
 #### displacement
 
-**Purpose**: Apply displacement mapping effects
+Displacement moves, scales, and rotates its child. It accepts `translation`, `scaling`, `rotation`, and `padding`.
 
-**Features**:
-- Visual distortion effects
-- Shader-based rendering
-
-**Common Attributes**:
-- `source` - Displacement map
-- `scale` - Displacement scale
+```view
+widget(displacement, {
+  rotation: [45, 0, 0, 1];
+  widget(image, {
+    source: "skin://graphics/sadpanda.png";
+  });
+});
+```
 
 #### rotator
 
-**Purpose**: Rotate child widgets
+Rotator scales its child to 80% and spins it in the screen plane; it defines no widget-specific attributes.
 
-**Features**:
-- 3D rotation
-- Animation support
-
-**Common Attributes**:
-- `angle` - Rotation angle
-- `axis` - Rotation axis
-
-**Example**:
-```xml
-<rotator angle="$time * 360" axis="y">
-  <image source="spinner.png"/>
-</rotator>
+```view
+widget(rotator, {
+  widget(image, {
+    source: "skin://graphics/sadpanda.png";
+  });
+});
 ```
 
-#### expander
+#### expander_x / expander_y
 
-**Purpose**: Expandable/collapsible container
+Expanders use `expansion`; `time` is not a widget attribute.
 
-**Features**:
-- Expand/collapse animation
-- State management
-
-**Common Attributes**:
-- `expansion` - Expansion state (0.0 to 1.0)
-- `time` - Animation duration
-
-**Example**:
-```xml
-<expander expansion="$expanded ? 1.0 : 0.0" time="0.3">
-  <container_y>
-    <!-- Expandable content -->
-  </container_y>
-</expander>
+```view
+$view.expanded = 0;
+widget(expander_y, {
+  expansion: iir($view.expanded, 4.0);
+  widget(container_y, {
+    widget(label, { caption: "Expandable content"; });
+  });
+});
 ```
+
+### Widget-Specific Attributes
+
+Attribute names are parsed globally, but each widget class decides which setters handle them. A recognized attribute name is not proof that a widget supports it; for example, `color1` and `color2` are handled by `bar`, not `quad`.
 
 ## Widget Hierarchy Rules
 
 ### Parent-Child Compatibility
 
-**Container Widgets** can contain:
-- Any widget type
-- Multiple children
-- Nested containers
-
-**Content Widgets** typically:
-- Do not contain children
-- Are leaf nodes in widget tree
+Containers can contain nested widgets. `image` and `backdrop` can also contain a child widget.
 
 **Dynamic Widgets** (loader, cloner):
 - Manage child lifecycle
@@ -539,25 +510,16 @@ Specialized widgets for specific purposes.
 
 ### Nesting Guidelines
 
-**Recommended Patterns**:
-```xml
-<!-- Good: Clear hierarchy -->
-<container_y>
-  <label caption="Title"/>
-  <container_x>
-    <image source="icon.png"/>
-    <label caption="Description"/>
-  </container_x>
-</container_y>
+Keep the hierarchy as shallow as the layout requires:
 
-<!-- Avoid: Unnecessary nesting -->
-<container_y>
-  <container_y>
-    <container_y>
-      <label caption="Over-nested"/>
-    </container_y>
-  </container_y>
-</container_y>
+```view
+widget(container_y, {
+  widget(label, { caption: "Title"; });
+  widget(container_x, {
+    widget(image, { source: "skin://graphics/border-tiny.png"; });
+    widget(label, { caption: "Description"; });
+  });
+});
 ```
 
 ## Common Attributes by Widget Type
@@ -577,33 +539,21 @@ These attributes are available on all widget types:
 
 ### Container Widgets
 
-Additional attributes for containers:
-
-- `spacing` - Space between children
-- `Xspacing` - Horizontal spacing
-- `Yspacing` - Vertical spacing
-- `padding` - Internal padding
-- `align` - Child alignment
-- `homogenous` - Equal child sizing
+`spacing`, `align`, `padding`, and `homogenous` apply to the relevant container classes; `container_z` does not handle `padding`. `Xspacing` and `Yspacing` are for `array`, not the container classes.
 
 ### Content Widgets
 
-Additional attributes for content:
-
-- `source` - Content source (image, video, etc.)
-- `caption` - Text content (label)
-- `color` - Primary color
-- `saturation` - Color saturation
-- `blur` - Blur amount
+Attribute support is widget-specific: `source` is handled by image/backdrop/video, `caption` by label/text, and `saturation` by image widgets. `blur` is generic and works on any widget.
 
 ### Interactive Widgets
 
 Additional attributes for interaction:
 
 - `focusable` - Can receive focus
-- `enabled` - Interaction enabled
+- `enabled` - Generic flag, on by default; nothing in movian6 reads it to disable a widget
 - `focusOnClick` - Focus on click
-- `onEvent` - Event handlers
+
+`onEvent()` is an event-handler statement, not an attribute.
 
 ## Widget Registration
 
@@ -619,7 +569,7 @@ static glw_class_t glw_widget_name = {
 GLW_REGISTER_CLASS(glw_widget_name);
 ```
 
-**Source Reference**: Each widget implementation in `movian/src/ui/glw/glw_*.c`
+**Source Reference**: Each widget implementation in `src/ui/glw/glw_*.c`
 
 ## Widget Lifecycle
 
@@ -644,51 +594,48 @@ GLW_REGISTER_CLASS(glw_widget_name);
 ### Destruction
 
 1. Widget marked for removal
-2. Subscriptions suspended
+2. Property subscriptions cancelled
 3. Children destroyed recursively
 4. Destructor called (`gc_dtor`)
 5. Memory released
 
 ## Custom Widget Development
 
+Widgets are compiled into the Movian core in C. Plugins and skins cannot add widget types; implementing one requires changing and rebuilding the core.
+
 ### Widget Class Structure
+
+The following excerpt is abbreviated:
 
 ```c
 typedef struct glw_class {
-  const char *gc_name;                    // Widget name
-  int gc_instance_size;                   // Instance size
-  int gc_parent_data_size;                // Per-child data size
-  
-  // Lifecycle
-  void (*gc_ctor)(glw_t *w);
-  void (*gc_dtor)(glw_t *w);
-  
-  // Attribute setters
-  int (*gc_set_int)(glw_t *w, int attrib, int value, glw_style_t *origin);
-  int (*gc_set_float)(glw_t *w, int attrib, float value, glw_style_t *origin);
-  int (*gc_set_rstr)(glw_t *w, int attrib, rstr_t *value, glw_style_t *origin);
-  // ... more setters
-  
-  // Layout and rendering
-  void (*gc_layout)(glw_t *w, const glw_rctx_t *rc);
-  void (*gc_render)(glw_t *w, const glw_rctx_t *rc);
-  
-  // Signal handling
-  int (*gc_signal_handler)(glw_t *w, void *opaque, glw_signal_t signal, void *extra);
-  
-  // ... more callbacks
+  const char *gc_name;
+  size_t gc_instance_size;
+  size_t gc_parent_data_size;
+
+  void (*gc_ctor)(struct glw *w);
+  void (*gc_dtor)(struct glw *w);
+  int (*gc_set_int)(struct glw *w, glw_attribute_t a, int value,
+                    glw_style_t *gs);
+  int (*gc_set_float)(struct glw *w, glw_attribute_t a, float value,
+                      glw_style_t *gs);
+  int (*gc_set_rstr)(struct glw *w, glw_attribute_t a, rstr_t *value,
+                     glw_style_t *gs);
+  void (*gc_layout)(struct glw *w, const glw_rctx_t *rc);
+  void (*gc_render)(struct glw *w, const glw_rctx_t *rc);
+  glw_callback_t *gc_signal_handler;
 } glw_class_t;
 ```
 
 ### Implementing a Widget
 
-**Minimum Requirements**:
-1. Define widget structure (extends `glw_t`)
-2. Implement constructor/destructor
+Typical steps, selecting only the callbacks the widget needs:
+
+1. Define a widget structure containing `glw_t`
+2. Implement constructor/destructor as needed
 3. Implement attribute setters
-4. Implement layout callback
-5. Implement render callback
-6. Register widget class
+4. Implement layout and/or render callbacks
+5. Register the widget class
 
 **Example Skeleton**:
 ```c
@@ -729,109 +676,131 @@ GLW_REGISTER_CLASS(glw_mywidget);
 
 ### Finding Available Widgets
 
-**Source Code**:
-- Widget implementations in `movian/src/ui/glw/glw_*.c`
-- Each file typically implements one widget class
-- Look for `GLW_REGISTER_CLASS()` macro
+Widget names are declared in core C source, typically in `src/ui/glw/glw_*.c`, and registered with `GLW_REGISTER_CLASS()`. The table below lists specialized names alongside the common classes and aliases.
 
 **Runtime**:
 - Widgets registered at startup
 - Available in all view files
 - No explicit import needed
 
-### Widget Naming Conventions
+### Additional Widget Class Names
 
-**Container Widgets**: `container_*`
-- `container_x`, `container_y`, `container_z`
+Examples include `container_x`, `container_y`, `container_z`, `list_x`, `list_y`, `label`, `text`, `image`, `video`, `quad`, `bar`, `loader`, `slider_x`, `slider_y`, and `deck`. The table below lists the specialized registered classes omitted from the common-widget sections.
 
-**List Widgets**: `list_*`
-- `list_x`, `list_y`
+| Widget class name in source | Notes |
+|---|---|
+| `array` | Grid layout |
+| `backdrop` | Image rendered behind its child |
+| `bloom` | Specialized effect |
+| `border` | Quad border |
+| `clip` | Clipping container |
+| `clist` | List variant |
+| `coverflow` | Specialized list |
+| `cube` | 3D widget |
+| `cursor` | Cursor display |
+| `detachable` | Specialized container |
+| `dummy` | Invisible placeholder; stores a render matrix when focusable or clickable |
+| `expander_x`, `expander_y` | Expanders |
+| `fader` | Conditional on `NUM_FADERS`; disabled in Movian 6 (`NUM_FADERS` is 0) |
+| `flicker` | Specialized effect |
+| `freefloat` | Free-position layout |
+| `frontdrop` | Image rendered in front of its child |
+| `icon` | Image-derived |
+| `keyintercept` | Key-event widget |
+| `layer` | Layer |
+| `linebox` | Debug outline |
+| `mirror` | Reflection |
+| `playfield` | Shows the selected child and animates the switch; the flat skin stacks pages in it |
+| `popup` | Popup container |
+| `repeatedimage` | Repeated image |
+| `resizer` | Resize control |
+| `rotator` | Rotating child |
+| `segway` | Specialized transition |
+| `slideshow` | Slide-show widget |
+| `stencil` | Conditional on `NUM_STENCILERS`; disabled in Movian 6 (`NUM_STENCILERS` is 0) |
+| `table` | Table layout |
+| `throbber`, `throbber3d`, `throbbertri` | Loading indicators |
+| `underscan` | Underscan widget |
+| `hbox`, `vbox`, `zbox` | Aliases for `container_x`, `container_y`, `container_z` |
 
-**Content Widgets**: Descriptive names
-- `label`, `image`, `video`, `quad`
-
-**Special Widgets**: Functional names
-- `loader`, `cloner`, `slider`, `deck`
-
+The source also defines internal `style` and `view` classes; neither is a widget name available to `widget()`.
 ## Best Practices
 
 ### Widget Selection
 
-**Choose the Right Container**:
-```xml
-<!-- Horizontal layout -->
-<container_x>...</container_x>
+Choose the container that matches the layout:
 
-<!-- Vertical layout -->
-<container_y>...</container_y>
+```view
+widget(container_x, { widget(label, { caption: "Horizontal"; }); });
+widget(container_y, { widget(label, { caption: "Vertical"; }); });
+widget(container_z, { widget(label, { caption: "Overlay"; }); });
+widget(list_y, { widget(label, { caption: "Scrollable"; }); });
+```
 
-<!-- Overlays -->
-<container_z>...</container_z>
+A `layer` selects the last child that is neither hidden nor retired for focus (`glw_layer.c:35-43`). Use it for an overlay that must take focus above earlier children.
 
-<!-- Scrollable list -->
-<list_y>...</list_y>
+```view
+widget(layer, {
+  widget(container_z, {
+    focusable: true;
+    widget(label, { caption: "Page"; });
+  });
+  widget(container_z, {
+    hidden: !$view.showOverlay;
+    focusable: true;
+    widget(label, { caption: "Overlay"; });
+  });
+});
 ```
 
 ### Performance Considerations
 
-**Minimize Widget Count**:
-```xml
-<!-- Good: Efficient structure -->
-<container_y>
-  <label caption="Title"/>
-  <label caption="Description"/>
-</container_y>
-
-<!-- Avoid: Unnecessary containers -->
-<container_y>
-  <container_y>
-    <label caption="Title"/>
-  </container_y>
-  <container_y>
-    <label caption="Description"/>
-  </container_y>
-</container_y>
-```
+Prefer a clear hierarchy and avoid containers that do not contribute to layout. This guidance is qualitative; no performance measurement is implied.
 
 **Use Cloner for Dynamic Content**:
-```xml
-<!-- Good: Efficient dynamic content -->
-<cloner source="$items">
-  <label caption="$self.title"/>
-</cloner>
 
-<!-- Avoid: Manual widget creation -->
-<!-- (Not possible in view files, but conceptually) -->
+```view
+widget(list_y, {
+  cloner($self.model.nodes, container_x, {
+    widget(label, {
+      caption: $self.metadata.title;
+    });
+  });
+});
 ```
 
 ### Accessibility
 
 **Provide Focusable Elements**:
-```xml
-<container_x focusable="true"
-             onEvent(activate, navOpen($self.url))>
-  <label caption="$self.title"/>
-</container_x>
+
+```view
+widget(container_x, {
+  focusable: true;
+  onEvent(activate, navOpen($self.url));
+  widget(label, {
+    caption: $self.metadata.title;
+  });
+});
 ```
 
 **Use Semantic Structure**:
-```xml
-<!-- Good: Clear hierarchy -->
-<container_y>
-  <label caption="Section Title"/>
-  <container_y>
-    <!-- Section content -->
-  </container_y>
-</container_y>
+
+```view
+widget(container_y, {
+  widget(label, {
+    caption: "Section Title";
+  });
+  widget(container_y, {
+    widget(label, {
+      caption: "Section content";
+    });
+  });
+});
 ```
 
-## Accuracy Status
+### Source notes
 
-🟢 **Verified**: Widget types and behaviors verified from source code  
-**Source Files**: `movian/src/ui/glw/glw_*.c` (all widget implementations)  
-**Version**: Based on Movian source as of 2024-11-06
-
-**Note**: This reference covers common widgets. Additional specialized widgets may exist in the codebase. Refer to source code for complete catalog.
+The class table distinguishes core names from aliases. The `fader` source definition is disabled in this build.
 
 ## See Also
 

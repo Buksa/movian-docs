@@ -28,6 +28,9 @@ graph TB
 
 The `movian/http` module provides the most comprehensive and Movian-specific HTTP functionality.
 
+!!! warning "Do not send a Range header"
+    The core rejects a `206` response with `Got 206 without asking for it` and retries the connection; a persistent `Range` header can make the retries repeat without ever calling the callback (`src/fileaccess/fa_http.c`). To read from an offset, open the URL with `native/fs` and pass the position to `fs.read()`; see the [chunked transfer example](../../ui/theming/skin-architecture.md#other-progress-indicator-use-cases).
+
 #### Basic Usage
 
 ```javascript
@@ -756,7 +759,7 @@ try {
 
 #### XML-RPC Examples
 
-`getBlogPosts` is illustrative; the server's response shape depends on its API. Responses containing `dateTime.iso8601` or `base64` are rejected by `movian/xmlrpc`; WordPress posts commonly carry dates. This was not checked against a live server.
+`getBlogPosts` is illustrative; the server's response shape depends on its API. Responses containing `dateTime.iso8601` or `base64` are rejected by `movian/xmlrpc`.
 
 !!! warning "XML-RPC does not verify certificates"
     `xmlrpc.call()` has no `verifySSL` option and never verifies the server certificate, even over HTTPS. The examples below send a password, so use them only on a network you trust.

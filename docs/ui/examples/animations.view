@@ -1,7 +1,8 @@
 // Animations and Transitions Example
-// Demonstrates iir(), alpha transitions, transforms, and dynamic effects
+// Demonstrates iir(), alpha transitions, label size changes, and dynamic effects
 
-widget(container_y, {
+// Root: scrollable vertical list
+widget(list_y, {
     spacing: 2em;
     padding: 2em;
     
@@ -33,7 +34,7 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#FF6600";
-                    alpha: 0.3 + 0.7 * iir(isNavFocused(), 2, true);
+                    alpha: 0.3 + 0.7 * iir(isNavFocused(), 2);
                 });
                 
                 widget(label, {
@@ -50,7 +51,7 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#FF6600";
-                    alpha: 0.3 + 0.7 * iir(isNavFocused(), 8, true);
+                    alpha: 0.3 + 0.7 * iir(isNavFocused(), 8);
                 });
                 
                 widget(label, {
@@ -67,7 +68,7 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#FF6600";
-                    alpha: 0.3 + 0.7 * iir(isNavFocused(), 16, true);
+                    alpha: 0.3 + 0.7 * iir(isNavFocused(), 16);
                 });
                 
                 widget(label, {
@@ -110,7 +111,7 @@ widget(container_y, {
                 widget(label, {
                     caption: "Fade In";
                     align: center;
-                    alpha: iir(isNavFocused(), 8, true);
+                    alpha: iir(isNavFocused(), 8);
                 });
             });
             
@@ -126,22 +127,22 @@ widget(container_y, {
                 widget(label, {
                     caption: "Fade Out";
                     align: center;
-                    alpha: 1.0 - iir(isNavFocused(), 8, true);
+                    alpha: 1.0 - iir(isNavFocused(), 8);
                 });
             });
             
-            // Pulse effect
+            // Focus highlight
             widget(container_z, {
                 focusable: true;
                 width: 8em;
                 
                 widget(quad, {
                     color: "#0066FF";
-                    alpha: 0.5 + 0.5 * iir(isNavFocused(), 4, true);
+                    alpha: 0.5 + 0.5 * iir(isNavFocused(), 4);
                 });
                 
                 widget(label, {
-                    caption: "Pulse";
+                    caption: "Highlight";
                     align: center;
                 });
             });
@@ -190,8 +191,8 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: [
-                        1.0 - iir(isNavFocused(), 8, true),
-                        iir(isNavFocused(), 8, true),
+                        1.0 - iir(isNavFocused(), 8),
+                        iir(isNavFocused(), 8),
                         0.0
                     ];
                 });
@@ -208,13 +209,13 @@ widget(container_y, {
                 width: 8em;
                 
                 widget(quad, {
-                    color: "#FF6600";
+                    color: "#663300";
                 });
                 
                 widget(label, {
                     caption: "Brightness";
                     align: center;
-                    color: 0.5 + 0.5 * iir(isNavFocused(), 8, true);
+                    color: 0.85 + 0.15 * iir(isNavFocused(), 8);
                 });
             });
         });
@@ -231,7 +232,7 @@ widget(container_y, {
         spacing: 0.5em;
         
         widget(label, {
-            caption: "Scale Animations";
+            caption: "Text Size Animations";
             sizeScale: 1.5;
             bold: true;
         });
@@ -241,7 +242,7 @@ widget(container_y, {
             height: 8em;
             align: center;
             
-            // Scale up on focus
+            // Increase label size on focus
             widget(container_z, {
                 focusable: true;
                 width: 6em;
@@ -252,13 +253,13 @@ widget(container_y, {
                 });
                 
                 widget(label, {
-                    caption: "Scale Up";
+                    caption: "Larger Text";
                     align: center;
-                    sizeScale: 1.0 + 0.3 * iir(isNavFocused(), 6, true);
+                    sizeScale: 1.0 + 0.3 * iir(isNavFocused(), 6);
                 });
             });
             
-            // Scale down on focus
+            // Decrease label size on focus
             widget(container_z, {
                 focusable: true;
                 width: 6em;
@@ -269,9 +270,9 @@ widget(container_y, {
                 });
                 
                 widget(label, {
-                    caption: "Scale Down";
+                    caption: "Smaller Text";
                     align: center;
-                    sizeScale: 1.0 - 0.2 * iir(isNavFocused(), 6, true);
+                    sizeScale: 1.0 - 0.2 * iir(isNavFocused(), 6);
                 });
             });
             
@@ -286,15 +287,15 @@ widget(container_y, {
                 });
                 
                 widget(label, {
-                    caption: "Bounce";
+                    caption: "Text Size";
                     align: center;
-                    sizeScale: 1.0 + 0.2 * iir(isNavFocused() + isPressed(), 3, true);
+                    sizeScale: 1.0 + 0.2 * iir(isNavFocused() + isPressed(), 3);
                 });
             });
         });
         
         widget(label, {
-            caption: "Scale transformations for zoom effects";
+            caption: "Label text-size changes on focus";
             sizeScale: 0.9;
             color: 0.7;
         });
@@ -323,13 +324,13 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#00CCCC";
-                    alpha: 0.5 + 0.5 * iir(isNavFocused(), 6, true);
+                    alpha: 0.5 + 0.5 * iir(isNavFocused(), 6);
                 });
                 
                 widget(label, {
-                    caption: "Scale+Alpha";
+                    caption: "Text Size + Alpha";
                     align: center;
-                    sizeScale: 1.0 + 0.3 * iir(isNavFocused(), 6, true);
+                    sizeScale: 1.0 + 0.3 * iir(isNavFocused(), 6);
                 });
             });
             
@@ -342,15 +343,15 @@ widget(container_y, {
                 widget(quad, {
                     color: [
                         0.0,
-                        0.8 * iir(isNavFocused(), 6, true),
-                        0.8 * (1.0 - iir(isNavFocused(), 6, true))
+                        0.8 * iir(isNavFocused(), 6),
+                        0.8 * (1.0 - iir(isNavFocused(), 6))
                     ];
                 });
                 
                 widget(label, {
-                    caption: "Scale+Color";
+                    caption: "Text Size + Color";
                     align: center;
-                    sizeScale: 1.0 + 0.3 * iir(isNavFocused(), 6, true);
+                    sizeScale: 1.0 + 0.3 * iir(isNavFocused(), 6);
                 });
             });
             
@@ -362,18 +363,18 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: [
-                        1.0 - iir(isNavFocused(), 6, true),
-                        iir(isNavFocused(), 6, true),
+                        1.0 - iir(isNavFocused(), 6),
+                        iir(isNavFocused(), 6),
                         0.5
                     ];
-                    alpha: 0.6 + 0.4 * iir(isNavFocused(), 6, true);
+                    alpha: 0.6 + 0.4 * iir(isNavFocused(), 6);
                 });
                 
                 widget(label, {
                     caption: "All";
                     align: center;
-                    sizeScale: 1.0 + 0.4 * iir(isNavFocused(), 6, true);
-                    color: 0.8 + 0.2 * iir(isNavFocused(), 6, true);
+                    sizeScale: 1.0 + 0.4 * iir(isNavFocused(), 6);
+                    color: 0.8 + 0.2 * iir(isNavFocused(), 6);
                 });
             });
         });
@@ -406,7 +407,7 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#FF6600";
-                    alpha: 0.6 + 0.4 * iir(isHovered(), 4, true);
+                    alpha: 0.6 + 0.4 * iir(isHovered(), 4);
                 });
                 
                 widget(label, {
@@ -439,13 +440,13 @@ widget(container_y, {
                 
                 widget(quad, {
                     color: "#FF6600";
-                    alpha: 0.5 + 0.3 * iir(isHovered() + isNavFocused(), 4, true) + 0.2 * isPressed();
+                    alpha: 0.5 + 0.3 * iir(isHovered() + isNavFocused(), 4) + 0.2 * isPressed();
                 });
                 
                 widget(label, {
                     caption: "Combined";
                     align: center;
-                    sizeScale: 1.0 + 0.1 * iir(isHovered() + isNavFocused(), 4, true) - 0.05 * isPressed();
+                    sizeScale: 1.0 + 0.1 * iir(isHovered() + isNavFocused(), 4) - 0.05 * isPressed();
                 });
             });
         });
@@ -487,7 +488,7 @@ widget(container_y, {
                 });
                 
                 widget(container_z, {
-                    alpha: iir(isNavFocused(), 8, true);
+                    alpha: iir(isNavFocused(), 8);
                     
                     widget(quad, {
                         color: "#00FF00";
@@ -501,7 +502,7 @@ widget(container_y, {
                 });
             });
             
-            // Slide in effect (simulated with alpha)
+            // Fade in effect
             widget(container_z, {
                 focusable: true;
                 width: 10em;
@@ -511,13 +512,13 @@ widget(container_y, {
                 });
                 
                 widget(label, {
-                    caption: "Slide effect";
+                    caption: "Fade effect";
                     align: center;
                     alpha: 0.5;
                 });
                 
                 widget(container_y, {
-                    alpha: iir(isNavFocused(), 6, true);
+                    alpha: iir(isNavFocused(), 6);
                     
                     widget(quad, {
                         color: "#0066FF";
@@ -526,7 +527,7 @@ widget(container_y, {
                     });
                     
                     widget(label, {
-                        caption: "Sliding panel";
+                        caption: "Fading panel";
                         align: center;
                     });
                 });
@@ -542,6 +543,7 @@ widget(container_y, {
     
     // Loading/progress indicators
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -554,26 +556,28 @@ widget(container_y, {
             spacing: 1em;
             
             // Progress bar
-            widget(container_z, {
-                height: 2em;
-                width: 30em;
-                
-                widget(quad, {
-                    color: "#333333";
-                });
-                
-                widget(container_x, {
+            widget(container_x, {
+                widget(container_z, {
+                    height: 2em;
+                    width: 30em;
+
                     widget(quad, {
-                        color: "#00FF00";
-                        width: 30em * ($page.model.progress ?? 0.5);
+                        color: "#333333";
                     });
-                    
-                    widget(container_y, {});
-                });
-                
-                widget(label, {
-                    caption: "Progress: " + (($page.model.progress ?? 0.5) * 100) + "%";
-                    align: center;
+
+                    widget(container_x, {
+                        widget(quad, {
+                            color: "#00FF00";
+                            width: 30em * ($view.progress ?? 0.5);
+                        });
+
+                        widget(container_y, {});
+                    });
+
+                    widget(label, {
+                        caption: fmt("Progress: %d%%", ($view.progress ?? 0.5) * 100);
+                        align: center;
+                    });
                 });
             });
             
@@ -585,24 +589,24 @@ widget(container_y, {
                 widget(quad, {
                     color: "#FF6600";
                     width: 2em;
-                    alpha: 0.3 + 0.7 * iir(1, 4, true);
+                    alpha: 0.65 + 0.35 * sinewave(2);
                 });
                 
                 widget(quad, {
                     color: "#FF6600";
                     width: 2em;
-                    alpha: 0.3 + 0.7 * iir(1, 6, true);
+                    alpha: 0.65 + 0.35 * sinewave(3);
                 });
                 
                 widget(quad, {
                     color: "#FF6600";
                     width: 2em;
-                    alpha: 0.3 + 0.7 * iir(1, 8, true);
+                    alpha: 0.65 + 0.35 * sinewave(4);
                 });
                 
                 widget(label, {
                     caption: "Loading...";
-                    padding: [0, 1em];
+                    padding: [1em, 0];
                 });
             });
         });
@@ -645,7 +649,7 @@ widget(container_y, {
                 widget(border, {
                     border: 0.2em;
                     color: "#FFFFFF";
-                    alpha: iir(isNavFocused(), 6, true);
+                    alpha: iir(isNavFocused(), 6);
                 });
             });
             
@@ -685,7 +689,7 @@ widget(container_y, {
                 });
                 
                 widget(border, {
-                    border: 0.1em + 0.2em * iir(isNavFocused(), 6, true);
+                    border: 0.1em + 0.2em * iir(isNavFocused(), 6);
                     color: "#FFFFFF";
                     alpha: 0.8;
                 });

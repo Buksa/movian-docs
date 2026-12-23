@@ -10,31 +10,37 @@ Movian's theme system uses a combination of global variables, style definitions,
 
 Movian uses a hierarchical variable system with different scopes:
 
-1. **Global Variables** (`$core.*`): System-provided, read-only
-2. **UI Variables** (`$ui.*`): Skin-defined, application-wide
-3. **View Variables** (`$view.*`): Page-specific variables
-4. **Clone Variables** (`$clone.*`): Instance-specific in cloners
-5. **Self Variables** (`$self.*`): Current widget/model properties
+1. **Core Variables** (`$core.*`): Provided by Movian; treat as read-only unless documented otherwise
+2. **UI Variables** (`$ui.*`): Skin-defined, application-wide properties
+3. **View Variables** (`$view.*`): Properties local to the loaded view instance
+4. **Clone Variables** (`$clone.*`): State associated with the current cloner item
+5. **Self Variables** (`$self.*`): The current page or cloner item's data model, not the widget
+6. **Parent Variables** (`$parent.*`): The originating parent item
+7. **Argument Variables** (`$args.*`): Arguments passed to the loaded view
+8. **Parent View Variables** (`$parentview.*`): Properties of the parent view
+9. **Navigation Variables** (`$nav.*`): Navigation state
 
 ### Variable Declaration
 
 Variables are declared using the `$` prefix and assigned with `=` or `:=`:
 
-```c
+```view
 // Simple assignment
 $ui.color1 = "#4192ff";
 
 // Computed assignment
 $ui.xmargin = select($ui.aspect > 1, $ui.width / 100, 0.2em);
 
-// Binding (reactive)
-$ui.orientation := select($ui.aspect > 1, "landscape", "portrait");
+// Recomputed when the referenced properties change
+$ui.orientation = select($ui.aspect > 1, "landscape", "portrait");
 ```
 
 **Assignment Operators**:
-- `=` : Direct assignment (evaluated once)
-- `:=` : Binding (reactive, updates when dependencies change)
-- `delta()` : Incremental change
+- `=`: Assign a value; expressions are re-evaluated when their referenced properties change.
+- `:=`: Link the left property to the property reference on the right; for example, inside an event handler: `$clone.itemData := currentEvent("prop");`.
+- `?=`: Assign only when the right side is not void.
+- `<-`: Link one property to another.
+- `delta(prop, amount)`: Add `amount` to `prop`; if the amount changes, the previous amount is removed before the new one is added.
 
 ## Global UI Variables
 
@@ -44,7 +50,7 @@ These are commonly defined variables in Movian skins:
 
 #### Display and Layout
 
-```c
+```view
 // Aspect ratio and orientation
 $ui.aspect                    // Screen aspect ratio (width/height)
 $ui.width                     // Screen width in pixels
@@ -53,17 +59,16 @@ $ui.orientation               // "landscape" or "portrait"
 
 // Margins and spacing
 $ui.xmargin                   // Horizontal margin
-$ui.ymargin                   // Vertical margin (if used)
 $ui.sizeOffset                // Size adjustment offset
 
 // Layout dimensions
-$ui.universeBottomHeight      // Height of bottom UI elements
-$ui.playdeckheight            // Height of media player controls
+$ui.universeBottomHeight      // Flat skin's bottom UI height
+$ui.playdeckheight            // Old and mono skins; Flat uses $ui.universeBottomHeight
 ```
 
 #### Visual State
 
-```c
+```view
 // Visibility flags
 $ui.pointerVisible            // Mouse pointer is visible
 $ui.touch                     // Touch interface is active
@@ -79,35 +84,35 @@ $ui.osk.show                  // On-screen keyboard is visible
 
 #### Theme Colors
 
-```c
+```view
 // Primary colors
 $ui.color1 = "#4192ff";       // Primary accent color
 $ui.color2 = "#306cbe";       // Secondary accent color
 $ui.color3 = "#c2ddff";       // Tertiary accent color
 
-// Background
+// Old skin only; Flat reads $core.glw.background in background.view.
 $ui.background = "skin://graphics/background.jpg";
 ```
 
 #### Fonts
 
-```c
-// Font paths
+```view
+// Old skin only
 $ui.monofont = "dataroot://res/fonts/UbuntuMono-Regular.ttf";
+
+// Old skin only. Core font values may be void, so it provides a fallback.
 $ui.condensedfont = $core.fonts.condensed ?? "skin://fonts/OpenSans-CondBold.ttf";
 ```
 
-**Source Reference**: 
-- `movian/glwskins/flat/universe.view:3-6`
-- `movian/glwskins/old/universe.view:1-4`
+**Source**: the built-in Flat skin's `universe.view` defines colors; the Old skin's `universe.view` defines its background and font variables.
 
 ### System-Provided Variables
 
-These variables are provided by Movian core and are read-only:
+These values are provided by Movian. Treat them as read-only unless the API documents them as writable. The default values of `$core.fonts.main` and `$core.fonts.condensed` may be void; provide a fallback when using them.
 
 #### Core System
 
-```c
+```text
 $core.clock.localtimeofday    // Current time string
 $core.glw.views.standard.*    // Standard view definitions
 $core.fonts.main              // Default main font
@@ -116,7 +121,7 @@ $core.fonts.condensed         // Default condensed font
 
 #### Navigation
 
-```c
+```text
 $nav.currentpage              // Current page object
 $nav.pages                    // Page stack
 $nav.canGoBack                // Can navigate back
@@ -124,7 +129,7 @@ $nav.canGoBack                // Can navigate back
 
 #### Media
 
-```c
+```text
 $core.media.current.type      // Current media type ("tracks", "radio", etc.)
 $core.audio.mastervolume      // Master volume level (dB)
 $core.audio.mastermute        // Audio is muted
@@ -132,7 +137,7 @@ $core.audio.mastermute        // Audio is muted
 
 #### Notifications and Popups
 
-```c
+```text
 $core.notifications.nodes     // Active notifications
 $core.popups                  // Active popup dialogs
 $core.news                    // News items
@@ -140,7 +145,7 @@ $core.news                    // News items
 
 #### Clipboard
 
-```c
+```text
 $core.clipboard.copyprogress  // File copy progress
 $core.clipboard.pasteToModel  // Paste operation target
 ```
@@ -151,7 +156,7 @@ $core.clipboard.pasteToModel  // Paste operation target
 
 Variables can be computed from other variables using expressions:
 
-```c
+```view
 // Conditional based on aspect ratio
 $ui.xmargin = select($ui.aspect > 1, $ui.width / 100, 0.2em);
 
@@ -166,7 +171,7 @@ $ui.orientation = select($ui.aspect > 1, "landscape", "portrait");
 
 The `delta()` function creates variables that track changes:
 
-```c
+```view
 // Disable screensaver when remote controlled
 delta($ui.disableScreensaver, $core.stpp.remoteControlled);
 
@@ -178,8 +183,8 @@ delta($ui.universeBottomHeight, getHeight());
 
 The `iir()` function creates smoothly animated transitions:
 
-```c
-// Smooth fade based on layer depth
+```view
+// Smooth fade based on the current layer number
 alpha: 1 - iir(clamp(getLayer(), 0, 1), 4) * 0.9;
 
 // Smooth visibility transition
@@ -189,10 +194,10 @@ alpha: iir($ui.screensaverActive, 8);
 color: 0.5 + iir(isHovered(), 4);
 ```
 
-**Parameters**: `iir(value, speed, [instant])`
+**Parameters**: `iir(value, divisor, [spring])`
 - `value`: Target value
-- `speed`: Transition speed (higher = slower)
-- `instant`: Optional boolean for instant initial value
+- `divisor`: Interpolation divisor (higher = slower)
+- `spring`: When true, increases apply immediately and decreases are smoothed
 
 ## Style System
 
@@ -200,18 +205,38 @@ color: 0.5 + iir(isHovered(), 4);
 
 Styles are named sets of properties that can be applied to widgets:
 
-```c
-style(StyleName, {
-  property: value;
-  property: expression;
+```view
+style(Heading, {
+  size: 1.5em;
+});
+widget(label, {
+  style: "Heading";
+  caption: "Title";
 });
 ```
+
+!!! warning "Nested dynamic styles can crash Movian ([issue #301](https://github.com/Buksa/movian/issues/301))"
+    A style that inherits another dynamic style with `style:` while adding its own dynamic property can crash Movian during loading. Write the inherited dynamic value directly in the second style instead.
+
+    **Crashes**:
+    ```view
+    style(N, { color: select(isNavFocused(), 1, 0.8); });
+    style(A, { style: "N"; size: $ui.size; });
+    widget(quad, { color: [1, 0, 0]; });
+    ```
+
+    **Works**:
+    ```view
+    style(N, { color: select(isNavFocused(), 1, 0.8); });
+    style(A, { color: select(isNavFocused(), 1, 0.8); size: $ui.size; });
+    widget(quad, { color: [1, 0, 0]; });
+    ```
 
 ### Common Style Patterns
 
 #### List Item Styles
 
-```c
+```view
 style(ListItemOuter, {
   height: 2em;
 });
@@ -237,11 +262,11 @@ style(ListItemLabelDimmed, {
 });
 ```
 
-**Source Reference**: `movian/glwskins/flat/styles/style_list.view:3-35`
+**Source**: the built-in Flat skin's `styles/style_list.view`.
 
 #### Grid Item Styles
 
-```c
+```view
 style(GridItem, {
   width: 12em;
   height: 18em;
@@ -254,7 +279,7 @@ style(GridItemHighlight, {
 
 #### Text Styles
 
-```c
+```view
 style(NavSelectedText, {
   color: select(isNavFocused(), 1, 0.8);
 });
@@ -264,11 +289,11 @@ style(NavSelectedTextSecondary, {
 });
 ```
 
-**Source Reference**: `movian/glwskins/flat/universe.view:27-35`
+**Source**: the built-in Flat skin's `universe.view` defines these styles.
 
 #### Container Styles
 
-```c
+```view
 style(PageContainer, {
   alpha: 1 - iir(clamp(getLayer(), 0, 1), 4) * 0.9;
 });
@@ -281,16 +306,13 @@ style(sidebarBackdrop, {
 
 ### Applying Styles
 
-Styles are applied using the `style` attribute:
+Styles are applied using the `style` attribute. Multiple names are passed as a vector:
 
-```c
+```view
 widget(container_x, {
-  style: "ListItem";
-  // ... other properties
+  style: ["ListItemOuter", "ListItem"];
 });
 ```
-
-Multiple styles can be applied by using style inheritance or combining properties.
 
 ## Preprocessor Macros
 
@@ -298,9 +320,11 @@ Multiple styles can be applied by using style inheritance or combining propertie
 
 Macros are defined using `#define` and can accept parameters:
 
-```c
-#define MacroName(PARAM1, PARAM2 = default) {
-  // Widget tree or code
+```view
+#define SetCaption(TEXT) {
+  widget(label, {
+    caption: TEXT;
+  });
 }
 ```
 
@@ -308,7 +332,7 @@ Macros are defined using `#define` and can accept parameters:
 
 #### Visual Effect Macros
 
-```c
+```view
 #define ListItemBevel() {
   widget(container_y, {
     filterConstraintY: true;
@@ -335,11 +359,11 @@ Macros are defined using `#define` and can accept parameters:
 }
 ```
 
-**Source Reference**: `movian/glwskins/flat/theme.view:2-50`
+**Source**: the built-in Flat skin's `theme.view`.
 
 #### Layout Component Macros
 
-```c
+```view
 #define PageHeader(TITLE) {
   widget(container_z, {
     height: 3em;
@@ -363,11 +387,11 @@ Macros are defined using `#define` and can accept parameters:
 }
 ```
 
-**Source Reference**: `movian/glwskins/flat/theme.view:96-117`
+**Source**: the built-in Flat skin's `theme.view` (`PageHeader` abridged).
 
 #### Interactive Element Macros
 
-```c
+```view
 #define BackButton(ENABLED=true, EVENT=event("back")) {
   widget(container_y, {
     align: center;
@@ -385,11 +409,11 @@ Macros are defined using `#define` and can accept parameters:
 }
 ```
 
-**Source Reference**: `movian/glwskins/flat/theme.view:76-90`
+**Source**: the built-in Flat skin's `theme.view`.
 
 #### Scrollbar Macro
 
-```c
+```view
 #define ScrollBar(TARGET, TOP_PAD = 0, BOTTOM_PAD = 0) {
   widget(container_x, {
     filterConstraintX: true;
@@ -413,15 +437,15 @@ Macros are defined using `#define` and can accept parameters:
 }
 ```
 
-**Source Reference**: `movian/glwskins/flat/theme.view:54-74`
+**Source**: the built-in Flat skin's `theme.view`.
 
 ### Using Macros
 
 Macros are invoked by name with parameters:
 
-```c
+```view
 // In a view file
-#include "skin://theme.view"
+#import "skin://theme.view"
 
 widget(container_z, {
   PageHeader($self.model.metadata.title);
@@ -438,7 +462,7 @@ widget(container_z, {
 
 Colors can be specified in multiple formats:
 
-```c
+```view
 // Hex color
 color: "#4192ff";
 
@@ -448,13 +472,12 @@ color: [1.0, 0.5, 0.5];
 // Grayscale (0-1 range)
 color: 0.7;
 
-// Named colors (limited support)
-color: "red";
+// Named colors are not supported.
 ```
 
 ### Color Properties
 
-```c
+```view
 // Widget color
 widget(quad, {
   color: $ui.color1;
@@ -475,41 +498,43 @@ widget(icon, {
 
 Some widgets support gradient colors:
 
-```c
+```view
 widget(bar, {
   color1: $ui.color1;
   color2: $ui.color2;
-  fill: $progress;
+  fill: 0.5;
 });
 ```
 
 ### Alpha/Transparency
 
-```c
+```view
 // Widget alpha
 alpha: 0.8;
 
 // Conditional alpha
-alpha: iir($ui.visible, 8);
+alpha: iir(isNavFocused(), 8);
 
 // Computed alpha
 alpha: 0.1 * isHovered() + 0.2 * isNavFocused();
 
-// Separate alpha for self vs children
-alphaSelf: 0.5;
+// Only image-like widgets support alphaSelf
+widget(image, {
+  alphaSelf: 0.5;
+});
 ```
 
 ## Font System
 
 ### Setting Default Font
 
-```c
+```view
 setDefaultFont("skin://fonts/RobotoCondensed-Regular.ttf");
 ```
 
 ### Font Properties
 
-```c
+```view
 widget(label, {
   font: "skin://fonts/RobotoCondensed-Bold.ttf";
   size: 1.5em;
@@ -519,9 +544,11 @@ widget(label, {
 
 ### Font Variables
 
-```c
-// Define font variables
+```view
+// Old skin only
 $ui.monofont = "dataroot://res/fonts/UbuntuMono-Regular.ttf";
+
+// Old skin fallback font
 $ui.condensedfont = $core.fonts.condensed ?? "skin://fonts/OpenSans-CondBold.ttf";
 
 // Use in styles
@@ -534,7 +561,7 @@ style(playdeckText, {
 
 ### Orientation Detection
 
-```c
+```view
 $ui.orientation = select($ui.aspect > 1, "landscape", "portrait");
 
 widget(loader, {
@@ -544,7 +571,7 @@ widget(loader, {
 
 ### Conditional Layouts
 
-```c
+```view
 // Different margins for landscape vs portrait
 $ui.xmargin = select($ui.aspect > 1, $ui.width / 100, 0.2em);
 
@@ -554,7 +581,7 @@ hidden: $ui.width < 800;
 
 ### Device-Specific Variables
 
-```c
+```view
 // Touch vs pointer interface
 $ui.showTopIcons = $ui.pointerVisible || $ui.touch;
 
@@ -568,34 +595,46 @@ widget(underscan, {
 
 ### IIR Smoothing
 
-```c
+
+
+```view
 // Smooth fade in/out
-alpha: iir($ui.visible, 8);
+alpha: iir(isNavFocused(), 8);
 
 // Smooth color transition
 color: iir(isNavFocused(), 4);
 
-// Smooth size change
-expansion: iir($ui.expanded, 6);
+// Expansion belongs to expander widgets
+widget(expander_y, {
+  expansion: iir(isNavFocused(), 6);
+  widget(label, { caption: "Expandable"; });
+});
 ```
 
 ### Time-Based Animations
 
-```c
+```view
 // Sine wave animation
 color: sinewave(1) * 0.25 + 0.75;
 
-// Rotation
-angle: time() * 360;
+// Rotate an icon using the monotonic clock
+widget(icon, {
+  source: "skin://icons/ic_refresh_48px.svg";
+  angle: monotime() * 360;
+});
 ```
 
 ### Transition Effects
 
-```c
+This example initializes a skin-defined flag before using it:
+
+```view
+$ui.showOverlay = false;
+
 widget(loader, {
-  time: 0.3;           // Transition duration
-  effect: blend;       // Transition effect
-  source: $view.path;
+  time: 0.3;
+  effect: blend;
+  source: select($ui.showOverlay, "skin://popups/message.view", "");
 });
 ```
 
@@ -603,7 +642,7 @@ widget(loader, {
 
 ### Color Scheme Customization
 
-```c
+```view
 // Define color palette
 $ui.color1 = "#4192ff";  // Primary
 $ui.color2 = "#306cbe";  // Secondary
@@ -622,7 +661,7 @@ widget(border, {
 
 ### Size and Spacing Customization
 
-```c
+```view
 // Define size variables
 $ui.itemHeight = 2em;
 $ui.itemSpacing = 0.5em;
@@ -637,11 +676,11 @@ style(ListItem, {
 
 ### Font Customization
 
-```c
+```view
 // Define font variables
-$ui.fontRegular = "skin://fonts/MyFont-Regular.ttf";
-$ui.fontBold = "skin://fonts/MyFont-Bold.ttf";
-$ui.fontLight = "skin://fonts/MyFont-Light.ttf";
+$ui.fontRegular = "skin://fonts/RobotoCondensed-Regular.ttf";
+$ui.fontBold = "skin://fonts/RobotoCondensed-Bold.ttf";
+$ui.fontLight = "skin://fonts/RobotoCondensed-Light.ttf";
 
 // Set default
 setDefaultFont($ui.fontRegular);
@@ -664,9 +703,9 @@ style(HeaderText, {
 
 ### Performance
 
-1. **Minimize Reactive Bindings**: Use `=` instead of `:=` when possible
+1. **Limit Continuously Changing Expressions**: Keep expressions using `monotime()` or `sinewave()` to a minimum
 2. **Cache Computed Values**: Store expensive calculations in variables
-3. **Use IIR Judiciously**: Smooth animations have a performance cost
+3. **Use IIR for desired smoothing**
 4. **Avoid Deep Nesting**: Keep expression complexity reasonable
 
 ### Maintainability
@@ -685,7 +724,7 @@ style(HeaderText, {
 
 ## Example: Complete Theme Configuration
 
-```c
+```view
 // universe.view - Theme configuration
 
 // Set default font
@@ -722,7 +761,7 @@ style(NavSelectedTextSecondary, {
 });
 ```
 
-**Source Reference**: `movian/glwskins/flat/universe.view:1-37`
+**Source**: the built-in Flat skin's `universe.view` begins with these variables and style declarations; the widget tree follows.
 
 ## Conclusion
 

@@ -2,7 +2,7 @@
 
 ## Introduction
 
-GLW (OpenGL Widget) is Movian's custom UI rendering engine that provides a complete widget system built on top of OpenGL. It serves as the foundation for all user interface elements in Movian, from simple text labels to complex interactive layouts.
+GLW (OpenGL Widget) is Movian's custom UI rendering engine that provides a complete widget system built on top of OpenGL (OpenGL ES on embedded platforms, RSX on PS3). It serves as the foundation for all user interface elements in Movian, from simple text labels to complex interactive layouts.
 
 ## System Architecture
 
@@ -49,6 +49,7 @@ The GLW root is the central management structure that coordinates all UI operati
 
 **Critical Fields:**
 ```c
+// excerpt, not the full structure
 typedef struct glw_root {
     // Widget hierarchy
     glw_t *gr_universe;           // Root widget of the UI tree
@@ -77,6 +78,7 @@ Every UI element in GLW is represented by a widget structure:
 
 **Widget Structure:**
 ```c
+// excerpt, not the full structure
 typedef struct glw {
     // Class and identity
     const glw_class_t *glw_class;    // Widget type/behavior
@@ -88,7 +90,7 @@ typedef struct glw {
     
     // Layout and rendering
     float glw_alpha;                 // Transparency
-    float glw_sharpness;             // Blur factor
+    float glw_sharpness;             // Sharpness: 1 - blur set by the user (1.0 = sharp)
     Mtx *glw_matrix;                 // Transformation matrix
     
     // State and properties
@@ -108,6 +110,7 @@ Widget behavior is defined by class structures that provide virtual methods:
 
 **Class Interface:**
 ```c
+// excerpt, not the full structure
 typedef struct glw_class {
     const char *gc_name;             // Widget type name
     size_t gc_instance_size;         // Memory size
@@ -136,9 +139,10 @@ typedef struct glw_class {
 The rendering context carries transformation and state information through the rendering pipeline:
 
 ```c
+// excerpt, not the full structure
 typedef struct glw_rctx {
     // Viewport
-    int rc_width, rc_height;         // Current viewport size
+    int16_t rc_width, rc_height;     // Current viewport size
     
     // Transformation
     Mtx rc_mtx;                      // Current transformation matrix
@@ -146,10 +150,10 @@ typedef struct glw_rctx {
     // Rendering state
     float rc_alpha;                  // Accumulated alpha
     float rc_sharpness;              // Accumulated sharpness
-    int rc_zindex;                   // Z-order for sorting
+    int16_t rc_zindex;                // Z-order for sorting
     
     // Clipping
-    int rc_invisible;                // Skip rendering flag
+    uint8_t rc_invisible : 1;         // Skip rendering flag
     int *rc_zmax;                    // Maximum Z value
 } glw_rctx_t;
 ```
@@ -161,8 +165,7 @@ The rendering pipeline follows this sequence:
 1. **Frame Preparation** (`glw_prepare_frame`)
    - Update timing information
    - Process property events
-   - Handle focus changes
-   - Update dynamic evaluations
+   - Delayed focus leave; per-frame widget callbacks; finish loading of view files (dynamic expressions are re-evaluated during property dispatch and layout)
 
 2. **Layout Phase** (`glw_layout0`)
    - Traverse widget tree
@@ -179,7 +182,7 @@ The rendering pipeline follows this sequence:
 4. **Backend Rendering** (`glw_renderer_render`)
    - Sort render jobs by Z-order and texture
    - Execute OpenGL commands
-   - Present final frame
+   - The platform front-end then swaps buffers
 
 ### Geometry Processing
 
@@ -191,7 +194,7 @@ GLW uses a sophisticated geometry processing system:
 
 // Vertex layout:
 // [0-2]  Position (x, y, z)
-// [3]    Reserved
+// [3]    s (sharpness)
 // [4-7]  Color (r, g, b, a)
 // [8-9]  Texture coordinates (s, t)
 // [10-11] Secondary texture coordinates
@@ -200,8 +203,8 @@ GLW uses a sophisticated geometry processing system:
 **Clipping and Effects:**
 - Software clipping for complex shapes
 - Multi-plane clipping support
-- Fade effects with distance-based alpha
-- Blur effects for out-of-focus elements
+- View-controlled alpha and clipping
+- Blur (sharpness) effects set by view attributes
 
 ## Widget Lifecycle
 
@@ -209,9 +212,9 @@ GLW uses a sophisticated geometry processing system:
 
 1. **Allocation** - Memory allocated based on class size
 2. **Initialization** - Basic fields set up
-3. **Constructor** - Class-specific initialization
-4. **Insertion** - Added to parent's child list
-5. **Signal** - Parent notified of new child
+3. **Insertion into parent** - The child is linked into its parent's child list
+4. **Parent notification** - The parent receives `GLW_SIGNAL_CHILD_CREATED`
+5. **Scope and constructor** - The scope is retained, then the class constructor runs
 
 ### Layout and Rendering
 
@@ -227,8 +230,8 @@ GLW uses a sophisticated geometry processing system:
 1. **Destruction Flag** - Mark widget for destruction
 2. **Child Cleanup** - Recursively destroy children
 3. **Signal Emission** - Notify parent and handlers
-4. **Resource Cleanup** - Free textures, matrices, etc.
-5. **Memory Release** - Return to memory pool
+4. **Deferred cleanup** - The widget is queued; its destructor runs later in `glw_reap()`
+5. **Memory Release** - `free()` is called when the last reference is dropped
 
 ## Event System
 
@@ -283,7 +286,7 @@ GLW uses memory pools for efficient allocation:
 Widgets use reference counting for lifecycle management:
 
 ```c
-void glw_ref(glw_t *w);      // Increment reference
+#define glw_ref(w) ((w)->glw_refcnt++)  // Increment reference
 void glw_unref(glw_t *w);    // Decrement and possibly free
 ```
 
@@ -299,8 +302,7 @@ void glw_unref(glw_t *w);    // Decrement and possibly free
 
 - **Dirty Tracking** - Only re-render when needed
 - **Culling** - Skip invisible widgets
-- **Batching** - Group similar render operations
-- **Z-Sorting** - Minimize state changes
+- **Sorting** - Jobs are ordered by z-index (draw order), then by texture to reduce state changes
 
 ### Memory Efficiency
 
@@ -310,9 +312,8 @@ void glw_unref(glw_t *w);    // Decrement and possibly free
 
 ### Update Optimization
 
-- **Incremental Updates** - Process only changed widgets
-- **Event Coalescing** - Batch property changes
-- **Frame Rate Control** - Adaptive refresh rates
+- **Refresh** - Redraw only when something requested a refresh; the whole tree is then laid out again
+- **Frame Rate Control** - Frames with nothing to redraw are skipped (X11 loop; capped at 60 Hz without vsync)
 
 ## Integration Points
 
@@ -326,7 +327,7 @@ GLW integrates tightly with Movian's property system:
 
 ### View Files
 
-GLW renders layouts defined in XML-like view files:
+GLW renders layouts defined in view files using `widget(type, { … })` syntax, not XML:
 
 - **Dynamic Loading** - Runtime view file compilation
 - **Expression Evaluation** - JavaScript-like expressions
@@ -337,7 +338,7 @@ GLW renders layouts defined in XML-like view files:
 GLW abstracts the underlying graphics API:
 
 - **OpenGL Backend** - Primary implementation
-- **Platform Variants** - Desktop GL, OpenGL ES, etc.
+- **Platform Variants** - Desktop GL, OpenGL ES, and RSX on PS3
 - **Render Job System** - Backend-agnostic rendering
 
 This architecture provides a robust, efficient, and flexible foundation for Movian's user interface system, supporting everything from simple media browsers to complex interactive applications.

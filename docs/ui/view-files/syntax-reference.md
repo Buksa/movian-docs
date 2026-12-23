@@ -1,12 +1,13 @@
 # GLW View File Syntax Reference
 
-**Status**: 🟢 Verified from source code analysis  
-**Last Updated**: 2024-11-06  
-**Movian Version**: 4.8+
+**Source checked**: Movian 6 revision `08cbfc5fd`  
+
 
 ## Overview
 
-This document provides a complete syntax reference for GLW view files. All information is derived from direct source code analysis of the GLW view system, ensuring accuracy and completeness.
+This page summarizes GLW view-file syntax and selected parser behavior.
+
+A view file combines widget constructors, attribute assignments, property expressions, and preprocessor directives. A widget attribute uses `name: value;`; property assignment operators apply to property references such as `$view.width`.
 
 ## File Structure
 
@@ -14,17 +15,11 @@ This document provides a complete syntax reference for GLW view files. All infor
 
 View files consist of widget definitions, preprocessor directives, and expressions:
 
-```xml
-#import "common/macros.view"
-
-widget_type {
-  attribute = value;
-  attribute = expression;
-  
-  child_widget {
-    ...
-  }
-}
+```view
+widget(container_y, {
+  widget(label, { caption: "Title"; });
+  widget(image, { source: "skin://icons/ic_search_48px.svg"; });
+});
 ```
 
 ### Processing Pipeline
@@ -64,9 +59,10 @@ graph LR
 ### Identifiers
 
 **Rules**:
-- Must start with letter or underscore: `[a-zA-Z_]`
-- Can contain letters, digits, underscores: `[a-zA-Z0-9_]*`
-- Case sensitive
+- Start with a letter or `_`.
+- May contain letters, digits, `_`, and `-`; put spaces around subtraction to avoid reading `a-1` as one identifier.
+- Avoid names beginning with `void`, `true`, or `false`; those prefixes are tokenized as built-in values.
+- Case sensitive.
 
 **Examples**:
 ```
@@ -91,7 +87,7 @@ false   // Boolean false (integer 0)
 **Double-Quoted Strings** (UTF-8):
 ```c
 "Hello World"
-"Path: /home/user"
+"Path: skin://icons/ic_search_48px.svg"
 ```
 
 **Single-Quoted Strings** (Rich Text):
@@ -100,25 +96,17 @@ false   // Boolean false (integer 0)
 '<i>Italic</i>'
 ```
 
-**Escape Sequences**:
-- `\"` - Double quote
-- `\'` - Single quote
-- `\\` - Backslash
-- `\n` - Newline
-- `\t` - Tab
-- Standard C-style escaping
+**Escape Sequences**: Only `\n` and `\\` are recognized. Other backslash escapes discard the backslash and the following character. Use a single-quoted rich-text string to include a double quote.
+
+For example, `"\n"` contains a newline and `"\\n"` contains a backslash followed by `n`. A single-quoted string can contain a double quote without escaping it.
 
 ### Numeric Literals
 
-**Integers**:
+**Numbers**: Numeric literals, including integer-looking values, are stored as floats. The built-in `true` and `false` constants are integer tokens.
 ```c
 0
 123
 -456
-```
-
-**Floats**:
-```c
 3.14
 -2.5
 0.5
@@ -133,24 +121,42 @@ false   // Boolean false (integer 0)
 
 **Note**: EM units require dynamic evaluation and are converted to pixels based on current font size.
 
+### Value Categories
+
+| Form | Example | Meaning |
+|---|---|---|
+| No value | `void` | Missing or absent value |
+| Boolean constants | `true`, `false` | Boolean values evaluated as integer 1 and 0 |
+| Number | `42`, `3.14` | Numeric literals are stored as floats |
+| UTF-8 string | `"Title"` | Ordinary string |
+| Rich-text string | `'<b>Title</b>'` | Single-quoted text is marked rich |
+| Vector | `[1.0, 0.5, 0.0]` | Floating-point components |
+| Property reference | `$self.title` | Resolved from a property root |
+
 ## Operators
 
 ### Assignment Operators
 
 | Operator | Token | Description | Example |
 |----------|-------|-------------|---------|
-| `=` | `TOKEN_ASSIGNMENT` | Standard assignment | `width = 100;` |
-| `?=` | `TOKEN_COND_ASSIGNMENT` | Conditional assignment (only if void) | `width ?= 100;` |
-| `<-` | `TOKEN_LINK_ASSIGNMENT` | Property linking | `width <- $model.width;` |
-| `:=` | `TOKEN_REF_ASSIGNMENT` | Reference assignment | `prop := $model.data;` |
-| `_=_` | `TOKEN_DEBUG_ASSIGNMENT` | Debug assignment (logs changes) | `width _=_ 100;` |
+| `=` | `TOKEN_ASSIGNMENT` | Assign a property | `$view.width = 100;` |
+| `?=` | `TOKEN_COND_ASSIGNMENT` | Assign unless the right side is void | `$view.width ?= $args.width;` |
+| `<-` | `TOKEN_LINK_ASSIGNMENT` | Link the left property to the right property | `$view.width <- $args.width;` |
+| `:=` | `TOKEN_REF_ASSIGNMENT` | Assign a property reference | `$view.prop := $self.data;` |
+| `_=_` | `TOKEN_DEBUG_ASSIGNMENT` | Property-link debug assignment | `$view.width _=_ 100;` |
 
 **Assignment Behavior**:
 - Standard `=`: Always assigns value
-- Conditional `?=`: Only assigns if current value is `void`
-- Link `<-`: Creates bidirectional property link
-- Reference `:=`: Creates reference to property
-- Debug `_=_`: Logs value changes for debugging
+- Conditional `?=`: Does nothing when the right-hand side is `void`; it does not check the old left-hand value.
+- Link `<-`: Makes the left property follow the right property.
+- Reference `:=`: Creates a reference to a property.
+- Debug `_=_`: Like `=`, with property-link debugging enabled.
+
+Attribute and property assignment are distinct:
+```view
+widget(container_x, { width: 100; });
+$view.savedWidth = $self.model.width;
+```
 
 ### Arithmetic Operators
 
@@ -165,7 +171,11 @@ false   // Boolean false (integer 0)
 **Type Behavior**:
 - Numeric + Numeric = Numeric result
 - String + String = Concatenated string
-- String + Numeric = Concatenated string (numeric converted)
+- String + Number = `void`; use `fmt()` to format a value into a string.
+
+Division returns a float, including when both operands are integer-valued. `%` converts operands to integers. Incompatible arithmetic types produce `void`, except that two strings can be concatenated with `+`.
+
+Vector arithmetic is component-wise for equal-sized vectors. A scalar can be combined with a vector and is broadcast to its components; mismatched vector sizes are rejected.
 
 ### Comparison Operators
 
@@ -177,9 +187,9 @@ false   // Boolean false (integer 0)
 | `>` | `TOKEN_GT` | 8 | Greater than |
 
 **Comparison Rules**:
-- Type coercion: `int` ↔ `float` automatic
-- String comparison: Lexicographic
-- Different types: Generally false (except int/float)
+- `==` and `!=` compare strings as strings.
+- `<` and `>` convert both operands to numbers; strings therefore convert to zero.
+- `int` and `float` values compare numerically; other mismatched types are unequal.
 
 ### Logical Operators
 
@@ -190,14 +200,17 @@ false   // Boolean false (integer 0)
 | `^^` | `TOKEN_BOOLEAN_XOR` | 7 | Logical XOR |
 | `!` | `TOKEN_BOOLEAN_NOT` | 13 | Logical NOT |
 
+Both operands of `&&` and `||` are evaluated; these operators do not short-circuit.
+
 **Boolean Conversion**:
 - `void` → `false`
 - Empty string → `false`
 - `0` (int/float) → `false`
-- Non-empty string → `true`
+- Non-empty string, including `"false"`, → `true`
 - Non-zero number → `true`
-- `"true"` identifier → `true`
-- `"false"` identifier → `false`
+- The unquoted `true` and `false` constants are integer 1 and 0.
+
+Logical operators return integer `0` or `1`. A quoted `"false"` is a non-empty string and therefore truthy; use the unquoted `false` constant for false.
 
 ### Ternary Operator
 
@@ -209,9 +222,9 @@ condition ? value_if_true : value_if_false
 **Precedence**: 3
 
 **Example**:
-```c
-alpha = $enabled ? 1.0 : 0.3;
-color = $selected ? [1, 0, 0] : [0.5, 0.5, 0.5];
+```view
+widget(container_x, { alpha: $view.enabled ? 1.0 : 0.3; });
+widget(quad, { color: $view.selected ? [1, 0, 0] : [0.5, 0.5, 0.5]; });
 ```
 
 ### Null Coalescing Operator
@@ -226,30 +239,29 @@ value1 ?? value2
 **Behavior**: Returns `value1` if not `void`, otherwise returns `value2`
 
 **Example**:
-```c
-caption = $item.title ?? "Untitled";
-width = $custom.width ?? 100;
+```view
+widget(label, { caption: $self.title ?? "Untitled"; });
+widget(container_x, { width: $args.width ?? 100; });
 ```
 
 ### Operator Precedence Table
 
-| Precedence | Operators | Associativity |
-|------------|-----------|---------------|
-| 13 | `!` | Right |
-| 12 | Block `{}` | N/A |
-| 11 | `%` | Left |
-| 10 | `*` `/` | Left |
-| 9 | `+` `-` | Left |
-| 8 | `==` `!=` `<` `>` | Left |
-| 7 | `^^` | Left |
-| 6 | `&&` | Left |
-| 5 | `\|\|` | Left |
-| 4 | `??` | Left |
-| 3 | `?` `:` | Right |
-| 2 | `:` (attribute) | N/A |
-| 1 | `=` `?=` `<-` `:=` `_=_` | Right |
+| Precedence | Operators | Associativity | Description |
+|------------|-----------|---------------|-------------|
+| 13 | `!` | Cannot be chained; write `!(!x)` | Logical NOT |
+| 11 | `%` | Left | Modulo |
+| 10 | `*` `/` | Left | Multiplication, Division |
+| 9 | `+` `-` | Left | Addition, Subtraction |
+| 8 | `==` `!=` `<` `>` | Left | Comparison |
+| 7 | `^^` | Left | Logical XOR |
+| 6 | `&&` | Left | Logical AND |
+| 5 | `\|\|` | Left | Logical OR |
+| 4 | `??` | Left | Null coalescing |
+| 3 | `?` | Right | Ternary conditional |
+| 2 | `:` | N/A | Ternary else |
+| 1 | `=` `?=` `<-` `:=` `_=_` | Left | Assignment |
 
-**Higher precedence = evaluated first**
+**Higher precedence = evaluated first. There are no `<=` or `>=` operators; write `!(a > b)` for “less than or equal to” and `!(a < b)` for “greater than or equal to.”**
 
 ## Property References
 
@@ -262,9 +274,9 @@ $propertyName
 
 **Property Chain**:
 ```c
-$page.model.title
-$item.metadata.description
-$global.settings.theme
+$self.model.metadata.title
+$self.metadata.description
+$ui.color1
 ```
 
 **Canonical Reference** (deprecated):
@@ -272,58 +284,52 @@ $global.settings.theme
 &propertyName
 ```
 
-### Property Roots
+This legacy canonical form remains supported; prefer root-based property paths in new view files.
 
-View files have access to several property root contexts:
+### Property Roots
 
 | Root | Description | Example |
 |------|-------------|---------|
-| `$self` | Current item in cloner | `$self.title` |
-| `$parent` | Parent scope | `$parent.value` |
-| `$args` | Arguments passed to view | `$args.data` |
-| `$clone` | Cloner context | `$clone.index` |
-| `$view` | View context | `$view.width` |
-| `$page` | Page properties | `$page.model.items` |
-| `$global` | Global properties | `$global.settings` |
-| `$ui` | UI theme properties | `$ui.color.text` |
-| `$nav` | Navigation properties | `$nav.currentPage` |
+| `$self` | Current page/item; inside a cloner, the current item | `$self.model.metadata.title` |
+| `$parent` | `$self` of the view containing the cloner | `$parent.title` |
+| `$args` | Arguments passed to the view | `$args.data` |
+| `$clone` | Scratch properties private to one clone | `$clone.showSidebar` |
+| `$view` | Scratch properties private to this view file | `$view.computedWidth` |
+| `$parentview` | Scratch properties of the containing view | `$parentview.isVisible` |
+| `$core` | Global core property tree | `$core.media.current.type` |
+| `$global` | Global property tree | `$global.media.current.type` |
+| `$ui` | UI properties; skins can define values such as `color1` | `$ui.color1` |
+| `$nav` | Navigation properties | `$nav.currentpage` |
 
 ### Property Resolution
 
-**Resolution Order**:
-1. Check scope roots (`$self`, `$parent`, `$args`, etc.)
-2. Check UI properties (`$ui`)
-3. Check navigation properties (`$nav`)
-4. Return `void` if not found
+A property path starts at one of the roots above. Missing properties resolve to `void`.
 
-**Example**:
-```c
-// In a cloner context
-<cloner source="$items">
-  <label caption="$self.title"/>  // $self refers to current item
-</cloner>
-```
+`$view` is scratch state for this file. `$clone` is scratch state private to one clone. Inside a cloner, `$parent` refers to the `$self` scope of the view containing that cloner.
+
+- `$self` identifies the current item or view context.
+- `$args` is populated by a loader's `args` attribute.
+- `$view` and `$parentview` are per-view scratch property nodes.
+- `$clone` is private to each clone; `cloneIndex()` returns its index.
 
 ## Expressions
 
 ### Expression Types
 
-**Static Expressions** (`TOKEN_PURE_RPN`):
-- No property references
-- Evaluated once at parse time
-- Cached result
+**Expressions without property dependencies**:
+- Evaluated when the widget is created.
+- Not evaluated at parse time.
 
-```c
-width = 100 + 50;  // Evaluated to 150 at parse time
+```view
+widget(container_x, { width: 100 + 50; });
 ```
 
-**Dynamic Expressions** (`TOKEN_RPN`):
-- Contains property references or dynamic values
-- Re-evaluated when dependencies change
-- Subscription-based updates
+**Expressions with property dependencies**:
+- Subscribe to the referenced properties.
+- Re-evaluated when a referenced property changes.
 
-```c
-width = $model.width * 2;  // Re-evaluated when $model.width changes
+```view
+widget(container_x, { width: $self.model.width * 2; });
 ```
 
 ### Expression Evaluation
@@ -331,6 +337,8 @@ width = $model.width * 2;  // Re-evaluated when $model.width changes
 **RPN (Reverse Polish Notation)**:
 
 Expressions are converted to RPN for efficient stack-based evaluation:
+
+RPN is the parser's internal representation; view files are written with the infix operators shown above.
 
 **Infix**: `a + b * c`  
 **RPN**: `a b c * +`
@@ -345,74 +353,64 @@ Expressions are converted to RPN for efficient stack-based evaluation:
 
 **Automatic Conversions**:
 
-```c
-// Integer to Float
-int_value + float_value  // int promoted to float
+```view
+// Integer and float operands are combined numerically.
+widget(container_x, { width: $view.intValue + $view.floatValue; });
 
-// Number to String
-"Value: " + 123  // 123 converted to "123"
+// Format a number instead of adding it to a string.
+widget(label, { caption: fmt("Value: %d", 123); });
 
-// EM to Pixels
-2 em + 10  // EM converted to pixels based on font size
-```
+// EM is converted to pixels based on font size.
+widget(container_x, { width: 2 em + 10; });
 
-**Vector Operations**:
-
-```c
-// Scalar to Vector (broadcast)
-color = 0.5;  // Becomes [0.5, 0.5, 0.5]
-
-// Vector arithmetic
-color1 + color2  // Component-wise addition
+// Scalar to vector (broadcast), then vector arithmetic.
+widget(quad, { color: 0.5; }); // [0.5, 0.5, 0.5]
+widget(quad, { color: $view.color1 + $view.color2; });
 ```
 
 ### Color Expressions
 
 **Hex Colors**:
-```c
-color = "#FF0000";      // Red
-color = "#00FF00";      // Green
-color = "#0000FF";      // Blue
-color = "#F00";         // Short form (RGB)
+```view
+widget(quad, { color: "#FF0000"; }); // Red
+widget(quad, { color: "#00FF00"; }); // Green
+widget(quad, { color: "#0000FF"; }); // Blue
+widget(quad, { color: "#F00"; });    // Short form (RGB)
 ```
 
 **RGB Vectors**:
-```c
-color = [1.0, 0.0, 0.0];     // Red (float components)
-color = [0.5, 0.5, 0.5];     // Gray
+```view
+widget(quad, { color: [1.0, 0.0, 0.0]; }); // Red
+widget(quad, { color: [0.5, 0.5, 0.5]; }); // Gray
 ```
 
 **Color Arithmetic**:
-```c
-color = $baseColor * 0.5;           // Darken
-color = $color1 + $color2;          // Add colors
-color = $selected ? [1,0,0] : [0.5,0.5,0.5];  // Conditional
+```view
+widget(quad, { color: $view.baseColor * 0.5; }); // Darken
+widget(quad, { color: $view.color1 + $view.color2; }); // Add colors
+widget(quad, { color: $view.selected ? [1, 0, 0] : [0.5, 0.5, 0.5]; });
 ```
 
 ## Widget Definitions
 
 ### Basic Widget Syntax
 
-```xml
-widget_type {
-  attribute = value;
-  attribute = expression;
-  
-  child_widget {
-    ...
-  }
-}
+```view
+widget(container_y, {
+  width: 10em;
+  widget(label, { caption: "Title"; });
+});
 ```
 
 ### Widget Hierarchy
 
 **Parent-Child Relationship**:
-```xml
-container_y {
-  label { caption = "Title"; }
-  label { caption = "Subtitle"; }
-  image { source = "icon.png"; }
-}
+```view
+widget(container_y, {
+  widget(label, { caption: "Title"; });
+  widget(label, { caption: "Subtitle"; });
+  widget(image, { source: "skin://icons/ic_search_48px.svg"; });
+});
 ```
 
 **Nesting Rules**:
@@ -420,25 +418,26 @@ container_y {
 - Parent widgets control layout of children
 - Children inherit scope from parent
 
+A child widget is another `widget(...)` expression inside the parent's block. Attribute assignments and child expressions are separated by semicolons.
+
 ### Attribute Assignment
 
-**Simple Assignment**:
-```c
-width = 100;
-alpha = 0.5;
-caption = "Hello";
+**Simple and expression assignments**:
+```view
+widget(container_x, {
+  width: 100;
+  alpha: 0.5;
+});
+widget(container_x, {
+  width: $self.model.width * 2;
+  alpha: $view.enabled ? 1.0 : 0.3;
+});
+widget(label, { caption: $self.title ?? "Untitled"; });
 ```
 
-**Expression Assignment**:
-```c
-width = $model.width * 2;
-alpha = $enabled ? 1.0 : 0.3;
-caption = $item.title ?? "Untitled";
-```
-
-**Property Binding**:
-```c
-caption = $page.model.title;  // Updates when property changes
+**Property binding**:
+```view
+widget(label, { caption: $self.model.title; }); // Updates when the property changes
 ```
 
 ## Preprocessor Directives
@@ -455,7 +454,9 @@ caption = $page.model.title;  // Updates when property changes
 - File is preprocessed recursively
 - Can be used multiple times (file loaded each time)
 
-**Example**:
+Use `#include` for content that should be inserted at each occurrence and `#import` for content that should be inserted once.
+
+**Example** (replace these names with files in your own skin):
 ```c
 #include "common/header.view"
 #include "common/footer.view"
@@ -477,8 +478,10 @@ caption = $page.model.title;  // Updates when property changes
 **Example**:
 ```c
 #import "macros/ui-components.view"
-#import "macros/ui-components.view"  <!-- Ignored -->
+#import "macros/ui-components.view"  // Ignored
 ```
+
+Use filenames present in your own skin. `#import` processes a file only once per preprocessing session.
 
 **Use Case**: Import macro definitions once
 
@@ -486,9 +489,13 @@ caption = $page.model.title;  // Updates when property changes
 
 **Syntax**:
 ```c
-#define macroname(arg1, arg2, ...) {
-  body
+#define make_label(TEXT) {
+    widget(label, {
+        caption: TEXT;
+    });
 }
+
+make_label("Label");
 ```
 
 **Components**:
@@ -497,44 +504,43 @@ caption = $page.model.title;  // Updates when property changes
 - **Body**: Token sequence in braces
 
 **Simple Macro**:
-```c
-#define button(label) {
-  container_x {
-    label { caption = $label; }
-  }
+```view
+#define button(TEXT) {
+  widget(container_z, {
+    focusable: true;
+    widget(label, { caption: TEXT; });
+  });
 }
+button("Click Me");
 ```
 
 **Macro with Defaults**:
-```c
-#define widget(name, width=100, height=50) {
-  container_x {
-    id = $name;
-    width = $width;
-    height = $height;
-  }
+```view
+#define card(ID, W=100, H=50) {
+  widget(container_x, {
+    id: ID;
+    width: W;
+    height: H;
+  });
 }
+card("a", 200, 100);
+card(ID="b", H=80);
 ```
 
 **Invocation**:
 
-**Positional Arguments**:
-```c
-button("Click Me")
-widget("myWidget", 200, 100)
-```
+**Positional Arguments**: `card("a", 200, 100);`
 
-**Named Arguments**:
-```c
-widget(name="myWidget", height=100)
-widget(height=100, name="myWidget", width=200)
-```
+**Named Arguments**: `card(ID="b", H=80);`
 
 **Rules**:
-- Default arguments must come after non-default arguments
-- Cannot mix positional and named arguments in same invocation
-- Missing arguments use default values
-- Extra arguments cause error
+- Default arguments must come after required arguments.
+- Do not mix positional and named arguments in one invocation.
+- Missing arguments with defaults use the default; a missing required argument reports “Too few arguments.”
+- Extra arguments report an error.
+- Macro parameters replace every matching word in the body. Use names such as `TEXT`, `W`, and `H`; do not reuse widget or attribute names such as `label` or `width`.
+
+Macro arguments are token sequences. Named arguments refer to the declared parameter names, and a call cannot mix named and positional arguments.
 
 ## Blocks and Scope
 
@@ -550,79 +556,79 @@ widget(height=100, name="myWidget", width=200)
 **Usage**:
 - Widget bodies
 - Macro definitions
-- Expression grouping
+- Object literals
+
+A block contains statements; it is not an expression-grouping operator. Parentheses group expressions, while braces delimit widget bodies, macro bodies, and object literals.
 
 ### Scope Propagation
 
-**Scope Hierarchy**:
-```
-Global Scope
-  └─ Page Scope ($page)
-      └─ Widget Scope ($self, $parent)
-          └─ Cloner Scope ($clone, $self)
-              └─ Loaded View Scope ($args)
-```
+**Scope Context**: `$core`, `$global`, `$ui`, and `$nav` expose global property trees. `$self`, `$args`, `$view`, `$parent`, `$parentview`, and `$clone` depend on the view and cloner context described in [Property Roots](#property-roots).
 
-**Scope Access**:
-```xml
-<loader source="item.view" args="$item">
-  <!-- item.view has access to: -->
-  <!-- $args (the $item passed in) -->
-  <!-- $parent (loader's scope) -->
-  <!-- $page (page scope) -->
-  <!-- $global (global scope) -->
-</loader>
-```
+| Context | Root behavior |
+|---|---|
+| View file | `$self` refers to the current item; `$view` is scratch state for the file. |
+| Cloner template | `$self` refers to the current item; `$clone` is private to that clone. |
+| Loaded view | `$args` comes from the loader's `args` and `$self` from its `self` attribute; a root whose attribute is not set is inherited from the loader. |
 
 ## Special Constructs
 
 ### Cloner Pattern
 
 **Syntax**:
-```xml
-<cloner source="$items">
-  <widget>
-    <!-- $self refers to current item -->
-    <label caption="$self.title"/>
-  </widget>
-</cloner>
+```view
+widget(list_y, {
+  cloner($self.model.nodes, label, {
+    caption: $self.metadata.title;
+  });
+});
 ```
 
 **Behavior**:
 - Creates widget instance for each item in source
 - `$self` bound to current item
 - Dynamic updates when source changes
+- Supported parents include `array`, `clist`, `container_x`, `container_y`, `container_z`, `coverflow`, `deck`, `freefloat`, `layer`, `list_x`, `list_y`, `playfield`, and `slideshow`.
 - Supports pagination
 
 ### Event Handlers
 
 **Syntax**:
 ```c
-onEvent(eventType, action)
+widget(container_x, {
+    onEvent(activate, navOpen("page:home"));
+});
 ```
 
+`onEvent` is a function statement inside a widget body, not an attribute. Its first argument is an unquoted event identifier; its second is the action expression.
+
 **Example**:
-```xml
-<container_x focusable="true"
-             onEvent(activate, navOpen($self.url))>
-  <label caption="$self.title"/>
-</container_x>
+```view
+widget(container_x, {
+  focusable: true;
+  onEvent(activate, navOpen($self.url));
+  widget(label, { caption: $self.title; });
+});
 ```
 
 **Common Events**:
 - `activate` - User activation (Enter/Click)
-- `cancel` - Cancel action (Back/Escape)
-- `focus` - Widget gained focus
-- `blur` - Widget lost focus
+- `cancel` - Cancel action.
+- `back` - Navigate back; distinct from cancel.
+- `GainedFocus` - Widget entered the focus path.
+- `LostFocus` - Widget left the focus path.
+
+`focus` and `blur` are not event names. `GainedFocus` and `LostFocus` are emitted when a widget enters or leaves the focus path.
 
 ### Loader Widget
 
 **Syntax**:
-```xml
-<loader source="$viewUrl"
-        args="$data"
-        time="0.3"
-        effect="blend"/>
+```view
+widget(loader, {
+  source: $self.model.contentView;
+  args: $self.model.contentData;
+  time: 0.3;
+  effect: blend;
+});
 ```
 
 **Attributes**:
@@ -633,34 +639,34 @@ onEvent(eventType, action)
 - `effect`: Transition effect type
 
 **Dynamic Loading**:
-```xml
-<loader source="$page.model.contentView"
-        args="$page.model.contentData"/>
+```view
+widget(loader, {
+  source: $self.model.contentView;
+  args: $self.model.contentData;
+});
 ```
+
+The loaded view receives `args` as `$args` and the loader's `self` value as `$self`; `$parent` is inherited unchanged (it is set only inside a cloner template), and `$parentview` is the `$view` node of the view that contains the loader.
 
 ## Path Resolution
 
 ### Resource Paths
 
 **Skin-Relative**:
-```c
-source = "skin://images/icon.png";
+```view
+widget(image, { source: "skin://icons/ic_search_48px.svg"; });
 ```
 
 **Data Root**:
-```c
-source = "dataroot://resources/image.png";
-```
+`dataroot://...` is a data-root resource URI.
 
 **Relative Paths**:
-```c
-source = "../images/icon.png";  // Relative to current file
-```
+Relative resource paths are resolved from the current view file.
 
-**Absolute Paths**:
-```c
-source = "/full/path/to/file.png";
-```
+**Absolute Paths and URLs**:
+Absolute filesystem paths and non-skin URLs are used as supplied, not resolved under the skin.
+
+`skin://` resolves from the active skin and `dataroot://` is a data-root URI. Relative resource paths are resolved from the current view file. Avoid machine-specific absolute paths in portable skins.
 
 ## Dynamic Evaluation
 
@@ -678,11 +684,14 @@ Expressions are re-evaluated when:
 
 ### Subscription Management
 
+The evaluator uses dependency flags to schedule reevaluation for property changes, EM sizing, activity, focus-path changes, and other widget signals. These flags describe triggers, not a promise that every expression runs every frame.
+
+Property references create subscriptions; destroying the widget releases them. EM and layout-dependent values can be recalculated when the corresponding evaluator flag is set.
+
 **Automatic Subscriptions**:
 - Created for property references in expressions
-- Merged when same property used multiple times
-- Suspended when widget inactive
-- Released when widget destroyed
+- Repeated references are merged within one expression, not across assignments.
+- Released when the widget is destroyed.
 
 **Subscription Lifecycle**:
 ```
@@ -693,46 +702,29 @@ Parse → Create Subscription → Monitor Property → Update Widget → Destroy
 
 ### Performance
 
-**Prefer Static Expressions**:
-```c
-// Good: Static, evaluated once
-width = 100 + 50;
-
-// Avoid if possible: Dynamic, evaluated on every property change
-width = $constant + 50;  // If $constant never changes
+**Expression evaluation**:
+```view
+widget(container_x, { width: 100 + 50; }); // Evaluated when the widget is created.
+widget(container_x, { width: $self.model.width + 50; }); // Updates when the property changes.
 ```
 
-**Minimize Property References**:
-```c
-// Good: Single reference
-alpha = $enabled ? 1.0 : 0.3;
+Repeated references are merged within a single expression, not across separate assignments. These examples describe update behavior, not a performance measurement.
 
-// Avoid: Multiple references to same property
-alpha = $enabled && $enabled ? 1.0 : 0.3;  // Redundant
-```
-
-**Use Conditional Assignment**:
-```c
-// Good: Only assigns if not already set
-width ?= 100;
-
-// Less efficient: Always assigns
-width = 100;
-```
 
 ### Readability
 
 **Use Macros for Reusable Components**:
-```c
-#define listItem(title, subtitle) {
-  container_x {
-    label { caption = $title; }
-    label { caption = $subtitle; }
-  }
+```view
+#define listItem(T, S) {
+  widget(container_x, {
+    widget(label, { caption: T; });
+    widget(label, { caption: S; });
+  });
 }
+listItem("Title", "Subtitle");
 ```
 
-**Organize with Includes**:
+**Organize with Includes** (replace these names with files in your own skin):
 ```c
 #import "macros/components.view"
 #include "common/header.view"
@@ -740,80 +732,47 @@ width = 100;
 #include "common/footer.view"
 ```
 
-**Comment Complex Logic**:
-```c
-// Calculate dynamic width based on container and padding
-width = $parent.width - ($padding * 2);
-```
+Use comments to explain non-obvious calculations; do not assume a parent widget exposes a width property.
 
 ### Maintainability
 
-**Use Named Arguments for Clarity**:
-```c
-// Good: Clear what each value represents
-widget(name="myWidget", width=200, height=100)
-
-// Less clear: Must remember argument order
-widget("myWidget", 200, 100)
-```
-
-**Provide Sensible Defaults**:
-```c
-#define button(label, width=100, height=40) {
-  // Most buttons use default size
-}
-```
+**Use Named Arguments for Clarity**: `card(ID="myWidget", W=200, H=100);` is equivalent to `card("myWidget", 200, 100);`. The `card` macro above demonstrates optional default arguments.
 
 ## Error Handling
 
 ### Common Syntax Errors
 
-**Unterminated String**:
-```c
-caption = "Hello World;  // Error: Missing closing quote
-```
+**Unterminated string**: A missing closing quote produces an unterminated-string error.
 
-**Unbalanced Braces**:
-```c
-container_x {
-  label { caption = "Test"; }
-// Error: Missing closing brace
-```
+**Unbalanced braces**: Missing or unexpected closing braces produce a parser error.
 
-**Invalid Operator**:
-```c
-width = 100 @ 50;  // Error: @ is not a valid operator
-```
+**Invalid operator**: An unsupported operator character is rejected by the lexer.
 
 **Type Mismatch**:
-```c
-width = "not a number";  // Error: Width expects numeric value
+```view
+widget(container_x, { width: "abc"; }); // The integer setter silently converts this to 0.
 ```
 
 ### Error Reporting
 
-Errors include:
-- **File name**: Source file where error occurred
-- **Line number**: Line in source file
-- **Error description**: What went wrong
-- **Context**: Surrounding code or token information
+The parser reports the file, line, and specific error message.
 
 **Example Error**:
 ```
-Error views/main.view:42: Unexpected token '}' after expression
+file.view:1: Unexpected '}'
 ```
 
-## Accuracy Status
+## Source Files
 
-🟢 **Verified**: All syntax rules derived from source code analysis  
-**Source Files Analyzed**:
-- `glw_view_lexer.c` - Tokenization rules
-- `glw_view_parser.c` - Expression parsing and precedence
-- `glw_view_preproc.c` - Preprocessor directives
-- `glw_view_eval.c` - Expression evaluation
-- `glw_view_attrib.c` - Attribute handling
+Source checked against Movian 6 revision `08cbfc5fd`. Parser acceptance alone does not confirm layout or rendering.
 
-**Version**: Based on Movian source as of 2024-11-06
+Source files checked:
+- `glw_view_lexer.c`: identifiers, literals, and comments.
+- `glw_view_parser.c`: attribute syntax, expression parsing, and precedence.
+- `glw_view_preproc.c`: includes, imports, and macro expansion.
+- `glw_view_eval.c`: assignment and expression behavior.
+- `glw_view_attrib.c`: attribute handlers and value conversion.
+- `glw_scope.c` and `glw_view_loader.c`: property roots and loaded-view scope.
 
 ## See Also
 

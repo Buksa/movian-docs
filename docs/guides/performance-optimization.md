@@ -503,10 +503,10 @@ color: iir(isNavFocused(), 8, true);
 scaling: [iir($highlighted, 6), iir($highlighted, 6), 1];
 ```
 
-**Animation Speed Guidelines**:
-- **Fast** (8-16): Button highlights, hover effects
+**Animation Speed Guidelines** (the second argument is a divisor: smaller is faster):
+- **Fast** (2-3): Button highlights, hover effects
 - **Normal** (4-6): Fades, transitions, page changes
-- **Slow** (2-3): Background changes, large movements
+- **Slow** (8-16): Background changes, large movements
 
 ❌ **Bad Practice** - Too many simultaneous animations:
 ```view
@@ -1044,37 +1044,7 @@ MemoryMonitor.report('After loading dataset');
 ### UI Performance Monitoring
 
 ```view
-// universe.view - Add performance overlay (development only)
-$ui.showPerformance = false;
-
-widget(container_y, {
-  hidden: !$ui.showPerformance;
-  align: right;
-  valign: top;
-  
-  widget(container_z, {
-    widget(quad, {
-      color: 0;
-      alpha: 0.8;
-    });
-    
-    widget(container_y, {
-      padding: 1em;
-      
-      widget(label, {
-        caption: fmt("Frame: %d", $ui.frame);
-      });
-      
-      widget(label, {
-        caption: fmt("Widgets: %d", $ui.widgetCount);
-      });
-      
-      widget(label, {
-        caption: fmt("Memory: %d MB", $ui.memoryUsage / 1024 / 1024);
-      });
-    });
-  });
-});
+widget(label, { caption: fmt("framerate: %d", int($ui.framerate)); });
 ```
 
 ---
@@ -1442,13 +1412,13 @@ Performance optimization is an ongoing process that requires:
 ### Performance Tools
 - Profiler utility (included in this guide)
 - Memory monitor (included in this guide)
-- Skin structure validator: `docs/tests/skin-structure-validator.js`
-- Plugin integration tests: `docs/tests/plugin-integration-tests.js`
+- View syntax check: `mdev check views --skin path/to/skin FILES...`
+- Live frame-rate property: `$ui.framerate`
 
 ### Example Code
 - Optimized plugin examples: `docs/plugins/examples/`
 - Efficient skin templates: `docs/ui/theming/examples/`
-- Performance test suite: `docs/tests/`
+- Documentation and offline fixture checks: `make test` (there is no separate performance test suite)
 
 ---
 

@@ -1,8 +1,8 @@
 # GLW View Expressions Guide
 
-**Status**: 🟢 Verified from source code analysis  
-**Last Updated**: 2024-11-06  
-**Movian Version**: 4.8+
+**Status**: Partly verified against Movian 6 revision `08cbfc5fd`  
+**Last Updated**: 2026-12-22
+**Checked Against**: Movian 6 revision `08cbfc5fd`
 
 ## Overview
 
@@ -21,17 +21,17 @@ This document provides a comprehensive guide to the expression system in GLW vie
 **Characteristics**:
 - No property references
 - No dynamic values
-- Evaluated once at parse time
-- Result cached
+- Evaluated once each time the widget is created
+- Not re-evaluated afterwards
 
 **Examples**:
-```c
-width = 100 + 50;           // Evaluated to 150
-alpha = 0.5 * 2;            // Evaluated to 1.0
-caption = "Hello" + " World";  // Evaluated to "Hello World"
+```view
+// View-block fragment
+width: 100 + 50;              // Evaluated to 150
+alpha: 0.5 * 2;               // Evaluated to 1.0
+caption: "Hello" + " World";  // Evaluated to "Hello World"
 ```
 
-**Performance**: Most efficient, no runtime overhead
 
 #### Dynamic Expressions (TOKEN_RPN)
 
@@ -42,19 +42,19 @@ caption = "Hello" + " World";  // Evaluated to "Hello World"
 - Subscription-based updates
 
 **Examples**:
-```c
-width = $model.width * 2;        // Re-evaluated when $model.width changes
-alpha = $enabled ? 1.0 : 0.3;    // Re-evaluated when $enabled changes
-size = 2 em;                     // Re-evaluated when font size changes
+```view
+// View-block fragment
+width: $self.model.width * 2;       // Re-evaluated when the model width changes
+alpha: $self.enabled ? 1.0 : 0.3;  // Re-evaluated when enabled changes
+size: 2 em;                         // Re-evaluated when font size changes
 ```
 
-**Performance**: Efficient subscription system minimizes overhead
 
 ### Evaluation Engine
 
 #### RPN (Reverse Polish Notation)
 
-Expressions are converted from infix to RPN for efficient stack-based evaluation:
+Expressions are converted from infix to RPN for stack-based evaluation:
 
 **Infix Notation**:
 ```c
@@ -77,7 +77,7 @@ a b c * +
 **Benefits**:
 - No parentheses needed
 - Unambiguous evaluation order
-- Efficient stack-based execution
+- Stack-based execution
 - Operator precedence handled during parsing
 
 
@@ -87,8 +87,7 @@ a b c * +
 
 | Precedence | Operators | Associativity | Description |
 |------------|-----------|---------------|-------------|
-| 13 | `!` | Right | Logical NOT |
-| 12 | `{}` | N/A | Block grouping |
+| 13 | `!` | Cannot be chained; write `!(!x)` | Logical NOT |
 | 11 | `%` | Left | Modulo |
 | 10 | `*` `/` | Left | Multiplication, Division |
 | 9 | `+` `-` | Left | Addition, Subtraction |
@@ -98,10 +97,11 @@ a b c * +
 | 5 | `\|\|` | Left | Logical OR |
 | 4 | `??` | Left | Null coalescing |
 | 3 | `?` `:` | Right | Ternary conditional |
-| 2 | `:` | N/A | Attribute separator |
-| 1 | `=` `?=` `<-` `:=` `_=_` | Right | Assignment |
+| 2 | `:` | N/A | Ternary else |
+| 1 | `=` `?=` `<-` `:=` `_=_` | Left | Assignment |
 
 **Higher precedence = evaluated first**
+There are no `<=` or `>=` operators. For `a <= b`, write `!(a > b)`; for `a >= b`, write `!(a < b)`.
 
 ### Arithmetic Operators
 
@@ -109,60 +109,61 @@ a b c * +
 
 **Numeric Addition**:
 ```c
-result = 10 + 5;           // 15
-result = 3.14 + 2.86;      // 6.0
-result = $width + 10;      // Dynamic addition
+$view.result = 10 + 5;           // 15
+$view.result = 3.14 + 2.86;      // 6.0
+width: $ui.width / 4 + 10;    // A quarter of the screen width plus 10
 ```
 
 **String Concatenation**:
 ```c
-caption = "Hello" + " World";           // "Hello World"
-caption = "Count: " + 42;               // "Count: 42"
-caption = $firstName + " " + $lastName; // Dynamic concatenation
+caption: "Hello" + " World";           // "Hello World"
+caption: fmt("Count: %d", 42);          // "Count: 42"
+caption: $self.model.firstName + " " + $self.model.lastName; // Dynamic concatenation
 ```
 
 **Vector Addition**:
 ```c
-color = [0.5, 0.5, 0.5] + [0.2, 0.2, 0.2];  // [0.7, 0.7, 0.7]
+color: [0.5, 0.5, 0.5] + [0.2, 0.2, 0.2];  // [0.7, 0.7, 0.7]
 ```
 
 #### Subtraction (-)
 
 ```c
-result = 100 - 25;         // 75
-result = $total - $used;   // Dynamic subtraction
-width = $parent.width - 20;  // Responsive sizing
+$view.result = 100 - 25;         // 75
+$view.free = $view.total - $view.used;  // Dynamic subtraction
+width: $ui.width - 20;  // Screen width minus 20
 ```
 
 #### Multiplication (*)
 
 ```c
-result = 10 * 5;           // 50
-result = 3.14 * 2;         // 6.28
-width = $parent.width * 0.5;  // Half of parent width
+$view.result = 10 * 5;           // 50
+$view.result = 3.14 * 2;         // 6.28
+width: $ui.width * 0.5;  // Half of the screen width
 ```
 
 **Vector Multiplication** (scalar):
 ```c
-color = [1.0, 0.5, 0.0] * 0.5;  // [0.5, 0.25, 0.0]
+color: [1.0, 0.5, 0.0] * 0.5;  // [0.5, 0.25, 0.0]
 ```
 
 #### Division (/)
 
 ```c
-result = 100 / 4;          // 25
-result = 10.0 / 3.0;       // 3.333...
-height = $parent.height / 2;  // Half of parent height
+$view.result = 100 / 4;          // 25
+$view.result = 10.0 / 3.0;       // 3.333...
+height: $ui.height / 2;  // Half of the screen height
 ```
 
-**Note**: Integer division truncates: `10 / 3 = 3`
+**Note**: Division always returns a float: `10 / 3 = 3.333…`. Use `int(10 / 3)` to truncate.
+**Zero divisors**: `10 / 0` uses floating division (infinity on IEEE-754); `10 % 0` is an integer modulo by zero and crashes Movian ([#302](https://github.com/Buksa/movian/issues/302)). An unset property counts as zero.
 
 #### Modulo (%)
 
 ```c
-result = 10 % 3;           // 1
-result = 100 % 25;         // 0
-index = $count % $columns;  // Wrap around
+$view.result = 10 % 3;           // 1
+$view.result = 100 % 25;         // 0
+$view.index = $view.count % 4;  // The divisor must never be 0
 ```
 
 ### Comparison Operators
@@ -170,36 +171,36 @@ index = $count % $columns;  // Wrap around
 #### Equality (==)
 
 ```c
-result = 10 == 10;         // true (1)
-result = "test" == "test"; // true (1)
-result = $value == 0;      // Dynamic comparison
+$view.result = 10 == 10;         // true (1)
+$view.result = "test" == "test"; // true (1)
+$view.result = $view.value == 0;     // Dynamic comparison
 ```
 
 **Type Coercion**:
 ```c
-result = 10 == 10.0;       // true (int ↔ float)
-result = "10" == 10;       // false (different types)
+$view.result = 10 == 10.0;       // true (float == float)
+$view.result = "10" == 10;       // false (different types)
 ```
 
 #### Inequality (!=)
 
 ```c
-result = 10 != 5;          // true (1)
-result = $value != void;   // Check if value exists
+$view.result = 10 != 5;          // true (1)
+$view.result = $view.value != void;   // Check if value exists
 ```
 
 #### Less Than (<)
 
 ```c
-result = 5 < 10;           // true (1)
-result = $count < $max;    // Dynamic comparison
+$view.result = 5 < 10;           // true (1)
+$view.result = $self.model.count < $self.model.max;    // Dynamic comparison
 ```
 
 #### Greater Than (>)
 
 ```c
-result = 10 > 5;           // true (1)
-result = $progress > 0.5;  // Dynamic comparison
+$view.result = 10 > 5;           // true (1)
+$view.result = $view.progress > 0.5;  // Dynamic comparison
 ```
 
 ### Logical Operators
@@ -207,37 +208,37 @@ result = $progress > 0.5;  // Dynamic comparison
 #### Logical AND (&&)
 
 ```c
-result = true && true;     // true (1)
-result = true && false;    // false (0)
-result = $enabled && $visible;  // Both must be true
+$view.result = true && true;     // true (1)
+$view.result = true && false;    // false (0)
+$view.result = $view.enabled && $view.visible;  // Both must be true
 ```
 
-**Short-Circuit Evaluation**: Right side not evaluated if left is false
+Both sides are always evaluated; there is no short-circuit evaluation.
 
 #### Logical OR (||)
 
 ```c
-result = true || false;    // true (1)
-result = false || false;   // false (0)
-result = $hasData || $hasCache;  // Either can be true
+$view.result = true || false;    // true (1)
+$view.result = false || false;   // false (0)
+$view.result = $view.hasData || $view.hasCache;  // Either can be true
 ```
 
-**Short-Circuit Evaluation**: Right side not evaluated if left is true
+Both sides are always evaluated; there is no short-circuit evaluation.
 
 #### Logical XOR (^^)
 
 ```c
-result = true ^^ false;    // true (1)
-result = true ^^ true;     // false (0)
-result = $option1 ^^ $option2;  // Exactly one must be true
+$view.result = true ^^ false;    // true (1)
+$view.result = true ^^ true;     // false (0)
+$view.result = $view.option1 ^^ $view.option2;  // Exactly one must be true
 ```
 
 #### Logical NOT (!)
 
 ```c
-result = !true;            // false (0)
-result = !false;           // true (1)
-result = !$hidden;         // Invert boolean
+$view.result = !true;            // false (0)
+$view.result = !false;           // true (1)
+$view.result = !$view.hidden;         // Invert boolean
 ```
 
 ### Ternary Operator
@@ -249,16 +250,16 @@ condition ? value_if_true : value_if_false
 
 **Examples**:
 ```c
-alpha = $enabled ? 1.0 : 0.3;
-caption = $count > 0 ? "Items" : "No items";
-color = $selected ? [1,0,0] : [0.5,0.5,0.5];
-width = $isWide ? 200 : 100;
+alpha: $view.enabled ? 1.0 : 0.3;
+caption: $self.model.count > 0 ? "Items" : "No items";
+color: $view.selected ? [1,0,0] : [0.5,0.5,0.5];
+width: $view.isWide ? 200 : 100;
 ```
 
 **Nested Ternary**:
 ```c
-caption = $count == 0 ? "None" :
-          $count == 1 ? "One" :
+caption: $self.model.count == 0 ? "None" :
+          $self.model.count == 1 ? "One" :
           "Many";
 ```
 
@@ -275,14 +276,14 @@ value1 ?? value2
 
 **Examples**:
 ```c
-caption = $item.title ?? "Untitled";
-width = $custom.width ?? 100;
-source = $item.thumbnail ?? "default.png";
+caption: $self.model.metadata.title ?? "Untitled";
+width: $args.width ?? 100;
+source: $self.model.metadata.thumbnail ?? "default.png";
 ```
 
 **Chaining**:
 ```c
-value = $primary ?? $secondary ?? $default;
+value: $self.model.primary ?? $self.model.secondary ?? "default";
 ```
 
 ## Property References
@@ -291,39 +292,40 @@ value = $primary ?? $secondary ?? $default;
 
 **Basic Reference**:
 ```c
-$propertyName
+$self.model.field
 ```
 
 **Property Chain**:
 ```c
-$page.model.title
-$item.metadata.description
-$global.settings.theme.color
+$self.model.metadata.title
+$self.metadata.description
+$ui.color1
 ```
 
-**Maximum Chain Length**: Defined by `TOKEN_PROPERTY_NAME_VEC_SIZE` (typically 8-16 elements)
+**Maximum Chain Length**: At most 15 dot-separated property-name parts.
 
 ### Property Roots
 
 | Root | Description | Example |
 |------|-------------|---------|
-| `$self` | Current item in cloner | `$self.title` |
-| `$parent` | Parent scope | `$parent.value` |
-| `$args` | Arguments passed to view | `$args.data` |
-| `$clone` | Cloner context | `$clone.index` |
-| `$view` | View context | `$view.width` |
-| `$page` | Page properties | `$page.model.items` |
-| `$global` | Global properties | `$global.settings` |
-| `$ui` | UI theme properties | `$ui.color.text` |
-| `$nav` | Navigation properties | `$nav.currentPage` |
+| `$self` | The page/item the view was opened for; inside a `cloner`, the current item | `$self.model.metadata.title` |
+| `$parent` | Inside a `cloner`, the `$self` of the file that holds the `cloner` | `$parent.title` |
+| `$args` | Arguments passed to the view | `$args.data` |
+| `$clone` | Scratch node private to one clone; use `cloneIndex()` for its index | `$clone.showSidebar` |
+| `$view` | Scratch node private to this view file | `$view.computedWidth` |
+| `$parentview` | Scratch node of the view that contains this view | — |
+| `$core` | Global core property tree | `$core.media.current.type` |
+| `$global` | Global property tree | `$global.media.current.type` |
+| `$ui` | UI properties; `flat` defines skin colors such as `color1` | `$ui.width` |
+| `$nav` | Navigation properties | `$nav.currentpage` |
 
 ### Property Resolution
 
 **Resolution Process**:
-1. Parse property chain: `$page.model.title`
-2. Resolve root: `$page` → page property
-3. Navigate chain: `.model` → `.title`
-4. Return property reference or `void`
+1. Parse property chain: `$self.model.metadata.title`
+2. Resolve root: `$self` → the current page
+3. Navigate the property chain to `metadata.title`
+4. Return the property reference or `void`
 
 **Resolution Order**:
 1. Scope roots (`$self`, `$parent`, `$args`, etc.)
@@ -334,10 +336,10 @@ $global.settings.theme.color
 ### Property Subscriptions
 
 **Automatic Subscription**:
-```c
-caption = $page.model.title;
-// Creates subscription to $page.model.title
-// Widget updates when property changes
+```view
+// View-block fragment
+caption: $self.model.metadata.title;
+// Subscribes to the referenced property.
 ```
 
 **Subscription Lifecycle**:
@@ -348,19 +350,7 @@ caption = $page.model.title;
 5. Widget updated on changes
 6. Subscription released on widget destruction
 
-**Subscription Merging**:
-```c
-// Same property referenced multiple times
-width = $model.width * 2;
-height = $model.width * 1.5;
-// Only one subscription created for $model.width
-```
-
-**Subscription Suspension**:
-- Suspended when widget inactive
-- Resumed when widget active
-- Reduces overhead for off-screen widgets
-
+**Subscription Merging**: Repeated references to the same property are merged only within one expression, not across separate assignments.
 
 ## Type System
 
@@ -368,22 +358,23 @@ height = $model.width * 1.5;
 
 #### Integer (TOKEN_INT)
 
-**Range**: 32-bit signed integer  
-**Examples**:
+**Range**: 32-bit signed integer. Numeric literals are floats, even without a decimal point. Integers come from `true`/`false`, `int()`, functions such as `cloneIndex()`, and integer properties.
+
 ```c
-value = 100;
-value = -50;
-value = 0;
+$view.value = int(100);
 ```
 
 #### Float (TOKEN_FLOAT)
 
-**Range**: 32-bit floating point  
+**Range**: 32-bit floating point. Numeric literals, including integer-looking values, are stored as floats.
 **Examples**:
 ```c
-value = 3.14;
-value = -2.5;
-value = 0.5;
+$view.value = 100; // Stored as float
+$view.value = -50;
+$view.value = 0;
+$view.value = 3.14;
+$view.value = -2.5;
+$view.value = 0.5;
 ```
 
 #### String (TOKEN_RSTRING / TOKEN_CSTRING)
@@ -394,8 +385,8 @@ value = 0.5;
 
 **Examples**:
 ```c
-caption = "Hello World";
-caption = 'Rich <b>Text</b>';  // Single quotes = rich text
+caption: "Hello World";
+caption: 'Rich <b>Text</b>';  // Single quotes = rich text
 ```
 
 #### Void (TOKEN_VOID)
@@ -403,8 +394,8 @@ caption = 'Rich <b>Text</b>';  // Single quotes = rich text
 **Description**: Represents no value / null  
 **Usage**:
 ```c
-value = void;  // Clear value
-result = $property ?? void;  // Check for void
+$view.value = void;  // Clear the example property
+$view.missing = isVoid($self.title);  // Check whether the property is void
 ```
 
 #### Boolean
@@ -412,8 +403,8 @@ result = $property ?? void;  // Check for void
 **Representation**: Integer (0 = false, non-zero = true)  
 **Constants**:
 ```c
-value = true;   // Integer 1
-value = false;  // Integer 0
+$view.value = true;   // Integer 1
+$view.value = false;  // Integer 0
 ```
 
 ### Composite Types
@@ -423,27 +414,27 @@ value = false;  // Integer 0
 **Components**: 2, 3, or 4 float values  
 **Syntax**:
 ```c
-vec2 = [x, y];
-vec3 = [x, y, z];
-vec4 = [x, y, z, w];
+$view.vec2 = [1, 2];
+$view.vec3 = [1, 2, 3];
+$view.vec4 = [1, 2, 3, 4];
 ```
 
 **Examples**:
 ```c
-color = [1.0, 0.0, 0.0];        // RGB red
-position = [10, 20, 0];         // 3D position
-rotation = [45, 0, 0, 1];       // Rotation quaternion
+color: [1.0, 0.0, 0.0];        // RGB red
+translation: [10, 20, 0];       // 3D translation
+rotation: [45, 0, 0, 1];        // Degrees, then axis x, y, z
 ```
 
 **Scalar Broadcast**:
 ```c
-color = 0.5;  // Becomes [0.5, 0.5, 0.5]
+color: 0.5;  // Becomes [0.5, 0.5, 0.5]
 ```
 
 #### Property Reference (TOKEN_PROPERTY_REF)
 
 **Description**: Reference to a property  
-**Syntax**: `$property.chain`  
+**Syntax**: `$self.model.property.chain`  
 **Usage**: Dynamic data binding
 
 ### Type Conversion
@@ -452,31 +443,34 @@ color = 0.5;  // Becomes [0.5, 0.5, 0.5]
 
 **Integer ↔ Float**:
 ```c
-result = 10 + 3.14;  // 10 promoted to 10.0, result = 13.14
-result = 10 / 3.0;   // 10 promoted to 10.0, result = 3.333...
+$view.result = 10 + 3.14;  // Both literals are floats: 13.14
+$view.result = 10 / 3.0;   // 3.333...
 ```
 
 **Number → String**:
 ```c
-caption = "Value: " + 42;      // "Value: 42"
-caption = "Pi: " + 3.14;       // "Pi: 3.14"
+caption: fmt("Value: %d", 42);       // "Value: 42"
+caption: fmt("Pi: %.2f", 3.14);      // "Pi: 3.14"
 ```
 
 **String → Number**:
-```c
-width = "100";  // Converted to integer 100
-alpha = "0.5";  // Converted to float 0.5
+```view
+// View-block fragment
+width: "100";
+alpha: "0.5";
 ```
+
+Numeric attribute setters convert string values; arithmetic expressions do not coerce strings.
 
 **Scalar → Vector**:
 ```c
-color = 0.5;  // Broadcast to [0.5, 0.5, 0.5]
+color: 0.5;  // Broadcast to [0.5, 0.5, 0.5]
 ```
 
 **Hex String → Color Vector**:
 ```c
-color = "#FF0000";  // Parsed to [1.0, 0.0, 0.0]
-color = "#F00";     // Short form, parsed to [1.0, 0.0, 0.0]
+color: "#FF0000";  // Parsed to [1.0, 0.0, 0.0]
+color: "#F00";     // Short form, parsed to [1.0, 0.0, 0.0]
 ```
 
 #### Boolean Conversion
@@ -495,16 +489,16 @@ Non-empty string → true
 
 **Examples**:
 ```c
-result = !!$value;  // Convert to boolean
-hidden = !$visible; // Invert boolean
+$view.result = !(!$view.value);  // Convert to boolean
+hidden: !$view.visible; // Invert boolean
 ```
 
 ### EM Units
 
 **Syntax**:
 ```c
-value = 2 em;
-value = 1.5 em;
+value: 2 em;
+value: 1.5 em;
 ```
 
 **Behavior**:
@@ -514,15 +508,15 @@ value = 1.5 em;
 
 **Examples**:
 ```c
-width = 10 em;      // 10 × font size
-padding = 0.5 em;   // 0.5 × font size
-size = 2 em;        // 2 × font size
+width: 10 em;      // 10 × font size
+padding: 0.5 em;   // 0.5 × font size
+size: 2 em;        // 2 × font size
 ```
 
 **Dynamic Evaluation**:
 ```c
 // Re-evaluated when font size changes
-width = 10 em + 20;  // Dynamic: EM + static
+width: 10 em + 20;  // Dynamic: EM + static
 ```
 
 **Evaluation Flag**: `GLW_VIEW_EVAL_EM`
@@ -533,20 +527,25 @@ width = 10 em + 20;  // Dynamic: EM + static
 
 #### translate()
 
-**Purpose**: Internationalization / localization  
-**Syntax**: `translate(text)`  
-**Alias**: `_(text)`
+Maps a value to a result by matching keys. The call has the form
+`translate(value, default, key1, result1, ...)`; it requires an even number of
+arguments, at least two.
 
-**Examples**:
-```c
-caption = translate("Hello");
-caption = _("Welcome");
+```view
+// View-block fragment
+caption: translate($self.type, "Other", "video", "Video", "audio", "Music");
 ```
 
-**Behavior**:
-- Looks up translation in language files
-- Returns translated string
-- Falls back to original if no translation
+#### _()
+
+`_()` translates a string literal; it is not an alias for `translate()`.
+For plurals, `_pl()` returns the selected format string; pass it to `fmt()`:
+
+```view
+// View-block fragment
+caption: _("Settings");
+caption: fmt(_pl("%d item", "%d items", $self.model.count), $self.model.count);
+```
 
 #### String Functions
 
@@ -554,7 +553,7 @@ caption = _("Welcome");
 
 **Concatenation**:
 ```c
-result = string1 + string2;
+$view.result = "Hello " + "World";
 ```
 
 ### Function Resolution
@@ -565,10 +564,8 @@ result = string1 + string2;
 3. Argument parsing
 4. Function call during evaluation
 
-**Custom Functions**:
-- Defined in C code
-- Registered with evaluator
-- Callable from expressions
+**Custom Functions**: The function table is fixed in the core; views cannot
+register functions. Use `#define` macros for reusable view logic.
 
 ## Expression Patterns
 
@@ -576,32 +573,34 @@ result = string1 + string2;
 
 **Show/Hide Based on Condition**:
 ```c
-hidden = !$hasContent;
-alpha = $enabled ? 1.0 : 0.3;
+hidden: !$view.hasContent;
+alpha: $view.enabled ? 1.0 : 0.3;
 ```
 
 **Conditional Content**:
 ```c
-caption = $count > 0 ? $count + " items" : "No items";
-source = $item.thumbnail ?? "placeholder.png";
+caption: $self.model.count > 0 ? fmt("%d items", $self.model.count) : "No items";
+source: $self.model.metadata.thumbnail ?? "placeholder.png";
 ```
 
 ### Responsive Sizing
 
-**Relative to Parent**:
-```c
-width = $parent.width * 0.8;
-height = $parent.height - 100;
+**Relative sizing**: There is no parent-size property. `$ui.width` and `$ui.height` are the screen dimensions; `getWidth()` and `getHeight()` return the current widget's dimensions. Share space between siblings with `weight`.
+
+```view
+// View-block fragment
+width: $ui.width / 2;
 ```
 
 **Aspect Ratio Maintenance**:
 ```c
-height = $width / 1.777;  // 16:9 aspect ratio
+height: getWidth() / 1.777;  // 16:9 aspect ratio
 ```
 
-**Responsive Breakpoints**:
-```c
-columns = $ui.width > 1920 ? 6 :
+**Responsive array breakpoints**:
+```view
+// View-block fragment inside `array`
+childTilesX: $ui.width > 1920 ? 6 :
           $ui.width > 1280 ? 4 :
           3;
 ```
@@ -610,53 +609,58 @@ columns = $ui.width > 1920 ? 6 :
 
 **Tinting**:
 ```c
-color = $baseColor * $intensity;
+color: $self.model.baseColor * $self.model.intensity;
 ```
 
 **Color Mixing**:
 ```c
-color = $color1 * 0.5 + $color2 * 0.5;
+color: $ui.color1 * 0.5 + $ui.color2 * 0.5;
 ```
 
 **Conditional Colors**:
 ```c
-color = $selected ? "#FF0000" : "#FFFFFF";
-color = $error ? [1,0,0] : $warning ? [1,1,0] : [0,1,0];
+color: $self.model.selected ? "#FF0000" : "#FFFFFF";
+color: $self.model.error ? [1,0,0] : $self.model.warning ? [1,1,0] : [0,1,0];
 ```
 
 ### Animation Values
 
 **Linear Interpolation**:
 ```c
-alpha = $progress;  // 0.0 to 1.0
+alpha: $self.model.progress;  // 0.0 to 1.0
 ```
 
 **Easing**:
-```c
-scale = 1.0 + ($hover * 0.2);  // Scale up on hover
+```view
+widget(displacement, {
+  scaling: 1 + isHovered() * 0.2;
+});
 ```
 
 **Rotation**:
-```c
-angle = $time * 360;  // Continuous rotation
+```view
+widget(image, {
+  angle: monotime() * 360;
+});
 ```
 
 ### Data Validation
 
 **Range Clamping**:
 ```c
-value = $input < 0 ? 0 : $input > 100 ? 100 : $input;
+value: $view.input < 0 ? 0 : $view.input > 100 ? 100 : $view.input;
 ```
 
 **Null Checking**:
-```c
-caption = $data.title ?? "No title";
-visible = $data != void;
+```view
+// View-block fragment
+caption: $self.model.metadata.title ?? "No title";
+hidden: isVoid($self.model.data);
 ```
 
 **Type Checking**:
 ```c
-isValid = $value > 0 && $value < 100;
+$view.isValid = $view.value > 0 && $view.value < 100;
 ```
 
 ## Dynamic Evaluation
@@ -672,6 +676,7 @@ Expressions are re-evaluated when:
 | Widget Activity | `GLW_VIEW_EVAL_ACTIVE` | Widget became active/inactive |
 | Focus Change | `GLW_VIEW_EVAL_FHP_CHANGE` | Focus path changed |
 | Other Signals | `GLW_VIEW_EVAL_OTHER` | Various widget signals |
+| Layout pass | `GLW_VIEW_EVAL_LAYOUT` | Time- and size-dependent functions |
 
 ### Evaluation Masks
 
@@ -689,20 +694,9 @@ if(dynamic_eval & GLW_VIEW_EVAL_PROP) {
 
 ### Performance Optimization
 
-**Lazy Evaluation**:
-- Expressions evaluated only when needed
-- Inactive widgets skip evaluation
-- Subscriptions suspended when not visible
-
-**Subscription Batching**:
-- Multiple property changes batched per frame
-- Single evaluation per frame maximum
-- Reduces redundant calculations
-
-**Static Expression Caching**:
-- Static expressions evaluated once
-- Result cached permanently
-- No runtime overhead
+**Static Expressions**:
+- Evaluated once each time the widget is created
+- Not re-evaluated afterwards
 
 ## Error Handling
 
@@ -710,70 +704,56 @@ if(dynamic_eval & GLW_VIEW_EVAL_PROP) {
 
 **Division by Zero**:
 ```c
-result = 10 / 0;  // Error or infinity (implementation-dependent)
+$view.result = 10 / 0;  // Floating division; infinity on IEEE-754 platforms
 ```
 
 **Type Mismatch**:
 ```c
-result = "text" * 5;  // Error: Can't multiply string
+$view.result = "text" * 5;  // void (no error message)
 ```
 
 **Property Not Found**:
 ```c
-value = $nonexistent.property;  // Returns void
+value: $self.model.nonexistent.property;  // Returns void
 ```
 
 **Invalid Function**:
 ```c
-result = unknownFunction();  // Error: Function not found
+$view.result = unknownFunction();  // Error: Function not found
 ```
 
 ### Error Recovery
 
 **Null Coalescing**:
-```c
-value = $property ?? defaultValue;  // Fallback on void
+```view
+// View-block fragment
+caption: $self.title ?? "No data";
 ```
 
 **Conditional Checks**:
-```c
-caption = $data != void ? $data.title : "No data";
-```
-
-**Try-Catch Pattern** (via conditionals):
-```c
-result = $risky.operation ?? $fallback ?? $default;
+```view
+// View-block fragment
+caption: $self.model.data != void ? $self.model.data.title : "No data";
 ```
 
 ## Best Practices
 
 ### Performance
 
-**Minimize Property References**:
-```c
-// Good: Single reference
-width = $model.width * 2;
-
-// Avoid: Multiple references to same property
-width = $model.width + $model.width;  // Use * 2 instead
-```
-
 **Use Static Expressions When Possible**:
 ```c
 // Good: Static
-width = 100 + 50;
+width: 100 + 50;
 
 // Avoid if unnecessary: Dynamic
-width = $constant + 50;  // If $constant never changes
+width: $view.constant + 50;  // If $view.constant never changes
 ```
 
 **Cache Computed Values**:
-```c
-// In parent scope
-$computedWidth = $parent.width * 0.8;
-
-// Use in children
-width = $computedWidth;
+```view
+// View-block fragment
+$view.computedWidth = $ui.width * 0.8;
+width: $view.computedWidth;
 ```
 
 ### Readability
@@ -781,27 +761,27 @@ width = $computedWidth;
 **Use Parentheses for Clarity**:
 ```c
 // Clear intent
-result = (a + b) * (c + d);
+$view.result = ($view.a + $view.b) * ($view.c + $view.d);
 
 // Less clear
-result = a + b * c + d;
+$view.result = $view.a + $view.b * $view.c + $view.d;
 ```
 
 **Break Complex Expressions**:
-```c
-// Good: Broken into steps
-$halfWidth = $parent.width / 2;
-$withPadding = $halfWidth - 20;
-width = $withPadding;
+```view
+// View-block fragment
+$view.halfWidth = $ui.width / 2;
+$view.withPadding = $view.halfWidth - 20;
+width: $view.withPadding;
 
 // Avoid: Single complex expression
-width = ($parent.width / 2) - 20;  // OK for simple cases
+width: ($ui.width / 2) - 20;
 ```
 
 **Comment Complex Logic**:
 ```c
-// Calculate responsive column count based on screen width
-columns = $ui.width > 1920 ? 6 :
+// Array column count based on screen width
+childTilesX: $ui.width > 1920 ? 6 :
           $ui.width > 1280 ? 4 :
           3;
 ```
@@ -810,38 +790,38 @@ columns = $ui.width > 1920 ? 6 :
 
 **Use Named Properties**:
 ```c
-// Define constants in parent
-$buttonWidth = 100;
-$buttonHeight = 40;
-$buttonSpacing = 10;
+// Store values on this view
+$view.buttonWidth = 100;
+$view.buttonHeight = 40;
+$view.buttonSpacing = 10;
 
-// Use in children
-width = $buttonWidth;
-height = $buttonHeight;
-spacing = $buttonSpacing;
+// Use them in this view
+width: $view.buttonWidth;
+height: $view.buttonHeight;
+spacing: $view.buttonSpacing;
 ```
 
 **Avoid Magic Numbers**:
 ```c
 // Bad
-width = $parent.width * 0.8;
+width: $ui.width * 0.8;
 
 // Good
-$contentWidthRatio = 0.8;
-width = $parent.width * $contentWidthRatio;
+$view.contentWidthRatio = 0.8;
+width: $ui.width * $view.contentWidthRatio;
 ```
 
 **Consistent Naming**:
 ```c
 // Good: Consistent prefixes
-$isEnabled
-$hasData
-$canSubmit
+$view.isEnabled
+$view.hasData
+$view.canSubmit
 
 // Avoid: Inconsistent
-$enabled
-$dataExists
-$submitAllowed
+$view.enabled
+$view.dataExists
+$view.submitAllowed
 ```
 
 ## Advanced Techniques
@@ -850,37 +830,42 @@ $submitAllowed
 
 **Nested Ternary**:
 ```c
-color = $state == "error" ? [1,0,0] :
-        $state == "warning" ? [1,1,0] :
-        $state == "success" ? [0,1,0] :
+color: $view.state == "error" ? [1,0,0] :
+        $view.state == "warning" ? [1,1,0] :
+        $view.state == "success" ? [0,1,0] :
         [0.5,0.5,0.5];
 ```
 
 **Chained Null Coalescing**:
 ```c
-value = $primary ?? $secondary ?? $tertiary ?? $default;
+value: $self.model.primary ?? $self.model.secondary ?? $self.model.tertiary ?? "default";
 ```
 
 **Complex Conditions**:
-```c
-visible = ($hasData && $enabled) || $forceShow;
-alpha = ($focused && $enabled) ? 1.0 : 0.5;
+```view
+// View-block fragment
+hidden: !(($self.model.hasData && $self.model.enabled) || $self.model.forceShow);
+alpha: ($self.model.focused && $self.model.enabled) ? 1.0 : 0.5;
 ```
 
 ### State Machines
 
 **State-Based Rendering**:
 ```c
-color = $state == 0 ? [1,0,0] :
-        $state == 1 ? [0,1,0] :
-        $state == 2 ? [0,0,1] :
+color: $view.state == 0 ? [1,0,0] :
+        $view.state == 1 ? [0,1,0] :
+        $view.state == 2 ? [0,0,1] :
         [0.5,0.5,0.5];
 ```
 
 **Transition States**:
-```c
-alpha = $transitioning ? $progress : 1.0;
-scale = $transitioning ? 1.0 + ($progress * 0.2) : 1.0;
+```view
+widget(displacement, {
+  scaling: $self.model.transitioning ? 1 + $self.model.progress * 0.2 : 1;
+  widget(image, {
+    alpha: $self.model.transitioning ? $self.model.progress : 1.0;
+  });
+});
 ```
 
 ### Data Transformation
@@ -888,75 +873,67 @@ scale = $transitioning ? 1.0 + ($progress * 0.2) : 1.0;
 **Mapping Values**:
 ```c
 // Map 0-100 to 0.0-1.0
-normalized = $value / 100.0;
+$view.normalized = $view.value / 100.0;
 
 // Map 0-1 to 0-100
-percentage = $value * 100;
+$view.percentage = $view.value * 100;
 ```
 
 **Clamping**:
-```c
-clamped = $value < $min ? $min :
-          $value > $max ? $max :
-          $value;
+```view
+$view.clamped = clamp($view.value, $view.min, $view.max);
 ```
 
 **Wrapping**:
-```c
-wrapped = $value % $range;
+```view
+// The divisor must never be 0; an unset (void) property counts as 0,
+// so do not use a property as the divisor.
+$view.wrapped = $view.value % 360;
 ```
 
 ## Debugging Expressions
 
-### Debug Assignment
+### Trace a Property
 
-**Syntax**:
-```c
-attribute _=_ expression;
-```
+`trace()` writes a value to the log with a string label.
 
-**Behavior**: Logs value changes to console
-
-**Example**:
-```c
-width _=_ $model.width * 2;
-// Logs: "width changed to 200" (when $model.width = 100)
+```view
+widget(label, {
+  caption: $self.title;
+  trace("label", $self.title);
+});
 ```
 
 ### Debug Output
 
-**Enable Debug Flag**:
-```xml
-<widget debug="true">
-  <label caption="$item.title"/>
-</widget>
+```view
+widget(label, {
+  debug: true;
+  caption: $self.title;
+});
 ```
 
-**Output Includes**:
-- Property subscription creation
-- Attribute value changes
-- Expression evaluation results
+`debug: true` enables property-subscription debug logging.
 
 ### Common Issues
 
 **Property Not Updating**:
 - Check property path is correct
 - Verify property is actually changing
-- Ensure widget is active (subscriptions active)
+
 
 **Unexpected Value**:
 - Check operator precedence
 - Verify type conversions
-- Use debug assignment to trace values
+- Use `trace()` to log a property value
 
 **Performance Issues**:
-- Minimize property references
 - Use static expressions where possible
 - Check for unnecessary re-evaluations
 
-## Built-in Expression Functions
+## Selected Built-in Expression Functions
 
-This section documents the most commonly used built-in functions in the GLW expression system. These functions enable smooth animations, conditional logic, and interactive UI behavior.
+This section documents selected built-in functions in the GLW expression system; it is not a complete function inventory.
 
 ### iir() - Infinite Impulse Response Filter
 
@@ -973,9 +950,10 @@ iir(value, speed, springMode)
   - Numeric values: Smoothly interpolated
   - String/void: Treated as 0
 - **`speed`** (float): Transition speed factor (higher = slower transition)
-  - Typical range: 1-16
+  - Values such as 1-16 are starting points; tune for your view
   - Lower values = faster transitions
   - Higher values = slower, smoother transitions
+  - Numeric literals are lexed as floats; a property with integer type is rejected
 - **`springMode`** (boolean, optional): Spring behavior mode
   - `false` (default): Normal smooth transition
   - `true`: Spring mode - instantly jumps up, smoothly falls down
@@ -986,26 +964,28 @@ iir(value, speed, springMode)
 - Applies exponential smoothing to value changes
 - Creates natural-feeling animations without explicit keyframes
 - Automatically triggers re-evaluation on value changes
+- On an inactive widget, the target value is copied directly without smoothing
 - Maintains state between evaluations in `t_extra_float`
 
 **Technical Details**:
-- **Source**: `movian/src/ui/glw/glw_view_eval.c:4161` (`glwf_iir`)
+- **Source**: `movian/src/ui/glw/glw_view_eval.c:4167` (`glwf_iir`)
 - **Algorithm**: Low-pass filter using `glw_lp()` function
 - **Update Rate**: Depends on frame rate and speed parameter
-- **Precision**: Rounds to 0.001 for change detection
+- **Precision**: After each smoothing step the value is compared at 0.001 resolution (`value * 1000` truncated to an integer). If the step did not change it, the value snaps to the target and layout re-evaluation stops.
 
-**Common Use Cases**:
+**Illustrative Examples**:
 
 **Smooth Fade In/Out**:
 ```view
-alpha: iir($visible, 8);
-// Smoothly fades between 0 and 1 when $visible changes
+alpha: iir($view.visible, 8);
+// Smoothly fades between 0 and 1 when $view.visible changes
 ```
 
 **Loading Indicator**:
 ```view
 widget(loader, {
   hidden: iir($nav.currentpage.model.loading, 8) < 0.001;
+  alpha: iir($nav.currentpage.model.loading, 8);
   source: "loading.view";
 });
 // Smooth fade-out when loading completes
@@ -1019,26 +999,21 @@ color: iir(isFocused(), 4);
 
 **Volume Bar Animation**:
 ```view
-alpha: iir(changed($core.audio.mastervolume, 2, true), 7);
+alpha: iir(changed($core.audio.mastervolume, 2.0, true), 7.0);
 // Fade in when volume changes, fade out after 2 seconds
 ```
 
 **Spring Mode Example**:
 ```view
-scale: iir($triggered, 10, true);
-// Instantly scales up, smoothly returns to normal
+// View-block fragment
+alpha: iir($view.triggered, 10.0, true);
+// Jumps upward immediately and smooths downward
 ```
 
 **Performance Notes**:
-- Only evaluates when widget is active (`GLW_ACTIVE` flag)
 - Triggers layout re-evaluation when value changes significantly
-- Efficient for frequently changing values
 
-**Speed Parameter Guidelines**:
-- **1-4**: Fast transitions (button presses, quick feedback)
-- **4-8**: Medium transitions (focus changes, UI state)
-- **8-16**: Slow transitions (loading indicators, ambient animations)
-- **16+**: Very slow transitions (background effects)
+**IIR Divisor**: A smaller divisor approaches the target faster; a larger divisor approaches it more slowly.
 
 ### select() - Conditional Value Selection
 
@@ -1062,24 +1037,24 @@ select(condition, valueIfTrue, valueIfFalse)
 - Evaluates condition first
 - Returns second argument if condition is truthy
 - Returns third argument if condition is falsy
-- Only evaluates the selected branch (lazy evaluation)
+- All three arguments are evaluated before the call; `select()` only chooses which result to return
 
 **Technical Details**:
-- **Source**: `movian/src/ui/glw/glw_view_eval.c:5415` (`glwf_select`)
-- **Equivalent**: C ternary operator `condition ? true_val : false_val`
+- **Source**: `movian/src/ui/glw/glw_view_eval.c:5421` (`glwf_select`)
+- **Equivalent**: Returns the same selected result as `condition ? true_val : false_val`, but eagerly evaluates all arguments
 - **Type Safety**: Return type can differ between branches
 
-**Common Use Cases**:
+**Illustrative Examples**:
 
 **Conditional Visibility**:
 ```view
-hidden: select($hasContent, false, true);
+hidden: select($view.hasContent, false, true);
 // Show widget only when content exists
 ```
 
 **Adaptive Opacity**:
 ```view
-alpha: select($enabled, 1.0, 0.3);
+alpha: select($view.enabled, 1.0, 0.3);
 // Full opacity when enabled, dimmed when disabled
 ```
 
@@ -1089,7 +1064,7 @@ color: select(isFocused(), 1.0, 0.6);
 // Bright when focused, dimmed otherwise
 ```
 
-**Orientation-Specific Layouts**:
+**Orientation-Specific Layouts (defined by the flat skin)**:
 ```view
 source: select($ui.orientation == "landscape",
   "playdecks/landscape/tracks.view",
@@ -1105,9 +1080,9 @@ clickable: select($ui.pointerVisible, true, false);
 
 **Nested select() for Multiple Conditions**:
 ```view
-color: select($state == "error", [1,0,0],
-       select($state == "warning", [1,1,0],
-       select($state == "success", [0,1,0],
+color: select($view.state == "error", [1,0,0],
+       select($view.state == "warning", [1,1,0],
+       select($view.state == "success", [0,1,0],
        [0.5,0.5,0.5])));
 // Red for error, yellow for warning, green for success, gray otherwise
 ```
@@ -1121,21 +1096,20 @@ height: select($ui.touch, 3em, 2em);
 
 **Conditional Content**:
 ```view
-caption: select($count > 0,
-  fmt("%d items", $count),
+caption: select($view.count > 0,
+  fmt("%d items", $view.count),
   "No items"
 );
 ```
 
 **Performance Notes**:
-- Very efficient - only evaluates selected branch
-- No overhead for unused branch
-- Ideal for conditional rendering
+- All arguments are evaluated, including the unselected branch
+- Do not use `select()` to avoid evaluating an expensive or invalid branch
 
 **Best Practices**:
 - Use for simple binary choices
 - For multiple conditions, consider nested `select()` or state-based logic
-- Combine with `isVoid()` for null checking: `select(isVoid($value), default, $value)`
+- Combine with `isVoid()` for null checking: `select(isVoid($view.value), "default", $view.value)`
 
 ### isNavFocused() - Navigation Focus Detection
 
@@ -1159,7 +1133,7 @@ isNavFocused()
 - Sets `GLW_VIEW_EVAL_FHP_CHANGE` flag for dynamic updates
 
 **Technical Details**:
-- **Source**: `movian/src/ui/glw/glw_view_eval.c:5000` (`glwf_isFocused`)
+- **Source**: `movian/src/ui/glw/glw_view_eval.c:5006` (`glwf_isFocused`)
 - **Alias**: `isFocused()` - same implementation
 - **Focus Check**: Uses `glw_is_focused(ec->w)` internal function
 - **Keyboard Mode**: Checks `ec->w->glw_root->gr_keyboard_mode`
@@ -1169,7 +1143,7 @@ isNavFocused()
 - `isHovered()`: Mouse pointer hover state
 - Both can be true simultaneously on hybrid input devices
 
-**Common Use Cases**:
+**Illustrative Examples**:
 
 **Focus Highlight**:
 ```view
@@ -1232,7 +1206,7 @@ widget(quad, {
 ```
 
 **Performance Notes**:
-- Lightweight check - minimal overhead
+
 - Automatically subscribes to focus change events
 - Only re-evaluates when focus path changes
 
@@ -1264,7 +1238,7 @@ isHovered()
 - Only relevant when pointer/mouse input is active
 
 **Technical Details**:
-- **Source**: `movian/src/ui/glw/glw_view_eval.c:5018` (`glwf_isHovered`)
+- **Source**: `movian/src/ui/glw/glw_view_eval.c:5024` (`glwf_isHovered`)
 - **Hover Check**: Uses `glw_is_hovered(ec->w)` internal function
 - **Input Method**: Requires pointer device (mouse, touchpad)
 
@@ -1273,7 +1247,7 @@ isHovered()
 - `isNavFocused()`: Keyboard/gamepad navigation-based
 - Can be used together for hybrid input support
 
-**Common Use Cases**:
+**Illustrative Examples**:
 
 **Hover Highlight**:
 ```view
@@ -1318,8 +1292,8 @@ widget(border, {
 
 **Conditional Rendering**:
 ```view
-hidden: !($ui.pointerVisible && isHovered());
-// Only show when pointer is visible and hovering
+alpha: 0.2 + 0.8 * ($ui.pointerVisible && isHovered());
+// Dim the view when the pointer is not hovering
 ```
 
 **Adaptive UI Elements**:
@@ -1329,7 +1303,7 @@ $ui.showTopIcons = $ui.pointerVisible || $ui.touch;
 ```
 
 **Performance Notes**:
-- Lightweight check - minimal overhead
+
 - Automatically subscribes to hover change events
 - Only relevant when pointer input is available
 
@@ -1342,7 +1316,8 @@ $ui.showTopIcons = $ui.pointerVisible || $ui.touch;
 **Input Method Considerations**:
 ```view
 // Adapt for different input methods
-widget(button, {
+widget(container_z, {
+  focusable: true;
   // Larger touch targets
   width: select($ui.touch, 3em, 2em);
   
@@ -1373,20 +1348,23 @@ widget(container_x, {
     4                               // Smooth transition
   );
   
-  // Color state
-  color: select(isNavFocused(),
-    $ui.color1,                     // Focused color
-    select(isHovered(),
-      $ui.color2,                   // Hovered color
-      $ui.color3                    // Default color
-    )
-  );
+  // Color on a child label
+  widget(label, {
+    color: select(isNavFocused(),
+      $ui.color1,                   // Focused color
+      select(isHovered(),
+        $ui.color2,                 // Hovered color
+        $ui.color3                  // Default color
+      )
+    );
+    caption: "Example";
+  });
 });
 ```
 
 ### Adaptive Layouts
 
-Respond to device capabilities and orientation:
+Respond to device capabilities and orientation. The example paths below are placeholders for files in your own skin:
 
 ```view
 widget(loader, {
@@ -1408,16 +1386,16 @@ widget(loader, {
 Animate only when appropriate:
 
 ```view
-widget(container_y, {
-  // Fade in when loading completes
-  alpha: iir($nav.currentpage.model.loading, 8);
-  
-  // Smooth page transitions
+widget(displacement, {
   translation: [
     iir(select(isVisible(), 0, 100), 6),
     0,
     0
   ];
+  widget(container_y, {
+    // Visible while the page is loading
+    alpha: iir($nav.currentpage.model.loading, 8);
+  });
 });
 ```
 
@@ -1427,13 +1405,13 @@ Create complex state-dependent styles:
 
 ```view
 widget(quad, {
-  color: select($error, [1, 0, 0],
-         select($warning, [1, 1, 0],
-         select($success, [0, 1, 0],
+  color: select($view.error, [1, 0, 0],
+       select($view.warning, [1, 1, 0],
+       select($view.success, [0, 1, 0],
          [0.5, 0.5, 0.5])));
   
   alpha: iir(
-    select($error || $warning, 1.0, 0.5) *
+    select($view.error || $view.warning, 1.0, 0.5) *
     (0.7 + 0.3 * isNavFocused()),
     8
   );
@@ -1442,15 +1420,15 @@ widget(quad, {
 
 ## Accuracy Status
 
-🟢 **Verified**: All expression syntax and behavior verified from source code  
+**Partly verified against Movian 6 revision `08cbfc5fd`**; this page is not a complete guarantee that every expression is valid or supported.  
 **Source Files**:
 - `glw_view_parser.c` - Expression parsing and RPN conversion
 - `glw_view_eval.c` - Expression evaluation engine and built-in functions
-  - `glwf_iir` (line 4161) - IIR filter implementation
-  - `glwf_select` (line 5415) - Conditional selection
-  - `glwf_isFocused` (line 5000) - Focus detection (isNavFocused alias)
-  - `glwf_isHovered` (line 5018) - Hover detection
-**Version**: Based on Movian source as of 2024-11-06
+  - `glwf_iir` (line 4167) - IIR filter implementation
+  - `glwf_select` (line 5421) - Conditional selection
+  - `glwf_isFocused` (line 5006) - Focus detection (isNavFocused alias)
+  - `glwf_isHovered` (line 5024) - Hover detection
+**Version**: Movian 6, revision `08cbfc5fd`
 
 ## See Also
 

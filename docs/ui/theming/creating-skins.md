@@ -1,10 +1,10 @@
 # Creating Custom Skins
 
-This comprehensive guide walks you through creating a custom skin for Movian from scratch.
+This guide walks through creating a custom skin for Movian from scratch.
 
 ## Overview
 
-A Movian skin is a collection of view files that define the entire user interface. Creating a custom skin allows you to:
+A Movian skin is a collection of view files that define the user interface. With your own skin you can:
 
 - Completely redesign the UI
 - Adapt the interface for specific devices
@@ -17,50 +17,44 @@ A Movian skin is a collection of view files that define the entire user interfac
 
 ```
 my-skin/
-├── universe.view          # Main entry point
-├── theme.view             # Theme configuration
-├── pages/                 # Application pages
+├── universe.view          # Required entry point
+├── background.view        # Loaded by the example universe.view
+├── loading.view           # Loading-screen view
+├── theme.view             # Optional reusable styles and macros
+├── pages/                 # Page implementations
 │   ├── home.view
 │   ├── video.view
-│   └── settings.view
+│   └── directory.view
 ├── components/            # Reusable components
-│   ├── header.view
-│   ├── footer.view
-│   └── menu.view
-├── widgets/               # Custom widgets
-│   ├── video-item.view
-│   └── list-item.view
-└── assets/                # Images and resources
+│   └── header.view
+├── popups/                # Required for visible dialogs
+│   ├── auth.view
+│   └── message.view
+└── assets/
+    ├── logo.png
     ├── icons/
-    └── backgrounds/
+    └── fonts/
 ```
 
 ### Required Files
 
-Every skin must have:
-
-1. **universe.view** - Main entry point that loads all other components
-2. **theme.view** - Theme configuration with colors, fonts, and styles
+Only `universe.view` is required. `theme.view` is a convention; it has an effect only in files that import it.
 
 ## Step-by-Step Guide
 
 ### Step 1: Create Skin Directory
 
-Create your skin directory in Movian's skins folder:
-
-- **Linux**: `~/.hts/movian/skins/my-skin/`
-- **Windows**: `%APPDATA%\Movian\skins\my-skin\`
-- **macOS**: `~/Library/Application Support/Movian/skins/my-skin/`
+Create the directory anywhere, then start Movian with `--skin /full/path/to/my-skin`.
 
 ### Step 2: Create universe.view
 
 The universe.view file is the main entry point:
 
-```
-#include "theme.view"
+```view
+#import "skin://theme.view"
 
 // Set default font
-setDefaultFont("skin://fonts/RobotoCondensed-Regular.ttf");
+setDefaultFont("skin://assets/fonts/RobotoCondensed-Regular.ttf");
 
 // Global UI variables
 $ui.sizeOffset = 4;
@@ -72,6 +66,11 @@ widget(container_z, {
   // Background
   widget(loader, {
     source: "background.view";
+  });
+
+  widget(loader, {
+    hidden: !$nav.currentpage.model.loading;
+    source: "loading.view";
   });
 
   // Main content area
@@ -100,11 +99,15 @@ widget(container_z, {
 });
 ```
 
+This example references `background.view`, `loading.view`, and `popups/*.view`, which this guide does not create. Copy the corresponding views from the built-in Flat skin, including files they import, or the background, loading screen, and dialogs may be invisible.
+
+Movian opens `page:home` at startup. Also supply Flat's `pages/home.view` and the files it imports. Start with Flat's `theme.view` so the copied home page and its imported views retain their shared macros. The `universe.view` example sets the default font to `skin://assets/fonts/RobotoCondensed-Regular.ttf`, so copy `RobotoCondensed-Regular.ttf` from Flat's `fonts/` directory into `assets/fonts/`. Flat's own styles load fonts from `skin://fonts/`, so copy the whole `fonts/` directory as well.
+
 ### Step 3: Create theme.view
 
-Define your theme's visual style using macros and styles:
+Add or adapt reusable theme values and macros:
 
-```
+```view
 // Color Palette
 $ui.colorPrimary = "#4192ff";
 $ui.colorSecondary = "#306cbe";
@@ -128,19 +131,6 @@ $ui.spacingLarge = 1.2em;
 $ui.headerHeight = 3em;
 $ui.footerHeight = 2.5em;
 $ui.itemHeight = 4em;
-
-// Styles
-style(ListItem, {
-  height: $ui.itemHeight;
-  focusable: true;
-  onEvent(activate, navOpen($self.url));
-});
-
-style(PageHeader, {
-  height: $ui.headerHeight;
-  color: 0;
-  alpha: 0.2;
-});
 
 // Macros
 #define ListItemHighlight() {
@@ -192,18 +182,20 @@ style(PageHeader, {
 }
 ```
 
+The macro definitions above are examples to adapt in the copied theme; keep one definition for each macro name.
+
 ### Step 4: Create Header Component
 
 Create `components/header.view`:
 
-```
+```view
 widget(container_x, {
   height: $ui.headerHeight;
   padding: $ui.spacingLarge;
   
   // Logo
   widget(image, {
-    source: "assets/logo.png";
+    source: "skin://assets/logo.png";
     width: 3em;
     height: 3em;
   });
@@ -211,7 +203,7 @@ widget(container_x, {
   // Title
   widget(label, {
     weight: 1.0;
-    caption: $page.metadata.title;
+    caption: $self.model.metadata.title;
     size: $ui.fontSizeLarge;
     align: left;
   });
@@ -225,63 +217,66 @@ widget(container_x, {
 });
 ```
 
+Load the component from a page with:
+
+```view
+widget(loader, {
+  source: "skin://components/header.view";
+});
+```
+
 ### Step 5: Create Page Templates
 
 Create `pages/directory.view`:
 
-```
+```view
+#import "skin://theme.view"
+
 widget(container_y, {
   padding: $ui.spacingLarge;
-  
-  // Page header
-  PageHeader($page.model.metadata.title);
-  
-  // Content list
-  widget(list_y, {
+
+  PageHeader($self.model.metadata.title);
+
+  widget(container_z, {
     weight: 1.0;
-    spacing: $ui.spacingSmall;
-    
-    cloner($page.model.nodes, container_z, {
-      focusable: true;
-      onEvent(activate, navOpen($self.url));
-      
-      // Highlight on focus
-      ListItemHighlight();
-      
-      // Item content
-      widget(container_x, {
-        height: $ui.itemHeight;
-        spacing: $ui.spacingMedium;
-        padding: $ui.spacingMedium;
-        
-        // Thumbnail
-        widget(image, {
-          source: $self.metadata.icon;
-          width: 3em;
-          height: 3em;
-        });
-        
-        // Text info
-        widget(container_y, {
-          weight: 1.0;
-          
-          widget(label, {
-            caption: $self.metadata.title;
-            size: $ui.fontSizeMedium;
+    widget(list_y, {
+      id: "items";
+      weight: 1.0;
+      spacing: $ui.spacingSmall;
+
+      cloner($self.model.nodes, container_z, {
+        focusable: true;
+        onEvent(activate, navOpen($self.url, void, $self));
+        ListItemHighlight();
+
+        widget(container_x, {
+          height: $ui.itemHeight;
+          spacing: $ui.spacingMedium;
+          padding: $ui.spacingMedium;
+
+          widget(image, {
+            source: $self.metadata.icon;
+            width: 3em;
+            height: 3em;
           });
-          
-          widget(label, {
-            caption: $self.metadata.description;
-            size: $ui.fontSizeSmall;
-            color: 0.7;
+
+          widget(container_y, {
+            weight: 1.0;
+            widget(label, {
+              caption: $self.metadata.title;
+              size: $ui.fontSizeMedium;
+            });
+            widget(label, {
+              caption: $self.metadata.description;
+              size: $ui.fontSizeSmall;
+              color: 0.7;
+            });
           });
         });
       });
     });
+    ScrollBar("items");
   });
-  
-  // Scrollbar
-  ScrollBar($page.model.nodes);
 });
 ```
 
@@ -289,148 +284,145 @@ widget(container_y, {
 
 Create `pages/video.view`:
 
-```
+```view
+#import "skin://theme.view"
+
 widget(container_y, {
-  
-  // Video player
   widget(video, {
     weight: 1.0;
-    source: $page.source;
+    primary: true;
+    how: $self.how;
+    itemModel: $self.previous.itemModel;  // Required, see below
+    parentModel: $self.previous.parentModel;
+    parentUrl: $self.parentUrl;
+    source: $self.source;
   });
-  
-  // Playback controls (shown on interaction)
-  widget(container_x, {
+
+  widget(container_z, {
     height: 4em;
-    alpha: iir($ui.pointerVisible, 4);
-    padding: $ui.spacingLarge;
-    spacing: $ui.spacingMedium;
-    
+    // Show the bar when the mouse moves, and while paused (keyboard, remote)
+    alpha: iir($ui.pointerVisible || $self.media.playstatus == "pause", 4);
+
     widget(quad, {
       color: 0;
       alpha: 0.8;
     });
-    
-    // Play/Pause button
-    widget(icon, {
-      focusable: true;
-      source: select($page.canPause, 
-                     "skin://icons/ic_pause_48px.svg",
-                     "skin://icons/ic_play_arrow_48px.svg");
-      size: 2em;
-      onEvent(activate, event("playPause"));
-    });
-    
-    // Progress slider
-    widget(slider_x, {
-      weight: 1.0;
-      focusable: true;
-      min: 0;
-      max: $page.model.metadata.duration;
-      value: $page.model.currenttime;
-      
-      widget(container_y, {
-        padding: [0, 0.5em];
-        widget(quad, {
-          height: 0.3em;
-          alpha: 0.5;
+
+    widget(container_x, {
+      padding: $ui.spacingLarge;
+      spacing: $ui.spacingMedium;
+
+      widget(icon, {
+        focusable: true;
+        source: translate($self.media.playstatus,
+                          "skin://icons/ic_pause_48px.svg",
+                          "pause", "skin://icons/ic_play_arrow_48px.svg");
+        size: 2em;
+        onEvent(activate, deliverEvent($self.media.eventSink, "PlayPause"));
+      });
+
+      widget(slider_x, {
+        weight: 1.0;
+        focusable: true;
+        min: 0;
+        bind($self.media.currenttime);
+        max: $self.media.metadata.duration;
+
+        widget(container_y, {
+          padding: [0, 0.5em];
+          widget(quad, {
+            height: 0.3em;
+            alpha: 0.5;
+          });
         });
       });
-    });
-    
-    // Time display
-    widget(label, {
-      caption: value2duration($page.model.currenttime) + " / " + 
-               value2duration($page.model.metadata.duration);
-      size: $ui.fontSizeSmall;
+
+      widget(label, {
+        caption: value2duration($self.media.currenttime) + " / " +
+                 value2duration($self.media.metadata.duration);
+        size: $ui.fontSizeSmall;
+      });
     });
   });
 });
 ```
 
+Always pass `itemModel` to the `video` widget. Without it Movian crashes when it starts playing a video file.
+
+The two playback icons come from Flat: copy `ic_pause_48px.svg` and `ic_play_arrow_48px.svg` from its `icons/` directory into `icons/` in your skin.
+
 ## Advanced Features
 
 ### Responsive Design
 
-Adapt layout based on screen size:
+Adapt layout based on screen size with view attributes:
 
-```xml
-<widget type="container_x">
-  <!-- Desktop layout -->
-  <hidden>${$ui.width &lt; 1280}</hidden>
-  <!-- Desktop content -->
-</widget>
+```view
+widget(container_x, {
+  hidden: $ui.width < 1280;  // Show only on wider screens
+});
 
-<widget type="container_y">
-  <!-- Mobile layout -->
-  <hidden>${$ui.width &gt;= 1280}</hidden>
-  <!-- Mobile content -->
-</widget>
+widget(container_y, {
+  hidden: !($ui.width < 1280);  // Show only on narrower screens
+});
 ```
 
 ### Theme Variants
 
-Support light and dark themes:
+Support light and dark themes with your own variable:
 
-```xml
-<!-- In theme.view -->
-<define name="colorBackground" value="${$ui.theme == 'dark' ? '0.1, 0.1, 0.1' : '0.9, 0.9, 0.9'}"/>
-<define name="colorText" value="${$ui.theme == 'dark' ? '1.0, 1.0, 1.0' : '0.1, 0.1, 0.1'}"/>
+```view
+// $ui.lightTheme is a skin-defined variable
+$ui.lightTheme = false;
+$ui.colorBackground = select($ui.lightTheme, "#e6e6e6", "#1a1a1a");
+$ui.colorText = select($ui.lightTheme, "#1a1a1a", "#ffffff");
 ```
 
 ### Animations
 
-Add smooth transitions:
+Add smooth transitions with view expressions:
 
-```xml
-<widget type="label">
-  <caption>$self.title</caption>
-  <alpha>
-    <animation>
-      <duration>$animationDuration</duration>
-      <value>${$self.focused ? 1.0 : 0.7}</value>
-    </animation>
-  </alpha>
-</widget>
+```view
+widget(label, {
+  caption: $self.title;
+  alpha: iir(select(isNavFocused(), 1, 0.7), 4);
+});
 ```
 
 ### Custom Fonts
 
-Use custom fonts:
+Use a font file supplied with the skin:
 
-```xml
-<widget type="label">
-  <caption>Custom Font Text</caption>
-  <font>assets/fonts/custom-font.ttf</font>
-  <size>$fontSizeMedium</size>
-</widget>
+```view
+widget(label, {
+  caption: "Custom Font Text";
+  font: "skin://assets/fonts/RobotoCondensed-Regular.ttf";
+  size: 1.5em;
+});
 ```
 
 ## Testing Your Skin
 
-### Enable Your Skin
+### Run Your Skin
 
-1. Copy skin to Movian skins directory
-2. Restart Movian
-3. Go to Settings → Appearance → Skin
-4. Select your custom skin
+1. Start Movian with `--skin /full/path/to/my-skin`. Custom skins do not appear in Settings.
+2. Press F5 after editing a view to reload the UI.
+3. The Settings → Look and feel → Skin list contains only Flat and Old.
+4. Open each page and dialog in Movian to check its appearance and behavior.
 
 ### Debug Mode
 
-Enable debug mode to see layout boundaries:
+`debug: true` prints container layout calculations to the console; it does not draw layout boundaries:
 
-```xml
-<widget type="container_x">
-  <debug>true</debug>
-  <!-- Content -->
-</widget>
+```view
+widget(container_x, {
+  debug: true;
+});
 ```
 
-### Live Reload
+### Reload the UI
 
-Some Movian builds support live reload:
-
-1. Make changes to view files
-2. Press Ctrl+R in Movian to reload
+After changing view files, press F5 to reload the UI.
 
 ## Best Practices
 
@@ -467,8 +459,8 @@ Some Movian builds support live reload:
 ### Skin Not Appearing
 
 - Check file permissions
-- Verify XML syntax
-- Ensure universe.view exists
+- Check view syntax with `mdev check views --skin <skin-directory> <view-file>`
+- Ensure `universe.view` exists
 - Check Movian logs
 
 ### Layout Issues
@@ -483,17 +475,17 @@ Some Movian builds support live reload:
 - Reduce container nesting
 - Optimize images
 - Simplify animations
-- Profile with debug mode
+- Inspect container layout calculations in the console with `debug: true`
 
 ## Examples
 
 ### Minimal Skin
 
-See [Minimal Skin Example](examples/minimal-skin/README.md) for a basic working skin.
+See [Minimal Skin Example](examples/minimal-skin/README.md) for a minimal skin layout example.
 
 ### Advanced Skin
 
-See [Advanced Skin Example](examples/advanced-skin/README.md) for a feature-rich skin with animations and responsive design.
+See [Advanced Skin Example](examples/advanced-skin/README.md), a small overlay that changes selected Flat screens.
 
 ## Resources
 

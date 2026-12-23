@@ -1,5 +1,55 @@
 // Basic GLW Layout Example
 // This demonstrates the modern GLW view file syntax (JavaScript-like, not XML)
+// Use this file as a page view; its cloner reads $self.model.nodes.
+#define BUTTON(CAPTION, EVENT, HIDDEN = false) {
+    widget(container_z, {
+        hidden: HIDDEN;
+        focusable: true;
+        widget(quad, {
+            color: [0.2, 0.2, 0.2];
+            alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
+        });
+        widget(label, {
+            caption: CAPTION;
+            padding: [1em, 0.5em];
+            align: center;
+            color: [0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed()),
+                    0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed()),
+                    0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed())];
+        });
+        widget(border, {
+            border: 0.1em;
+            color: [1.0, 1.0, 1.0];
+            alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
+        });
+        onEvent(activate, EVENT);
+    });
+}
+
+#define ICON_BUTTON(ICON, EVENT, HIDDEN = false) {
+    widget(container_z, {
+        hidden: HIDDEN;
+        focusable: true;
+        widget(quad, {
+            color: [0.2, 0.2, 0.2];
+            alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
+        });
+        widget(icon, {
+            source: ICON;
+            size: 48;
+            color: [0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed()),
+                    0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed()),
+                    0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed())];
+        });
+        widget(border, {
+            border: 0.1em;
+            color: [1.0, 1.0, 1.0];
+            alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
+        });
+        onEvent(activate, EVENT);
+    });
+}
+
 
 widget(container_y, {
     // Main vertical container
@@ -13,7 +63,7 @@ widget(container_y, {
         
         // Logo/Icon
         widget(image, {
-            source: "logo.png";
+            source: "dataroot://res/svg/Movie.svg";
             width: 4em;
             height: 4em;
             aspectConstraint: true;
@@ -26,14 +76,14 @@ widget(container_y, {
             widget(label, {
                 caption: "Application Title";
                 sizeScale: 2.0;
-                color: 1.0;
+                color: [1.0, 1.0, 1.0];
                 bold: true;
             });
             
             widget(label, {
                 caption: "Subtitle or description";
                 sizeScale: 1.2;
-                color: 0.8;
+                color: [0.8, 0.8, 0.8];
             });
         });
     });
@@ -43,58 +93,66 @@ widget(container_y, {
         height: 3em;
         spacing: 0.5em;
         
+        BUTTON("Home", navOpen("page:home"));
+        ICON_BUTTON("dataroot://res/svg/Settings.svg", navOpen("settings:"));
+
+        // Expanded button markup, alongside the macro calls above.
         widget(container_z, {
             focusable: true;
             
             widget(quad, {
-                color: "#333333";
-                alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                color: [0.2, 0.2, 0.2];
+                alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
             });
             
             widget(label, {
-                caption: "Home";
-                padding: [0.5em, 1em];
+                caption: "Expanded Home";
+                padding: [1em, 0.5em];
                 align: center;
-                color: 0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed());
+                color: [0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed()),
+        0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed()),
+        0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed())];
             });
             
             widget(border, {
                 border: 0.1em;
-                color: "#FFFFFF";
+                color: [1.0, 1.0, 1.0];
                 alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
             });
             
-            onEvent(activate, navOpen("home:start"));
+            onEvent(activate, navOpen("page:home"));
         });
         
         widget(container_z, {
             focusable: true;
             
             widget(quad, {
-                color: "#333333";
-                alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                color: [0.2, 0.2, 0.2];
+                alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
             });
             
             widget(label, {
-                caption: "Settings";
-                padding: [0.5em, 1em];
+                caption: "Expanded Settings";
+                padding: [1em, 0.5em];
                 align: center;
-                color: 0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed());
+                color: [0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed()),
+        0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed()),
+        0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed())];
             });
             
             widget(border, {
                 border: 0.1em;
-                color: "#FFFFFF";
+                color: [1.0, 1.0, 1.0];
                 alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
             });
             
-            onEvent(activate, navOpen("settings:start"));
+            onEvent(activate, navOpen("settings:"));
         });
     });
     
     // Main content area
-    widget(container_y, {
-        // Content list with scrolling
+    widget(container_x, {
+        // Keep the scrollbar beside the vertically scrolling list.
         widget(list_y, {
             id: "contentList";
             spacing: 0.5em;
@@ -104,20 +162,22 @@ widget(container_y, {
                 focusable: true;
                 
                 widget(quad, {
-                    color: $clone.primaryColor || "#444444";
-                    alpha: 0.4 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
+                    color: "#444444";
+                    alpha: 0.4 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4);
                 });
                 
                 widget(container_x, {
-                    padding: [0.5em, 1em];
+                    padding: [1em, 0.5em];
                     spacing: 1em;
                     
                     // Item icon
                     widget(image, {
-                        source: $self.metadata.icon || "dataroot://resources/svg/Movie.svg";
+                        source: $self.metadata.icon ?? "dataroot://res/svg/Movie.svg";
                         width: 3em;
                         height: 3em;
-                        color: 0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed());
+                        color: [0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed()),
+        0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed()),
+        0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed())];
                     });
                     
                     // Item text
@@ -127,14 +187,14 @@ widget(container_y, {
                         widget(label, {
                             caption: $self.metadata.title;
                             sizeScale: 1.4;
-                            color: 0.95;
+                            color: [0.95, 0.95, 0.95];
                             maxlines: 1;
                         });
                         
                         widget(label, {
                             caption: $self.metadata.description;
                             sizeScale: 1.0;
-                            color: 0.7;
+                            color: [0.7, 0.7, 0.7];
                             maxlines: 2;
                             hidden: !$self.metadata.description;
                         });
@@ -143,7 +203,7 @@ widget(container_y, {
                 
                 widget(border, {
                     border: 0.1em;
-                    color: "#FFFFFF";
+                    color: [1.0, 1.0, 1.0];
                     alpha: 0.6 * (isHovered() + isNavFocused() + isPressed());
                 });
                 
@@ -153,7 +213,7 @@ widget(container_y, {
         
         // Scrollbar for the list
         widget(slider_y, {
-            bind: "contentList";
+            bind("contentList");
             width: 24;
             focusable: 0.2 * canScroll();
             alpha: iir(canScroll(), 16);
@@ -175,63 +235,7 @@ widget(container_y, {
         widget(label, {
             caption: "Status: Ready";
             sizeScale: 0.9;
-            color: 0.6;
+            color: [0.6, 0.6, 0.6];
         });
     });
 });
-
-// Macros for reusable components
-#define BUTTON(CAPTION, EVENT, HIDDEN = false) {
-    widget(container_z, {
-        hidden: HIDDEN;
-        focusable: true;
-        
-        widget(quad, {
-            color: "#555555";
-            alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
-        });
-        
-        widget(label, {
-            caption: CAPTION;
-            padding: [0.5em, 1em];
-            align: center;
-            color: 0.9 + 0.1 * (isHovered() + isNavFocused() + isPressed());
-        });
-        
-        widget(border, {
-            border: 0.1em;
-            color: "#FFFFFF";
-            alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
-        });
-        
-        onEvent(activate, EVENT);
-    });
-}
-
-#define ICON_BUTTON(ICON, EVENT, HIDDEN = false) {
-    widget(container_z, {
-        hidden: HIDDEN;
-        focusable: true;
-        width: 3em;
-        height: 3em;
-        
-        widget(quad, {
-            color: "#555555";
-            alpha: 0.6 + 0.4 * iir(isNavFocused() + isPressed() + isHovered(), 4, true);
-        });
-        
-        widget(image, {
-            source: ICON;
-            margin: [0.5em, 0.5em];
-            color: 0.8 + 0.2 * (isHovered() + isNavFocused() + isPressed());
-        });
-        
-        widget(border, {
-            border: 0.1em;
-            color: "#FFFFFF";
-            alpha: 0.8 * (isHovered() + isNavFocused() + isPressed());
-        });
-        
-        onEvent(activate, EVENT);
-    });
-}

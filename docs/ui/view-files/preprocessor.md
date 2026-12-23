@@ -5,10 +5,9 @@ Documentation for preprocessor directives in Movian view files.
 ## Overview
 
 The view file preprocessor provides:
-- File inclusion (`#import`)
-- Macro definitions (`#define`)
-- Conditional compilation
-- Text substitution
+- File inclusion with `#include` and `#import`
+- Macro definitions with `#define`
+- Token substitution
 
 ## Import Directive
 
@@ -16,49 +15,53 @@ The view file preprocessor provides:
 
 ```view
 #import "skin://theme.view"
-#import "default.view"
+#import "my_macros.view"
 #import "skin://menu/sidebar_include.view"
 ```
+
+Replace `my_macros.view` with a file in your own skin.
 
 ### Import Paths
 
 - `skin://` - Skin-relative path
 - Relative paths - Relative to current file
-- Absolute paths - From skin root
+- Absolute paths and URLs - Used as supplied; `skin://` resolves from the skin root
+
+`#include` inserts the file every time it appears. `#import` inserts it only the first time; later imports of the same name are skipped.
 
 ## Macro Definitions
 
 ### Simple Macros
 
 ```view
-#define MY_COLOR "#4192ff"
-#define SPACING 0.5em
+#define SPACED() {
+    widget(container_x, {
+        padding: [0.5em, 0.5em];
+    });
+}
 
-widget(quad, {
-    color: MY_COLOR;
-    padding: [SPACING, SPACING];
-});
+SPACED();
 ```
 
 ### Parameterized Macros
 
 ```view
-#define ListItemHighlight() { \
-    alpha: 0.1 * isHovered() + 0.2 * isNavFocused(); \
+#define ListItemHighlight() {
+    alpha: 0.1 * isHovered() + 0.2 * isNavFocused();
 }
 
-#define PageHeader(TITLE) { \
-    widget(label, { \
-        caption: TITLE; \
-        size: 2em; \
-    }); \
+#define PageHeader(TITLE) {
+    widget(label, {
+        caption: TITLE;
+        size: 2em;
+    });
 }
 
-#define BackButton(ENABLED=true, EVENT=event("back")) { \
-    widget(container_x, { \
-        focusable: ENABLED; \
-        onEvent(activate, EVENT); \
-    }); \
+#define BackButton(ENABLED=true, EVENT=event("back")) {
+    widget(container_x, {
+        focusable: ENABLED;
+        onEvent(activate, EVENT);
+    });
 }
 ```
 
@@ -71,8 +74,12 @@ widget(container_z, {
 
 PageHeader("My Page");
 
-BackButton(true, navOpen("home:"));
+BackButton(true, navOpen("page:home"));
 ```
+
+### Macro Rules
+
+Declare each macro before invoking it. Macro parameters replace every matching word in the macro body, so avoid names that match widget or attribute names such as `label` and `width`; use names such as `TITLE` or `ENABLED`.
 
 ## See Also
 

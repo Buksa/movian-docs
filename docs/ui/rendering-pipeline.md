@@ -2,7 +2,7 @@
 
 ## Overview
 
-The GLW rendering pipeline is a multi-stage process that transforms widget hierarchies into OpenGL draw calls. It handles geometry generation, effects processing, and efficient batching to deliver smooth 60fps performance.
+The GLW rendering pipeline is a multi-stage process that transforms widget hierarchies into OpenGL draw calls. It handles geometry generation, effects processing and ordering of render jobs.
 
 ## Pipeline Architecture
 
@@ -14,7 +14,7 @@ graph TD
     D --> E[Geometry Processing]
     E --> F[Effects Pipeline]
     F --> G[Job Submission]
-    G --> H[Sorting & Batching]
+    G --> H[Sorting]
     H --> I[OpenGL Rendering]
     I --> J[Frame Present]
     
@@ -28,7 +28,7 @@ graph TD
     
     subgraph "Effects Pipeline"
         F1[Clipping Planes]
-        F2[Fade Effects]
+        F2[View Alpha and Clipping]
         F3[Blur Processing]
         F4[Stencil Masking]
     end
@@ -47,6 +47,7 @@ graph TD
 
 **Timing Management:**
 ```c
+// excerpt, not the full function
 void glw_prepare_frame(glw_root_t *gr, int flags) {
     // Update frame timing
     gr->gr_frame_start = arch_get_ts();
@@ -59,6 +60,8 @@ void glw_prepare_frame(glw_root_t *gr, int flags) {
         double hz = 16000000.0 / d;
         gr->gr_framerate = hz;
     }
+    gr->gr_framerate_avg[gr->gr_frames & 0xf] = gr->gr_frame_start;
+    gr->gr_frames++;
 }
 ```
 
@@ -66,12 +69,11 @@ void glw_prepare_frame(glw_root_t *gr, int flags) {
 - Dispatch pending property events
 - Update widget properties from data bindings
 - Process dynamic view evaluations
-- Handle focus and navigation changes
+- Handle delayed focus leave, per-frame widget callbacks, and finish loading view files
 
 **Resource Management:**
 - Update screen dimensions and aspect ratio
-- Process texture loading requests
-- Manage font glyph caching
+- Purge and auto-flush unused textures (loading and font rendering run in separate threads)
 - Clean up destroyed widgets
 
 ### Layout Phase
@@ -80,44 +82,52 @@ The layout phase calculates widget positions and sizes through recursive travers
 
 **Layout Context Propagation:**
 ```c
-void glw_layout0(glw_t *w, const glw_rctx_t *rc) {
-    // Update active widget list
+// excerpt from glw.c:441-486
+void glw_layout0(glw_t *w, const glw_rctx_t *rc)
+{
+  glw_root_t *gr = w->glw_root;
+  int mask = GLW_VIEW_EVAL_LAYOUT;
+  if(likely(!rc->rc_invisible)) {
     LIST_REMOVE(w, glw_active_link);
     LIST_INSERT_HEAD(&gr->gr_active_list, w, glw_active_link);
-    
-    // Mark as active if visible
-    if(!rc->rc_invisible) {
-        w->glw_flags |= GLW_ACTIVE;
-        glw_signal0(w, GLW_SIGNAL_ACTIVE, NULL);
+    if(unlikely(!(w->glw_flags & GLW_ACTIVE))) {
+      w->glw_flags |= GLW_ACTIVE;
+      mask |= GLW_VIEW_EVAL_ACTIVE;
+      glw_signal0(w, GLW_SIGNAL_ACTIVE, NULL);
     }
-    
-    // Process dynamic evaluations
-    if(w->glw_dynamic_eval & GLW_VIEW_EVAL_LAYOUT)
-        glw_view_eval_layout(w, rc, GLW_VIEW_EVAL_LAYOUT);
-    
-    // Apply margins if present
-    if(w->glw_flags & GLW_HAVE_MARGINS) {
-        glw_rctx_t rc0 = *rc;
-        glw_reposition(&rc0, w->glw_margin[0], rc->rc_height - w->glw_margin[1],
-                       rc->rc_width - w->glw_margin[2], w->glw_margin[3]);
-        w->glw_class->gc_layout(w, &rc0);
-    } else {
-        w->glw_class->gc_layout(w, rc);
-    }
+  }
+  if(unlikely(rc->rc_preloaded != !!(w->glw_flags & GLW_PRELOADED))) {
+    if(rc->rc_preloaded)
+      w->glw_flags |= GLW_PRELOADED;
+    else
+      w->glw_flags &= ~GLW_PRELOADED;
+    mask |= GLW_VIEW_EVAL_ACTIVE;
+  }
+  if(unlikely(w->glw_dynamic_eval & mask))
+    glw_view_eval_layout(w, rc, mask);
+  if(unlikely(w->glw_flags & GLW_HAVE_MARGINS)) {
+    glw_rctx_t rc0 = *rc;
+    glw_reposition(&rc0, w->glw_margin[0],
+                   rc->rc_height - w->glw_margin[1],
+                   rc->rc_width - w->glw_margin[2],
+                   w->glw_margin[3]);
+    if(rc0.rc_width < 1 || rc0.rc_height < 1)
+      return;
+    w->glw_class->gc_layout(w, &rc0);
+  } else {
+    w->glw_class->gc_layout(w, rc);
+  }
 }
 ```
 
 **Size and Position Calculation:**
 - Container widgets calculate child positions
-- Constraint propagation (min/max sizes, aspect ratios)
+- Constraint propagation (requested width, height, and weight)
 - Alignment and spacing application
 - Transformation matrix generation
 
 **Visibility Culling:**
-- Check if widget intersects viewport
-- Apply alpha and clipping tests
-- Mark invisible widgets to skip rendering
-- Update active widget lists
+- Scrolling containers and decks skip children that are off screen or fully transparent
 
 ### Render Phase
 
@@ -125,6 +135,7 @@ The render phase generates geometry and submits render jobs:
 
 **Render Context Processing:**
 ```c
+// simplified: margin handling omitted
 void glw_render0(glw_t *w, const glw_rctx_t *rc) {
     // Handle Z-offset for layering
     if(w->glw_zoffset) {
@@ -143,6 +154,7 @@ void glw_render0(glw_t *w, const glw_rctx_t *rc) {
 
 **Matrix Storage:**
 ```c
+// ... cursor focus tracking omitted
 void glw_store_matrix(glw_t *w, const glw_rctx_t *rc) {
     if(rc->rc_inhibit_matrix_store)
         return;
@@ -165,7 +177,7 @@ GLW uses a standardized vertex format for all geometry:
 
 // Vertex layout (48 bytes per vertex):
 // Offset 0-2:   Position (x, y, z)
-// Offset 3:     Reserved/padding
+// Offset 3:     s (sharpness)
 // Offset 4-7:   Color (r, g, b, a)
 // Offset 8-9:   Primary texture coordinates (s, t)
 // Offset 10-11: Secondary texture coordinates (s2, t2)
@@ -177,16 +189,10 @@ GLW uses a standardized vertex format for all geometry:
 ```c
 void glw_renderer_init_quad(glw_renderer_t *gr) {
     glw_renderer_init(gr, 4, 2, quadvertices);
-    
-    // Initialize vertex colors to white
-    for(int i = 0; i < 4; i++) {
-        gr->gr_vertices[i * VERTEX_SIZE + 4] = 1.0f; // r
-        gr->gr_vertices[i * VERTEX_SIZE + 5] = 1.0f; // g
-        gr->gr_vertices[i * VERTEX_SIZE + 6] = 1.0f; // b
-        gr->gr_vertices[i * VERTEX_SIZE + 7] = 1.0f; // a
-    }
 }
 ```
+
+`glw_renderer_init()` sets sharpness and color of every vertex to 1.
 
 **Vertex Manipulation:**
 ```c
@@ -208,29 +214,30 @@ void glw_renderer_vtx_st(glw_renderer_t *gr, int vertex, float s, float t) {
 
 ### Software Clipping
 
-GLW implements sophisticated software clipping for complex shapes:
+GLW clips triangles in software against up to 6 clip planes:
 
 **Clipping Plane Setup:**
 ```c
-int glw_clip_enable(glw_root_t *gr, const glw_rctx_t *rc, 
-                   glw_clip_boundary_t how, float distance, 
-                   float alpha_out, float sharpness_out) {
-    // Find available clipper slot
-    for(int i = 0; i < NUM_CLIPPLANES; i++)
+int glw_clip_enable(glw_root_t *gr, const glw_rctx_t *rc,
+                    glw_clip_boundary_t how, float distance,
+                    float alpha_out, float sharpness_out) {
+    int i;
+    Vec4 v4;
+    for(i = 0; i < NUM_CLIPPLANES; i++)
         if(!(gr->gr_active_clippers & (1 << i)))
             break;
-            
-    // Transform clipping plane to eye space
-    Vec4 v4 = {clip_planes[how][0], clip_planes[how][1], 
-               clip_planes[how][2], 1 - (distance * 2)};
-    
+    if(i == NUM_CLIPPLANES)
+        return -1;
+    glw_vec4_copy(v4, glw_vec4_make(clip_planes[how][0], clip_planes[how][1],
+                                    clip_planes[how][2], 1 - (distance * 2)));
     Mtx inv;
     if(!glw_mtx_invert(&inv, &rc->rc_mtx))
         return -1;
-        
     glw_mtx_trans_mul_vec4(gr->gr_clip[i], &inv, v4);
+    gr->gr_need_sw_clip = 1;
     gr->gr_active_clippers |= (1 << i);
-    
+    gr->gr_clip_alpha_out[i] = alpha_out;
+    gr->gr_clip_sharpness_out[i] = sharpness_out;
     return i;
 }
 ```
@@ -242,53 +249,75 @@ static void clipper(glw_root_t *gr, glw_renderer_cache_t *grc,
                    const Vec4 C1, const Vec4 C2, const Vec4 C3,
                    const Vec4 T1, const Vec4 T2, const Vec4 T3,
                    int plane) {
+    // Skips inactive planes; after the last plane emit_triangle().
+    // Each plane splits the triangle and recurses.
     // Test triangle vertices against clipping plane
     const float D1 = glw_vec34_dot(V1, grc->grc_clip[plane]);
     const float D2 = glw_vec34_dot(V2, grc->grc_clip[plane]);
     const float D3 = glw_vec34_dot(V3, grc->grc_clip[plane]);
     
-    // Sutherland-Hodgman clipping algorithm
     // Generates new triangles for partially clipped geometry
     // Handles all 8 possible clipping cases
 }
 ```
 
+
 ### Fade Effects
 
-Distance-based fading for depth and focus effects:
+The renderer has a C fader path, but `NUM_FADERS` is `0` in `src/ui/glw/glw.h`. Consequently, `widget(fader, ...)` fails with “No such widget: fader”, while `mdev check views` still reports the file as OK.
 
-```c
-static void fader(glw_root_t *gr, glw_renderer_cache_t *grc,
-                 const Vec4 V1, const Vec4 V2, const Vec4 V3,
-                 const Vec4 C1, const Vec4 C2, const Vec4 C3,
-                 const Vec4 T1, const Vec4 T2, const Vec4 T3,
-                 int plane) {
-    for(int i = 0; i < NUM_FADERS; i++) {
-        if(!(grc->grc_active_faders & (1 << i)))
-            continue;
-            
-        // Calculate distance from fade plane
-        const float D1 = glw_vec34_dot(V1, grc->grc_fader[i]);
-        const float D2 = glw_vec34_dot(V2, grc->grc_fader[i]);
-        const float D3 = glw_vec34_dot(V3, grc->grc_fader[i]);
-        
-        // Apply alpha and blur based on distance
-        float ar = grc->grc_fader_alpha[i];
-        float br = grc->grc_fader_blur[i];
-        
-        if(ar > 0) {
-            glw_vec4_mul_c3(c1, 1 + D1 / ar);
-            glw_vec4_mul_c3(c2, 1 + D2 / ar);
-            glw_vec4_mul_c3(c3, 1 + D3 / ar);
-        }
-    }
+#### Fades that work
+
+The rows come from a plugin:
+
+```javascript
+var prop = require('movian/prop');
+for (var i = 0; i < 9; i++) {
+    var row = prop.createRoot();
+    row.title = 'Row ' + i;
+    prop.setParent(row, prop.global.docsdemo.rows);
 }
 ```
+
+Alpha can follow a row's distance from the focused row:
+
+```view
+widget(list_y, {
+  $view.focused = focusedIndex();
+  cloner($core.docsdemo.rows, container_z, {
+    height: 44;
+    focusable: true;
+    alpha: iir(clamp(1 - 0.22 * abs(cloneIndex() - $view.focused), 0.05, 1), 4);
+    widget(label, { caption: $self.title; });
+  });
+});
+```
+
+Nested `clip` widgets with `alphaOutside` create stepped alpha, not a smooth fade:
+
+```view
+widget(clip, { bottom: 0.15; alphaOutside: 0.45;
+  widget(clip, { bottom: 0.30; alphaOutside: 0.55;
+    widget(clip, { bottom: 0.45; alphaOutside: 0.7;
+      widget(quad, { color: [0.9, 0.5, 0.2]; });
+    });
+  });
+});
+```
+
+An image can fade at its edges:
+
+```view
+widget(image, { source: "skin://test.png"; alphaEdges: 15; });  // test.png: any PNG you add to your skin
+```
+
+Despite its name, `blurOutside` does not apply blur: it sets the clip's alpha-outside value to `1 - blurOutside` (clamped to 0..1).
 
 ### Tessellation and Caching
 
 **Geometry Tessellation:**
 ```c
+// pseudocode, simplified from glw_renderer_tesselate()
 static void glw_renderer_tesselate(glw_renderer_t *gr, glw_root_t *root,
                                   const glw_rctx_t *rc, glw_renderer_cache_t *grc) {
     root->gr_vtmp_cur = 0;
@@ -318,7 +347,7 @@ static void glw_renderer_tesselate(glw_renderer_t *gr, glw_root_t *root,
 **Cache Management:**
 ```c
 static glw_renderer_cache_t *glw_renderer_get_cache(glw_root_t *root, glw_renderer_t *gr) {
-    // Rotate cache slots each frame
+    // Slot 0 on a new frame; next slot when drawn again in the same frame
     if((root->gr_frames & 0xff) != gr->gr_framecmp) {
         gr->gr_cacheptr = 0;
         gr->gr_framecmp = root->gr_frames & 0xff;
@@ -341,26 +370,26 @@ static glw_renderer_cache_t *glw_renderer_get_cache(glw_root_t *root, glw_render
 **Render Job Structure:**
 ```c
 typedef struct glw_render_job {
-    // Transformation
-    Mtx m;                          // Model matrix
-    int eyespace;                   // Pre-transformed flag
-    
-    // Geometry
-    int vertex_offset;              // Vertex buffer offset
-    int num_vertices;               // Vertex count
-    int index_offset;               // Index buffer offset
-    int num_indices;                // Index count
-    
-    // Textures and materials
-    const glw_backend_texture_t *t0, *t1;
-    glw_rgb_t rgb_mul, rgb_off;     // Color modulation
-    float alpha, blur;              // Effects
-    
-    // Rendering state
-    int blendmode;                  // Blend function
-    int frontface;                  // Face culling
-    int flags;                      // Render flags
-    int16_t primitive_type;         // GL_TRIANGLES, etc.
+    Mtx m;
+    const struct glw_backend_texture *t0;
+    const struct glw_backend_texture *t1;
+    struct glw_program_args *gpa;
+    struct glw_rgb rgb_mul;
+    struct glw_rgb rgb_off;
+    float alpha;
+    float blur;
+    int vertex_offset;
+    int index_offset;
+    int16_t num_vertices;
+    int16_t num_indices;
+    int16_t width;
+    int16_t height;
+    int16_t primitive_type;
+    char blendmode;
+    char flags;
+    char eyespace : 1;
+    char frontface : 1; // Winding direction, not face culling
+    char opaque;
 } glw_render_job_t;
 ```
 
@@ -375,7 +404,7 @@ static void add_job(glw_root_t *gr, const Mtx *m,
                    int flags, glw_program_args_t *gpa,
                    const glw_rctx_t *rc, int16_t primitive_type, int zoffset) {
     
-    // Expand job arrays if needed
+    // Render order is grown too and its job pointers are fixed up.
     if(gr->gr_num_render_jobs >= gr->gr_render_jobs_capacity) {
         gr->gr_render_jobs_capacity = 100 + gr->gr_render_jobs_capacity * 2;
         gr->gr_render_jobs = realloc(gr->gr_render_jobs, 
@@ -388,15 +417,16 @@ static void add_job(glw_root_t *gr, const Mtx *m,
 }
 ```
 
-### Sorting and Batching
+### Sorting
 
 **Z-Order Sorting:**
+
 ```c
 static int render_order_cmp(const void *A, const void *B) {
     const glw_render_order_t *a = A;
     const glw_render_order_t *b = B;
     
-    // Primary sort: Z-index (front to back)
+    // Primary sort: z-index, ascending (lower is drawn first, higher ends up on top)
     if(a->zindex != b->zindex)
         return a->zindex - b->zindex;
         
@@ -431,15 +461,14 @@ void glw_renderer_render(glw_root_t *gr) {
 ### Memory Management
 
 - **Vertex Buffer Pooling** - Reuse large vertex buffers across frames
-- **Cache Rotation** - Multiple cache slots to handle multi-frame effects
+- **Cache Rotation** - Two cache slots so a renderer drawn twice in one frame does not overwrite itself
 - **Temporary Buffer Growth** - Exponential growth to minimize allocations
 
 ### Culling and Optimization
 
-- **Viewport Culling** - Skip widgets outside screen bounds
-- **Alpha Culling** - Skip fully transparent widgets
-- **Z-Order Optimization** - Front-to-back rendering for early Z rejection
-- **Texture Batching** - Group draws by texture to minimize state changes
+- **Viewport / alpha culling** - Some containers (list, array, deck) skip off-screen or fully transparent children
+- **Z-ordering** - Jobs are drawn in ascending z-index order; a stencil test is used when a stencil buffer is available
+- **Texture ordering** - Jobs with the same z-index are sorted by texture
 
 ## Backend Integration
 
@@ -455,8 +484,7 @@ pixmap_t *(*gr_br_read_pixels)(glw_root_t *gr);
 
 **Vertex Buffer Management:**
 - Dynamic vertex/index buffer allocation
-- Efficient upload strategies for different GL versions
-- Vertex array object (VAO) management
+- One vertex buffer object, re-uploaded every rendered frame
 
 **Shader Program Management:**
 - Program selection based on render job flags
@@ -465,7 +493,7 @@ pixmap_t *(*gr_br_read_pixels)(glw_root_t *gr);
 
 **State Management:**
 - Blend mode switching
-- Depth testing configuration
+- Stencil test configuration (z-index)
 - Face culling setup
 
 This rendering pipeline provides the foundation for GLW's smooth, efficient UI rendering while maintaining flexibility for complex effects and animations.
