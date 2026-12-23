@@ -104,8 +104,8 @@ my-skin/
 ├── universe.view
 ├── background.view
 ├── loading.view
-├── pages/                 # home, directory, settings, video, unknown
-├── items/list/            # action, bool, default, multiopt, separator, string
+├── pages/                 # home, directory, settings, video, openerror, unknown
+├── items/list/            # action, bool, default, info, integer, multiopt, separator, string
 └── popups/                # auth, filepicker, message, resume, textDialog, unknown
 ```
 
@@ -153,7 +153,7 @@ my-skin/
 The main entry point that sets up:
 
 - **Global Configuration**: UI sizing and color values
-- **Event Handlers**: the example toggles system-info and media-info state
+- **Routing**: page and popup loaders select views by the current model type
 - **Component Loading**: background, loading indicator, pages, and popups
 - **Core UI**: audio line and notification handling
 - **Fallbacks**: unknown page and popup views
@@ -410,12 +410,14 @@ Check that you edited a value actually used by the current page. Minimal uses th
 
 ### Batch Generation
 
-Generate separate copies by choosing a different skin name each time. The generator does not accept color values; edit the copied files after generation.
+Generate separate copies by choosing a different skin name each time. The generator does not accept color values, and both outputs start byte-for-byte identical.
 
 ```bash
 node tools/generate-skin-template.js blue-minimal
 node tools/generate-skin-template.js green-minimal
 ```
+
+After generation, open `generated-skins/blue-minimal/universe.view` and set `$ui.color1` to `"#306cbe"`. In `generated-skins/green-minimal/universe.view`, set the same property to `"#3b8f5a"`. Restart each output to see the different focus colors.
 
 ### Custom Template Modifications
 
@@ -511,39 +513,40 @@ The generator copies files; it does not prove that Movian can load them. Use bot
 
 Minimal output can run without a Movian source tree. Advanced output requires the matching source tree so the Flat base files are present.
 
-## A beginner's path from copy to change
+## Choose and edit the generated output
 
-Choose the output by what you want to learn:
+The generator copies the selected example and does not synthesize a different README or view tree. Output-specific instructions and source files are copied into the root of the generated skin.
 
-- Choose `minimal` when you want a complete folder that can start by itself and exposes page, row, and popup files directly.
-- Choose `advanced` when you want to change a few Flat screens while keeping Flat's other screens and assets.
-- Do not choose `advanced` as if it were a larger standalone copy. Its output includes the Flat base because the overlay alone is incomplete.
+A minimal output is ready to run by itself. Its root contains `universe.view`, `background.view`, and `loading.view`; its `pages/`, `items/list/`, and `popups/` directories contain the standalone routes and delegates.
 
-Generate a new output in an empty parent directory:
+An advanced output includes Flat's complete base and then overlays the selected advanced files. Keep the copied `universe.view`, theme, styles, icons, and inherited views: the overlay imports and routes through those files.
 
-```bash
-node tools/generate-skin-template.js my-skin --output=./generated-skins
-```
+The two output types are not interchangeable. Use minimal when the skin needs its own entry point and a small set of explicitly supplied files; use advanced when the desired change is one of the overlay screens and the remaining behavior should stay Flat.
 
-The result is `./generated-skins/my-skin`. The name is a single directory name, not a path; use `--output` to choose the parent. If the result already exists, the generator stops rather than overwriting files.
+The generated root is `<output-parent>/<skin-name>`. The `README.md` at that root is copied from the chosen source example: `docs/ui/theming/examples/minimal-skin/README.md` or `docs/ui/theming/examples/advanced-skin/README.md`. It describes that example, not a customized file tree after you edit the generated copy.
 
-Start the generated skin with an absolute path:
+Start Movian with the generated path itself:
 
 ```bash
-movian --skin "$PWD/generated-skins/my-skin"
+movian --skin \"$PWD/generated-skins/my-skin\"
 ```
 
-A custom path is not added to Movian's built-in Settings skin list. If Movian starts in Flat, check the exact argument and verify that `universe.view` is at the root of the path you passed.
-
-For the first edit, change a value with an obvious effect. In the minimal example, `$ui.color1` is used for focus and other accents; `pages/home.view` passes the Home caption. Save, press F5, and compare the same screen before and after. Do not change several unrelated views before confirming the first one.
-
-For the advanced overlay, start with a visible color in `advanced.view` or `background.view`, or edit the caption in `pages/home.view`. Keep the Flat source folder in the generated output; removing it will break imports, icons, or routes that the overlay intentionally reuses.
+A custom `--skin` path does not appear in Movian's built-in Settings skin list. If Movian starts with Flat, verify that `universe.view` exists at the root of the path passed to `--skin`.
 
 ## What the copy test checks
 
-The generator's test runs from the existing `scripts/test_templates.js` test file. It generates a minimal copy and compares the copied files and bytes with the example. It also makes a small Flat fixture, generates the advanced output, confirms Flat-only files remain, and confirms the advanced example files overwrite or add their intended paths.
+The `scripts/test_templates.js` checks that minimal output matches its source and that advanced output overlays its files on the Flat base. The Flat fixture contains an explicit list of files the overlay imports or names, including its icons; it does not create an arbitrary missing reference just because a view mentions it.
 
-The reference check inspects `#import`, `source`, and `alt` paths in view files. It checks `skin://` targets and relative paths against the generated skin and checks dynamic `skin://` directory prefixes have files beneath them. It does not prove every GLW expression is valid or that a screen is visible; use a live run for that.
+The reference check inspects `#import`, `source`, and `alt` paths in the combined output. It rejects missing `skin://` targets and relative paths, including a deliberately misspelled Flat import in a scratch copy. A separate regression check rejects a destination nested inside a source directory before copying begins.
+
+The explicit Flat fixture currently supplies:
+- `theme.view`, `screensaver.view`, and `styles/style_list.view`.
+- `menu/sidebar_include.view` and `menu/sidebar_common.view` for the OSD.
+- `playdecks/playdeck_include.view` and `popups/common.view`.
+- `items/list/default.view` for the dynamic row fallback.
+- Every icon path named by the sidebar, OSD, Home, audio deck, and authentication popup.
+
+When an overlay adds a `skin://` reference, confirm that exact path exists in Flat before adding it to the fixture list. A misspelled or nonexistent Flat path must remain absent so the reference test fails.
 
 Run the repository's test target after changing the generator, its wrappers, or either example:
 
@@ -566,9 +569,9 @@ When asking an AI for help, include:
 
 This keeps a missing copied file separate from a parser error or a route that never selected the view.
 
-## Follow one route in the copied skin
+## Routed files and updated minimal controls
 
-In the minimal output, `universe.view` selects a page file by `model.type`. If the current page is a directory, the loader selects `pages/directory.view`; the file name is not an arbitrary label.
+The minimal output routes a page by `model.type`. The filename must match the type, so a directory uses `pages/directory.view` and an unsupported page uses `pages/unknown.view`.
 
 ```view
 cloner($nav.pages, loader, {
@@ -577,7 +580,7 @@ cloner($nav.pages, loader, {
 });
 ```
 
-The directory view then selects a row file for each node type. Keep the fallback path: an unfamiliar row type can still show its title instead of making the list disappear.
+The directory and settings pages select an item view by its type. Keep the default row fallback so an unfamiliar item remains readable.
 
 ```view
 cloner($self.model.nodes, loader, {
@@ -586,16 +589,15 @@ cloner($self.model.nodes, loader, {
 });
 ```
 
-Popup files use a separate loader and are selected by popup type. The minimal example supplies `unknown.view` so an unhandled popup stays visible and can be dismissed. A button needs an event response, not only a label; check `popups/message.view` when adding another response.
+`integer.view` binds a slider to the current setting value and its minimum, maximum, and step. `info.view` displays `$self.description`. `string.view` forwards password, file-request, and directory-request metadata to the bound text widget.
+
+In the file picker, Activate opens an item and Right descends into a directory:
 
 ```view
-cloner($core.popups, loader, {
-  alt: "skin://popups/unknown.view";
-  source: "skin://popups/" + $self.type + ".view";
-});
+onEvent(right, navOpen($self.url, void, void, void, "descend"), $self.dir);
 ```
 
-The advanced output retains Flat's own universe and route loaders. Its overlay replaces selected files at the same relative path, such as `pages/home.view`, and adds `components/sidebar.view`. It does not need a second `universe.view`.
+A failed navigation opens `pages/openerror.view` with `$self.model.error` and a Back action. The video page closes on stopped media and sets `$self.model.loading` so its loading view can appear. The advanced output differs: it keeps Flat's universe and overlays selected files without adding a second page router.
 
 ## Check the copied directory
 
@@ -618,7 +620,7 @@ test -f ./generated-skins/sample-advanced/universe.view
 test -f ./generated-skins/sample-advanced/components/sidebar.view
 ```
 
-Replace `/path/to/movian-source` with a source checkout containing `glwskins/flat`. The generator copies Flat first, then copies the overlay over it. For a beginner, the copied README in each output is the safest next step: it explains which files are supplied and how to start that exact skin.
+Replace `/path/to/movian-source` with a source checkout containing `glwskins/flat`. The generator copies Flat first, then copies the overlay over it. The copied README is at `generated-skins/sample-advanced/README.md`; its source is `docs/ui/theming/examples/advanced-skin/README.md`. The minimal copy has the analogous `generated-skins/sample-minimal/README.md` and source path `docs/ui/theming/examples/minimal-skin/README.md`.
 
 ## Resources
 

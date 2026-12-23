@@ -4,7 +4,7 @@ This directory is a standalone Movian skin used to teach the page, list-row, pop
 
 ## Overview
 
-The example includes a home page, directory and settings lists, a basic video page, a compact audio status line, loading and background views, and a small set of popup views. Its focus and event handling can be followed from each view file without first learning a shared macro library.
+The example includes a home page, directory and settings lists, a basic video page, a compact audio status line, loading and background views, and a small set of popup views. `openerror.view` displays the failed route's `$self.model.error` text and an Activate action that sends Back. Its focus and event handling can be followed from each view file without first learning a shared macro library.
 
 It is intentionally not a complete media-center interface. It has no full video OSD, no Flat-style log window, no on-screen keyboard, and no large shared theme. Use the advanced overlay when you want to customize Flat rather than build a standalone skin.
 
@@ -34,11 +34,14 @@ minimal-skin/
 │   ├── directory.view — directory title and typed item rows
 │   ├── settings.view — settings title and typed setting rows
 │   ├── video.view — video widget and top-aligned title/control strip
+│   ├── openerror.view — failed-navigation message and Back action
 │   └── unknown.view — fallback for an unsupported page type
 ├── items/list/
 │   ├── action.view — action row
 │   ├── bool.view — boolean switch row
 │   ├── default.view — fallback row for an unfamiliar item type
+│   ├── info.view — informational setting description
+│   ├── integer.view — bounded integer slider
 │   ├── multiopt.view — choice row and option list
 │   ├── separator.view — non-interactive section label
 │   └── string.view — focusable text value
@@ -52,6 +55,8 @@ minimal-skin/
 ```
 
 `universe.view` selects the views. `pages/` contains one view for each page type handled here; `items/list/` contains a delegate for each row type; `popups/` contains the popup handlers. There is no `theme.view` in the directory.
+
+`integer.view` displays the setting's current integer and binds a slider to `$self.value`; `info.view` displays `$self.description`. `string.view` binds `$self.value` and forwards the setting's `password`, `fileRequest`, and `dirRequest` metadata to the text widget.
 
 ## Key Concepts Demonstrated
 

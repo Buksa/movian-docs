@@ -229,6 +229,8 @@ AdvancedSidebarAction(_("Settings"),
 
 ### UI Control Macros
 
+The following `PlaydeckButton` definition is a generic sketch for this guide. The advanced example's `playdecks/landscape/tracks.view` defines and calls a different `AdvancedPlaydeckButton` macro.
+
 #### PlaydeckButton()
 
 Creates media control buttons with consistent styling:
@@ -532,10 +534,9 @@ widget(container_x, {
 
 ### Control Buttons
 
-Use the `PlaydeckButton` macro for consistent controls:
+The example calls `AdvancedPlaydeckButton`, defined in `playdecks/landscape/tracks.view`; these calls do not use the generic macro above:
 
 ```view
-// These calls match the audio deck in playdecks/landscape/tracks.view.
 AdvancedPlaydeckButton("audio-previous",
                        "skin://icons/ic_skip_previous_48px.svg",
                        deliverEvent($core.media.current.eventSink, "PreviousTrack"));
@@ -709,7 +710,7 @@ cloner($core.notifications.nodes, container_z, {
     widget(icon, {
       width: 2em;
       source: translate($self.type, "skin://icons/ic_info_48px.svg",
-                       "warning", "skin://icons/ic_warning_48px.svg",
+                       "warning", "skin://icons/ic_error_48px.svg",
                        "error", "skin://icons/ic_error_48px.svg");
     });
     
@@ -856,8 +857,8 @@ Right:
 ```view
 widget(container_z, {
   focusable: true;
-  onEvent(activate, navOpen($self.url, void, $self));
-  widget(label, { caption: $self.metadata.title; });
+  onEvent(activate, navOpen("page:home"));
+  widget(label, { caption: _("Home"); });
 });
 ```
 
@@ -898,14 +899,14 @@ Issue [#301](https://github.com/Buksa/movian/issues/301) documents a crash when 
 Wrong:
 ```view
 style(NavText, { color: select(isNavFocused(), 1, 0.8); });
-style(ActionText, { style: "NavText"; size: $ui.fontSize; });
+style(ActionText, { style: "NavText"; size: 1.2em; });
 ```
 
 Right: define the needed dynamic values directly in one style:
 ```view
 style(ActionText, {
   color: select(isNavFocused(), 1, 0.8);
-  size: $ui.fontSize;
+  size: 1.2em;
 });
 ```
 

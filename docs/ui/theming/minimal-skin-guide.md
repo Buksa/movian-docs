@@ -24,11 +24,14 @@ minimal-skin/
 │   ├── directory.view
 │   ├── settings.view
 │   ├── video.view
+│   ├── openerror.view
 │   └── unknown.view
 ├── items/list/
 │   ├── action.view
 │   ├── bool.view
 │   ├── default.view
+│   ├── info.view
+│   ├── integer.view
 │   ├── multiopt.view
 │   ├── separator.view
 │   └── string.view
@@ -93,12 +96,14 @@ widget(loader, {
   source: "background.view";
 });
 
-// Load loading indicator
+// Keep loading outside the page/popup focus layer.
 widget(loader, {
   hidden: !$nav.currentpage.model.loading;
   source: "loading.view";
 });
 ```
+
+Place this loading loader before and outside the `widget(layer, ...)` below; the layer owns page and popup focus.
 
 **Page System:**
 ```view
@@ -236,7 +241,9 @@ widget(list_y, {
 });
 ```
 
-**Key Patterns:**
+**Patterns not used by this example:**
+
+These generic fragments are not copied from the minimal skin. The example does use a data-bound `cloner` for services and typed item rows, but does not implement the grid layout or press effect shown below.
 
 **Grid Layout:**
 ```view
@@ -462,7 +469,7 @@ widget(container_y, {
 });
 ```
 
-Keep the `alt` fallback. If an item type has no matching row, Movian can still show the title and URL using `items/list/default.view`.
+Keep the `alt` fallback. If an item type has no matching row, Movian still shows its title through `items/list/default.view`; Activate opens the item when it has a URL.
 
 ## Next Steps
 
@@ -512,8 +519,10 @@ Keep these event names as they are in the core contract. Changing capitalization
 `pages/settings.view` does not implement every setting widget. It loads `items/list/<type>.view` and falls back to `items/list/default.view`. That keeps each row short and lets the same row be used in another list.
 
 - `bool.view` binds the value and changes it when activated.
+- `info.view` displays `$self.description` for an informational row.
+- `integer.view` binds a slider to `$self.value`, within the setting's minimum, maximum, and step.
 - `multiopt.view` opens the option list and sends the selected value to the setting.
-- `string.view` displays a focusable text field.
+- `string.view` binds a focusable text field and forwards password and file/folder request metadata.
 - `action.view` runs an action rather than editing a value.
 - `separator.view` is a label/divider and is not focusable.
 
@@ -523,7 +532,21 @@ When adding a row, copy the shape of the closest existing item view. Keep a focu
 
 `universe.view` chooses a popup file from the core popup's `type`, just as it chooses a page from `model.type`. The `unknown.view` fallback helps distinguish an unsupported type from a missing route. `message.view`, `auth.view`, and `textDialog.view` all answer through their `eventSink`; they are not ordinary pages.
 
-A file request is a core popup. To test the view, make a temporary copy of the skin and add a focusable `text` widget with `dirRequest: true` or `fileRequest: true` to its home page. Activate the text field, select a directory or file, and check that the popup closes with the selected URL in the field. Do not keep a test-only field in this example.
+A file request is a core popup. To test a folder request, make a temporary copy of the skin and paste this widget after the Home label in `pages/home.view`:
+
+```view
+widget(container_y, {
+  widget(label, { caption: _("Test folder request"); });
+  widget(text, {
+    id: "test-folder";
+    focusable: true;
+    dirRequest: true;
+    bind($ui.testFolder);
+  });
+});
+```
+
+Focus the text field and press Activate to open the core picker. Focus a directory and press Right to descend; select a subfolder and confirm that its URL appears in the field. Remove the temporary widget after the check.
 
 The minimal skin has no on-screen keyboard. In a remote-only session, Activate focuses an ordinary text field but does not bring up a keyboard; arbitrary text entry is therefore not available in this example. A file request is still usable with the remote because the core picker provides its own list and focus handling.
 
@@ -580,33 +603,38 @@ Use a remote control and check the screen, not only the syntax checker:
 8. In C Movian, inspect `<cache-path>/log/movian-0.log` for `GLW ... Error` after visiting the routes. The minimal skin has no F4 log window; remote-only users can use Flat or advanced-skin's **Log Window** menu action.
 
 `mdev check views` checks syntax only. It does not prove that a loader selected the intended file, that a control has visible focus, or that the response returned to Movian.
-## Keep the two examples separate
+## Video close and page loading
 
-The standalone skin and the advanced overlay have different roots. `minimal-skin/universe.view` is included and selects its own pages and popups. `advanced-skin` has no universe file; it is copied over Flat, whose universe and shared resources remain in place.
+`pages/video.view` must close its page when playback stops and expose the media's loading state to `universe.view`:
 
-Do not import `skin://theme.view` into the standalone example unless you also add that file and its dependencies. The advanced example's `advanced.view` imports Flat's theme, and some of its macros call Flat macros such as `BackButton()`. Copying only one macro file can therefore leave an unresolved macro or icon.
+```view
+$self.close = $self.media.playstatus == "stop";
+$self.model.loading = $self.media.loading;
+```
 
-For a quick decision:
+Keep the `loading.view` loader outside `widget(layer, ...)`, as a sibling before that layer. The page and its rows then retain navigation focus while the loader displays its indicator. Back still closes the video immediately.
 
-- Use the minimal example when you want a small folder you can start directly with `--skin`.
-- Use the advanced example when you want to replace selected parts of Flat without rebuilding its entire universe.
-- If a screen fails to load in minimal-skin, inspect the C Movian log at `<cache-path>/log/movian-0.log`; this skin has no F4 log view. On a remote-only setup, switch to Flat or advanced-skin, open the sidebar or video OSD menu, and choose **Log Window**. A missing `skin://` path and an unsupported widget expression are different errors; fix the exact one reported.
-## Compare a reference view before adding code
+The minimal skin is standalone: its `universe.view` selects its own pages and popups. The advanced skin is an overlay and must be copied over Flat, whose universe and shared resources remain in place. Do not import `skin://theme.view` into the standalone example unless you also add its dependencies.
+## Open folders from a directory picker
 
-A directory listing does not prove a view is reachable. Start at `universe.view`, follow its `source:` path, and check the exact file selected from the page or popup type. A file can pass `mdev check views` and still never be loaded.
+`popups/filepicker.view` already opens the focused item on Activate. Add a guarded Right handler to the directory row so remote users can descend without opening a new page:
 
-For an imported helper, verify both the import and its dependencies. `skin://name.view` starts at the skin root; a relative `common.view` is resolved beside its importer. Keep the first version small and copy the corresponding call from a working page or popup.
+```view
+onEvent(right, navOpen($self.url, void, void, void, "descend"), $self.dir);
+```
 
-When a view depends on a resource from Flat, the standalone example must include that resource. The advanced example can use it because the Flat skin is copied first.
-## A note on syntax checks
+`$self.dir` disables the handler on files. On a directory, Right opens the picker at that folder and keeps its navigation context. Use a temporary `dirRequest` field from the recipe above, focus a subfolder, and press Right to check the behavior.
+## Integer, info, and open-error views
 
-A syntax check answers whether a view parses. A live check answers whether Movian selected that view, drew its widgets, and returned the expected event. Use both after changing a route or popup, and keep screenshots of the screens that establish the behavior.
+`items/list/integer.view` displays the setting title and current integer, then binds a slider to `$self.value` within `$self.min`, `$self.max`, and `$self.step`. Activate the setting and move the slider to confirm the shown value changes.
+
+`items/list/info.view` uses `$self.description`, because an info row has no ordinary setting title or editable value. `pages/openerror.view` renders `$self.model.error` and gives the user a focused Back action when navigation fails.
 ## Reference
 
 - **Full example**: See `movian-docs/docs/ui/theming/examples/minimal-skin/`
 - **Complete skin**: Study `movian/glwskins/flat/` for advanced patterns
 - **Best practices**: See [Skin Performance Best Practices Guide](../../guides/skin-performance-best-practices.md)
-- **Documentation**: Refer to the complete Movian theming guide
+
 
 ## Summary
 

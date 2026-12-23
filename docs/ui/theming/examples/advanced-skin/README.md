@@ -8,6 +8,8 @@ Use this example when you want to change selected Flat screens without copying t
 
 The checked-in overlay changes the Home and directory pages, background, sidebar, video OSD main menu, landscape audio-track playdeck, authentication popup, and message popup. It reuses Flat's existing routes, models, styles, assets, and controls.
 
+The replacement directory is intentionally a plain list: it drops Flat's item context menu, grid and album layouts, paste action, and `metadata.glwview` handling. Delete the copied `pages/directory.view` to restore Flat's original directory behavior.
+
 The overlay depends on the copied Flat tree. Do not launch this directory by itself with `--skin`: it does not contain Flat's `universe.view` or the shared files imported by its views.
 
 ## Try it by overlaying Flat
@@ -56,13 +58,13 @@ advanced-skin/
     └── message.view
 ```
 
-`advanced.view` imports Flat's theme and defines the overlay's macros. The other files replace or add the matching Flat route. A local `loading.view` is not checked in; the Animated Loading recipe below adds one to a copied skin.
+`advanced.view` imports Flat's theme and defines the overlay's macros. The other files replace or add the matching Flat route. Flat supplies `loading.view`; the Animated Loading recipe below replaces that file in a copied skin.
 
 ## Key Features
 
 ### 1. Extended Global Configuration
 
-The overlay imports Flat's `theme.view` from `advanced.view`. It does not replace Flat's global color variables. Its header and full-screen background use local color literals, and its focus macro reads `$ui.color1` from Flat.
+The overlay imports Flat's `theme.view` from `advanced.view`. It does not replace Flat's global color variables. Its header and background use local color literals, and its focus macro reads `$ui.color1` from Flat. `background.view` fades the backdrop when Flat reports `$ui.fullwindow` and loads Flat's `screensaver.view` while the screensaver is active. Flat also supplies `items/list/integer.view` and `items/list/info.view`; the standalone minimal example includes its own versions of those setting rows.
 
 This keeps a local color change limited to the example screens. Change a shared Flat variable only when you intend to recolor every Flat component that consumes it.
 
@@ -74,7 +76,7 @@ This keeps a local color change limited to the example screens. Change a shared 
 - `AdvancedFocus()` draws the hover and remote-navigation focus quad.
 - `AdvancedSidebarAction(CAPTION, ICON, EVENT, HIDDEN)` makes a sidebar action focusable and connects its Activate event.
 
-The Home and directory pages call the header and focus macros. The sidebar calls the action macro. Keep the import of `skin://theme.view`: `AdvancedHeader()` uses Flat's `BackButton()` and the focus treatment uses Flat theme values.
+Home calls `AdvancedHeader()` and `AdvancedFocus()`; the directory calls `AdvancedHeader()` and keeps Flat's row focus treatment. The sidebar calls `AdvancedSidebarAction()`. Keep the import of `skin://theme.view`: `AdvancedHeader()` uses Flat's `BackButton()` and the focus treatment uses Flat theme values.
 
 ### 3. OSD System
 
@@ -86,11 +88,11 @@ Start a video to use the menu. A visible menu item is only the start of the inte
 
 `playdecks/landscape/tracks.view` replaces the landscape audio-track deck. It shows track metadata, album art or an audio icon, elapsed and duration values, a seek control, and previous, Play/Pause, and next actions.
 
-The video page and video playback controls remain Flat's. Keep this view at the audio `tracks` path; it is not a video playdeck.
+The video page and video playback controls remain Flat's. The sidebar's Playback controls action is visible only for active tracks in landscape orientation. Keep this view at the audio `tracks` path; it is not a video playdeck.
 
 ### 5. Popup System
 
-`popups/auth.view` and `popups/message.view` replace those popup types. The message popup displays its title and text and delivers OK or Cancel through the popup event sink. Authentication uses the existing credential fields and response actions.
+`popups/auth.view` and `popups/message.view` replace those popup types. The message popup displays its title and text, renders any custom buttons supplied by the popup model, and delivers OK or Cancel through the popup event sink. Authentication shows the Domain and Remember me controls only when the popup model enables them, alongside its existing username, password, and response actions.
 
 Other popup types continue to use Flat. When editing a button, preserve the response string delivered to `$self.eventSink`; changing a caption alone does not change the response.
 
@@ -136,7 +138,7 @@ In `background.view`, replace the full-screen quad color:
 widget(quad, { color: "#165e70"; });
 ```
 
-The Home and directory screens now have a red title band, a yellow focus treatment, and a teal background. Move remote focus between services or rows to see the focus color follow the selected item.
+The Home and directory screens have a red title band and teal background. Home services, the sidebar actions, and popup fields use the yellow focus color; directory rows retain Flat's own focus treatment.
 
 To undo the recipe, restore `#203b5f` in `AdvancedHeader()`, restore `$ui.color1` in `AdvancedFocus()`, and restore `#253d60` in `background.view`.
 
@@ -158,27 +160,28 @@ Add a small reusable label macro to `advanced.view`, after the existing `Advance
 Call it from `pages/home.view` just after the menu-button `container_x`:
 
 ```view
-AdvancedBadge(_("PLUGIN ROUTE"));
+AdvancedBadge(_("MY SKIN"));
 ```
 
-The Home page shows a small white `PLUGIN ROUTE` label below the menu button, while its title and service list remain visible. To undo the change, remove the `AdvancedBadge()` call and its definition.
+The Home page shows a small white `MY SKIN` label below the menu button, while its title and service list remain visible. To undo the change, remove the `AdvancedBadge()` call and its definition.
 
 ### Creating New Pages
 
 The page type comes from the core page model or from a plugin's API v2 route. Flat's universe loads `pages/<type>.view` using `$self.model.type`; the view can replace the screen for a type the application already opens. Common types include `directory`, `video`, `image`, and `raw`; Flat also has `home` and `settings` routes. The API documents `audio`, but Flat does not include an audio page view.
 
-For a plugin-owned route, set API version 2 in the plugin manifest and add a route like this to its JavaScript entry point:
+For a plugin-owned route, set `"apiversion": 2` in the plugin manifest and add a route like this to its JavaScript entry point:
 
 ```javascript
+var page = require("movian/page");
 new page.Route("recipe:directory", function(page) {
   page.type = "directory";
   page.metadata.title = "Recipe directory";
-  page.appendItem("recipe:detail", "directory", { title: "Example item" });
+  page.appendItem("page:home", "directory", { title: "Home" });
   page.loading = false;
 });
 ```
 
-This uses the existing `directory` page type and opens the matching skin view. In `pages/directory.view`, add or replace the page header and list with this widget:
+This uses the existing `directory` page type and opens the matching skin view. The `Home` item opens Movian's built-in Home route. In `pages/directory.view`, add or replace the page header and list with this widget:
 
 ```view
 widget(container_y, {
@@ -203,22 +206,22 @@ A new `pages/<type>.view` file does not create a route by itself. The core or a 
 For a smoothly changing focus quad, edit the alpha expression inside `AdvancedFocus()` in `advanced.view`:
 
 ```view
-alpha: iir(0.12 * isHovered() + 0.32 * isNavFocused(), 4);
+alpha: iir(0.12 * isHovered() + 0.32 * isNavFocused(), 20);
 ```
 
-This interpolates both hover and remote-navigation focus instead of switching alpha immediately. The second argument is the low-pass divisor: a larger value such as `8` moves more slowly than `4`; it is not a duration in seconds.
+This interpolates both hover and remote-navigation focus instead of switching alpha immediately. The second argument is the low-pass divisor, not a duration in seconds: at 25 fps, `20` takes about 2.3 seconds to reach 95% of a changed value, while `4` settles in a few frames.
 
-To fade in the sidebar, add `alpha` to the sidebar loader in `pages/home.view` and keep its `hidden` condition:
+`pages/home.view` uses the same slower fade on its sidebar loader and keeps the `hidden` condition:
 
 ```view
 widget(loader, {
   hidden: !$clone.showSidebar;
-  alpha: iir($clone.showSidebar, 4);
+  alpha: iir($clone.showSidebar, 20);
   source: "skin://components/sidebar.view";
 });
 ```
 
-Focus now eases between states and the sidebar fades in when opened. `hidden` still removes the closed sidebar immediately, so it cannot retain focus while invisible. To undo these changes, restore the original alpha expression and remove the loader's `alpha` line.
+Focus and sidebar opacity now change slowly enough to see; `hidden` still removes the closed sidebar immediately, so it cannot retain focus while invisible. To undo these changes, restore the original alpha expression and remove the loader's `alpha` line.
 
 ## Architecture Patterns
 
@@ -233,7 +236,7 @@ widget(loader, {
 });
 ```
 
-The local clone state controls whether the component is present. Keep the source path rooted at `skin://` so it resolves from the combined skin root.
+The local clone state controls whether the component is visible. Keep the source path rooted at `skin://` so it resolves from the combined skin root.
 
 ### Conditional Loading
 
@@ -243,7 +246,7 @@ When changing a conditional action, retain the condition on the action macro cal
 
 ### Animated Loading
 
-To override Flat's loading view in a copied skin, create `loading.view` at the root of the combined skin. Flat's universe looks for that path when a page reports that it is loading. Paste this complete view:
+To override Flat's loading view in a copied skin, create `loading.view` at the root of the combined skin, replacing Flat's file in that copied output. Flat's universe loads that path when a page reports that it is loading. Paste this complete view:
 
 ```view
 widget(container_z, {
@@ -266,7 +269,7 @@ widget(container_z, {
 });
 ```
 
-While a directory is loading, the copy shows a centered throbber and `Loading...` over a dim background, then fades the overlay as loading completes. To undo this recipe, remove the copied root `loading.view`; Flat's original loading view will be used again.
+While a directory is loading, the copy shows a centered throbber and `Loading...` over a dim background, then fades the overlay as loading completes. To undo this recipe, restore Flat's original file with `cp "$MOVIAN_SOURCE/glwskins/flat/loading.view" "$PWD/my-skin/loading.view"`.
 
 ### Data-Driven Components
 
@@ -322,7 +325,7 @@ The Home view toggles local sidebar state when it receives the Menu event:
 onEvent(menu, { toggle($clone.showSidebar); });
 ```
 
-Press Menu on Home to open the sidebar, then press Menu again to close it. To undo the recipe-level behavior, remove the event handler; restore the original view if the handler already existed before your change.
+Press Menu on Home to open the sidebar, then press Menu again to close it. This existing Home handler connects the key to sidebar state; keep it when changing unrelated actions.
 
 An action that navigates or answers a popup needs the event sink or navigation helper expected by that widget. Keep the response string from the matching working Flat or overlay view.
 
@@ -344,7 +347,7 @@ A service icon uses the model's icon when available and a folder icon otherwise:
 source: $self.icon ?? "skin://icons/ic_folder_48px.svg";
 ```
 
-This expression chooses a fallback at runtime without changing the service model. To undo the fallback, restore the original `source: $self.icon;` line in the service row.
+This is the current fallback expression in `pages/home.view`; it chooses an icon at runtime without changing the service model. To remove the fallback, change it to `source: $self.icon;`. To undo that change, restore the expression above.
 
 ### Style System
 
@@ -357,7 +360,7 @@ widget(container_y, {
 });
 ```
 
-`PageContainer` is defined by Flat's theme, while `style_list.view` supplies list-related styles and helpers. To undo a local style experiment, remove the `style: "PageContainer";` property and retain the imported list helpers.
+`PageContainer` is defined in Flat's root `universe.view`, not in `theme.view`; `style_list.view` supplies list-related styles. To undo a local style experiment, remove the `style: "PageContainer";` property and retain the imported list helpers.
 
 ## Reference
 
@@ -375,7 +378,7 @@ The paths are repository-relative. A generated directory can have a different ou
 
 ### Skin Not Loading
 
-**Symptom:** Movian keeps showing a built-in skin or reports missing imports.  
+**Symptom:** Movian shows a blank screen or reports missing imports.  
 **Cause:** `--skin` points to the overlay directory rather than the combined output, or the overlay was copied before Flat.  
 **Fix:** Copy Flat into a new destination, overlay these files second, and start Movian with that destination.
 
@@ -431,6 +434,3 @@ For an immediate result, change the header, focus, and background colors in [Cha
 
 In C Movian, start with `movian -d --skin "$PWD/my-skin"` and read `<cache-path>/log/movian-0.log` if the screen is blank. The overlay can also open Flat's Log Window from the sidebar. After fixing an error, revisit the same route and input that exposed it.
 
-## License
-
-The example is documentation source. Follow the license notices that apply to this repository and to the Flat files copied into the combined skin.
