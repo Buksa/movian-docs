@@ -2,62 +2,53 @@
  * WebSocket Client Example
  * 
  * Real-time communication with WebSocket server.
- * Requires: native/websocket module
+ * Uses the movian/websocket wrapper; wss:// requires an OpenSSL-enabled build.
  */
 
 var page = require('movian/page');
-var prop = require('movian/prop');
+var service = require('movian/service');
+var popup = require('movian/popup');
+var WebSocketClient = require('websocket').w3cwebsocket;
 
-// WebSocket connection
 var ws = null;
+var connected = false;
 
 new page.Route("example:websocket:", function(page) {
   page.type = "directory";
   page.metadata.title = "WebSocket Demo";
-  
-  // Connect button
-  page.appendPassiveItem("label", { title: "WebSocket Status: " + (ws ? "Connected" : "Disconnected") });
-  
-  page.appendItem("", "directory", {
-    title: ws ? "Disconnect" : "Connect to Server"
-  }).onSelect = function() {
+
+  page.appendAction("Connect / Disconnect", function() {
     if (ws) {
       ws.close();
       ws = null;
-    } else {
-      // Create WebSocket
-      ws = new WebSocket("wss://echo.websocket.org/");
-      
-      ws.onopen = function() {
-        console.log("WebSocket connected");
-      };
-      
-      ws.onmessage = function(event) {
-        console.log("Received:", event.data);
-        // Update UI with received data
-        prop.setGlobal("example:websocket:message", event.data);
-      };
-      
-      ws.onerror = function(error) {
-        console.error("WebSocket error:", error);
-      };
-      
-      ws.onclose = function() {
-        console.log("WebSocket closed");
-        ws = null;
-      };
+      connected = false;
+      popup.notify("Disconnected", 3);
+      return;
     }
-    page.redirect("example:websocket:");
-  };
-  
-  // Send message
-  if (ws) {
-    page.appendItem("", "directory", { title: "Send Test Message" }).onSelect = function() {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send("Hello from Movian plugin!");
-      }
+
+    ws = new WebSocketClient("wss://ws.example.com/echo");
+    ws.onopen = function() {
+      connected = true;
+      popup.notify("Connected", 3);
     };
-  }
-  
+    ws.oninput = function(event) {
+      popup.notify("Received: " + event.data, 3);
+    };
+    ws.onclose = function() {
+      connected = false;
+      ws = null;
+      popup.notify("Connection closed", 3);
+    };
+  });
+
+  page.appendAction("Send Test Message", function() {
+    if (ws && connected)
+      ws.send("Hello from Movian plugin!");
+    else
+      popup.notify("Not connected", 3);
+  });
+
   page.loading = false;
 });
+
+service.create("WebSocket Demo", "example:websocket:", "other", true);
