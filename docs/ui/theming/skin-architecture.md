@@ -1,5 +1,8 @@
 # Skin Architecture and Component System
 
+!!! warning "Put `cloner(...)` inside a parent widget"
+    Some examples show only a fragment that starts with `cloner(...)`. In a real view file it must stand inside a parent, for example `widget(list_y, { ... })`. At the top level of a view file it crashes the player.
+
 ## Overview
 
 Movian's skin system is built on a sophisticated component architecture that enables complete UI customization through a modular, hierarchical structure. The skin architecture uses `universe.view` as the root entry point, which orchestrates the loading and management of all UI components including pages, popups, media players, and system overlays.

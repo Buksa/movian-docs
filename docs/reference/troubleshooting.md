@@ -462,9 +462,11 @@ caption: $self.model.metadata.title ?? "Untitled";
 2. **Check property path**:
 ```javascript
 // In a cloner, bind the label to the current item.
-cloner($self.model.nodes, container_x, {
-  widget(label, {
-    caption: $self.metadata.title;
+widget(list_y, {
+  cloner($self.model.nodes, container_x, {
+    widget(label, {
+      caption: $self.metadata.title;
+    });
   });
 });
 ```
@@ -538,10 +540,12 @@ widget(label, {
 
 2. **In cloner context**:
 ```javascript
-cloner($self.model.nodes, container_x, {
-  // $self refers to the current item.
-  widget(label, {
-    caption: $self.metadata.title;
+widget(list_y, {
+  cloner($self.model.nodes, container_x, {
+    // $self refers to the current item.
+    widget(label, {
+      caption: $self.metadata.title;
+    });
   });
 });
 ```

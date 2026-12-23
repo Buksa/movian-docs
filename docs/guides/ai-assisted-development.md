@@ -894,6 +894,7 @@ new page.Route("example:videos", function(page) {
   var totalPages = 1;
   
   page.paginator = function() {
+    if (pageNum > totalPages) return false;
     try {
       // Замените пример на URL и поля из документации API.
       var response = http.request("http://api.example.com/videos?page=" + pageNum);
@@ -1057,7 +1058,7 @@ showtime.alert("Error");              // ❌ Не существует!
 **Примеры ошибок:**
 ```javascript
 // ❌ Не работает в Movian
-const title = "Video";           // const не поддерживается
+const title = "Video";           // const принимается, но это не ES5: пишите var
 let count = 0;                   // let не поддерживается
 items.forEach(v => { ... });     // стрелочные функции не работают
 fetch(url).then(r => r.json());  // Promise и fetch не поддерживаются

@@ -58,7 +58,7 @@ graph TB
 
     subgraph "Media"
         Backends[Media backends]
-        Media[Media pipeline]
+        Pipeline[Media pipeline]
         Codecs[Audio/video codecs]
         Streaming[Network streaming]
     end
@@ -77,7 +77,7 @@ graph TB
     PluginAPI --> Props
     Nav --> Props
     Nav --> Backends
-    Backends --> Media
+    Backends --> Pipeline
 ```
 
 The arrows show selected relationships rather than every call path:

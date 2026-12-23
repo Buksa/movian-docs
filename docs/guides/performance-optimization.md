@@ -1,5 +1,8 @@
 # Movian Performance Optimization Guide
 
+!!! warning "Put `cloner(...)` inside a parent widget"
+    Some examples show only a fragment that starts with `cloner(...)`. In a real view file it must stand inside a parent, for example `widget(list_y, { ... })`. At the top level of a view file it crashes the player.
+
 ## Overview
 
 This guide covers performance optimization for Movian plugins, skins, and core code. Results depend on the device, data, and workload.

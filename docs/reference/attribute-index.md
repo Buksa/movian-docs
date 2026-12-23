@@ -84,7 +84,7 @@ This page summarizes selected GLW widget attributes used in view files. For deta
 | `enabled` | bool | true | Widget enabled | `enabled: $view.canInteract;` |
 | `debug` | bool | false | Debug output | `debug: true;` |
 | `homogenous` | bool | false | Equal child sizing | `homogenous: true;` |
-| `navFocusable` | bool | false | Nav focusable | `navFocusable: true;` |
+| `navFocusable` | bool | true | Nav focusable | `navFocusable: true;` |
 | `focusOnClick` | bool | false | Focus on click | `focusOnClick: true;` |
 | `autoRefocusable` | bool | false | Auto refocus | `autoRefocusable: true;` |
 | `filterConstraintX` | bool | false | Ignore X constraints | `filterConstraintX: true;` |
@@ -112,7 +112,7 @@ This page summarizes selected GLW widget attributes used in view files. For deta
 | `outline` | bool | false | Text outline | `outline: true;` |
 | `ellipsize` | bool | false | Truncate with ... | `ellipsize: true;` |
 | `password` | bool | false | Hide text | `password: true;` |
-| `maxlines` | int | unlimited | Max text lines | `maxlines: 3;` |
+| `maxlines` | int | 1 | Max text lines | `maxlines: 3;` |
 
 ### Video-Specific Flags
 
@@ -184,7 +184,7 @@ spacing, padding, navWrap, filterConstraintX, filterConstraintY
 widget(list_y, {
   spacing: 5;
   cloner($self.model.nodes, label, {
-    widget(label, { caption: $self.metadata.title; });
+    caption: $self.metadata.title;
   });
 });
 ```
@@ -205,7 +205,7 @@ widget(array, {
   Xspacing: 10;
   Yspacing: 10;
   cloner($self.model.nodes, label, {
-    widget(label, { caption: $self.metadata.title; });
+    caption: $self.metadata.title;
   });
 });
 ```
@@ -323,8 +323,10 @@ widget(loader, {
 
 **Example**:
 ```view
-cloner($self.model.nodes, container_x, {
-  widget(label, { caption: $self.metadata.title; });
+widget(list_y, {
+  cloner($self.model.nodes, container_x, {
+    widget(label, { caption: $self.metadata.title; });
+  });
 });
 ```
 
@@ -561,8 +563,8 @@ width: $args.width ?? 100;
 **Event Handlers**:
 ```view
 onEvent(activate, navOpen($self.url));
-onEvent(cancel, $view.open = 0);
-onEvent(itemMenu, $view.menu = 1);
+onEvent(cancel, { $view.open = 0; });
+onEvent(itemMenu, { $view.menu = 1; });
 ```
 
 **Common Events**:

@@ -1,5 +1,8 @@
 # OSD View Files Reference
 
+!!! warning "Put `cloner(...)` inside a parent widget"
+    Some examples show only a fragment that starts with `cloner(...)`. In a real view file it must stand inside a parent, for example `widget(list_y, { ... })`. At the top level of a view file it crashes the player.
+
 ## Overview
 
 The On-Screen Display (OSD) system in Movian provides an overlay interface for media playback controls, settings, and track selection during video playback. The OSD consists of 7 interconnected view files that work together to create a cohesive user experience.

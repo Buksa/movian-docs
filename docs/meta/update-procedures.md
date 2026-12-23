@@ -290,6 +290,22 @@ Link to prerequisite knowledge or sections.
 - Add relevant terms to glossary if needed
 - Update index pages and overview documents
 
+#### 5. Validate and Open a Pull Request
+
+```bash
+# Run the strict build, language checks and offline fixtures
+make test
+
+# Preview the site when the rendered surface changed
+make dev
+
+# Create and push a short-lived branch
+git switch -c docs/new-section
+git push -u origin docs/new-section
+```
+
+Open a pull request to `master` after pushing the branch. After review and merge to `master`, the Pages workflow deploys the built artifact.
+
 #### Cross-Check the New Section
 
 - Explain the reader task and required prerequisites before adding detailed steps.
@@ -379,7 +395,7 @@ For Mermaid diagrams, check that labels use the page's current terminology and t
 
 ### Reorganize or Retire Content
 
-Before moving a page, search for incoming links and navigation entries. Update references in the same change and preserve the public URL where possible. If a URL must change, add or update a redirect using the repository's existing MkDocs configuration rather than leaving known links broken.
+Before moving a page, search for incoming links and navigation entries. Update references in the same change and preserve the public URL where possible. If a URL must change, keep a short page at the old address that links to the new one; this repository has no redirect plugin.
 
 Before removing a section, check whether another page owns the same reader task and whether the navigation or translations still point to it. Replace an obsolete instruction with accurate guidance when that preserves a useful task; otherwise remove only the unsupported claim and its dependent promises.
 
@@ -401,22 +417,6 @@ For a change with several evidence types, summarize each result next to the affe
 For a source-linked example, include the source revision and the behavior that was checked. For a visual change, identify the page or viewport inspected. Link the specific workflow run when reporting a CI result.
 
 When a workflow fails, name the job and step that failed instead of reporting only that deployment did not work.
-
-#### 5. Validate and Open a Pull Request
-
-```bash
-# Run the strict build, language checks and offline fixtures
-make test
-
-# Preview the site when the rendered surface changed
-make dev
-
-# Create and push a short-lived branch
-git switch -c docs/new-section
-git push -u origin docs/new-section
-```
-
-Open a pull request to `master` after pushing the branch. After review and merge to `master`, the Pages workflow deploys the built artifact.
 
 ---
 
@@ -531,7 +531,7 @@ A local preview is available with `make dev`. It is useful for inspecting the re
 
 The Pages workflow runs after a push to `master` or a manual dispatch on `master`. The build job runs `make test` and deploys the resulting `site` artifact.
 
-The workflow does not run on every pull request, fetch Movian source, check external links, lint Markdown separately, or execute all code examples in Movian.
+A second workflow, `.github/workflows/validate-docs.yml`, runs `make test` on every pull request to `master`. Neither workflow fetches Movian source, checks external links, lints Markdown separately, or executes all code examples in Movian.
 
 ### Manual Review Checklist
 

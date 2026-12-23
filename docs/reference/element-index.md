@@ -39,7 +39,7 @@ This page summarizes selected GLW widget classes used in view files. For detaile
 | `underscan` | Special | Screen boundary management | TV-safe areas, overscan |
 | `border` | Special | Border rendering | Decorative borders, frames |
 
-Other source classes not listed above: `clip`, `clist`, `coverflow`, `cube`, `cursor`, `detachable`, `fader`, `flicker`, `freefloat`, `frontdrop`, `bloom`, `dummy`, `keyintercept`, `linebox`, `popup`, `repeatedimage`, `resizer`, `segway`, `slideshow`, `stencil`, `style`, `throbber`, `throbber3d`, `throbbertri`, `view`.
+Other source classes not listed above: `clip`, `clist`, `coverflow`, `cube`, `cursor`, `detachable`, `fader`, `flicker`, `freefloat`, `frontdrop`, `bloom`, `dummy`, `keyintercept`, `linebox`, `popup`, `repeatedimage`, `resizer`, `segway`, `slideshow`, `stencil`, `style`, `table`, `throbber`, `throbber3d`, `throbbertri`, `view`.
 
 ## Elements by Category
 
@@ -139,11 +139,13 @@ widget(loader, {
   effect: blend;
 });
 
-cloner($self.model.nodes, container_x, {
-  focusable: true;
-  onEvent(activate, navOpen($self.url));
-  widget(image, { source: $self.metadata.icon; });
-  widget(label, { caption: $self.metadata.title; });
+widget(list_y, {
+  cloner($self.model.nodes, container_x, {
+    focusable: true;
+    onEvent(activate, navOpen($self.url));
+    widget(image, { source: $self.metadata.icon; });
+    widget(label, { caption: $self.metadata.title; });
+  });
 });
 ```
 
@@ -406,7 +408,7 @@ widget(container_y, {
   widget(container_x, {
     height: 2em;
     focusable: true;
-    onEvent(activate, toggle($view.expanded));
+    onEvent(activate, { toggle($view.expanded); });
     widget(label, { caption: "Section Title"; });
   });
   widget(expander_y, {

@@ -231,7 +231,7 @@ plugins/
 - ✅ setTimeout/setInterval
 
 **NOT Supported**:
-- ❌ ES6+ features (arrow functions, classes, let/const)
+- ❌ ES6+ features (arrow functions, classes, `let`; `const` is accepted but not block-scoped, so write `var`)
 - ❌ async/await
 - ❌ Promises (use callbacks instead)
 - ❌ Modules (use require() instead)
@@ -364,7 +364,7 @@ function getJson(url, callback) {
 
 getJson('https://api.example.com/data', function(err, data) {
   if (err) {
-    console.error(err.message);
+    console.error(String(err));
     return;
   }
   console.log(data);
@@ -601,6 +601,8 @@ function addNextBatch(page, items) {
     offset += batch.length;
     return offset < items.length;
   };
+  page.paginator();       // first batch
+  page.loading = false;
 }
 ```
 
@@ -689,7 +691,8 @@ my-skin/
 widget(container_z, {
   widget(loader, { source: "skin://background.view"; });
   
-  widget(container_y, {
+  widget(playfield, {
+    effect: blend;
     cloner($nav.pages, container_z, {
       widget(loader, {
         source: "skin://pages/" + $self.model.type + ".view";
@@ -782,10 +785,12 @@ $view.pageNumber = 1;
 
 3. **Item Variables** (in cloners):
 ```view
-cloner($nav.pages, container_z, {
-  // $self refers to current item
-  widget(label, {
-    caption: $self.model.metadata.title;
+widget(container_z, {
+  cloner($nav.pages, container_z, {
+    // $self refers to current item
+    widget(label, {
+      caption: $self.model.metadata.title;
+    });
   });
 });
 ```
@@ -850,7 +855,8 @@ focus("myButton");
 ```view
 widget(displacement, {
   scaling: [1 + 0.1 * isHovered(), 1 + 0.1 * isHovered(), 1];
-  widget(container_x, {
+  widget(label, {
+    caption: "Title";
     alpha: 0.8 + 0.2 * isHovered();
     color: select(isNavFocused(), "#FFFFFF", "#CCCCCC");
   });
@@ -872,11 +878,12 @@ See [Event Handlers](../ui/view-files/syntax-reference.md#event-handlers) for co
 
 **Smooth Transitions with iir()**:
 ```view
-widget(container_x, {
+widget(label, {
+  caption: "Title";
   // Smooth fade in/out
   alpha: iir($view.visible, 4);
   
-  // Smooth color transition
+  // The color switches at once on hover
   color: select(isHovered(), "#FFFFFF", "#808080");
 });
 widget(displacement, {
@@ -1303,6 +1310,8 @@ function loadPage(page, urls) {
     offset += 10;
     return offset < urls.length;
   };
+  page.paginator();       // first batch
+  page.loading = false;
 }
 ```
 

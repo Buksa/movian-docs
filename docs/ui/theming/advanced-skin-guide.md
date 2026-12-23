@@ -1,5 +1,8 @@
 # Advanced Skin Development Guide
 
+!!! warning "Put `cloner(...)` inside a parent widget"
+    Some examples show only a fragment that starts with `cloner(...)`. In a real view file it must stand inside a parent, for example `widget(list_y, { ... })`. At the top level of a view file it crashes the player.
+
 ## Overview
 
 This guide explains how selected pages, popups, OSD controls, and playdecks fit together in `docs/ui/theming/examples/advanced-skin/`. The example overlays Flat and reuses its universe, shared views, and assets.

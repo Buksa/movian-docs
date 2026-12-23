@@ -119,10 +119,12 @@ Comprehensive HTTP client, WebSocket support, and content parsing capabilities.
 |----------|-----------|---------|-------------|
 | `http.request()` | `url, options, callback?` | `HttpResponse` | GET by default; POST when `postdata` is given; synchronous without callback |
 
-**Request Options:**
 ```js
 var http = require('movian/http');
 ```
+
+**Request Options:**
+
 - `method` (string) - HTTP method (GET, POST, PUT, DELETE, etc.)
 - `headers` (object) - Request headers
 - `postdata` (object → form-urlencoded, string → text/plain, buffer → application/octet-stream)
@@ -164,7 +166,7 @@ var w3cwebsocket = require('websocket').w3cwebsocket;
 
 | Function | Parameters | Returns | Description |
 |----------|-----------|---------|-------------|
-| `html.parse()` | `htmlString` | `Document` | Parses HTML using Gumbo parser |
+| `html.parse()` | `htmlString` | `{document, root}` | Parses HTML with the Gumbo parser; search from `.root` |
 | `element.getElementByTagName()` | `tagName` | `Element[]` | Finds elements by tag |
 | `element.getElementByClassName()` | `className` | `Element[]` | Finds elements by class |
 | `element.attributes.getNamedItem()` | `name` | `{name, value}` or `null` | Gets an attribute |
@@ -336,7 +338,7 @@ Selected GLW widget entries for UI construction.
 | `slider_y` | Vertical slider | `bind`, `min`, `max`, `step` |
 | `bar` | Progress bar | `fill`, `color1`, `color2` |
 
-`cloner(source, class, body)` is a function that repeats a widget body for the source items; it is not a widget.
+`cloner(source, class, body)` is a function that repeats a widget body for the source items; it is not a widget. Always put it inside a parent such as `widget(list_y, { ... })`: at the top level of a view file it crashes the player.
 
 #### Layout Control Elements
 
@@ -373,10 +375,10 @@ The `video` widget requires `itemModel`; omitting it can crash the player (Buksa
 
 | Attribute | Type | Description | Example |
 |-----------|------|-------------|---------|
-| `width` | size | Widget width | `10em`, `50%`, `100` |
-| `height` | size | Widget height | `2em`, `25%`, `50` |
+| `width` | size | Widget width | `10em`, `100` |
+| `height` | size | Widget height | `2em`, `50` |
 | `alpha` | float | Opacity (0-1) | `0.5`, `iir($view.value, 4)` |
-| `color` | color | Color value | `1`, `#ff0000`, `$ui.color1` |
+| `color` | color | Color value | `1`, `"#ff0000"`, `$ui.color1` |
 | `hidden` | boolean | Visibility | `true`, `!$view.active` |
 | `focusable` | boolean | Can receive focus | `true`, `$view.enabled` |
 | `padding` | 4 numbers | Internal spacing `[left, top, right, bottom]` | `[1em, 0.5em, 1em, 0.5em]` |
@@ -494,7 +496,7 @@ width: clamp($ui.width * 0.5, 300, 600);
 | Function | Parameters | Returns | Description |
 |----------|-----------|---------|-------------|
 | `fmt()` | `format, ...args` | `string` | Format string |
-| `_pl()` | `value, singular, plural` | `string` | Pluralize |
+| `_pl()` | `plural, singular, count` | `string` | Pluralize, for example `_pl("%d hits", "%d hit", $self.entries)` |
 | `join()` | `separator, ...values` | `string` | Join values |
 
 **Examples:**
@@ -672,6 +674,7 @@ onEvent(activate, deliverEvent($core.media.eventSink, "PlayPause"));
 | `$self.media.subtitle.sorted` | array | Available subtitle tracks |
 | `$self.media.audio.current` | string | Current audio track URL |
 | `$self.media.subtitle.current` | string | Current subtitle track URL |
+
 These paths are used in the flat skin's video OSD (`glwskins/flat/osd/`); elsewhere the current player is `$core.media.current`.
 
 **Track Selection Functions:**
@@ -755,7 +758,7 @@ Global `Plugin` object available to all plugins.
 | **Conditional loading** | `widget(loader, { source: select($view.show, "file.view", ""); })` |
 | **Smooth fade** | `alpha: iir($view.visible, 4);` |
 | **Navigate on click** | `onEvent(activate, navOpen($self.url));` |
-| **Toggle value** | `onEvent(activate, toggle($view.value));` |
+| **Toggle value** | `onEvent(activate, { toggle($view.value); });` |
 | **Format text** | `caption: fmt("%s - %d", $self.model.metadata.title, $self.model.count);` |
 | **Bind to property** | `bind($view.searchQuery);` |
 | **Focus widget** | `focus("widget_id");` |

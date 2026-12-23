@@ -1,5 +1,8 @@
 # GLW View System Source Summary
 
+!!! warning "Put `cloner(...)` inside a parent widget"
+    Some examples show only a fragment that starts with `cloner(...)`. In a real view file it must stand inside a parent, for example `widget(list_y, { ... })`. At the top level of a view file it crashes the player.
+
 **Status**: Source-based summary of GLW view processing; selected analyses are linked below.
 **Last Updated**: 2024  
 **Based on**: movian6 08cbfc5fd

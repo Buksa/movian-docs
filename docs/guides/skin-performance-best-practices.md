@@ -1,5 +1,8 @@
 # Skin Performance and Maintainability Best Practices
 
+!!! warning "Put `cloner(...)` inside a parent widget"
+    Some examples show only a fragment that starts with `cloner(...)`. In a real view file it must stand inside a parent, for example `widget(list_y, { ... })`. At the top level of a view file it crashes the player.
+
 ## Overview
 
 Creating a high-performance, maintainable Movian skin requires careful attention to widget hierarchy, resource management, animation optimization, and code organization. This guide provides comprehensive best practices based on analysis of the official Movian flat skin and real-world skin development experience.

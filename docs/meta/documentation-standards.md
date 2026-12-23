@@ -367,7 +367,7 @@ Use tables for:
 - **Name the source revision**: Cite a commit; include a Movian release only when the behavior is mapped to it
 - **Mark accuracy status**: Use indicators for verification level
 
-Use the evidence labels defined in [Accuracy of Movian documentation](accuracy-tracking.md): `SOURCE-VERIFIED`, `LOCAL-VERIFIED (OMP)`, `REPORTED`, `INFERRED`, `UNKNOWN` and `SUPERSEDED`. State what evidence supports a claim; do not use “verified” as a substitute for a source revision or a runtime result.
+State what evidence supports a claim: name the source commit for what you read, and name the build for what you tried on a running player (see [Accuracy of these pages](accuracy-tracking.md)). Do not use “verified” as a substitute for a source revision or a runtime result.
 
 ### Version Information
 
@@ -765,7 +765,6 @@ new page.Route("myvideos:video:(.*)", function(page, id) {
 
 See [Page API](../plugins/api/page-api.md) and [HTTP & Networking API Reference](../plugins/api/http-api.md) for further details.
 ````
-@@
 
 ## Conclusion
 
@@ -783,5 +782,5 @@ When in doubt, refer to existing high-quality documentation as examples, and alw
 
 - [Glossary](../reference/glossary.md) - Standard terminology
 - [Accuracy Tracking](accuracy-tracking.md) - Verification status
-- [Source References](source-references.md) - Source code mapping
+- [Referring to the source](source-references.md) - How to cite source files
 - [Contributing Guide](../CONTRIBUTING.md) - How to contribute

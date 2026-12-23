@@ -1,5 +1,8 @@
 # Skin Template Generator
 
+!!! warning "Put `cloner(...)` inside a parent widget"
+    Some examples show only a fragment that starts with `cloner(...)`. In a real view file it must stand inside a parent, for example `widget(list_y, { ... })`. At the top level of a view file it crashes the player.
+
 The Movian Skin Template Generator copies one of the checked-in skin examples into a new directory. It does not synthesize a new `universe.view`, edit colors, or add files beyond the selected example and, for an advanced overlay, the Flat skin.
 
 ## Overview
