@@ -62,7 +62,7 @@ service.create(plugin.title, PREFIX + ':start', 'video', true, Plugin.path + plu
 // === SETTINGS CONFIGURATION ===
 
 // Create global settings group
-settings.globalSettings(plugin.id, plugin.title, Plugin.path + plugin.icon, plugin.synopsis);
+settings.globalSettings(Plugin.id, plugin.title, Plugin.path + plugin.icon, plugin.synopsis);
 
 // Plugin Information Section
 settings.createInfo('info', Plugin.path + plugin.icon, 
@@ -76,14 +76,12 @@ settings.createDivider('API Configuration');
 
 var apiUrlSetting = settings.createString('apiUrl', 'API Server URL', config.apiUrl, 
     function(value) {
-        // Validate URL format
-        try {
-            new URL(value);
+        // Accept absolute HTTP(S) URLs; Duktape does not provide the URL constructor.
+        if (/^https?:\/\/[^\s]+$/.test(value)) {
             config.apiUrl = value;
             console.log('API URL updated:', value);
-        } catch (e) {
+        } else {
             console.error('Invalid URL format:', value);
-            // In a real plugin, you might want to show an error popup
         }
     }
 );
@@ -95,14 +93,14 @@ var apiKeySetting = settings.createString('apiKey', 'API Key', config.apiKey,
     }
 );
 
-var timeoutSetting = settings.createInt('timeout', 'Request Timeout', config.timeout, 
+var timeoutSetting = settings.createInt('timeout', 'Demo Timeout Value', config.timeout, 
     5, 300, 5, 'seconds', function(value) {
         config.timeout = value;
         console.log('Timeout set to:', value, 'seconds');
     }
 );
 
-var retriesSetting = settings.createInt('retries', 'Max Retries', config.retries,
+var retriesSetting = settings.createInt('retries', 'Demo Retry Count', config.retries,
     0, 10, 1, 'attempts', function(value) {
         config.retries = value;
         console.log('Max retries set to:', value);
@@ -135,13 +133,13 @@ var debugSetting = settings.createBool('debugMode', 'Debug Mode', config.debugMo
     function(value) {
         config.debugMode = value;
         console.log('Debug mode', value ? 'enabled' : 'disabled');
-    }, false  // Not persistent - session only
+    }
 );
 
 // === USER PREFERENCES SECTION ===
 settings.createDivider('User Preferences');
 
-var qualitySetting = settings.createMultiOpt('defaultQuality', 'Default Video Quality', [
+settings.createMultiOpt('defaultQuality', 'Default Video Quality', [
     ['480p', '480p (SD)', false],
     ['720p', '720p (HD)', true],      // Default option
     ['1080p', '1080p (Full HD)', false],
@@ -152,7 +150,7 @@ var qualitySetting = settings.createMultiOpt('defaultQuality', 'Default Video Qu
     console.log('Default quality set to:', value);
 });
 
-var languageSetting = settings.createMultiOpt('language', 'Interface Language', [
+settings.createMultiOpt('language', 'Interface Language', [
     ['en', 'English', true],
     ['es', 'Español', false],
     ['fr', 'Français', false],
@@ -163,7 +161,7 @@ var languageSetting = settings.createMultiOpt('language', 'Interface Language', 
     console.log('Language set to:', value);
 });
 
-var themeSetting = settings.createMultiOpt('theme', 'Color Theme', [
+settings.createMultiOpt('theme', 'Color Theme', [
     ['light', 'Light Theme', false],
     ['dark', 'Dark Theme', true],
     ['auto', 'Auto (System)', false]
@@ -199,8 +197,8 @@ settings.createAction('clearCache', 'Clear Cache', function() {
     }
 });
 
-settings.createAction('resetSettings', 'Reset to Defaults', function() {
-    resetToDefaults();
+settings.createAction('resetSettings', 'Reset Available Settings', function() {
+    resetAvailableSettings();
 });
 
 settings.createAction('exportSettings', 'Export Settings', function() {
@@ -214,32 +212,27 @@ settings.createAction('showStats', 'Show Statistics', function() {
 // === UTILITY FUNCTIONS ===
 
 function clearCache() {
-    // Clear cache implementation
-    console.log('Clearing cache...');
-    
-    // In a real plugin, you would clear actual cache data
+    // Clear the demo's local cache state; no HTTP requests use this setting.
     userStore.cache = {};
-    
-    console.log('Cache cleared');
+    console.log('Demo cache state cleared');
 }
 
-function resetToDefaults() {
+function resetAvailableSettings() {
     console.log('Resetting settings to defaults...');
     
-    // Reset all settings to their default values
+    // Reset settings with returned controls; multi-options return no control object.
     apiUrlSetting.value = 'https://api.example.com';
     apiKeySetting.value = '';
     timeoutSetting.value = 30;
     retriesSetting.value = 3;
     cacheSetting.value = true;
     notificationsSetting.value = false;
-    qualitySetting.value = '720p';
-    languageSetting.value = 'en';
-    themeSetting.value = 'dark';
+    debugSetting.value = false;
+    // createMultiOpt returns nothing, so multi-options cannot be reset from code here.
     cacheSizeSetting.value = 100;
     updateIntervalSetting.value = 60;
     
-    console.log('Settings reset to defaults');
+    console.log('Resettable settings restored; multi-option choices remain unchanged');
 }
 
 function exportSettings() {
@@ -279,7 +272,7 @@ function showUserStatistics() {
 
 function addToFavorites(itemId, itemTitle) {
     if (userStore.favorites.indexOf(itemId) === -1) {
-        userStore.favorites.push(itemId);
+        userStore.favorites = userStore.favorites.concat([itemId]);
         console.log('Added to favorites:', itemTitle);
         
         if (config.enableNotifications) {
@@ -292,23 +285,27 @@ function addToFavorites(itemId, itemTitle) {
 function removeFromFavorites(itemId, itemTitle) {
     var index = userStore.favorites.indexOf(itemId);
     if (index !== -1) {
-        userStore.favorites.splice(index, 1);
+        userStore.favorites = userStore.favorites.filter(function(x) { return x !== itemId; });
         console.log('Removed from favorites:', itemTitle);
     }
 }
 
 function markAsWatched(itemId, position, duration) {
-    userStore.watchHistory[itemId] = {
+    var history = JSON.parse(JSON.stringify(userStore.watchHistory));
+    history[itemId] = {
         position: position,
         duration: duration,
         timestamp: new Date().toISOString(),
         completed: position / duration > 0.9
     };
-    
+    userStore.watchHistory = history;
+
     // Update statistics
-    userStore.statistics.itemsViewed++;
-    userStore.statistics.totalWatchTime += duration;
-    userStore.statistics.lastAccess = new Date().toISOString();
+    var statistics = JSON.parse(JSON.stringify(userStore.statistics));
+    statistics.itemsViewed++;
+    statistics.totalWatchTime += duration;
+    statistics.lastAccess = new Date().toISOString();
+    userStore.statistics = statistics;
 }
 
 function getWatchProgress(itemId) {
@@ -354,67 +351,69 @@ function createPageSettings(pageUrl) {
 new page.Route(PREFIX + ':start', function(page) {
     page.type = 'directory';
     page.metadata.title = plugin.title + ' - Configuration Demo';
-    page.metadata.logo = Plugin.path + plugin.icon;
+    page.metadata.icon = Plugin.path + plugin.icon;
     
     // Update access statistics
-    userStore.statistics.lastAccess = new Date().toISOString();
+    var statistics = JSON.parse(JSON.stringify(userStore.statistics));
+    statistics.lastAccess = new Date().toISOString();
+    userStore.statistics = statistics;
     
     // Show current configuration
-    page.appendItem('', 'separator', {
+    page.appendPassiveItem('separator', null, {
         title: 'Current Configuration'
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'API URL: ' + config.apiUrl
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Timeout: ' + config.timeout + ' seconds'
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Cache: ' + (config.enableCache ? 'Enabled' : 'Disabled')
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Quality: ' + config.defaultQuality
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Language: ' + config.language
     });
     
     // Show user statistics
-    page.appendItem('', 'separator', {
+    page.appendPassiveItem('separator', null, {
         title: 'User Statistics'
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Favorites: ' + userStore.favorites.length + ' items'
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Watch History: ' + Object.keys(userStore.watchHistory).length + ' items'
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Total Views: ' + userStore.statistics.itemsViewed
     });
     
     // Demo actions
-    page.appendItem('', 'separator', {
+    page.appendPassiveItem('separator', null, {
         title: 'Demo Actions'
     });
     
-    page.appendItem(PREFIX + ':demo:favorites', 'item', {
+    page.appendItem(PREFIX + ':demo:favorites', 'directory', {
         title: 'Demo: Add to Favorites'
     });
     
-    page.appendItem(PREFIX + ':demo:watch', 'item', {
+    page.appendItem(PREFIX + ':demo:watch', 'directory', {
         title: 'Demo: Mark as Watched'
     });
     
-    page.appendItem(PREFIX + ':demo:settings', 'item', {
+    page.appendItem(PREFIX + ':demo:settings', 'directory', {
         title: 'Demo: Page-specific Settings'
     });
     
@@ -430,11 +429,11 @@ new page.Route(PREFIX + ':demo:favorites', function(page) {
     addToFavorites('demo1', 'Demo Movie 1');
     addToFavorites('demo2', 'Demo Movie 2');
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Added demo items to favorites'
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Total favorites: ' + userStore.favorites.length
     });
     
@@ -449,11 +448,11 @@ new page.Route(PREFIX + ':demo:watch', function(page) {
     markAsWatched('demo1', 1800, 3600);  // 50% watched
     markAsWatched('demo2', 3400, 3600);  // 94% watched (completed)
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Marked demo items as watched'
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Total watch history: ' + Object.keys(userStore.watchHistory).length
     });
     
@@ -465,7 +464,7 @@ new page.Route(PREFIX + ':demo:settings', function(page) {
     page.metadata.title = 'Page Settings Demo';
     
     // Create page-specific settings
-    var pageSettings = createPageSettings('demo://page:settings');
+    var pageSettings = createPageSettings(PREFIX + ':page-settings');
     
     // Set some page-specific values
     pageSettings.set('viewMode', 'grid');
@@ -477,15 +476,15 @@ new page.Route(PREFIX + ':demo:settings', function(page) {
     var sortBy = pageSettings.get('sortBy', 'date');
     var showThumbnails = pageSettings.get('showThumbnails', false, 'bool');
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'View Mode: ' + viewMode
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Sort By: ' + sortBy
     });
     
-    page.appendItem('', 'item', {
+    page.appendPassiveItem('label', null, {
         title: 'Show Thumbnails: ' + showThumbnails
     });
     
