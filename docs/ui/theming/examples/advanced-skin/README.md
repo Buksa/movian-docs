@@ -8,7 +8,7 @@ Use this example when you want to change selected Flat screens without copying t
 
 The checked-in overlay changes the Home and directory pages, background, sidebar, video OSD main menu, landscape audio-track playdeck, authentication popup, and message popup. It reuses Flat's existing routes, models, styles, assets, and controls.
 
-The replacement directory is intentionally a plain list: it drops Flat's item context menu, grid and album layouts, paste action, and `metadata.glwview` handling. Delete the copied `pages/directory.view` to restore Flat's original directory behavior.
+The replacement directory is intentionally a plain list: it drops Flat's item context menu, grid and album layouts, paste action, and `metadata.glwview` handling. To get Flat's page back, copy it over the replacement: `cp "$MOVIAN_SOURCE/glwskins/flat/pages/directory.view" ./my-skin/pages/directory.view` (`MOVIAN_SOURCE` is explained in [Try it by overlaying Flat](#try-it-by-overlaying-flat)).
 
 The overlay depends on the copied Flat tree. Do not launch this directory by itself with `--skin`: it does not contain Flat's `universe.view` or the shared files imported by its views.
 
