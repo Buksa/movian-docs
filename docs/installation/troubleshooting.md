@@ -9,8 +9,8 @@ This guide helps resolve common issues encountered when building and installing 
 Before diving into specific problems, run through this quick checklist:
 
 - [ ] **Dependencies installed**: All required libraries and development packages
-- [ ] **Compiler version**: GCC 4.8+ or Clang 3.4+ with C99/C++11 support
-- [ ] **Disk space**: At least 2GB free space for build
+- [ ] **Compiler**: GCC or Clang with `gnu99` support
+- [ ] **Storage**: Space for the source tree, initialized submodules, SDKs, and selected build outputs
 - [ ] **Network access**: Required for downloading dependencies
 - [ ] **Permissions**: Write access to build directory
 
@@ -18,11 +18,36 @@ Before diving into specific problems, run through this quick checklist:
 
 | Error Pattern | Likely Cause | Quick Fix |
 |---------------|--------------|-----------|
-| `Package 'X' not found` | Missing development package | Install `libX-dev` package |
-| `undefined reference to 'symbol'` | Missing library | Add library to linker flags |
-| `No such file or directory` | Missing header | Install development headers |
-| `Permission denied` | Insufficient permissions | Use `sudo` or fix ownership |
-| `configure: error:` | Configuration failure | Check dependencies and flags |
+| `Package 'X' not found` | Missing package metadata or development files | Match the name with `pkg-config`, then install the distribution's development package |
+| `undefined reference to 'symbol'` | Link failed or a dependency was not detected | Capture the complete link command with `make V=1` |
+| `No such file or directory` | Missing header or source file | Check the reported path and install the corresponding development files or submodule |
+| `Permission denied` | Incorrect file ownership or permissions | Fix permissions; do not run Movian as root |
+| `… not found` / `Invalid option` from `./configure` | Missing dependency or unsupported flag | Install the dependency or remove/fix the flag |
+| `cmake` not found while setting up libsmb2 | CMake is not installed | Install `cmake` |
+| `Files missing under ext/` | Submodules were not fetched | Run `git submodule update --init` |
+
+### Configuration Triage
+
+Keep the complete output from `./configure`; the first failing check usually
+identifies the missing tool, header, or library. A later linker error can be a
+consequence of an earlier configure check.
+
+The Linux configure script first requires `pkg-config` and working C and C++
+compilers. It then checks required libraries and headers for the selected
+features. Compare each reported module with its `pkg-config` metadata before
+changing compiler or linker flags:
+
+```bash
+pkg-config --modversion sqlite3
+pkg-config --modversion freetype2
+pkg-config --modversion fontconfig
+pkg-config --modversion x11
+pkg-config --modversion xext
+```
+
+A module that is not available on a system may be optional for the selected
+configuration; follow the configure error's suggested `--disable-...` option
+only when the associated feature is not needed.
 
 ## Platform-Specific Issues
 
@@ -49,30 +74,16 @@ sudo apt-get install libfontconfig1-dev  # for fontconfig
 sudo apt-get install libx11-dev          # for x11
 sudo apt-get install libxext-dev         # for xext
 
-# Install all common dependencies at once
-sudo apt-get install -y \
-    libfreetype6-dev libfontconfig1-dev libxext-dev \
-    libgl1-mesa-dev libasound2-dev libgtk2.0-dev \
-    libxss-dev libxxf86vm-dev libxv-dev libvdpau-dev \
-    yasm libpulse-dev libssl-dev curl \
-    libwebkitgtk-dev libsqlite3-dev libavahi-client-dev
+# Install the audited Linux build dependencies
+sudo apt-get install -y git build-essential pkg-config cmake curl \
+    libsqlite3-dev libfreetype6-dev libfontconfig1-dev libx11-dev libxext-dev \
+    libgl1-mesa-dev libpulse-dev libssl-dev libavahi-client-dev libxss-dev \
+    libxxf86vm-dev libvdpau-dev
 ```
 
-**Problem**: WebKit version conflicts
-```bash
-# Error: Package 'webkit2gtk-4.0' not found
-# Or: WebKit version too old
-```
+**Problem**: WebKit package errors occur only when `--enable-webpopup` is used.
 
-**Solution**: Use alternative WebKit package or disable
-```bash
-# Try different WebKit packages
-sudo apt-get install libwebkit2gtk-4.0-dev  # Ubuntu 18.04+
-sudo apt-get install libwebkitgtk-3.0-dev   # Ubuntu 16.04
-
-# Or disable WebKit entirely
-./configure --disable-webkit
-```
+**Solution**: Configure without `--enable-webpopup` unless web popup support is needed.
 
 #### Fedora/CentOS/RHEL Issues
 
@@ -95,37 +106,13 @@ sudo dnf groupinstall "Development Tools"
 sudo yum groupinstall "Development Tools"
 ```
 
-**Problem**: EPEL repository needed
-```bash
-# Error: No package yasm available
-```
+**Problem**: yasm is unavailable on x86 Linux.
 
-**Solution**: Enable EPEL repository
-```bash
-# CentOS/RHEL 8
-sudo dnf install epel-release
-sudo dnf config-manager --set-enabled powertools
+**Solution**: x86 builds pass `--disable-x86asm`; yasm is not required.
 
-# CentOS/RHEL 7
-sudo yum install epel-release
-```
+**Problem**: The selected compiler rejects `gnu99`.
 
-**Problem**: GCC version too old (CentOS 7)
-```bash
-# Error: C99 support required
-```
-
-**Solution**: Install newer GCC from SCL
-```bash
-sudo yum install centos-release-scl
-sudo yum install devtoolset-8-gcc devtoolset-8-gcc-c++
-
-# Enable for current session
-scl enable devtoolset-8 bash
-
-# Or configure with specific compiler
-./configure --cc=/opt/rh/devtoolset-8/root/usr/bin/gcc
-```
+**Solution**: Use GCC or Clang with `gnu99` support.
 
 ### macOS Issues
 
@@ -175,67 +162,24 @@ echo 'eval "$(/usr/local/bin/brew shellenv)"' >> ~/.zshrc
 source ~/.zshrc
 ```
 
-**Problem**: OpenSSL not found
-```bash
-# Error: openssl/ssl.h: No such file or directory
-```
+**Problem**: OpenSSL headers are missing on macOS.
 
-**Solution**: Install and configure OpenSSL
-```bash
-# Install OpenSSL
-brew install openssl
-
-# Configure build (Intel Mac)
-./configure --extra-cflags="-I/usr/local/opt/openssl/include" \
-           --extra-ldflags="-L/usr/local/opt/openssl/lib"
-
-# Configure build (Apple Silicon)
-./configure --extra-cflags="-I/opt/homebrew/opt/openssl/include" \
-           --extra-ldflags="-L/opt/homebrew/opt/openssl/lib"
-```
+**Solution**: `configure.osx` uses bundled PolarSSL by default. If
+`--enable-openssl` is passed, install OpenSSL under `/usr/local/opt/openssl`.
 
 #### Apple Silicon (M1/M2) Issues
 
-**Problem**: Architecture mismatch
+`configure.osx` ignores `--arch`; the output follows the host compiler. To
+build for Intel under Rosetta, run the whole build under `arch -x86_64`:
+
 ```bash
-# Error: building for wrong architecture
-```
-
-**Solution**: Specify correct architecture
-```bash
-# Check current architecture
-uname -m
-
-# Configure for native architecture
-./configure --arch=$(uname -m)
-
-# Or force specific architecture
-./configure --arch=arm64    # Apple Silicon
-./configure --arch=x86_64   # Intel/Rosetta
+arch -x86_64 ./configure
+arch -x86_64 make -j$(sysctl -n hw.ncpu)
 ```
 
 ### Windows Issues (MinGW/MSYS2)
 
-#### MSYS2 Setup Problems
-
-**Problem**: MSYS2 packages not found
-```bash
-# Error: Package not found in repositories
-```
-
-**Solution**: Update package database
-```bash
-# Update MSYS2
-pacman -Syu
-
-# Install base development tools
-pacman -S base-devel mingw-w64-x86_64-toolchain
-
-# Install Movian dependencies
-pacman -S mingw-w64-x86_64-freetype \
-          mingw-w64-x86_64-fontconfig \
-          mingw-w64-x86_64-openssl
-```
+There is no native Windows build. Use WSL2 and follow the Linux instructions.
 
 ## Build Configuration Issues
 
@@ -248,17 +192,34 @@ pacman -S mingw-w64-x86_64-freetype \
 # Error: pkg-config not found
 ```
 
-**Solution**: Install pkg-config
+**Solution**: Install pkg-config on Linux (macOS configure does not use it).
 ```bash
-# Ubuntu/Debian
+# Debian/Ubuntu
 sudo apt-get install pkg-config
 
-# Fedora/CentOS
-sudo dnf install pkgconf-devel  # Fedora
-sudo yum install pkgconfig      # CentOS 7
+# Fedora/RHEL
+sudo dnf install pkgconf-pkg-config
+```
 
-# macOS
-brew install pkg-config
+#### CMake or Missing Submodules
+
+The default Linux configuration builds `libsmb2` and requires CMake. Check that
+CMake is available before rerunning configure:
+
+```bash
+cmake --version
+```
+
+If SMB support is not required, configure accepts `--disable-libsmb2`; otherwise
+keep the feature enabled and provide CMake.
+
+If configure reports that source files are missing under `ext/`, initialize
+the repository's submodules and rerun configure:
+
+```bash
+git submodule status
+git submodule update --init
+./configure
 ```
 
 #### Library Detection Issues
@@ -284,49 +245,45 @@ export PKG_CONFIG_PATH="/usr/local/lib64/pkgconfig:$PKG_CONFIG_PATH"
 pkg-config --exists freetype2 && echo "Found" || echo "Not found"
 ```
 
+When a module is found, inspect the flags returned by its `.pc` file:
+
+```bash
+pkg-config --cflags freetype2
+pkg-config --libs freetype2
+```
+
+These commands report the include and link options configure reads. If the
+metadata points to an old installation, remove that directory from
+`PKG_CONFIG_PATH` and retry the check rather than adding more flags.
+
 #### Custom Library Locations
 
-**Problem**: Libraries in non-standard locations
+**Problem**: Libraries in non-standard locations are not found.
+
+**Solution**: Add their pkg-config directory or pass one path in each option:
+
 ```bash
-# Error: Library not found in standard paths
+PKG_CONFIG_PATH=/opt/local/lib/pkgconfig ./configure
+# Or:
+./configure --extra-cflags=-I/opt/local/include \
+    --extra-ldflags=-L/opt/local/lib
 ```
 
-**Solution**: Specify custom paths
-```bash
-# Configure with custom paths
-./configure \
-    --extra-cflags="-I/opt/local/include -I/usr/local/include" \
-    --extra-ldflags="-L/opt/local/lib -L/usr/local/lib"
-
-# Or set environment variables
-export CPPFLAGS="-I/opt/local/include"
-export LDFLAGS="-L/opt/local/lib"
-./configure
-```
+`PKG_CONFIG_PATH` locates `.pc` metadata; `--extra-cflags` and
+`--extra-ldflags` add one value each to the configured build. Pass each option
+as a single shell argument. Re-run configure after changing these values so
+the generated configuration matches the paths being diagnosed.
 
 ## Compilation Issues
 
 ### Compiler Errors
 
-#### C99/C++11 Support
+#### Compiler Language Mode
 
-**Problem**: Compiler doesn't support required standards
-```bash
-# Error: C99 features not supported
-# Error: C++11 features not supported
-```
+**Problem**: The compiler rejects GNU C99.
 
-**Solution**: Use newer compiler or specify standards
-```bash
-# Install newer GCC
-sudo apt-get install gcc-8 g++-8
-
-# Configure with specific compiler
-./configure --cc=gcc-8 --cxx=g++-8
-
-# Or add standard flags
-./configure --extra-cflags="-std=c99" --extra-cxxflags="-std=c++11"
-```
+**Solution**: Use GCC or Clang with `gnu99` support. The Makefile selects
+`gnu99`; the project does not require C++11.
 
 #### Missing Headers
 
@@ -349,25 +306,33 @@ gcc --version
 which gcc
 ```
 
+If these checks succeed but a header is still reported missing, inspect the
+include flags for the matching module:
+
+```bash
+pkg-config --cflags freetype2
+pkg-config --cflags fontconfig
+```
+
+Install the development package that supplies the missing header on that
+distribution. A runtime library alone does not provide the headers needed to
+compile Movian.
+
 #### Symbol Resolution Issues
 
-**Problem**: Undefined references during linking
+**Problem**: Undefined references during linking.
+
+**Solution**: Configure supplies the standard `pthread`, `dl`, `m`, and `rt`
+link libraries. If linking still fails, run `make distclean`, then
+`./configure` and `make V=1`; report the complete failing link line. `make
+showconfig` prints the arguments recorded for the current build directory:
+
 ```bash
-# Error: undefined reference to `pthread_create'
-# Error: undefined reference to `dlopen'
+make showconfig
 ```
 
-**Solution**: Add missing libraries
-```bash
-# Common missing libraries and their flags
-# pthread: -lpthread
-# dl: -ldl
-# math: -lm
-# rt: -lrt
-
-# Configure with additional libraries
-./configure --extra-ldflags="-lpthread -ldl -lm -lrt"
-```
+Use the complete command printed by `make V=1` when reporting a linker error;
+a shortened error message often omits the library order and configured flags.
 
 ### Memory and Resource Issues
 
@@ -395,6 +360,11 @@ sudo swapon /swapfile
 free -h
 ```
 
+A smaller `make -j` value lowers peak compiler memory use at the cost of
+longer build time. Do not add swap or change system-wide settings solely to
+hide a compiler error; first verify that the selected build directory has
+enough free memory and that the compiler process is not being terminated.
+
 #### Disk Space Issues
 
 **Problem**: No space left on device
@@ -407,17 +377,23 @@ free -h
 # Check disk usage
 df -h
 
-# Clean build directory
+# Clean the current build output
 make clean
-make distclean
 
-# Remove temporary files
-rm -rf /tmp/*
+# Remove every build.* directory, then configure the selected target again
+make distclean
+./configure
 
 # Clean package cache (Ubuntu/Debian)
 sudo apt-get clean
 sudo apt-get autoremove
 ```
+
+`make clean` removes generated source, external dependency, and bundle output
+for the current configured target. `make distclean` removes every `build.*`
+directory, so configure the intended target again before the next build. Do
+not delete shared temporary directories to reclaim space; they may contain
+files used by other processes.
 
 ## Runtime Issues
 
@@ -425,66 +401,52 @@ sudo apt-get autoremove
 
 #### Missing Shared Libraries
 
-**Problem**: Shared library not found at runtime
+**Problem**: A required shared library is not available at runtime.
+
+**Solution**: List unresolved libraries and install the distribution package
+that provides each one:
+
 ```bash
-# Error: error while loading shared libraries: libssl.so.1.1
+ldd build.linux/movian | grep 'not found'
 ```
 
-**Solution**: Install runtime libraries or fix paths
+Resolve each missing entry with the runtime package that provides that library
+for the target distribution. If the library is in a non-standard location,
+inspect the loader configuration before setting `LD_LIBRARY_PATH`; a temporary
+value can be used to test one launch:
+
 ```bash
-# Check missing libraries
-ldd build.linux/movian
-
-# Install missing runtime packages
-sudo apt-get install libssl1.1  # for libssl.so.1.1
-sudo apt-get install libpulse0   # for libpulse.so.0
-
-# Or add library path
-export LD_LIBRARY_PATH="/usr/local/lib:$LD_LIBRARY_PATH"
+LD_LIBRARY_PATH=/usr/local/lib ./build.linux/movian
 ```
 
-#### Version Conflicts
+Do not copy shared libraries from another distribution into the system library
+directory; incompatible dependencies can break unrelated programs.
 
-**Problem**: Library version mismatch
+#### GLIBC Version Conflicts
+
+**Problem**: The target system does not provide a required GLIBC symbol version.
+
+**Solution**: Check the needed versions, then rebuild on the target system or
+on an older compatible system. Movian has no static-link configure option.
+
 ```bash
-# Error: version `GLIBC_2.29' not found
-```
-
-**Solution**: Check compatibility or rebuild
-```bash
-# Check glibc version
-ldd --version
-
-# Check required versions
 objdump -T build.linux/movian | grep GLIBC
-
-# If incompatible, rebuild on target system
-# Or use static linking
-./configure --enable-static
 ```
+
+A GLIBC version conflict is separate from a missing shared-library file. The
+`objdump` output shows the symbol versions required by the executable; compare
+them with the target system before deciding where to rebuild. Building on the
+target system or an older compatible system avoids requiring newer symbols.
 
 ### Permission Issues
 
-#### Audio/Video Device Access
+#### Audio Output Problems
 
-**Problem**: Cannot access audio or video devices
+Movian uses PulseAudio; it does not open `/dev/dsp` or `/dev/video0` for audio.
+Check that PulseAudio or PipeWire's PulseAudio service is running:
+
 ```bash
-# Error: Permission denied: /dev/dsp
-# Error: Permission denied: /dev/video0
-```
-
-**Solution**: Add user to appropriate groups
-```bash
-# Add to audio group
-sudo usermod -a -G audio $USER
-
-# Add to video group
-sudo usermod -a -G video $USER
-
-# Log out and back in for changes to take effect
-# Or use newgrp to activate groups immediately
-newgrp audio
-newgrp video
+pactl info
 ```
 
 #### File System Permissions
@@ -494,17 +456,17 @@ newgrp video
 # Error: Permission denied accessing file
 ```
 
-**Solution**: Fix file permissions or run with appropriate privileges
+**Solution**: Fix the file permissions instead of running Movian as root.
+Check the file and its parent directories:
+
 ```bash
-# Check file permissions
 ls -la /path/to/media/file
-
-# Fix permissions if needed
 chmod 644 /path/to/media/file
-
-# Or run with sudo (not recommended for regular use)
-sudo ./build.linux/movian
 ```
+
+Check read permission on the media file and search permission on every parent
+directory. Use the permissions appropriate to the file's owner and intended
+readers; do not recursively loosen permissions on a media tree.
 
 ### Display and Graphics Issues
 
@@ -515,18 +477,18 @@ sudo ./build.linux/movian
 # Error: cannot connect to X server :0
 ```
 
-**Solution**: Fix X11 configuration
+**Solution**: Run Movian from the desktop session that owns the display.
+Check the current session's display and Xauthority:
+
 ```bash
-# Set DISPLAY variable
-export DISPLAY=:0
-
-# Allow X11 connections (temporary, security risk)
-xhost +local:
-
-# Better: use proper authentication
+printf 'DISPLAY=%s\n' "$DISPLAY"
 xauth list
-# Copy .Xauthority to user's home directory if needed
 ```
+
+An empty `DISPLAY` means the process has no selected X11 display. Do not set
+it to a guessed display number or disable X server access control; launch
+Movian from the desktop session that owns the display and inspect that
+session's `DISPLAY` and Xauthority entries.
 
 #### OpenGL Issues
 
@@ -536,20 +498,17 @@ xauth list
 # Error: OpenGL context creation failed
 ```
 
-**Solution**: Install proper graphics drivers
+**Solution**: Check the active OpenGL driver and install the distribution's
+OpenGL development/runtime packages if needed:
+
 ```bash
-# Check OpenGL support
 glxinfo | grep "direct rendering"
-
-# Install Mesa drivers (open source)
-sudo apt-get install mesa-utils libgl1-mesa-dri
-
-# For NVIDIA proprietary drivers
-sudo apt-get install nvidia-driver-XXX  # Replace XXX with version
-
-# For AMD proprietary drivers
-sudo apt-get install amdgpu-pro
+pkg-config --modversion gl
 ```
+
+If `pkg-config` has no `gl` metadata, Linux configure checks for `GL/gl.h`,
+`GL/glx.h`, and a linkable `libGL` directly. Distinguish a missing development
+interface from a runtime driver problem before reinstalling graphics packages.
 
 ## Advanced Troubleshooting
 
@@ -561,7 +520,7 @@ Create debug builds for better error information:
 # Configure for debugging
 ./configure --optlevel=g --enable-bughunt
 
-# Build with debug symbols
+# Build with debug optimization
 make -j$(nproc)
 
 # Run with debugger
@@ -570,38 +529,49 @@ gdb ./build.linux/movian
 (gdb) bt  # Get backtrace on crash
 ```
 
+`--optlevel=g` selects the debug optimization level, and `--enable-bughunt`
+enables the bug-hunt build option. Reconfigure when changing either option;
+then build and start the executable from the matching `build.linux` directory.
+
+A debugger can capture the crashing thread's stack after the failure:
+
+```text
+(gdb) run
+(gdb) bt
+```
+
 ### Verbose Output
 
-Enable verbose output for detailed information:
+Trace the Linux configure script and print the full build command:
 
 ```bash
-# Verbose configure
-./configure --verbose
-
-# Verbose make
+bash -x ./configure.linux
 make V=1
-
-# Verbose runtime (if supported)
-./build.linux/movian --verbose --debug
 ```
+
+For debug logging, run `./build.linux/movian -d`. Unknown command-line
+arguments are treated as an initial URL, not as verbosity options. Keep the
+configure trace and verbose build output together when a failure occurs: they
+show whether the error came from a feature check or a compiler/link command.
 
 ### Sanitizers
 
-Use sanitizers to detect memory and threading issues:
+Configure and build with one sanitizer at a time:
 
 ```bash
-# Address Sanitizer (memory errors)
-./configure --extra-cflags="-fsanitize=address -fno-omit-frame-pointer" \
-           --extra-ldflags="-fsanitize=address"
+./configure --sanitize=address
+make clean && make
 
-# Thread Sanitizer (threading issues)
-./configure --extra-cflags="-fsanitize=thread" \
-           --extra-ldflags="-fsanitize=thread"
+./configure --sanitize=thread
+make clean && make
 
-# Undefined Behavior Sanitizer
-./configure --extra-cflags="-fsanitize=undefined" \
-           --extra-ldflags="-fsanitize=undefined"
+./configure --sanitize=undefined
+make clean && make
 ```
+
+Each sanitizer is a separate configure setting. Reconfigure with the desired
+setting before building; the options above are not meant to be combined in one
+configuration.
 
 ### System Information Collection
 
@@ -651,7 +621,7 @@ fi
 
 ### Where to Get Help
 
-- **GitHub Issues**: [Report bugs and build issues](https://github.com/andoma/movian/issues)
+- **GitHub Issues**: [Report bugs and build issues](https://github.com/Buksa/movian/issues)
 - **Community Forum**: [General discussion and help](https://movian.tv/forum)
 - **Documentation**: [Complete documentation](../index.md)
 
@@ -670,8 +640,7 @@ When reporting issues, include:
 **Source References:**
 - `configure.linux`, `configure.osx` - Platform-specific configuration
 - `support/configure.inc` - Common configuration functions
-- Community forum posts and GitHub issues
+- `Makefile` - Build and clean targets
+- `src/main.c` - Runtime command-line options
 
-**Accuracy Status:** 🟢 Verified solutions from real user reports  
-**Last Updated:** November 2025  
-**Covers:** Linux, macOS, Windows build issues
+**Checked against:** Buksa/movian `movian6` 08cbfc5fd source.
