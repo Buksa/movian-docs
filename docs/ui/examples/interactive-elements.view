@@ -16,6 +16,7 @@ widget(list_y, {
     
     // Basic focusable button
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -115,6 +116,7 @@ widget(list_y, {
     
     // Icon buttons
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -214,6 +216,7 @@ widget(list_y, {
     
     // Toggle buttons
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -289,6 +292,7 @@ widget(list_y, {
     
     // Interactive list items
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -457,6 +461,7 @@ widget(list_y, {
     
     // Event types demonstration
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -516,6 +521,7 @@ widget(list_y, {
     
     // Disabled state
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -594,6 +600,7 @@ widget(list_y, {
     
     // Focus indicators
     widget(container_y, {
+        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
