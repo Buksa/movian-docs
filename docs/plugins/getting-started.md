@@ -49,8 +49,7 @@ The `plugin.json` file is the manifest that describes your plugin:
   "author": "Your Name",
   "homepage": "https://example.com",
   "type": "ecmascript",
-  "file": "main.js",
-  "apiversion": 2
+  "file": "main.js"
 }
 ```
 
