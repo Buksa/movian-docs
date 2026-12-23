@@ -7,13 +7,13 @@
  * - Alert dialogs
  * - Confirmation dialogs
  * - Input dialogs
- * - Custom content dialogs
+ * - Dialog actions supplied by the caller
  * - Backdrop overlay
  * - Smooth animations
  * 
  * Usage:
  *   #import "components/modal-dialog.view"
- *   AlertDialog("Title", "Message");
+ *   AlertDialog("Title", "Message", { fireEvent(navOpen("page:home")); });
  */
 
 #define DialogBackdrop(VISIBLE) {
@@ -30,12 +30,13 @@
     DialogBackdrop(true);
     
     // Dialog container
-    widget(container_x, {
+    widget(container_y, {
       align: center;
       
-      widget(container_y, {
-        valign: middle;
+      widget(container_x, {
+        align: center;
         width: 30em;
+        height: 20em;
         
         // Dialog box
         widget(container_z, {
@@ -123,12 +124,13 @@
     DialogBackdrop(true);
     
     // Dialog container
-    widget(container_x, {
+    widget(container_y, {
       align: center;
       
-      widget(container_y, {
-        valign: middle;
+      widget(container_x, {
+        align: center;
         width: 30em;
+        height: 20em;
         
         widget(container_z, {
           // Shadow
@@ -224,18 +226,19 @@
   });
 }
 
-#define InputDialog(TITLE, PLACEHOLDER, ON_SUBMIT, ON_CANCEL) {
+#define InputDialog(TITLE, ON_SUBMIT, ON_CANCEL) {
   widget(container_z, {
     // Backdrop
     DialogBackdrop(true);
     
     // Dialog container
-    widget(container_x, {
+    widget(container_y, {
       align: center;
       
-      widget(container_y, {
-        valign: middle;
+      widget(container_x, {
+        align: center;
         width: 30em;
+        height: 20em;
         
         widget(container_z, {
           // Shadow
@@ -279,8 +282,7 @@
                 });
                 
                 widget(text, {
-                  id: "input_field";
-                  description: PLACEHOLDER;
+                  bind($view.dialogText);
                   focusable: true;
                   padding: [0, 0.5em];
                   size: 1em;
@@ -319,9 +321,8 @@
                 width: 8em;
                 height: 2.5em;
                 focusable: true;
-                onEvent(activate, {
-                  ON_SUBMIT(getTextValue("input_field"));
-                });
+                // The supplied action reads the bound value from $view.dialogText.
+                onEvent(activate, ON_SUBMIT);
                 
                 widget(quad, {
                   color: "#4192ff";
@@ -357,7 +358,7 @@
       align: center;
       
       widget(container_y, {
-        valign: middle;
+        align: center;
         
         widget(container_y, {
           spacing: 1em;
@@ -368,7 +369,7 @@
             width: 4em;
             height: 4em;
             color: "#4192ff";
-            angle: time() * 360;
+            angle: monotime() * 360;
           });
           
           // Message
@@ -383,10 +384,11 @@
   });
 }
 
-#define ToastNotification(MESSAGE, VISIBLE, DURATION=3) {
+#define ToastNotification(MESSAGE, VISIBLE) {
+  // The caller controls VISIBLE; this macro does not start a timer.
   widget(container_y, {
     hidden: !VISIBLE;
-    valign: bottom;
+    align: bottom;
     padding: [0, 0, 2em, 0];
     
     widget(container_x, {
@@ -427,13 +429,13 @@ widget(container_z, {
   });
   
   // Show alert dialog
-  AlertDialog("Alert", "This is an alert message", 
-              { $ui.showAlert = false; });
+  AlertDialog("Alert", "This is an alert message",
+              { fireEvent(navOpen("page:home")); });
   
   // Show confirm dialog
   // ConfirmDialog("Confirm", "Are you sure?",
-  //               { console.log("Confirmed"); },
-  //               { console.log("Cancelled"); });
+  //               { trace("dialog", "Confirmed"); },
+  //               { trace("dialog", "Cancelled"); });
   
   // Show loading overlay
   // LoadingOverlay("Loading...", $ui.isLoading);
