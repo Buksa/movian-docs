@@ -2,7 +2,7 @@
 
 ## Overview
 
-Movian employs a multi-threaded architecture designed for responsive user interfaces and efficient media processing. The [threading model](../reference/glossary.md#threading-model) is built on platform-specific threading primitives (POSIX threads on Unix-like systems) with a consistent abstraction layer that provides thread-safe communication between [components](../reference/glossary.md#component).
+Movian uses multiple threads for the UI, media decoding, network I/O, and background work. The [threading model](../reference/glossary.md#threading-model) uses platform-specific threading primitives with a common abstraction layer for communication between [components](../reference/glossary.md#component).
 
 ## Threading Architecture
 
@@ -44,9 +44,7 @@ void hts_thread_create_detached(const char *name,
 
 The main thread handles:
 - **UI Event Processing**: User input and interface updates
-- **Property System Coordination**: Central property tree management
-- **Component Lifecycle**: Initialization and shutdown coordination
-- **Event Dispatch**: Routing events between components
+- **UI**: on Linux the main thread runs the GLW loop: input, layout, rendering, and the UI's own property courier
 
 ### 2. Main Thread Event Loop
 
@@ -57,9 +55,9 @@ graph TB
     C --> D[Enter Event Loop]
     
     D --> E[Process UI Events]
-    E --> F[Handle Property Updates]
-    F --> G[Dispatch Component Events]
-    G --> H[Update UI State]
+    E --> F[Poll UI property courier]
+    F --> G[Layout]
+    G --> H[Render]
     H --> D
     
     D --> I[Shutdown Signal?]
@@ -73,28 +71,61 @@ graph TB
 
 **Software Installation Thread (`swthread`):**
 ```c
-// From src/main.c
-static void *swthread(void *aux) {
-    plugins_init2();           // Initialize plugins
-    upgrade_init();            // Check for upgrades
-    usage_start();             // Start usage tracking
-    
-    // Periodic upgrade checks
-    while(!gconf.disable_upgrades) {
-        plugins_upgrade_check();
-        upgrade_refresh();
-        load_site_news();
-        // Sleep for 12 hours between checks
-        hts_cond_wait_timeout(&gconf.state_cond, &gconf.state_mutex, 
-                             12 * 3600 * 1000);
+// Source excerpt: global configuration and helpers are defined elsewhere.
+static void *swthread(void *aux)
+{
+#if ENABLE_PLUGINS
+  plugins_load_all();
+#endif
+  upgrade_init();
+  usage_start();
+
+  if(!gconf.disable_upgrades) {
+#if ENABLE_PLUGINS
+    for(int i = 0; i < 10; i++) {
+      if(!plugins_upgrade_check())
+        break;
+      navigator_can_start();
+      sleep(i + i);
     }
-    return NULL;
+#endif
+    navigator_can_start();
+    for(int i = 0; i < 10; i++) {
+      if(!upgrade_refresh())
+        break;
+      sleep(i + 1);
+    }
+  } else {
+    navigator_can_start();
+  }
+
+  hts_mutex_lock(&gconf.state_mutex);
+  gconf.swrefresh = 0;
+  while(!gconf.disable_upgrades) {
+    int timeout = 0;
+    while(gconf.swrefresh == 0) {
+      timeout = hts_cond_wait_timeout(&gconf.state_cond, &gconf.state_mutex,
+                                      12 * 3600 * 1000);
+      if(timeout)
+        break;
+    }
+    gconf.swrefresh = 0;
+    hts_mutex_unlock(&gconf.state_mutex);
+#if ENABLE_PLUGINS
+    if(!timeout)
+      plugins_upgrade_check();
+#endif
+    upgrade_refresh();
+    hts_mutex_lock(&gconf.state_mutex);
+  }
+  hts_mutex_unlock(&gconf.state_mutex);
+  return NULL;
 }
 ```
 
 **Service Probe Thread:**
 ```c
-// From src/service.c
+// Fragment from src/service.c: surrounding declarations and cleanup omitted.
 static void *service_probe_loop(void *aux) {
     while(1) {
         // Find services that need probing
@@ -106,7 +137,8 @@ static void *service_probe_loop(void *aux) {
             hts_cond_wait(&service_cond, &service_mutex);
             continue;
         }
-        
+        s->s_need_probe = 0;
+
         // Probe service (can take time, so unlock mutex)
         hts_mutex_unlock(&service_mutex);
         st = backend_probe(url, txt, sizeof(txt), 0);
@@ -118,9 +150,11 @@ static void *service_probe_loop(void *aux) {
 }
 ```
 
-### 2. Media Processing Threads
+### 2. Page Opening and Media Threads
 
-**Navigation Backend Threads:**
+Video and audio decoder threads are created per playback.
+
+**Page Opening (`navopen` thread):**
 ```c
 // From src/navigator.c
 static void *nav_open_thread(void *aux) {
@@ -142,12 +176,12 @@ hts_thread_create_detached("navopen", nav_open_thread, noba,
                           THREAD_PRIO_MODEL);
 ```
 
-### 3. Plugin Execution Threads
+### 3. Plugin Execution
 
-Plugins run in their own execution contexts:
-- **ECMAScript Runtime**: JavaScript plugins execute in isolated contexts
-- **Plugin Loading**: Plugin installation and loading happens in background threads
-- **Plugin Communication**: Thread-safe property and event interfaces
+Plugins use separate ECMAScript contexts, not dedicated plugin threads. A plugin's
+JavaScript runs on the core thread that invokes it, under that context's lock.
+Installed plugins load on `swinst`; route handlers run on `navopen`; timers run
+on `estimer`.
 
 ## Synchronization Mechanisms
 
@@ -186,8 +220,7 @@ prop_subscribe(0,
 **State Coordination:**
 ```c
 // Global state coordination
-hts_mutex_t gconf.state_mutex;
-hts_cond_t gconf.state_cond;
+// gconf.state_mutex and gconf.state_cond are fields of the global gconf struct
 
 // Wait for navigator to be ready
 hts_mutex_lock(&gconf.state_mutex);
@@ -239,17 +272,17 @@ prop_subscribe(0,
 
 ```mermaid
 sequenceDiagram
-    participant MT as Main Thread
+    participant MT as Dispatch thread or courier
     participant PS as Property System
     participant BT as Background Thread
     participant CB as Callback
     
     BT->>PS: prop_set(property, value)
-    PS->>PS: Queue property change
-    PS->>MT: Notify main thread
-    MT->>PS: Process property queue
-    PS->>CB: Execute callback (with mutex)
-    CB->>MT: Update UI/state
+    PS->>PS: Queue notification
+    PS->>MT: Wake it
+    MT->>PS: Take queued notification
+    PS->>CB: Execute callback (with subscription settings)
+    CB->>PS: Update properties
 ```
 
 ### 2. Event-Based Communication
@@ -257,33 +290,32 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant UI as UI Thread
-    participant ES as Event System
-    participant NT as Navigator Thread
-    participant BT as Backend Thread
+    participant ES as Event sink (property)
+    participant NT as Navigator callback
+    participant BT as navopen thread
     
     UI->>ES: User action event
-    ES->>NT: Route to navigator
-    NT->>BT: Create backend thread
-    BT->>BT: Process request
-    BT->>ES: Result event
-    ES->>UI: Update UI
+    ES->>NT: Delivered to the navigator
+    NT->>BT: Start a thread for the page
+    BT->>BT: backend_open()
+    BT->>UI: Page properties change, UI updates
 ```
 
 ### 3. Asynchronous Operations
 
 **Background Task Pattern:**
 ```c
-// Create background task
+// Fragment: process_url, url, and result_property are supplied by the caller.
 typedef struct background_task {
     char *url;
     prop_t *result_prop;
 } background_task_t;
 
-static void *background_worker(void *aux) {
+static void background_worker(void *aux) {
     background_task_t *task = aux;
     
     // Perform long-running operation
-    result = process_url(task->url);
+    const char *result = process_url(task->url);
     
     // Update result property (thread-safe)
     prop_set(task->result_prop, "result", PROP_SET_STRING, result);
@@ -292,7 +324,6 @@ static void *background_worker(void *aux) {
     free(task->url);
     prop_ref_dec(task->result_prop);
     free(task);
-    return NULL;
 }
 
 // Start background task
@@ -300,8 +331,7 @@ background_task_t *task = malloc(sizeof(background_task_t));
 task->url = strdup(url);
 task->result_prop = prop_ref_inc(result_property);
 
-hts_thread_create_detached("worker", background_worker, task, 
-                          THREAD_PRIO_BGTASK);
+task_run(background_worker, task);
 ```
 
 ## Memory Management in Multi-threaded Context
@@ -324,14 +354,13 @@ prop_t *p = prop_ref_inc(shared_property);  // Safe to pass to other thread
 
 **Subscription Cleanup:**
 ```c
-// Subscriptions are automatically cleaned up
+// Fragment: callback is called with PROP_DESTROYED and must unsubscribe.
 prop_sub_t *sub = prop_subscribe(PROP_SUB_TRACK_DESTROY,
     PROP_TAG_CALLBACK, callback, opaque,
     PROP_TAG_ROOT, property,
     NULL);
 
-// When property is destroyed, subscription is automatically removed
-// No manual cleanup needed in most cases
+// The callback receives PROP_DESTROYED; call prop_unsubscribe() there.
 ```
 
 **Thread-Safe Cleanup:**
@@ -351,11 +380,8 @@ void nav_fini(void) {
 
 ### 1. Lock Ordering
 
-Movian follows consistent lock ordering to prevent deadlocks:
-
-1. **Global State Mutex** (`gconf.state_mutex`)
-2. **Component-Specific Mutexes** (`nav_mutex`, `plugin_mutex`, etc.)
-3. **Property System Mutexes** (internal property locks)
+The source does not define one global lock order. Keep the order already used by
+the code you change.
 
 ### 2. Lock-Free Operations
 
@@ -364,15 +390,16 @@ Where possible, atomic operations are used instead of locks:
 ```c
 // Atomic reference counting
 atomic_t refcount;
-atomic_add_and_fetch(&refcount, 1);  // Increment
-if(atomic_add_and_fetch(&refcount, -1) == 0) {
+atomic_inc(&refcount);  // Increment
+    if(atomic_dec(&refcount) == 0) {
     // Last reference, cleanup
 }
 ```
 
-### 3. Timeout-Based Locking
+### 3. Timed Waits
 
-Critical sections use timeouts to prevent indefinite blocking:
+`hts_cond_wait_timeout()` waits for a signal or a timeout; the update thread uses
+it to wake every 12 hours.
 
 ```c
 // Timeout-based condition wait
@@ -388,7 +415,7 @@ if(timeout) {
 
 ### 1. Thread Pool Management
 
-- **Limited Thread Creation**: Threads are created for specific purposes, not on-demand
+- **On-demand threads**: one `navopen` thread per page open, and a task pool of up to 16 threads
 - **Priority-Based Scheduling**: Critical threads (audio/video) get higher priorities
 - **Resource Limits**: Background threads use lower priorities to avoid UI blocking
 
@@ -400,9 +427,7 @@ if(timeout) {
 
 ### 3. Cache-Friendly Design
 
-- **Property Batching**: Multiple property updates are batched for efficiency
-- **Event Coalescing**: Similar events are combined to reduce processing overhead
-- **Memory Locality**: Related data structures are kept together
+- **Queued notifications**: setting a property does not wait for subscribers
 
 ## Debugging and Monitoring
 
@@ -418,18 +443,11 @@ hts_thread_create_detached("service probe", service_probe_loop, NULL, THREAD_PRI
 
 ### 2. Mutex Debugging
 
-Debug builds include mutex assertion checking:
+`hts_mutex_assert()` checks that a mutex is locked (by any thread):
 
 ```c
-#define hts_mutex_assert(l) hts_mutex_assert0(l, __FILE__, __LINE__)
-
-static inline void hts_mutex_assert0(pthread_mutex_t *l, const char *file, int line) {
-    if(pthread_mutex_trylock(l) == EBUSY)
-        return;  // Mutex is held, assertion passes
-    
-    fprintf(stderr, "Mutex not held at %s:%d\n", file, line);
-    abort();
-}
+// Fragment: nav_mutex is defined and held by the caller.
+hts_mutex_assert(&nav_mutex);
 ```
 
 ### 3. Property System Tracing
@@ -444,4 +462,5 @@ void prop_print_trace(prop_t *p);
 #endif
 ```
 
-This threading model provides Movian with responsive user interfaces, efficient media processing, and robust plugin execution while maintaining system stability through careful synchronization and resource management.[threading model](../reference/glossary.md#threading-model)
+Movian uses on-demand page-opening threads, a bounded task pool, decoder threads
+for playback, and per-plugin locks to serialize ECMAScript callbacks.
