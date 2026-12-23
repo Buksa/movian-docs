@@ -15,7 +15,6 @@ widget(list_y, {
     
     // IIR filter for smooth transitions
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -88,7 +87,6 @@ widget(list_y, {
     
     // Alpha (opacity) animations
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -159,7 +157,6 @@ widget(list_y, {
     
     // Color transitions
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -232,7 +229,6 @@ widget(list_y, {
     
     // Scale animations
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -307,7 +303,6 @@ widget(list_y, {
     
     // Combined animations
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -393,7 +388,6 @@ widget(list_y, {
     
     // Hover and press states
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -466,7 +460,6 @@ widget(list_y, {
     
     // Conditional visibility
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -627,7 +620,6 @@ widget(list_y, {
     
     // Border animations
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {

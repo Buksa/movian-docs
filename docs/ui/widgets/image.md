@@ -306,7 +306,7 @@ widget(image, {
 ```
 
 **Type:** Generic flag<br>
-**Effect:** The GLW shadow flag applies to image and text widgets; pixel appearance is not runtime-verified.
+**Effect:** The GLW shadow flag applies to image and text widgets.
 
 **Source:** `mod_flag` (`GLW2_SHADOW`)
 
@@ -448,9 +448,7 @@ widget(icon, {
 
 **Source:** `glw_image_set_int`, `glw_icon_ctor`
 
-## Performance Considerations
 
-No image-loading or rendering benchmarks are included here. The source shows texture requests and render scaling; memory use, cache behavior, and loading speed are not measured by this guide.
 
 ## Common Patterns
 

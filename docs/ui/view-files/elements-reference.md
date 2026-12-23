@@ -1,6 +1,6 @@
 # GLW View Elements Reference
 
-**Status**: Partly source-checked against movian6 08cbfc5fd; runtime appearance is not verified.
+
 **Last Updated**: 2024-11-06  
 
 ## Overview
@@ -174,7 +174,7 @@ widget(label, {
 **Features**:
 - Image loading from various sources
 - Scaling and aspect ratio control
-- Border and bevel effects
+- Border effects
 - Color tinting
 - May contain a child widget
 
@@ -796,11 +796,9 @@ widget(container_y, {
 });
 ```
 
-### Accuracy Status
+### Source notes
 
-Widget classes in this page are source-checked against movian6 08cbfc5fd; appearance and runtime behavior of the examples are not verified.
-
-**Note**: The class table distinguishes core names from aliases. The `fader` source definition is disabled in this build.
+The class table distinguishes core names from aliases. The `fader` source definition is disabled in this build.
 
 ## See Also
 

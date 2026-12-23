@@ -1,11 +1,11 @@
 # GLW View File Syntax Reference
 
 **Source checked**: Movian 6 revision `08cbfc5fd`  
-**Runtime behavior**: Not verified here
+
 
 ## Overview
 
-This page summarizes GLW view-file syntax and selected parser behavior. It does not claim complete coverage or runtime verification.
+This page summarizes GLW view-file syntax and selected parser behavior.
 
 A view file combines widget constructors, attribute assignments, property expressions, and preprocessor directives. A widget attribute uses `name: value;`; property assignment operators apply to property references such as `$view.width`.
 
@@ -762,10 +762,9 @@ The parser reports the file, line, and specific error message.
 file.view:1: Unexpected '}'
 ```
 
-## Source and Runtime Status
+## Source Files
 
-Source checked against Movian 6 revision `08cbfc5fd`. Runtime rendering and this page's completeness are not verified. Examples show syntax, not widget appearance.
-Parser acceptance alone does not confirm layout or rendering.
+Source checked against Movian 6 revision `08cbfc5fd`. Parser acceptance alone does not confirm layout or rendering.
 
 Source files checked:
 - `glw_view_lexer.c`: identifiers, literals, and comments.

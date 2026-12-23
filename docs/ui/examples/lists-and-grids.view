@@ -15,7 +15,6 @@ widget(list_y, {
     
     // Vertical list example
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -129,7 +128,6 @@ widget(list_y, {
     
     // Horizontal list example
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -237,7 +235,6 @@ widget(list_y, {
     
     // Cloner example with dynamic data
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -309,7 +306,6 @@ widget(list_y, {
     
     // Grid layout example
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {
@@ -512,7 +508,6 @@ widget(list_y, {
     
     // List with scrollbar
     widget(container_y, {
-        focusable: true;
         spacing: 0.5em;
         
         widget(label, {

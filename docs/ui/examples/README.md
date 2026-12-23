@@ -171,7 +171,7 @@ color: [
 
 ### Performance
 
-Performance recommendations are not measured here; profile a target view before optimizing.
+Profile a target view before optimizing.
 
 ### Maintainability
 

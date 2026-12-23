@@ -90,9 +90,9 @@ widget(container_y, {
 Control animation speeds globally:
 
 ```view
-$ui.animSpeed = 4;        // Default animation speed
-$ui.animSpeedFast = 8;    // Fast animations
-$ui.animSpeedSlow = 2;    // Slow animations
+$ui.animSpeed = 4;        // Default IIR divisor
+$ui.animSpeedFast = 2;    // Smaller divisor, faster approach
+$ui.animSpeedSlow = 8;    // Larger divisor, slower approach
 ```
 
 **Usage**:
@@ -864,18 +864,14 @@ widget(container_z, {
 
 ### Pass navigation events directly
 
-`navOpen()` is an event expression. Hiding it in an action block prevents the navigation event from being delivered.
+`navOpen()` is an event expression. Pass it directly to `onEvent()`; if an action block is required, wrap it in `fireEvent()`.
 
-Wrong:
-```view
-onEvent(activate, {
-  navOpen($self.url, void, $self);
-});
-```
-
-Right:
 ```view
 onEvent(activate, navOpen($self.url, void, $self));
+
+onEvent(activate, {
+  fireEvent(navOpen($self.url, void, $self));
+});
 ```
 
 ### Never use an unset modulo divisor

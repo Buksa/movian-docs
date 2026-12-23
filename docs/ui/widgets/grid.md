@@ -214,7 +214,7 @@ widget(container_x, {
 });
 ```
 
-This manually places items in columns; it does not balance a masonry layout automatically. The visual style was not tested.
+This manually places items in columns; it does not balance a masonry layout automatically.
 
 ## Scrollable Grids
 
@@ -243,7 +243,7 @@ widget(list_y, {
 **Behavior:**
 - Vertical scrolling
 - Rows remain intact
-- Rendering performance was not measured
+
 
 ### Horizontal Scrolling Grid
 
@@ -490,7 +490,7 @@ widget(array, {
 });
 ```
 
-Performance impact of setting tile counts was not measured.
+
 
 ### Avoid Deep Nesting
 
@@ -516,7 +516,7 @@ widget(list_y, {
 });
 ```
 
-The shallower example is easier to read; runtime performance was not measured.
+The shallower example is easier to read.
 
 ## Troubleshooting
 

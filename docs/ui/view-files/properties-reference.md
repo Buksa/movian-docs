@@ -388,7 +388,7 @@ hidden: $view.value > 10
 alpha: $view.count == 0 ? 0 : 1
 ```
 
-`additive` switches image drawing to additive blending; `shadow` applies to images and text, and `outline` to text only. Their pixel appearance is not runtime-verified.
+`additive` switches image drawing to additive blending; `shadow` applies to images and text, and `outline` to text only.
 
 ## See Also
 

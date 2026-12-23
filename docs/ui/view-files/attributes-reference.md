@@ -1,6 +1,5 @@
 # GLW View Attributes Reference
 
-**Status**: Source-checked; visual behavior is not runtime-verified
 **Last Updated**: 2026-12-22
 
 ## Overview

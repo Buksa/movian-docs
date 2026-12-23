@@ -46,7 +46,7 @@ Editable text input field with cursor and keyboard support.
 
 **Properties:**
 - All label properties plus:
-- **description**: Title of the on-screen keyboard; placeholder appearance is not verified
+- **description**: Title of the on-screen keyboard
 - **password**: Hide input characters (boolean)
 - **fileRequest**: Enable file picker (boolean)
 - **dirRequest**: Enable directory picker (boolean)
@@ -241,8 +241,7 @@ widget(label, { caption: "Outlined"; outline: true; });
 ```
 
 **Type:** Boolean  
-**Default:** false  
-**Effect:** Pixel appearance is not runtime-verified
+**Default:** false
 
 **Source:** `mod_text_flags`
 
@@ -255,8 +254,7 @@ widget(label, { caption: "Shadow Text"; shadow: true; });
 ```
 
 **Type:** Boolean  
-**Default:** false  
-**Effect:** Pixel appearance is not runtime-verified
+**Default:** false
 
 **Source:** `mod_flags2` (`GLW2_SHADOW`), `gtb_update_epilogue`
 
@@ -459,7 +457,7 @@ widget(label, {
   size: 2em;
   bold: true;
   align: center;
-  shadow: true; // Pixel appearance not runtime-verified
+  shadow: true;
 });
 ```
 
@@ -517,10 +515,7 @@ widget(label, {
 
 ### Poor Text Quality
 
-- The source does not establish automatic resolution adaptation or render quality.
-- Scaling behavior was not runtime-tested here.
 - Use `size`/`sizeScale` values supported by the text widget.
-- Outline pixel appearance was not runtime-verified.
 
 ## See Also
 

@@ -1013,11 +1013,7 @@ alpha: iir($view.triggered, 10.0, true);
 **Performance Notes**:
 - Triggers layout re-evaluation when value changes significantly
 
-**Illustrative Speed Settings**: These ranges are tuning suggestions, not measured or universal recommendations.
-- **1-4**: Faster transitions (for example, button press feedback)
-- **4-8**: Medium transitions (for example, focus changes)
-- **8-16**: Slower transitions (for example, loading indicators)
-- **16+**: Slower still (for example, background effects)
+**IIR Divisor**: A smaller divisor approaches the target faster; a larger divisor approaches it more slowly.
 
 ### select() - Conditional Value Selection
 

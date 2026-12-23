@@ -196,10 +196,7 @@ Integration contract
 - The media core observes `currenttime` changes and seeks accordingly.
 - The slider uses the standard GLW focus and drag behavior.
 - No pointer-coordinate helper is needed for seeking.
-- `TimeDisplay` renders current and total time separately.
-- `formatTime` truncates values to whole seconds before formatting.
-- `fmt` handles the hour and minute forms of the display.
-- The time formatter uses fixed, nonzero modulo divisors.
+- `TimeDisplay` formats current time and duration with `value2duration()`.
 - `PlayButton` dispatches the core `PlayPause` action.
 - The action goes through the media object's `eventSink`.
 - `PlayButton` uses the current `playstatus` property to choose its icon.
@@ -223,6 +220,15 @@ Integration contract
 - Do not pass a title or page model in place of the media root.
 - `PlaybackControls` composes the smaller button and display macros.
 - The standalone block below shows one valid way to mount it.
+- `slider_x` handles the seek range; no pointer-coordinate calculation is required.
+- The range follows `metadata.duration`, and its current position follows `currenttime`.
+- Both values are in seconds, so `value2duration()` receives the core values directly.
+- `playstatus` chooses the play icon, while `eventSink` handles the `PlayPause` action.
+- Fullscreen has a distinct UI-level event target: `$ui.eventSink`.
+- Volume changes global audio properties and affects the whole application.
+- The mute caption reads the same global `mastermute` property that the toggle changes.
+- `$self.media` is available on a video page; other page types need their own media root.
+- The standalone block does not include a `video` widget; the host provides video rendering.
 */
 
 // Standalone usage example

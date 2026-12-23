@@ -1,6 +1,6 @@
 # List Widgets
 
-List widgets provide scrollable containers for displaying collections of items. They support focus-aware scrolling and clipped rendering; performance was not measured here.
+List widgets provide scrollable containers for displaying collections of items. They support focus-aware scrolling and clipped rendering.
 
 ## Overview
 
@@ -133,11 +133,11 @@ Alpha fade amount for items being clipped at edges.
 
 ```view
 widget(list_y, {
-  clipAlpha: 0.5; // Edge effect not runtime-verified
+  clipAlpha: 0.5;
 });
 ```
 
-**Type:** Float; the numeric effect and default are not runtime-verified.
+**Type:** Float
 
 **Source:** `glw_scroll_set_float_attributes`, `glw_clip_enable`
 
@@ -147,11 +147,11 @@ Blur amount for items being clipped at edges.
 
 ```view
 widget(list_y, {
-  clipBlur: 0.8; // Edge effect not runtime-verified
+  clipBlur: 0.8;
 });
 ```
 
-**Type:** Float; the numeric effect and default are not runtime-verified.
+**Type:** Float
 
 **Source:** `glw_scroll_set_float_attributes`, `glw_clip_enable`
 
@@ -171,7 +171,7 @@ widget(list_y, {
 **Behavior:**
 1. User navigates to an item.
 2. If it is outside the threshold, the list scrolls.
-3. The scroll position follows the new target; visual timing was not runtime-tested.
+3. The scroll position moves toward the new target.
 4. The item remains within the configured thresholds.
 
 **Source:** `glw_list_layout_y`, `glw_scroll_layout`
@@ -183,7 +183,7 @@ Lists maintain scroll position state:
 - `filtered_pos` - Smoothed current position
 - `rounded_pos` - Pixel-aligned position
 
-**Interpolation:** The implementation stores filtered and rounded positions; visual smoothness was not runtime-tested.
+**Interpolation:** The implementation stores filtered and rounded positions.
 
 **Source:** `glw_scroll_layout`
 
@@ -215,13 +215,13 @@ widget(list_y, {
 });
 ```
 
-The list has a suggest-focus callback; exact focus-selection rules were not tested here.
+The list has a suggest-focus callback.
 
 **Source:** `glw_list_suggest_focus`, `glw_scroll_suggest_focus`
 
 ### Floating Focus
 
-`floatingFocus` is not a view attribute. Scrollable widgets accept `chaseFocus`, but its behavior was not runtime-tested here.
+`floatingFocus` is not a view attribute. Scrollable widgets accept the `chaseFocus` attribute.
 
 ```view
 widget(list_y, {
@@ -277,7 +277,7 @@ widget(list_y, {
 
 **Behavior:**
 - Items outside the viewport are marked clipped
-- Clipped items are not drawn; rendering performance was not measured
+- Clipped items are not drawn
 
 **Source:** `glw_list_y_render_one`, `glw_list_render_y`
 
@@ -346,7 +346,7 @@ widget(list_y, {
 widget(list_y, {
   scrollThresholdTop: 50;
   scrollThresholdBottom: 50;
-  clipAlpha: 0.3; // Edge effect not runtime-verified
+  clipAlpha: 0.3;
   widget(container_x, {
     focusable: true;
     height: 60;
@@ -398,7 +398,6 @@ widget(list_y, {
   clipBlur: 0.7;
   scrollThresholdTop: 100;
   scrollThresholdBottom: 100;
-  // Visual edge effects are not runtime-verified.
 });
 ```
 
@@ -433,7 +432,7 @@ widget(list_y, {
 **Behavior:**
 - Drag/pointer input can scroll the list
 - Scroll motion has momentum
-- Boundary bounce behavior is not verified
+
 
 **Source:** `glw_scroll_handle_pointer_event`, `glw_scroll_layout`
 

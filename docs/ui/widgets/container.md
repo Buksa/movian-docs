@@ -79,7 +79,6 @@ widget(container_y, {
 Stacks child widgets on top of each other (z-axis layering).
 
 **Properties:**
-- **align**: Controls how children are positioned within the container
 - **zoffset**: Higher values render on top
 
 **Layout Behavior:**
@@ -87,6 +86,7 @@ Stacks child widgets on top of each other (z-axis layering).
 - Children are rendered in order (last child on top)
 - Useful for overlays, backgrounds, and layered effects
 - Copies constraints from the first visible child that has any
+- Set `align` on a child `container_x` or `container_y`; `container_z` does not use it.
 
 **Example:**
 ```view
@@ -242,9 +242,7 @@ Containers support navigation events:
 
 **Source:** `glw_container_x` and `glw_container_y` class registrations
 
-## Performance Considerations
 
-Performance impact of container counts, nesting, and `autofade` was not measured here.
 
 ## Common Patterns
 
