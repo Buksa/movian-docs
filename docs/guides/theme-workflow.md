@@ -9,7 +9,7 @@ Workflow and best practices for developing Movian themes and skins.
 3. **Develop** - Create view files
 4. **Test** - Test on different screens
 5. **Refine** - Polish and optimize
-6. **Package** - Create distributable package
+6. **Share** - Publish the skin directory; users run it with `--skin <path>`. The Skin setting lists only the built-in skins.
 
 ## Skin Structure
 
@@ -35,7 +35,7 @@ Copy `movian/glwskins/flat/` as starting point.
 
 ### Test Frequently
 
-Reload skin in Movian to see changes.
+Start Movian with `--skin /path/to/my-skin` and press F5 to reload the UI after editing.
 
 ### Use Variables
 
