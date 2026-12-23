@@ -128,7 +128,9 @@ exports.search = function(query) {
 exports.getItemDetails = function(itemId) {
   var endpoint = "/items/" + itemId;
   var response = makeRequest(endpoint);
-  return parser.parseMediaItems({ items: [response] })[0];
+  var item = parser.parseMediaItems({ items: [response] })[0];
+  item.related = parser.parseMediaItems({ items: response.related });
+  return item;
 };
 
 /**

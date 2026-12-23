@@ -827,7 +827,9 @@ var ApiClient = {
         var url = this.baseUrl + endpoint;
         var requestOptions = { headers: this.getDefaultHeaders() };
 
-        for (var key in options) requestOptions[key] = options[key];
+        for (var key in options) {
+            if (key !== 'headers') requestOptions[key] = options[key];
+        }
         if (options.headers) {
             for (var header in options.headers)
                 requestOptions.headers[header] = options.headers[header];
@@ -840,7 +842,7 @@ var ApiClient = {
         
         var response = http.request(url, requestOptions);
         
-        if (response.statuscode < 200 || response.statuscode >= 300) {
+        if (response.statuscode >= 400) { // 0 means the answer came from the cache
             throw new Error('HTTP ' + response.statuscode);
         }
         

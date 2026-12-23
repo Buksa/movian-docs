@@ -108,12 +108,14 @@ function asyncOperation(callback) {
             return;
         }
         
+        var data;
         try {
-            var data = JSON.parse(response.toString());
-            callback(null, data);
+            data = JSON.parse(response.toString());
         } catch (e) {
             callback(String(e), null);
+            return;
         }
+        callback(null, data);
     });
 }
 

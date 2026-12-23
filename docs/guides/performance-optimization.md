@@ -317,15 +317,20 @@ function createBrowsePage(page, apiEndpoint) {
                 page.haveMore(false);
                 return;
             }
-            var data = JSON.parse(response.toString());
-            data.items.forEach(function(item) {
-                page.appendItem(item.url, item.type, {
-                    title: item.title,
-                    icon: item.thumbnail
+            try {
+                var data = JSON.parse(response.toString());
+                data.items.forEach(function(item) {
+                    page.appendItem(item.url, item.type, {
+                        title: item.title,
+                        icon: item.thumbnail
+                    });
                 });
-            });
-            offset += data.items.length;
-            page.haveMore(data.items.length === limit);
+                offset += data.items.length;
+                page.haveMore(data.items.length === limit);
+            } catch (e) {
+                console.error('Unexpected answer: ' + e);
+                page.haveMore(false);
+            }
         });
     }
 

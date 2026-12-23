@@ -354,11 +354,14 @@ function getJson(url, callback) {
       callback(new Error('HTTP ' + response.statuscode));
       return;
     }
+    var data;
     try {
-      callback(null, JSON.parse(response.toString()));
+      data = JSON.parse(response.toString());
     } catch (e) {
       callback(e);
+      return;
     }
+    callback(null, data);
   });
 }
 

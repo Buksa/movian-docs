@@ -69,12 +69,17 @@ function loader() {
             page.haveMore(false);
             return;
         }
-        var items = JSON.parse(response.toString()).items;
-        items.forEach(function(it) {
-            page.appendItem(it.url, 'video', {title: it.title});
-        });
-        offset += items.length;
-        page.haveMore(items.length === limit);
+        try {
+            var items = JSON.parse(response.toString()).items;
+            items.forEach(function(it) {
+                page.appendItem(it.url, 'video', {title: it.title});
+            });
+            offset += items.length;
+            page.haveMore(items.length === limit);
+        } catch (e) {
+            console.error('Unexpected answer: ' + e);
+            page.haveMore(false);
+        }
     });
 }
 
