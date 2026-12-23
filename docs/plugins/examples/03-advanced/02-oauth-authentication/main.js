@@ -2,10 +2,9 @@
  * OAuth Authentication Example
  * 
  * Demonstrates OAuth 2.0 flow with external API.
- * Stores access token securely.
+ * Stores access and refresh tokens in the plugin store (plain-text JSON, not encrypted).
  */
 
-var page = require('movian/page');
 var store = require('movian/store');
 var settings = require('movian/settings');
 
@@ -26,21 +25,18 @@ s.createAction("auth", ACCESS_TOKEN ? "Re-authenticate" : "Authenticate with Ser
   var redirectUri = "http://localhost:8080/callback";
   var authUrl = "https://api.example.com/oauth/authorize?client_id=" + clientId + "&redirect_uri=" + encodeURIComponent(redirectUri) + "&response_type=code";
   
-  // Open web popup for authorization
-  popup.web(authUrl, "Authenticate", function(result) {
-    // Extract code from callback URL
-    var code = extractCode(result.url);
-    
-    // Step 2: Exchange code for token
-    exchangeCodeForToken(code);
-  });
-});
+  // Open web popup and trap the redirect URL prefix.
+  var result = popup.webpopup(authUrl, "Authenticate", redirectUri);
+  if (result.result !== "trapped") {
+    console.log("Authorization not completed: " + result.result);
+    return;
+  }
 
-// Helper: extract authorization code
-function extractCode(url) {
-  var match = url.match(/[?&]code=([^&]+)/);
-  return match ? match[1] : null;
-}
+  // Step 2: Exchange the trapped authorization code for a token.
+  var code = result.args.code;
+  if (code)
+    exchangeCodeForToken(code);
+});
 
 // Helper: exchange code for access token
 function exchangeCodeForToken(code) {
@@ -48,7 +44,7 @@ function exchangeCodeForToken(code) {
   
   var response = http.request("https://api.example.com/oauth/token", {
     method: "POST",
-    args: {
+    postdata: {
       grant_type: "authorization_code",
       code: code,
       client_id: "your-client-id",
