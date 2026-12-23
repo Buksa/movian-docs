@@ -11,6 +11,16 @@ function copyDirectory(source, destination) {
     throw new Error(`Directory not found: ${source}`);
   }
 
+  const relativeDestination = path.relative(path.resolve(source), path.resolve(destination));
+  if (
+    relativeDestination === '' ||
+    (relativeDestination !== '..' &&
+      !relativeDestination.startsWith(`..${path.sep}`) &&
+      !path.isAbsolute(relativeDestination))
+  ) {
+    throw new Error(`Output must not be inside source directory: ${source}`);
+  }
+
   fs.mkdirSync(destination, { recursive: true });
   for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
     const sourcePath = path.join(source, entry.name);

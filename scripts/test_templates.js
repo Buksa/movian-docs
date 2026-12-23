@@ -7,6 +7,7 @@ const { execFileSync } = require('node:child_process');
 const test = require('node:test');
 const { load, screen } = require('./plugin_host');
 const templates = 'ai-handbook/examples/';
+const generatorApi = require(path.resolve(__dirname, '..', 'tools', 'generate-skin-template.js'));
 
 test('basic: service, Forest and return', () => {
     const { open, start } = load(templates + 'basic-plugin');
@@ -107,38 +108,44 @@ function checkViewReferences(root) {
     }
 }
 
-function makeFlatFixture(sourceRoot, advancedExample) {
+const requiredFlatFiles = [
+    'theme.view',
+    'screensaver.view',
+    'styles/style_list.view',
+    'menu/sidebar_include.view',
+    'menu/sidebar_common.view',
+    'playdecks/playdeck_include.view',
+    'popups/common.view',
+    'items/list/default.view',
+    'icons/ic_home_48px.svg',
+    'icons/ic_play_arrow_48px.svg',
+    'icons/ic_settings_48px.svg',
+    'icons/ic_extension_48px.svg',
+    'icons/ic_info_48px.svg',
+    'icons/ic_videocam_48px.svg',
+    'icons/ic_my_library_books_48px.svg',
+    'icons/ic_subtitles_48px.svg',
+    'icons/ic_speaker_48px.svg',
+    'icons/ic_menu_48px.svg',
+    'icons/ic_audiotrack_48px.svg',
+    'icons/dot.png',
+    'icons/ic_skip_previous_48px.svg',
+    'icons/ic_pause_48px.svg',
+    'icons/ic_skip_next_48px.svg',
+    'icons/ic_folder_48px.svg',
+    'icons/ic_lock_48px.svg'
+];
+
+function makeFlatFixture(sourceRoot) {
     const flat = path.join(sourceRoot, 'glwskins', 'flat');
     fs.mkdirSync(flat, { recursive: true });
     fs.writeFileSync(path.join(flat, 'universe.view'), 'widget(loader, { source: "flat-only.view"; });\n');
     fs.writeFileSync(path.join(flat, 'flat-only.view'), '// copied from the flat fixture\n');
-
-    for (const { file, value } of viewReferences(advancedExample)) {
-        if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value) && !value.startsWith('skin://')) continue;
-        let target;
-        if (value.startsWith('skin://')) {
-            const relative = value.slice('skin://'.length);
-            target = path.join(flat, relative);
-            if (relative.endsWith('/')) {
-                fs.mkdirSync(target, { recursive: true });
-                fs.writeFileSync(path.join(target, 'fixture.view'), '// dynamic view fixture\n');
-                continue;
-            }
-        } else {
-            const relativeView = path.relative(advancedExample, file);
-            const relative = path.join(path.dirname(relativeView), value);
-            target = path.join(flat, relative);
-        }
-
-        const inExample = value.startsWith('skin://')
-            ? path.join(advancedExample, value.slice('skin://'.length))
-            : path.resolve(path.dirname(file), value);
-        if (!fs.existsSync(inExample) && !fs.existsSync(target)) {
-            fs.mkdirSync(path.dirname(target), { recursive: true });
-            fs.writeFileSync(target, '// referenced by the advanced example\n');
-        }
+    for (const relative of requiredFlatFiles) {
+        const target = path.join(flat, relative);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, `// explicit Flat fixture: ${relative}\n`);
     }
-
     return flat;
 }
 
@@ -166,7 +173,7 @@ test('skin generator copies both examples and preserves referenced files', () =>
         checkViewReferences(minimal);
 
         const sourceRoot = path.join(temporary, 'movian-source');
-        const flat = makeFlatFixture(sourceRoot, advancedExample);
+        const flat = makeFlatFixture(sourceRoot);
         const advancedOutput = path.join(temporary, 'advanced-output');
         execFileSync(process.execPath, [
             generator,
@@ -188,6 +195,52 @@ test('skin generator copies both examples and preserves referenced files', () =>
             );
         }
         checkViewReferences(advanced);
+    } finally {
+        fs.rmSync(temporary, { recursive: true, force: true });
+    }
+});
+
+test('generator rejects a destination nested inside its source', () => {
+    const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'movian-skin-nested-'));
+    const source = path.join(temporary, 'source');
+    fs.mkdirSync(source);
+    fs.writeFileSync(path.join(source, 'seed.txt'), 'seed');
+
+    try {
+        assert.throws(
+            () => generatorApi.copyDirectory(source, path.join(source, 'nested-output')),
+            /Output must not be inside source directory/
+        );
+        assert.deepEqual(filesUnder(source), ['seed.txt']);
+    } finally {
+        fs.rmSync(temporary, { recursive: true, force: true });
+    }
+});
+
+test('reference check rejects a misspelled Flat import', () => {
+    const repository = path.resolve(__dirname, '..');
+    const examples = path.join(repository, 'docs', 'ui', 'theming', 'examples');
+    const advancedExample = path.join(examples, 'advanced-skin');
+    const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'movian-skin-refs-'));
+
+    try {
+        const brokenExample = path.join(temporary, 'broken-advanced');
+        generatorApi.copyDirectory(advancedExample, brokenExample);
+        const advancedView = path.join(brokenExample, 'advanced.view');
+        const original = fs.readFileSync(advancedView, 'utf8');
+        const broken = original.replace('skin://theme.view', 'skin://theem.view');
+        assert.notEqual(broken, original);
+        fs.writeFileSync(advancedView, broken);
+
+        const sourceRoot = path.join(temporary, 'movian-source');
+        const flat = makeFlatFixture(sourceRoot);
+        const combined = path.join(temporary, 'combined');
+        generatorApi.copyDirectory(flat, combined);
+        generatorApi.copyDirectory(brokenExample, combined);
+        assert.throws(
+            () => checkViewReferences(combined),
+            /missing reference skin:\/\/theem\.view/
+        );
     } finally {
         fs.rmSync(temporary, { recursive: true, force: true });
     }
