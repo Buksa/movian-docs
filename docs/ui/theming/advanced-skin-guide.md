@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide explains how several advanced skin parts fit together. The example in `docs/ui/theming/examples/advanced-skin/` is an overlay on Flat, not a complete standalone or production-ready skin. Its README describes the files supplied by Flat and the files overridden by the example.
+This guide explains how selected pages, popups, OSD controls, and playdecks fit together in `docs/ui/theming/examples/advanced-skin/`. The example overlays Flat and reuses its universe, shared views, and assets.
 
 ## Table of Contents
 
@@ -943,7 +943,7 @@ style(ActionText, {
 
 ## Conclusion
 
-The advanced example demonstrates how a small set of overlays can reuse Flat's shared universe, assets, widgets, and media pages. Treat its README and the current source files as the authority for what is included; do not assume the overlay is a complete, production-ready skin.
+The advanced example reuses Flat's shared universe, assets, widgets, and media pages while replacing selected screens. It must be combined with Flat and is not a standalone skin.
 
 For more information, see:
 - [Minimal Skin Guide](minimal-skin-guide.md) - Basic skin concepts

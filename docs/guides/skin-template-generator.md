@@ -279,7 +279,7 @@ For an advanced skin, the folder must contain both Flat and the overlay; the gen
 
 ### 5. Iterate
 
-After changing a view, press F5 (`ReloadUI`) to reload the UI, including `universe.view`. If a page is blank, press F4 and copy the first `GLW ... Error` line before editing more files.
+After changing a view, restart Movian with the same `--skin` path; in C Movian you can instead press F5 (`ReloadUI`). If a page is blank, start C Movian with `movian -d --skin "$PWD/generated-skins/my-skin"` and read the first `GLW ... Error` line from `<cache-path>/log/movian-0.log`. F4 opens the Log Window only in Flat and advanced outputs that load Flat's `log.view`.
 
 ## Customization Guide
 
@@ -397,10 +397,10 @@ A custom skin is not added to the Settings skin list. Start the exact output fol
 
 **The screen is empty or a popup is missing**
 
-1. Press F4 and copy the first `GLW ... Error` line.
+1. In C Movian, read the first `GLW ... Error` line from `<cache-path>/log/movian-0.log`; F4 is available only in Flat and advanced outputs with Flat's `log.view`.
 2. Check that the named file and its imports exist in the output.
 3. Compare the failed view with the corresponding example or Flat view.
-4. Press F5 and repeat the same navigation action.
+4. Restart Movian with the same `--skin` path, or press F5 in C Movian, and repeat the same navigation action.
 
 **A color change is not visible**
 
@@ -507,7 +507,7 @@ The generator copies files; it does not prove that Movian can load them. Use bot
 1. Run `make test` from the documentation repository root. This includes the generator's template-copy test.
 2. Start the output with `movian --skin <absolute-path>`.
 3. Visit Home, open a directory, and open a popup. A passing parser check alone does not prove these screens render.
-4. If the screen is blank, press F4 and use the first `GLW ... Error` line to find the view or import that failed.
+4. If the screen is blank, start C Movian with `movian -d --skin "$PWD/generated-skins/my-skin"` and use the first `GLW ... Error` line in `<cache-path>/log/movian-0.log` to find the view or import that failed. F4 opens that log only in Flat or advanced outputs with Flat's `log.view`.
 
 Minimal output can run without a Movian source tree. Advanced output requires the matching source tree so the Flat base files are present.
 
@@ -555,7 +555,7 @@ Do not replace this check with `mdev check views` alone. That command checks par
 
 ## Ask for help with evidence
 
-If a generated screen is empty, do not start by rewriting the whole view. Press F4 and copy the first `GLW ... Error` line. It usually identifies the exact view and line that failed. Then inspect the output copy and the matching source file under `docs/ui/theming/examples/`; for an advanced skin, also check the Flat file or asset named by the error.
+If a generated screen is empty, do not start by rewriting the whole view. In C Movian, start with `movian -d --skin "$PWD/generated-skins/my-skin"` and copy the first `GLW ... Error` line from `<cache-path>/log/movian-0.log`; F4 opens the Log Window only in Flat or advanced outputs with Flat's `log.view`. The line usually identifies the exact view and line that failed. Then inspect the output copy and the matching source file under `docs/ui/theming/examples/`; for an advanced skin, also check the Flat file or asset named by the error.
 
 When asking an AI for help, include:
 

@@ -400,7 +400,7 @@ The command above copies the complete example, including its page, row, and popu
 
 ### 3. Activate Skin
 
-In C Movian, F5 reloads the UI after a view edit. This key mapping is source-verified for C Movian; if the platform does not deliver F5, restart Movian with the same `--skin` path.
+In C Movian, F5 reloads the UI after a view edit. If the platform does not deliver F5, restart Movian with the same `--skin` path.
 
 ### 4. Debugging
 

@@ -65,7 +65,7 @@ For a first debugging pass, follow a visible page from the page cloner in `unive
 
 ### 2. Macro System (`theme.view`)
 
-The historical heading is kept for link stability, but the old description of this example was wrong: the current minimal skin has no `theme.view` and defines no shared `ListItemBevel()`, `PageHeader()`, or `BackButton()` macros. It uses short, explicit widget trees in the files where those widgets are needed.
+This standalone skin has no `theme.view` and defines no shared `ListItemBevel()`, `PageHeader()`, or `BackButton()` macros. Its page and row views use explicit widget trees, so you can follow focus and Activate handling in one file.
 
 That choice keeps the example focused on the core relationships: a row is a focusable widget, its visible quad reflects `isNavFocused()`, and its Activate handler performs one action. The settings row can be read without resolving macro parameters or imports.
 
@@ -75,7 +75,7 @@ If several new pages begin repeating the same header or button, a shared macro m
 
 The `loader` widget selects a view file at runtime. In `universe.view`, the background has a fixed source. For directory and settings rows, the source is assembled from the item's type, and the `alt` value points to `items/list/default.view`.
 
-That fallback matters: an item with a new or uncommon type still gets a readable row instead of disappearing. When adding a row, put it under `items/list/` and confirm its filename matches the type that Movian supplies. Keep the existing default fallback until the new row is live-tested.
+That fallback matters: an item with an unfamiliar type still gets a readable row instead of disappearing. When adding a row, put it under `items/list/` and match its filename to the type Movian supplies. Keep the default fallback so unfamiliar items remain visible.
 
 Popup views use the same pattern at the popup level. The core popup type selects `popups/<type>.view`; `unknown.view` provides a visible fallback when no matching file exists. A popup that appears but does not close usually has a response event mismatch, not a loader problem.
 
@@ -93,7 +93,7 @@ Use the `--skin` startup argument shown in [Try it](#try-it). The path should na
 
 For a repeated test, copy the example to a fresh destination or remove the old destination first; `cp -a` should not merge the example into an unrelated skin. A clean launch also makes it clear which file tree Movian is loading.
 
-The repository includes a skin-template generator. Its minimal output can be compared with this directory, but this README documents the checked-in example, not every generated option. See `docs/guides/skin-template-generator.md` for generator inputs and output locations.
+The skin-template generator can copy this standalone folder or create an advanced overlay on Flat. See `docs/guides/skin-template-generator.md` for its inputs and output locations.
 
 ## Customization
 
@@ -129,17 +129,17 @@ The other popup files are type-specific. Check the corresponding current file be
 
 For a color, edit `$ui.color1` in `universe.view`. For a title, edit `caption: _("Home");` in `pages/home.view`. Press F5 to reload the UI or restart Movian with the same `--skin` path to see the change.
 
-F5 is the core C Movian UI-reload shortcut. If the current platform does not deliver F5, restart with the same `--skin` path. The source citation and the distinction between C Movian and Movian Go are recorded in the stage report.
+In C Movian, F5 reloads the UI. If the current platform does not deliver F5, restart Movian with the same `--skin` path.
 
 ## Text input and limits
 
-Text fields are focusable, but this skin does not include Flat's on-screen keyboard. In the tested remote-only flow, Activate focuses a text field but does not open a keyboard; the remote user cannot enter arbitrary new text through this skin. A hardware keyboard can still be used, or copy Flat's keyboard views and their dependencies into the skin.
+Text fields are focusable, but this skin does not include Flat's on-screen keyboard. With a remote, Activate focuses a text field but does not open a keyboard, so arbitrary text entry is unavailable. Use a hardware keyboard or copy Flat's keyboard views and their dependencies into the skin.
 
-The file picker is different from ordinary text entry. It is a core popup and can be navigated with the remote. Do not treat successful directory selection as evidence that an on-screen keyboard is present.
+The file picker is different from ordinary text entry. It is a core popup and can be navigated with the remote, but it does not provide arbitrary keyboard text entry.
 
 ## If a screen is empty
 
-This standalone skin does not load Flat's `log.view` and has no Log Window, so F4 does nothing here. For C Movian, start with `movian -d --skin "$PWD/my-skin"` and inspect `<cache-path>/log/movian-0.log`; the `-d` flag and path are C Movian behavior. Remote-only users can temporarily switch to Flat or the advanced overlay, open its sidebar or video OSD menu, and choose **Log Window**. Those menu routes are not present in minimal-skin.
+This standalone skin does not load Flat's `log.view`, so F4 does nothing here. For C Movian, start with `movian -d --skin "$PWD/my-skin"` and inspect `<cache-path>/log/movian-0.log`. Remote-only users can temporarily switch to Flat or the advanced overlay, open its sidebar or video OSD menu, and choose **Log Window**.
 
 Read the first `GLW ... Error` line. It identifies a view file and line. Check that the named file exists and that its spelling and relative location match the loader that requested it. Fix that error before changing unrelated layout; several unrelated changes make the first failure harder to isolate.
 
