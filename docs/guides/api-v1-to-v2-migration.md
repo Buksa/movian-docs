@@ -89,7 +89,7 @@ var fs = require('native/fs');
 
 Replace all `showtime.*` and `plugin.*` calls with module equivalents.
 
-See [Breaking Changes](#breaking-changes) and [Remaining wrapper members](#remaining-wrapper-members) for the migration mapping.
+See [Breaking Changes](#breaking-changes) and [Remaining wrapper members](#19-remaining-wrapper-members) for the migration mapping.
 
 ### Step 4: Update Plugin Metadata Access
 
