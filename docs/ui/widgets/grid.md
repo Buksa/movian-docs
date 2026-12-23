@@ -301,7 +301,7 @@ widget(container_y, {
 
 ### Focus Memory
 
-The `id` attribute names a widget; it does not remember a column. `navPositional` is available for position-based navigation, but its behavior for this grid example has not been tested.
+The `id` attribute names a widget; it does not remember a column. To move by screen position instead, set `navPositional: true` on a container: an arrow key then goes to the nearest focusable widget inside it in that direction. Flat's on-screen keyboard uses this to move between key rows.
 
 ## Common Patterns
 

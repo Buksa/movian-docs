@@ -1125,10 +1125,6 @@ When a widget does not handle a known attribute, a debug-level line includes the
 Widget container_x (views/main.view:10) assignment at views/main.view:42 does not respond to attribute invalidAttr
 ```
 
-## Accuracy Status
-
-The descriptions above are source-checked where stated. Visual effects have not been runtime-verified.
-
 ## See Also
 
 - [Syntax Reference](syntax-reference.md) - View file syntax
