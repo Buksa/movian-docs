@@ -2,9 +2,7 @@
 
 ## Overview
 
-This guide explains how to create a comprehensive, production-ready skin for Movian with advanced features including custom global configuration, extended macro library, OSD integration, media player UI, popup systems, and notification handling.
-
-The advanced skin example (`docs/ui/theming/examples/advanced-skin/`) demonstrates all these concepts in a complete, working implementation.
+This guide explains how several advanced skin parts fit together. The example in `docs/ui/theming/examples/advanced-skin/` is an overlay on Flat, not a complete standalone or production-ready skin. Its README describes the files supplied by Flat and the files overridden by the example.
 
 ## Table of Contents
 
@@ -16,6 +14,7 @@ The advanced skin example (`docs/ui/theming/examples/advanced-skin/`) demonstrat
 6. [Notification System](#notification-system)
 7. [Component Architecture](#component-architecture)
 8. [Best Practices](#best-practices)
+9. [Traps we met](#traps-we-met)
 
 ## Extended Global Configuration
 
@@ -44,7 +43,7 @@ $ui.colorTextSecondary = "#b0b0b0"; // Secondary text
 - Consistent color usage across the skin
 - Easy theme customization by changing variables
 - Semantic naming improves code readability
-- Supports light/dark theme switching
+- Keeping colors in variables makes a light/dark switch possible if you implement one
 
 ### Typography System
 
@@ -110,7 +109,7 @@ $ui.sysinfo = false;      // System info overlay
 $ui.mediainfo = false;    // Media info overlay
 $ui.logwindow = false;    // Log window
 $ui.showSidebar = false;  // Navigation sidebar
-$ui.osk.show = false;     // On-screen keyboard
+// The core owns the on-screen keyboard state; do not assign it here.
 ```
 
 ## Extended Macro Library
@@ -219,11 +218,13 @@ Creates consistent sidebar navigation items:
 - `EVENT`: Event to trigger on activation
 - `HIDDEN`: Optional visibility control
 
+This generic `SidebarAction()` uses Flat styles and macros. Import `skin://styles/style_list.view` and Flat's `theme.view` before using it in a separate skin. The advanced example's actual macro is `AdvancedSidebarAction()` in `advanced.view`; it uses its own `AdvancedFocus()` treatment.
+
 **Usage**:
 ```view
-SidebarAction(_("Settings"),
-              "skin://icons/ic_settings_48px.svg",
-              navOpen("settings://"));
+AdvancedSidebarAction(_("Settings"),
+                      "skin://icons/ic_settings_48px.svg",
+                      navOpen("settings:"));
 ```
 
 ### UI Control Macros
@@ -247,13 +248,14 @@ Creates media control buttons with consistent styling:
       width: 3em;
       height: 3em;
       
-      ButtonHighlight();
-      
       widget(quad, {
         color: select(HIGHLIGHTED, $ui.colorAccent, $ui.colorSurface);
         alpha: 0.8;
       });
-      
+
+      // Draw focus feedback after the background quad.
+      ButtonHighlight();
+
       widget(icon, {
         source: ICON;
         color: select(HIGHLIGHTED, $ui.colorText, $ui.colorTextSecondary);
@@ -283,17 +285,24 @@ Creates media control buttons with consistent styling:
 Adds a scrollbar indicator to scrollable lists:
 
 ```view
+// Copied from Flat's theme.view. The padding belongs to the wrapper,
+// not slider_y; its order is [left, top, right, bottom].
 #define ScrollBar(TARGET, TOP_PAD=0, BOTTOM_PAD=0) {
-  widget(slider_y, {
-    bind(TARGET);
-    width: 4;
-    focusable: canScroll();
-    alpha: iir(canScroll(), 16);
-    padding: [TOP_PAD, 0, BOTTOM_PAD, 0];
-    
-    widget(quad, {
-      color: $ui.color1;
-      alpha: 0.8;
+  widget(container_x, {
+    filterConstraintX: true;
+    filterConstraintY: true;
+    padding: [0, TOP_PAD, 0, BOTTOM_PAD];
+    space(1);
+    widget(slider_y, {
+      id: "scrollbar";
+      bind(TARGET);
+      width: 0.6em;
+      focusable: canScroll();
+      alpha: iir(canScroll(), 16);
+      widget(container_x, {
+        padding: [0.2em, 0, 0.2em, 0];
+        widget(quad, { alpha: 0.6 + isHovered(); });
+      });
     });
   });
 }
@@ -313,7 +322,7 @@ ScrollBar("mylist");
 
 ### OSD Architecture
 
-The On-Screen Display (OSD) system provides an overlay interface for media playback controls and settings.
+The advanced example replaces Flat's main OSD menu; Flat still supplies playback, track selection, and settings pages. This is an overlay interface, not a second complete OSD implementation.
 
 #### Page State Management
 
@@ -367,35 +376,25 @@ widget(displacement, {
 
 ### OSD Main Menu
 
-The main menu provides navigation to all OSD features:
+The advanced overlay replaces Flat's main menu with the `osd/osd_main.view` fragment. It uses Flat's `SIDEBAR_ACTION` macro to enter pages that remain in Flat:
 
 ```view
-widget(container_y, {
-  width: 22em;
-  id: "osd_main";
-  
-  widget(list_y, {
-    id: "sidebar";
-    navWrap: true;
-    
-    SidebarAction(_("Subtitle settings"),
-                  "skin://icons/ic_subtitles_48px.svg",
-                  {
-                    $clone.osdpage = 2;
-                    focus("osd_settings_subs");
-                  });
-    
-    SidebarAction(_("Audio settings"),
-                  "skin://icons/ic_speaker_48px.svg",
-                  {
-                    $clone.osdpage = 3;
-                    focus("osd_settings_audio");
-                  });
-    
-    // ... more actions
-  });
-});
+SIDEBAR_ACTION(_("Choose subtitles"),
+               "skin://icons/ic_subtitles_48px.svg",
+               {
+                 $clone.osdpage = 100;
+                 focus("osd_subs");
+               });
+
+SIDEBAR_ACTION(_("Choose audio track"),
+               "skin://icons/ic_speaker_48px.svg",
+               {
+                 $clone.osdpage = 101;
+                 focus("osd_audio");
+               });
 ```
+
+The remaining entries use the same pattern for subtitle, audio, and video settings. The advanced overlay does not implement those settings pages itself.
 
 ### Settings Pages
 
@@ -500,21 +499,11 @@ onEvent(back, {
 
 ### Playdeck Architecture
 
-The playdeck provides media playback controls:
+Flat loads `playdecks/landscape/tracks.view` for audio; the advanced example overrides that one file and imports Flat's shared playdeck helper. Flat keeps its own video deck and media routing. The advanced example does not contain `playdeck_video.view`.
 
 ```view
-widget(container_y, {
-  hidden: iir(!$clone.showPlaydeck, 3) > 0.99;
-  alpha: iir($clone.showPlaydeck, 4);
-  
-  space(1);
-  
-  widget(loader, {
-    autohide: true;
-    source: select($clone.showPlaydeck,
-                  "skin://playdecks/playdeck_video.view", "");
-  });
-});
+// From advanced-skin/playdecks/landscape/tracks.view
+#import "skin://playdecks/playdeck_include.view"
 ```
 
 ### Progress Bar
@@ -522,36 +511,21 @@ widget(container_y, {
 Seekable progress bar with time display:
 
 ```view
-widget(container_z, {
+widget(slider_x, {
   height: 1em;
   focusable: true;
-  onEvent(activate, seekToTime($self.media.current.metadata.duration * (getMouseX() / getWidth())));
-  
-  widget(quad, {
-    color: $ui.colorSurface;
-    alpha: 0.5;
+  bind($core.media.current.currenttime);
+  max: $core.media.current.metadata.duration;
+  widget(quad, { width: 1em; });
+});
+
+widget(container_x, {
+  widget(label, {
+    caption: value2duration($core.media.current.currenttime);
   });
-  
-  widget(container_x, {
-    widget(quad, {
-      color: $ui.color1;
-      weight: $self.media.current.currenttime / $self.media.current.metadata.duration;
-    });
-    space(1 - $self.media.current.currenttime / $self.media.current.metadata.duration);
-  });
-  
-  widget(container_x, {
-    padding: [$ui.spacingSmall, $ui.spacingNormal];
-    
-    widget(label, {
-      caption: value2duration($self.media.current.currenttime);
-    });
-    
-    space(1);
-    
-    widget(label, {
-      caption: value2duration($self.media.current.metadata.duration);
-    });
+  space(1);
+  widget(label, {
+    caption: value2duration($core.media.current.metadata.duration);
   });
 });
 ```
@@ -561,26 +535,19 @@ widget(container_z, {
 Use the `PlaydeckButton` macro for consistent controls:
 
 ```view
-// Play/Pause
-PlaydeckButton(select($self.media.current.playstatus == "play",
-                     "skin://icons/ic_pause_48px.svg",
-                     "skin://icons/ic_play_arrow_48px.svg"),
-               select($self.media.current.playstatus == "play", _("Pause"), _("Play")),
-               deliverEvent($self.media.control, "playpause"),
-               true,
-               "pause-btn");
-
-// Previous
-PlaydeckButton("skin://icons/ic_skip_previous_48px.svg",
-               _("Previous"),
-               deliverEvent($self.media.control, "previousTrack"),
-               $self.media.canSkipBackward);
-
-// Next
-PlaydeckButton("skin://icons/ic_skip_next_48px.svg",
-               _("Next"),
-               deliverEvent($self.media.control, "nextTrack"),
-               $self.media.canSkipForward);
+// These calls match the audio deck in playdecks/landscape/tracks.view.
+AdvancedPlaydeckButton("audio-previous",
+                       "skin://icons/ic_skip_previous_48px.svg",
+                       deliverEvent($core.media.current.eventSink, "PreviousTrack"));
+AdvancedPlaydeckButton("audio-playpause",
+                       translate($core.media.current.playstatus,
+                                 "skin://icons/ic_pause_48px.svg",
+                                 "pause",
+                                 "skin://icons/ic_play_arrow_48px.svg"),
+                       deliverEvent($core.media.current.eventSink, "PlayPause"));
+AdvancedPlaydeckButton("audio-next",
+                       "skin://icons/ic_skip_next_48px.svg",
+                       deliverEvent($core.media.current.eventSink, "NextTrack"));
 ```
 
 ### Metadata Display
@@ -589,21 +556,17 @@ Show current media information:
 
 ```view
 widget(container_y, {
-  spacing: $ui.spacingSmall;
-  
+  spacing: 0.25em;
   widget(label, {
-    caption: $self.media.current.metadata.title;
-    size: $ui.fontSizeLarge;
-    color: $ui.colorText;
-    align: center;
+    caption: $core.media.current.metadata.title;
+    size: 1.25em;
+    color: 1;
   });
-  
   widget(label, {
-    caption: $self.media.current.metadata.artist;
-    size: $ui.fontSizeNormal;
-    color: $ui.colorTextSecondary;
-    align: center;
-    hidden: !$self.media.current.metadata.artist;
+    caption: $core.media.current.metadata.artist;
+    size: 0.9em;
+    color: $ui.color3;
+    hidden: isVoid($core.media.current.metadata.artist);
   });
 });
 ```
@@ -612,15 +575,21 @@ widget(container_y, {
 
 ### Popup Architecture
 
-Popups are loaded dynamically based on type:
+Flat's universe loads popup files from the skin root. The minimal example uses this same dynamic path and a visible fallback:
 
 ```view
 cloner($core.popups, loader, {
-  source: "popups/" + $self.type + ".view";
+  alt: "skin://popups/unknown.view";
+  source: "skin://popups/" + $self.type + ".view";
 });
 ```
 
+The advanced overlay overrides only `auth.view` and `message.view`; Flat supplies its other popup types.
+
 ### Authentication Dialog
+
+This layout is not a complete popup by itself. The advanced example adds a `widget(popup, ...)` wrapper, Back and click handlers, and Flat's popup backdrop and button macros; use `popups/auth.view` as the working source.
+The two actions below show the response contract:
 
 ```view
 widget(container_z, {
@@ -666,9 +635,18 @@ widget(container_z, {
           focusable: true;
         });
         
-        // Buttons
+        // This layout fragment needs a popup wrapper and real responses.
         widget(container_x, {
-          // Cancel and OK buttons
+          widget(container_z, {
+            focusable: true;
+            onEvent(activate, deliverEvent($self.eventSink, "Ok"));
+            widget(label, { caption: _("OK"); });
+          });
+          widget(container_z, {
+            focusable: true;
+            onEvent(activate, deliverEvent($self.eventSink, "Cancel"));
+            widget(label, { caption: _("Cancel"); });
+          });
         });
       });
     });
@@ -678,31 +656,39 @@ widget(container_z, {
 
 ### Message Dialog
 
+This is the dialog body pattern from `popups/message.view`. The real view also has the popup wrapper, Back handling, and Flat's `PopupBackdrop()`.
+
 ```view
-widget(container_z, {
-  // Icon based on message type
-  widget(icon, {
-    source: translate($self.type, "skin://icons/ic_info_48px.svg",
-                     "error", "skin://icons/ic_error_48px.svg",
-                     "warning", "skin://icons/ic_warning_48px.svg");
-    color: translate($self.type, $ui.color1,
-                    "error", $ui.colorError,
-                    "warning", $ui.colorWarning);
-  });
-  
-  // Message text
+onEvent(back, deliverEvent($self.eventSink, "cancel"));
+widget(container_y, {
   widget(label, {
+    caption: $self.title ?? _("Message");
+    size: 1.5em;
+    color: 1;
+  });
+  widget(label, {
+    align: center;
+    maxlines: 10;
     caption: $self.message;
-    wrap: true;
+    color: 1;
+  });
+  widget(container_x, {
+    align: center;
+    spacing: 1em;
+    homogenous: true;
+    popupButtonOK(deliverEvent($self.eventSink, "OK"), 0.5, !$self.ok);
+    popupButtonCancel(deliverEvent($self.eventSink, "Cancel"), 1.0, !$self.cancel);
   });
 });
 ```
 
 ## Notification System
 
+The advanced overlay does not replace notification rendering; Flat's universe and notification views continue to handle it. Do not treat the following generic sketch as a file from `advanced-skin`.
+
 ### Toast Notifications
 
-Display temporary messages:
+A notification view normally receives a node from the core and draws its text while that node is active:
 
 ```view
 cloner($core.notifications.nodes, container_z, {
@@ -751,12 +737,12 @@ cloner($core.clipboard.copyprogress, container_z, {
     widget(bar, {
       color1: $ui.color1;
       color2: $ui.color2;
-      fill: $self.progress;
+      fill: $self.completed / $self.total;
     });
   });
   
   widget(label, {
-    caption: fmt(_("Copying: %d%%"), $self.progress * 100);
+    caption: fmt(_("Copying %d files"), $self.files);
     align: center;
   });
 });
@@ -814,15 +800,113 @@ cloner($nav.pages, container_z, {
 
 ### Component Organization
 
-Organize components by function:
+The advanced directory is an overlay, so its tree lists only overrides and additions:
 
 ```
 advanced-skin/
-├── pages/           # Page types
-├── osd/             # OSD system
-├── playdecks/       # Media controls
-├── popups/          # Modal dialogs
-└── components/      # Reusable components
+├── advanced.view
+├── background.view
+├── components/sidebar.view
+├── osd/osd_main.view
+├── pages/home.view
+├── pages/directory.view
+├── playdecks/landscape/tracks.view
+├── popups/auth.view
+└── popups/message.view
+```
+
+Flat supplies `universe.view`, `theme.view`, icon assets, loading, settings rows, and the media pages not listed here. `background.view` replaces Flat's backdrop with a solid blue quad.
+
+## Traps we met
+
+### Put overlays in a layer
+
+A page loader and popup loader placed as siblings can draw in the wrong order. Put the page content and popup loader in a `layer`, as in the standalone example's `universe.view`.
+
+Wrong:
+```view
+cloner($nav.pages, loader, { source: "skin://pages/" + $self.model.type + ".view"; });
+cloner($core.popups, loader, { source: "skin://popups/" + $self.type + ".view"; });
+```
+
+Right:
+```view
+widget(layer, {
+  cloner($nav.pages, loader, {
+    source: "skin://pages/" + $self.model.type + ".view";
+  });
+  cloner($core.popups, loader, {
+    source: "skin://popups/" + $self.type + ".view";
+  });
+});
+```
+
+### Keep a focus target behind a popup
+
+If the underlying page has no focusable widget, a closed popup can remain drawn over it. Keep at least one real focusable target on the page; a service or directory row is enough.
+
+Wrong:
+```view
+widget(container_y, {
+  widget(label, { caption: _("Home"); });
+});
+```
+
+Right:
+```view
+widget(container_z, {
+  focusable: true;
+  onEvent(activate, navOpen($self.url, void, $self));
+  widget(label, { caption: $self.metadata.title; });
+});
+```
+
+### Pass navigation events directly
+
+`navOpen()` is an event expression. Hiding it in an action block prevents the navigation event from being delivered.
+
+Wrong:
+```view
+onEvent(activate, {
+  navOpen($self.url, void, $self);
+});
+```
+
+Right:
+```view
+onEvent(activate, navOpen($self.url, void, $self));
+```
+
+### Never use an unset modulo divisor
+
+A missing or zero divisor can crash Movian. Do not derive the divisor from an optional value without ensuring it exists and is non-zero first.
+
+Wrong:
+```view
+$clone.column = $clone.position % $self.columns;
+```
+
+Right, when the layout is four columns:
+```view
+$clone.column = $clone.position % 4;
+```
+
+### Do not nest dynamic styles
+
+Issue [#301](https://github.com/Buksa/movian/issues/301) documents a crash when one style inherits another dynamic style and both have computed properties.
+
+Wrong:
+```view
+style(NavText, { color: select(isNavFocused(), 1, 0.8); });
+style(ActionText, { style: "NavText"; size: $ui.fontSize; });
+```
+
+Right: define the needed dynamic values directly in one style:
+```view
+style(ActionText, {
+  color: select(isNavFocused(), 1, 0.8);
+  size: $ui.fontSize;
+});
 ```
 
 ## Best Practices
@@ -830,7 +914,7 @@ advanced-skin/
 ### Performance
 
 1. **Minimize Nested Containers**: Flatten widget hierarchies
-2. **Use filterConstraint**: Prevent unnecessary layout calculations
+2. **Use filterConstraint**: Stop content from resizing its parent
 3. **Optimize Animations**: Use `iir()` for smooth interpolation
 4. **Lazy Loading**: Load components only when needed
 
@@ -859,7 +943,7 @@ advanced-skin/
 
 ## Conclusion
 
-The advanced skin example demonstrates a complete, production-ready skin with all the features needed for a professional Movian theme. By following these patterns and best practices, you can create sophisticated, maintainable skins that provide an excellent user experience.
+The advanced example demonstrates how a small set of overlays can reuse Flat's shared universe, assets, widgets, and media pages. Treat its README and the current source files as the authority for what is included; do not assume the overlay is a complete, production-ready skin.
 
 For more information, see:
 - [Minimal Skin Guide](minimal-skin-guide.md) - Basic skin concepts

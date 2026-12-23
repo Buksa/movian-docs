@@ -128,64 +128,32 @@ Standalone view file examples demonstrating UI concepts.
 
 ## Skin Examples
 
-Complete skin implementations.
+Two teaching examples: a standalone minimal skin and an advanced overlay on Flat.
 
 ### Minimal Skin
 
 **Location**: `docs/ui/theming/examples/minimal-skin/`
 
-**Structure**:
-```
-minimal-skin/
-├── universe.view       # Root entry point
-├── theme.view         # Macro definitions
-├── background.view    # Background component
-├── loading.view       # Loading screen
-├── pages/            # Page templates
-│   ├── directory.view
-│   └── video.view
-└── README.md
-```
+**Structure**: The directory contains `universe.view`, background and loading views, home/directory/settings/video/fallback pages, typed list rows, popup views, and a README. It does not contain `theme.view`.
 
 **Features**:
-- Essential macros (ListItemBevel, PageHeader, BackButton)
-- Basic page templates
-- Simple navigation
-- Clean, minimal design
+- Standalone entry point and simple page routing
+- Typed directory and settings rows
+- Basic dialogs and focus feedback
+- No on-screen keyboard or full OSD
 
 ### Advanced Skin
 
 **Location**: `docs/ui/theming/examples/advanced-skin/`
 
-**Structure**:
-```
-advanced-skin/
-├── universe.view       # Root with full system integration
-├── theme.view         # Complete macro library
-├── background.view
-├── loading.view
-├── components/        # Reusable components
-│   └── sidebar.view
-├── pages/            # All page types
-├── osd/              # On-screen display
-│   └── osd_subs.view
-├── playdecks/        # Media player UI
-│   ├── playdeck_video.view
-│   └── playdeck_audio.view
-├── popups/           # Modal dialogs
-│   ├── auth.view
-│   ├── message.view
-│   └── filepicker.view
-└── README.md
-```
+**Structure**: The directory contains only overrides and additions: `advanced.view`, `background.view`, `components/sidebar.view`, `osd/osd_main.view`, `pages/home.view`, `pages/directory.view`, `playdecks/landscape/tracks.view`, two popup views, and a README. Flat supplies the rest.
 
 **Features**:
-- Complete macro system (11 macros)
-- OSD integration
-- Media player UI
-- Popup system
-- Notification system
-- Full navigation
+- A small header, focus, and sidebar-action macro set
+- An OSD main-menu overlay that reuses Flat pages
+- An audio-track playdeck override
+- Authentication and message popup overrides
+- Not a complete standalone skin or complete OSD
 
 ---
 

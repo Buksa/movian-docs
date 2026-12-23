@@ -780,8 +780,8 @@ python scripts/link-glossary-terms.py
 # Create task report
 python scripts/create-task-report.py --task 10.2
 
-# Generate skin template
-node tools/generate-skin-template.js --output /path/to/output
+# Generate a skin from the standalone example
+node tools/generate-skin-template.js sample-skin --output=/path/to/output
 ```
 
 #### Build Tools

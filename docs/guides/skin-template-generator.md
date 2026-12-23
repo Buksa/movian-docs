@@ -1,15 +1,15 @@
 # Skin Template Generator
 
-The Movian Skin Template Generator is a command-line tool that creates a new skin with proper `universe.view` structure based on your preferences. It automates the creation of all necessary files and directories, allowing you to start customizing your skin immediately.
+The Movian Skin Template Generator copies one of the checked-in skin examples into a new directory. It does not synthesize a new `universe.view`, edit colors, or add files beyond the selected example and, for an advanced overlay, the Flat skin.
 
 ## Overview
 
-The generator creates either a **minimal** or **advanced** skin template:
+The generator copies one of two examples:
 
-- **Minimal Template**: Basic skin with essential components (universe.view, theme.view, background, loading, and home page)
-- **Advanced Template**: Complete skin with OSD, playdecks, popups, and multiple page types
+- **Minimal** copies the standalone `docs/ui/theming/examples/minimal-skin/` directory. It includes a small but working set of page, row, and popup views; it has no `theme.view` or on-screen keyboard.
+- **Advanced** first copies `glwskins/flat/` from a Movian source checkout, then overlays `docs/ui/theming/examples/advanced-skin/`. The overlay supplies selected home, directory, sidebar, OSD, audio-playdeck, and popup views. Flat supplies the rest.
 
-Both templates follow Movian's skin architecture best practices and include proper macro definitions, global configuration, and component loading systems.
+Neither option generates files from form fields or color options. The copied example files are the source of truth.
 
 ## Installation
 
@@ -17,21 +17,18 @@ The generator is included in the Movian documentation repository under `tools/ge
 
 ### Requirements
 
-- **Node.js** (version 12 or higher)
-- Access to the movian-docs repository
+- Node.js available as `node`
+- A checkout of this documentation repository
 
 ### Verify Installation
 
+From the documentation repository root, inspect the available options:
+
 ```bash
-# Check Node.js version
-node --version
-
-# Navigate to movian-docs directory
-cd movian-docs
-
-# Test the generator
 node tools/generate-skin-template.js --help
 ```
+
+The shell and PowerShell wrappers pass their arguments through unchanged. For example, `./tools/generate-skin.sh my-skin --type=advanced --movian-source=/path/to/movian-source` uses the same options on Linux/macOS.
 
 ## Usage
 
@@ -48,20 +45,17 @@ node tools/generate-skin-template.js <skin-name> [options]
 node tools/generate-skin-template.js my-custom-skin
 ```
 
-**Generate an advanced skin:**
+**Generate an advanced overlay:** set `MOVIAN_SOURCE` to a source checkout containing `glwskins/flat` and pass it to the generator.
 ```bash
-node tools/generate-skin-template.js my-advanced-skin --type=advanced
+node tools/generate-skin-template.js my-advanced-skin --type=advanced --movian-source="$MOVIAN_SOURCE"
 ```
 
-**Generate with custom colors:**
-```bash
-node tools/generate-skin-template.js my-skin --color-primary=#ff0000 --color-secondary=#cc0000 --color-accent=#ffcccc
-```
-
-**Generate to a specific directory:**
+**Choose the parent directory:** `--output` is a parent path; the generator creates a new child directory named after the skin.
 ```bash
 node tools/generate-skin-template.js my-skin --output=../my-skins/
 ```
+
+**Change a color:** the generator has no color flags. Edit the copied example's `$ui.color1` value in `universe.view` (minimal) or the actual color in `advanced.view` (advanced).
 
 ### Using Shell Wrappers
 
@@ -90,12 +84,13 @@ chmod +x tools/generate-skin.sh
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `--type=TYPE` | Template type: `minimal` or `advanced` | `minimal` |
-| `--output=PATH` | Output directory path | `./generated-skins` |
-| `--color-primary=COLOR` | Primary color in hex format | `#4192ff` |
-| `--color-secondary=COLOR` | Secondary color in hex format | `#306cbe` |
-| `--color-accent=COLOR` | Accent color in hex format | `#c2ddff` |
-| `--help`, `-h` | Show help message | - |
+| `--type=TYPE` | Copy `minimal` or `advanced` | `minimal` |
+| `--output=PATH` | Parent directory for the new skin | `./generated-skins` |
+| `--movian-source=PATH` | Source root containing `glwskins/flat`; required for advanced | none |
+| `--help`, `-h` | Print usage and exit without generating files | - |
+
+The generator resolves a relative `--output` path from the directory where the command runs. The skin name is one directory name: letters, digits, underscores, and hyphens are accepted, but spaces and dots are rejected. The destination must not already exist; the parent directory is created when needed.
+Do not pass `--movian-source` for a minimal output; the generator rejects that combination.
 
 ## Template Types
 
@@ -105,72 +100,51 @@ The minimal template includes:
 
 ```
 my-skin/
-├── README.md              # Installation and customization guide
-├── universe.view          # Main entry point and global configuration
-├── theme.view             # Macro definitions (ListItemBevel, PageHeader, BackButton)
-├── background.view        # Background component
-├── loading.view           # Loading screen
-└── pages/
-    └── home.view          # Simple home page
+├── README.md
+├── universe.view
+├── background.view
+├── loading.view
+├── pages/                 # home, directory, settings, video, unknown
+├── items/list/            # action, bool, default, multiopt, separator, string
+└── popups/                # auth, filepicker, message, resume, textDialog, unknown
 ```
 
 **Best for:**
-- Learning Movian skin development
-- Creating simple, focused skins
-- Quick prototyping
-- Understanding core skin architecture
+- Learning how pages, rows, and popup views fit together
+- Starting a small skin with an existing set of screens
+- Exploring one real view at a time
 
-**Features:**
-- Essential macros (ListItemBevel, ListItemHighlight, BackButton, PageHeader)
-- Global configuration with color scheme
-- Page system with navigation
-- Loading indicators
-- Volume overlay
-- Notification system
+**Limits:**
+- No shared `theme.view` macro library or on-screen keyboard
+- Does not include every Movian page or OSD screen
+- Start a custom skin with `movian --skin <path>`; it is not added to Settings' built-in skin list
 
 ### Advanced Template
 
-The advanced template includes everything from the minimal template plus:
+The advanced template is not built on top of the minimal template. It copies Flat and then overlays only the files in `advanced-skin/`:
 
 ```
 my-skin/
-├── ... (all minimal template files)
-├── pages/
-│   ├── home.view          # Home page
-│   ├── directory.view     # Directory listing
-│   └── video.view         # Video playback page
-├── popups/
-│   ├── message.view       # Message dialog
-│   ├── auth.view          # Authentication dialog
-│   └── filepicker.view    # File picker dialog
-├── playdecks/
-│   ├── playdeck_video.view # Video player controls
-│   └── playdeck_audio.view # Audio player controls
-├── osd/
-│   ├── osd_main.view      # Main OSD menu
-│   ├── osd_settings.view  # Settings macro definitions
-│   ├── osd_subs.view      # Subtitle track selection
-│   ├── osd_audio.view     # Audio track selection
-│   ├── osd_settings_subs.view   # Subtitle settings
-│   ├── osd_settings_audio.view  # Audio settings
-│   └── osd_settings_video.view  # Video settings
-└── components/
-    └── sidebar.view       # Reusable sidebar component
+├── universe.view          # Copied from Flat
+├── theme.view             # Copied from Flat
+├── icons/                 # Copied from Flat
+├── pages/                 # Flat pages plus home.view and directory.view overrides
+├── items/                 # Flat row views
+├── popups/                # Flat popups plus auth.view and message.view overrides
+├── playdecks/             # Flat decks plus landscape/tracks.view override
+├── osd/                   # Flat OSD plus osd_main.view override
+└── components/sidebar.view
 ```
 
 **Best for:**
-- Production-ready skins
-- Complete UI customization
-- Media-rich applications
-- Advanced theming projects
+- Studying how a small overlay reuses Flat's existing views and assets
+- Replacing selected pages and dialogs without copying their implementations by hand
+- Exploring an audio-track playdeck and the main OSD menu
 
-**Additional Features:**
-- Complete OSD system with settings pages
-- Media player controls (playdecks) for video and audio
-- Popup dialogs for user interaction
-- Multiple page types (home, directory, video)
-- Reusable components
-- Advanced macro library
+**Limits:**
+- It is an overlay, not a standalone skin; keep the copied Flat files
+- It does not provide every OSD, playdeck, popup, or row view
+- Do not describe it as production-ready without testing your own changes
 
 ## Generated Files
 
@@ -178,113 +152,88 @@ my-skin/
 
 The main entry point that sets up:
 
-- **Global Configuration**: UI variables, color scheme, orientation detection
-- **Event Handlers**: System info, media stats, back navigation
-- **Global Styles**: Page container effects, text styling
-- **Component Loading**: Background, loading screen, pages, popups
-- **System Integrations**: Navigation, notifications, volume control
+- **Global Configuration**: UI sizing and color values
+- **Event Handlers**: the example toggles system-info and media-info state
+- **Component Loading**: background, loading indicator, pages, and popups
+- **Core UI**: audio line and notification handling
+- **Fallbacks**: unknown page and popup views
 
 **Key Features:**
 ```view
-// Color scheme (customizable via CLI)
-$ui.color1 = "#4192ff";  // Primary color
-$ui.color2 = "#306cbe";  // Secondary color
-$ui.color3 = "#c2ddff";  // Accent color
+// From minimal-skin/universe.view
+$ui.color1 = "#4192ff";
+$ui.color2 = "#306cbe";
+$ui.color3 = "#c2ddff";
 
-// Page system with automatic loading
-cloner($nav.pages, container_z, {
-  widget(loader, {
-    source: "skin://pages/" + $self.model.type + ".view";
-  });
+cloner($nav.pages, loader, {
+  noInitialTransform: true;
+  alt: "skin://pages/unknown.view";
+  source: "skin://pages/" + $self.model.type + ".view";
 });
 
-// Volume overlay with mute indicator
-// Notification system
-// Loading indicators
+cloner($core.popups, loader, {
+  alt: "skin://popups/unknown.view";
+  source: "skin://popups/" + $self.type + ".view";
+});
 ```
 
 ### theme.view
 
-Macro definitions for consistent UI patterns:
-
-- **ListItemBevel()**: Subtle shadow effect for list items
-- **ListItemHighlight()**: Hover/focus highlighting
-- **BackButton(ENABLED, EVENT)**: Consistent back navigation
-- **PageHeader(TITLE)**: Standardized page headers
-
-**Advanced template adds:**
-- **GridItemBevel()**: Grid item shadows
-- **GridItemHighlight()**: Grid focus effects
-- **ScrollBar(TARGET)**: Scrollbar component
-- **SearchBar(URLPREFIX)**: Search interface
-- **SIDEBAR_ACTION()**: Sidebar navigation items
-- **OSD_SETTINGS_MENU()**: Settings page layout
+The minimal example does not include `theme.view`; its page and row files contain their own widgets. The advanced overlay's `advanced.view` imports Flat's `theme.view` and defines `AdvancedHeader()`, `AdvancedFocus()`, and `AdvancedSidebarAction()`. Its OSD uses Flat macros, and `OSD_SETTINGS_MENU()` belongs to Flat's `osd/osd_settings.view`, not to the example's macro file.
 
 ### background.view
 
-Simple gradient background with optional image support:
+The minimal example uses the current page's backdrop when present and falls back to a gradient; the advanced overlay replaces Flat's background with a solid blue quad. These are the actual opening lines from the standalone view:
 
 ```view
 widget(container_z, {
-  widget(quad, {
-    color: 0.05;
+  widget(backdrop, {
+    source: $nav.currentpage.model.metadata.background ??
+      $nav.currentpage.glw.background ??
+      $core.glw.background ??
+      "pixmap:gradient:30,30,30:10,10,10";
+    zoffset: -1500;
+    alpha: iir(1 - $ui.fullwindow, 4);
+    maxIntensity: 0.4;
   });
-  
-  // Optional: Add pattern or image
-  // widget(image, {
-  //   source: "skin://images/background.png";
-  //   alpha: 0.1;
-  // });
 });
 ```
 
 ### loading.view
 
-Loading screen with spinner and text:
+The standalone example uses Movian's `throbber` widget and displays the current loading status, bitrate, and optional I/O details. This abbreviated excerpt is copied from `minimal-skin/loading.view`:
 
 ```view
-widget(container_z, {
-  widget(quad, {
-    color: 0;
-    alpha: 0.7;
-  });
-  
-  widget(container_y, {
-    align: center;
-    
-    widget(icon, {
-      source: "dataroot://res/svg/spinner.svg";
-      size: 4em;
-      color: $ui.color1;
-    });
-    
-    widget(label, {
-      caption: _("Loading...");
-    });
-  });
+widget(throbber, {
+});
+
+widget(label, {
+  align: center;
+  caption: $nav.currentpage.model.loadingStatus;
+  bold: true;
+});
+
+cloner($nav.currentpage.model.io.infoNodes, container_x, {
+  spacing: 0.5em;
+  widget(label, { caption: $self.title + ":"; });
+  widget(label, { caption: $self.info; });
 });
 ```
 
 ### README.md
 
-Each generated skin includes a comprehensive README with:
-
-- Installation instructions for all platforms
-- Directory structure overview
-- Customization guide
-- Color scheme configuration
-- Links to documentation resources
+The generator copies the README from the selected example along with its views. The minimal README documents a standalone folder; the advanced README explains the Flat overlay and the source checkout it needs. Neither README is synthesized from generator options.
 
 ## Workflow
 
 ### 1. Generate Skin
 
 ```bash
-# Choose your template type
+# Minimal: copies the standalone example
 node tools/generate-skin-template.js my-skin --type=minimal
 
-# Or for advanced
-node tools/generate-skin-template.js my-skin --type=advanced
+# Advanced: requires a Movian source checkout with glwskins/flat
+node tools/generate-skin-template.js my-skin --type=advanced --movian-source=/path/to/movian-source
 ```
 
 ### 2. Review Generated Files
@@ -298,60 +247,39 @@ Check the structure and review the generated files.
 
 ### 3. Customize
 
-**Edit colors in universe.view:**
+**Edit an existing color or title first.** In the minimal copy, change a color in `universe.view` or the Home caption in `pages/home.view`; these lines are from the example:
+
 ```view
-$ui.color1 = "#ff0000";  // Change to red
-$ui.color2 = "#cc0000";
-$ui.color3 = "#ffcccc";
+$ui.color1 = "#4192ff";
+caption: _("Home");
 ```
 
-**Add custom macros in theme.view:**
+Then press F5 in Movian. For the advanced overlay, change the literal header color in `advanced.view` or the caption passed to `AdvancedHeader()` from `pages/home.view`.
+
+To add a page, copy the nearest working file and its row-loader pattern. The minimal directory page uses this exact routing pattern:
+
 ```view
-#define MyCustomButton(CAPTION) {
-  widget(container_z, {
-    height: 2em;
-    ListItemBevel();
-    ListItemHighlight();
-    focusable: true;
-    
-    widget(label, {
-      caption: CAPTION;
-      align: center;
-    });
-  });
-}
+cloner($self.model.nodes, loader, {
+  alt: "skin://items/list/default.view";
+  source: "skin://items/list/" + $self.type + ".view";
+});
 ```
 
-**Create new pages:**
-```bash
-# Create a new page type
-touch pages/settings.view
-```
+Do not create an empty page file and assume it will be reachable: the core must open that page type, and the universe must load a matching `pages/<type>.view`.
 
 ### 4. Test in Movian
 
-**Copy to Movian skins directory:**
+A custom skin is not installed through a skins directory or selected from Settings. Start the generated folder directly:
 
 ```bash
-# Linux
-cp -r my-skin ~/.hts/movian/skins/
-
-# macOS
-cp -r my-skin ~/Library/Application\ Support/Movian/skins/
-
-# Windows (PowerShell)
-Copy-Item -Recurse my-skin $env:APPDATA\Movian\skins\
+movian --skin "$PWD/generated-skins/my-skin"
 ```
 
-**Restart Movian and select your skin:**
-1. Open Movian
-2. Go to Settings → User Interface → Skin
-3. Select your skin from the list
-4. Restart Movian if necessary
+For an advanced skin, the folder must contain both Flat and the overlay; the generator does both copies when `--movian-source` is provided.
 
 ### 5. Iterate
 
-Make changes to your skin files and reload in Movian to see the results. Movian may require a restart to pick up changes to certain files like `universe.view`.
+After changing a view, press F5 (`ReloadUI`) to reload the UI, including `universe.view`. If a page is blank, press F4 and copy the first `GLW ... Error` line before editing more files.
 
 ## Customization Guide
 
@@ -360,82 +288,51 @@ Make changes to your skin files and reload in Movian to see the results. Movian 
 Edit the color variables in `universe.view`:
 
 ```view
-// Warm color scheme
-$ui.color1 = "#ff6b35";  // Orange
-$ui.color2 = "#f7931e";  // Amber
-$ui.color3 = "#ffd700";  // Gold
-
-// Cool color scheme
-$ui.color1 = "#00bcd4";  // Cyan
-$ui.color2 = "#0097a7";  // Dark cyan
-$ui.color3 = "#b2ebf2";  // Light cyan
-
-// Dark theme
-$ui.color1 = "#bb86fc";  // Purple
-$ui.color2 = "#3700b3";  // Dark purple
-$ui.color3 = "#cf6679";  // Pink
+// Existing values from minimal-skin/universe.view.
+// Change one value, press F5, and look at the same page.
+$ui.color1 = "#4192ff";
+$ui.color2 = "#306cbe";
+$ui.color3 = "#c2ddff";
 ```
 
 ### Adding Custom Macros
 
-Define new macros in `theme.view`:
+The minimal example has no `theme.view`. If working on the advanced overlay, its `advanced.view` defines this focus treatment:
 
 ```view
-// Custom card component
-#define Card(CONTENT) {
-  widget(container_z, {
-    widget(quad, {
-      color: 0.1;
-      alpha: 0.8;
-    });
-    
-    widget(border, {
-      color: $ui.color1;
-      border: 2;
-    });
-    
-    widget(container_y, {
-      padding: [1em, 1em];
-      CONTENT;
-    });
+#define AdvancedFocus() {
+  widget(quad, {
+    fhpSpill: true;
+    color: $ui.color1;
+    alpha: 0.12 * isHovered() + 0.32 * isNavFocused();
   });
 }
-
-// Usage in pages
-Card({
-  widget(label, {
-    caption: "This is a card";
-  });
-});
 ```
+
+Use the macro inside a focusable widget, as the example does. Do not copy it alone without its import of Flat's `theme.view` and the assets needed by the rest of the overlay.
 
 ### Creating New Pages
 
 Create a new file in `pages/` directory:
 
 ```view
-// pages/settings.view
-#import "skin://theme.view"
-
+// From minimal-skin/pages/directory.view
 widget(container_y, {
-  style: "PageContainer";
-  
-  PageHeader(_("Settings"));
-  
+  padding: 1em;
+  spacing: 0.5em;
+
+  widget(label, {
+    caption: $self.model.metadata.title ?? _("Directory");
+    size: 1.5em;
+  });
+
   widget(list_y, {
-    padding: [2em, 2em];
-    
-    // Settings items here
-    widget(container_z, {
-      height: 3em;
-      ListItemBevel();
-      ListItemHighlight();
-      focusable: true;
-      
-      widget(label, {
-        padding: [1em, 0];
-        caption: _("General Settings");
-      });
+    id: "directory";
+    navWrap: true;
+    spacing: 0.2em;
+    cloner($self.model.nodes, loader, {
+      alt: "skin://items/list/default.view";
+      source: "skin://items/list/" + $self.type + ".view";
     });
   });
 });
@@ -443,27 +340,18 @@ widget(container_y, {
 
 ### Adding Images and Icons
 
-Create an `images/` directory and reference images:
-
-```view
-widget(image, {
-  source: "skin://images/logo.png";
-  width: 10em;
-  height: 10em;
-});
-```
+A `skin://` path is relative to the skin root. The minimal example does not include an `icons/` or `images/` directory, so copy the asset into the generated folder before referencing it. The advanced output contains Flat's icons because the generator copies Flat first. Check the exact filename under `icons/`; a syntactically valid view can still reference a missing image.
 
 ### Customizing Animations
 
 Adjust animation speeds using the `iir()` function:
 
 ```view
-// Slower fade
-alpha: iir($condition, 2);  // Slower (higher number = slower)
-
-// Faster fade
-alpha: iir($condition, 8);  // Faster (lower number = faster)
+// From minimal-skin/background.view
+alpha: iir(1 - $ui.fullwindow, 4);
 ```
+
+`iir()` smooths a changing value. Start with the expression already used in the copied skin and adjust only the second argument after observing the result.
 
 ## Troubleshooting
 
@@ -483,13 +371,13 @@ brew install node
 # Download installer from nodejs.org
 ```
 
-**Error: Directory already exists**
-```bash
-# Remove existing directory
-rm -rf generated-skins/my-skin
+**Error: Output already exists**
 
-# Or choose a different name
+The generator refuses to overwrite an existing skin directory. Choose another skin name or another output parent; inspect any old output before removing it.
+
+```bash
 node tools/generate-skin-template.js my-skin-v2
+node tools/generate-skin-template.js my-skin --output=./other-skins
 ```
 
 **Error: Invalid skin name**
@@ -501,84 +389,53 @@ node tools/generate-skin-template.js "my skin"       # ✗ Invalid (spaces)
 node tools/generate-skin-template.js my.skin         # ✗ Invalid (dots)
 ```
 
-### Skin Installation Issues
+### Starting and debugging the skin
 
-**Skin not appearing in Movian**
-1. Verify the skin is in the correct directory
-2. Check that `universe.view` exists in the skin root
-3. Restart Movian completely
-4. Check Movian logs for errors
+**Movian still shows a built-in skin**
 
-**Skin loads but appears broken**
-1. Check for syntax errors in view files
-2. Verify all referenced files exist
-3. Check that macro imports are correct
-4. Review Movian logs for specific errors
+A custom skin is not added to the Settings skin list. Start the exact output folder with `movian --skin /full/path/to/skin`. Confirm that the folder contains `universe.view`; an advanced output must also contain the Flat files it overlays.
 
-**Colors not applying**
-1. Verify hex color format: `#RRGGBB`
-2. Check that colors are defined before use
-3. Ensure color variables use `$ui.color1` format
+**The screen is empty or a popup is missing**
+
+1. Press F4 and copy the first `GLW ... Error` line.
+2. Check that the named file and its imports exist in the output.
+3. Compare the failed view with the corresponding example or Flat view.
+4. Press F5 and repeat the same navigation action.
+
+**A color change is not visible**
+
+Check that you edited a value actually used by the current page. Minimal uses the values in `universe.view`; the advanced header/background also contain literal colors in their own view files.
 
 ## Advanced Usage
 
 ### Batch Generation
 
-Generate multiple skins with different color schemes:
+Generate separate copies by choosing a different skin name each time. The generator does not accept color values; edit the copied files after generation.
 
 ```bash
-#!/bin/bash
-# generate-color-variants.sh
-
-colors=(
-  "red:#ff0000:#cc0000:#ffcccc"
-  "blue:#0000ff:#0000cc:#ccccff"
-  "green:#00ff00:#00cc00:#ccffcc"
-)
-
-for color in "${colors[@]}"; do
-  IFS=':' read -r name primary secondary accent <<< "$color"
-  node tools/generate-skin-template.js "my-skin-$name" \
-    --color-primary="$primary" \
-    --color-secondary="$secondary" \
-    --color-accent="$accent"
-done
+node tools/generate-skin-template.js blue-minimal
+node tools/generate-skin-template.js green-minimal
 ```
 
 ### Custom Template Modifications
 
-Modify the generator script to add your own templates:
-
-```javascript
-// In generate-skin-template.js
-
-// Add custom macro
-function generateCustomMacro() {
-  return `
-#define MyMacro(PARAM) {
-  // Your custom macro code
-}
-`;
-}
-
-// Append to theme.view generation
-function generateThemeView(skinName) {
-  return baseTheme + generateCustomMacro();
-}
-```
+The examples are the source of truth, so customize the example files rather than editing a generated string in the generator. A change to `docs/ui/theming/examples/minimal-skin/` affects minimal output; a change to `advanced-skin/` affects the overlay output. Keep the generator's copy behavior small and add or update a test when changing it.
 
 ### Integration with Build Systems
 
 Use the generator in automated workflows:
 
 ```javascript
-// package.json
 {
   "scripts": {
-    "generate-skin": "node tools/generate-skin-template.js",
-    "build-skin": "npm run generate-skin my-skin && npm run copy-assets"
+    "generate-skin": "node tools/generate-skin-template.js"
   }
 }
+```
+
+Run the script with npm's argument separator:
+```bash
+npm run generate-skin -- my-skin --type=minimal
 ```
 
 ## Best Practices
@@ -595,12 +452,12 @@ Use the generator in automated workflows:
 - Keep related components together
 - Use subdirectories for organization (pages/, popups/, osd/)
 - Name files descriptively: `video.view` not `v.view`
-- Group similar macros in theme.view
+- Keep minimal-skin row patterns in their typed `items/list/` files; its source has no `theme.view`
 
 ### Color Schemes
 
-- Define all colors in universe.view
-- Use semantic naming: `$ui.color1` (primary), `$ui.color2` (secondary)
+- Minimal-skin's blue values are in `universe.view`
+- Advanced-skin's header and background use literal colors in `advanced.view` and `background.view`
 - Test colors on different displays
 - Consider accessibility (contrast ratios)
 
@@ -621,32 +478,147 @@ Use the generator in automated workflows:
 
 ## Examples
 
-### Example 1: Minimal Red Theme
+### Example 1: Copy the standalone example
 
 ```bash
-node tools/generate-skin-template.js red-minimal \
-  --type=minimal \
-  --color-primary=#ff0000 \
-  --color-secondary=#cc0000 \
-  --color-accent=#ffcccc
+node tools/generate-skin-template.js my-skin --type=minimal
+movian --skin "$PWD/generated-skins/my-skin"
 ```
 
-### Example 2: Advanced Dark Theme
+### Example 2: Copy Flat and overlay the advanced example
 
 ```bash
-node tools/generate-skin-template.js dark-advanced \
-  --type=advanced \
-  --color-primary=#bb86fc \
-  --color-secondary=#3700b3 \
-  --color-accent=#cf6679
+node tools/generate-skin-template.js my-overlay \
+  --type=advanced --movian-source=/path/to/movian-source
+movian --skin "$PWD/generated-skins/my-overlay"
 ```
 
-### Example 3: Custom Output Directory
+### Example 3: Choose another output parent
 
 ```bash
-node tools/generate-skin-template.js my-skin \
-  --output=/path/to/movian/skins/
+node tools/generate-skin-template.js my-skin --output=../my-skins
+movian --skin "$PWD/../my-skins/my-skin"
 ```
+
+## Verify the copied skin
+
+The generator copies files; it does not prove that Movian can load them. Use both the repository test and a live run:
+
+1. Run `make test` from the documentation repository root. This includes the generator's template-copy test.
+2. Start the output with `movian --skin <absolute-path>`.
+3. Visit Home, open a directory, and open a popup. A passing parser check alone does not prove these screens render.
+4. If the screen is blank, press F4 and use the first `GLW ... Error` line to find the view or import that failed.
+
+Minimal output can run without a Movian source tree. Advanced output requires the matching source tree so the Flat base files are present.
+
+## A beginner's path from copy to change
+
+Choose the output by what you want to learn:
+
+- Choose `minimal` when you want a complete folder that can start by itself and exposes page, row, and popup files directly.
+- Choose `advanced` when you want to change a few Flat screens while keeping Flat's other screens and assets.
+- Do not choose `advanced` as if it were a larger standalone copy. Its output includes the Flat base because the overlay alone is incomplete.
+
+Generate a new output in an empty parent directory:
+
+```bash
+node tools/generate-skin-template.js my-skin --output=./generated-skins
+```
+
+The result is `./generated-skins/my-skin`. The name is a single directory name, not a path; use `--output` to choose the parent. If the result already exists, the generator stops rather than overwriting files.
+
+Start the generated skin with an absolute path:
+
+```bash
+movian --skin "$PWD/generated-skins/my-skin"
+```
+
+A custom path is not added to Movian's built-in Settings skin list. If Movian starts in Flat, check the exact argument and verify that `universe.view` is at the root of the path you passed.
+
+For the first edit, change a value with an obvious effect. In the minimal example, `$ui.color1` is used for focus and other accents; `pages/home.view` passes the Home caption. Save, press F5, and compare the same screen before and after. Do not change several unrelated views before confirming the first one.
+
+For the advanced overlay, start with a visible color in `advanced.view` or `background.view`, or edit the caption in `pages/home.view`. Keep the Flat source folder in the generated output; removing it will break imports, icons, or routes that the overlay intentionally reuses.
+
+## What the copy test checks
+
+The generator's test runs from the existing `scripts/test_templates.js` test file. It generates a minimal copy and compares the copied files and bytes with the example. It also makes a small Flat fixture, generates the advanced output, confirms Flat-only files remain, and confirms the advanced example files overwrite or add their intended paths.
+
+The reference check inspects `#import`, `source`, and `alt` paths in view files. It checks `skin://` targets and relative paths against the generated skin and checks dynamic `skin://` directory prefixes have files beneath them. It does not prove every GLW expression is valid or that a screen is visible; use a live run for that.
+
+Run the repository's test target after changing the generator, its wrappers, or either example:
+
+```bash
+make test
+```
+
+Do not replace this check with `mdev check views` alone. That command checks parsing, not which view is loaded or whether a popup action responds.
+
+## Ask for help with evidence
+
+If a generated screen is empty, do not start by rewriting the whole view. Press F4 and copy the first `GLW ... Error` line. It usually identifies the exact view and line that failed. Then inspect the output copy and the matching source file under `docs/ui/theming/examples/`; for an advanced skin, also check the Flat file or asset named by the error.
+
+When asking an AI for help, include:
+
+1. The exact first `GLW ... Error` line.
+2. The full path to the generated view file and a short surrounding code block.
+3. The generator command you ran and whether you selected `minimal` or `advanced`.
+4. The screen and action that produced the error.
+
+This keeps a missing copied file separate from a parser error or a route that never selected the view.
+
+## Follow one route in the copied skin
+
+In the minimal output, `universe.view` selects a page file by `model.type`. If the current page is a directory, the loader selects `pages/directory.view`; the file name is not an arbitrary label.
+
+```view
+cloner($nav.pages, loader, {
+  alt: "skin://pages/unknown.view";
+  source: "skin://pages/" + $self.model.type + ".view";
+});
+```
+
+The directory view then selects a row file for each node type. Keep the fallback path: an unfamiliar row type can still show its title instead of making the list disappear.
+
+```view
+cloner($self.model.nodes, loader, {
+  alt: "skin://items/list/default.view";
+  source: "skin://items/list/" + $self.type + ".view";
+});
+```
+
+Popup files use a separate loader and are selected by popup type. The minimal example supplies `unknown.view` so an unhandled popup stays visible and can be dismissed. A button needs an event response, not only a label; check `popups/message.view` when adding another response.
+
+```view
+cloner($core.popups, loader, {
+  alt: "skin://popups/unknown.view";
+  source: "skin://popups/" + $self.type + ".view";
+});
+```
+
+The advanced output retains Flat's own universe and route loaders. Its overlay replaces selected files at the same relative path, such as `pages/home.view`, and adds `components/sidebar.view`. It does not need a second `universe.view`.
+
+## Check the copied directory
+
+Use a clean parent directory for an example run. The generator refuses to overwrite a child path that already exists.
+
+```bash
+mkdir -p generated-skins
+node tools/generate-skin-template.js sample-minimal \
+  --output=./generated-skins
+test -f ./generated-skins/sample-minimal/universe.view
+```
+
+For an advanced output, verify both the Flat base and an overlay file exist:
+
+```bash
+node tools/generate-skin-template.js sample-advanced \
+  --type=advanced --movian-source=/path/to/movian-source \
+  --output=./generated-skins
+test -f ./generated-skins/sample-advanced/universe.view
+test -f ./generated-skins/sample-advanced/components/sidebar.view
+```
+
+Replace `/path/to/movian-source` with a source checkout containing `glwskins/flat`. The generator copies Flat first, then copies the overlay over it. For a beginner, the copied README in each output is the safest next step: it explains which files are supplied and how to start that exact skin.
 
 ## Resources
 
@@ -665,12 +637,7 @@ To improve the generator:
 3. Test your changes
 4. Submit a pull request
 
-Suggestions for improvements:
-- Additional template types
-- More customization options
-- Better error handling
-- Interactive mode with prompts
-- Template validation
+When proposing a generator change, keep the two example directories as the source of truth, preserve existing CLI behavior unless the help and this page change with it, and cover copied references in `scripts/test_templates.js`.
 
 ## License
 

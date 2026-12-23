@@ -4,24 +4,41 @@ This guide walks through creating a minimal but functional Movian skin, explaini
 
 ## Overview
 
-A minimal Movian skin requires:
+A skin needs a `universe.view` entry point. This example is standalone and includes more than the minimum so that you can browse, open settings, play test media, and answer common dialogs:
 
-1. **Entry point** (`universe.view`) - Root configuration and layout
-2. **Macro definitions** (`theme.view`) - Reusable UI components
-3. **Background component** (`background.view`) - Visual backdrop
-4. **Loading screen** (`loading.view`) - Loading state indicator
-5. **At least one page** (`pages/home.view`) - Content display
+1. `universe.view` - Routes page and popup types, loads the background and loading view, and draws the audio line and notifications.
+2. `background.view` and `loading.view` - Backdrop and loading status.
+3. `pages/` - Home, directory, settings, video, and unknown-page views.
+4. `items/list/` - Short rows for setting and directory item types.
+5. `popups/` - Message, text, auth, file picker, resume, and unknown popup views.
 
 ## File Structure
 
 ```
 minimal-skin/
-├── universe.view          # Main entry point
-├── theme.view             # Macro definitions
-├── background.view        # Background component
-├── loading.view           # Loading screen
-└── pages/
-    └── home.view          # Home page
+├── universe.view
+├── background.view
+├── loading.view
+├── pages/
+│   ├── home.view
+│   ├── directory.view
+│   ├── settings.view
+│   ├── video.view
+│   └── unknown.view
+├── items/list/
+│   ├── action.view
+│   ├── bool.view
+│   ├── default.view
+│   ├── multiopt.view
+│   ├── separator.view
+│   └── string.view
+└── popups/
+    ├── auth.view
+    ├── filepicker.view
+    ├── message.view
+    ├── resume.view
+    ├── textDialog.view
+    └── unknown.view
 ```
 
 ## Core Components
@@ -36,36 +53,36 @@ The `universe.view` file is the root of your skin. Movian loads this file first 
 ```view
 // UI sizing and layout
 $ui.sizeOffset = 4;
-$ui.xmargin = select($ui.aspect > 1, $ui.width / 100, 0.2em);
-$ui.orientation = select($ui.aspect > 1, "landscape", "portrait");
-
-// Color scheme
-$ui.color1 = "#4192ff";  // Primary color
-$ui.color2 = "#306cbe";  // Secondary color
-$ui.color3 = "#c2ddff";  // Accent color
+$ui.color1 = "#4192ff";
+$ui.color2 = "#306cbe";
+$ui.color3 = "#c2ddff";
 ```
 
-**Event Handlers:**
+**Page and popup layers:** The standalone example puts both loaders inside a `layer`, so a popup is drawn above a page and can take focus. This is copied from `minimal-skin/universe.view`:
+
 ```view
-// Global keyboard/remote shortcuts
-onEvent(sysinfo, {
-  toggle($ui.sysinfo);
+cloner($nav.pages, loader, {
+  noInitialTransform: true;
+  alt: "skin://pages/unknown.view";
+  source: "skin://pages/" + $self.model.type + ".view";
 });
 
-onEvent(mediastats, {
-  toggle($ui.mediainfo);
+cloner($core.popups, loader, {
+  alt: "skin://popups/unknown.view";
+  source: "skin://popups/" + $self.type + ".view";
 });
 ```
 
-**Style Definitions:**
-```view
-// Define global styles that apply to specific widget types
-style(PageContainer, {
-  alpha: 1 - iir(clamp(getLayer(), 0, 1), 4) * 0.9;
-});
+**Focus feedback:** A named style only affects a widget that uses `style: "Name"`. The minimal example uses a local quad in each focusable row instead of global styles. This is the real row pattern from `pages/home.view`:
 
-style(NavSelectedText, {
-  color: select(isNavFocused(), 1, 0.8);
+```view
+widget(container_z, {
+  focusable: true;
+  onEvent(activate, navOpen($self.url, void, $self));
+  widget(quad, {
+    color: $ui.color1;
+    alpha: select(isNavFocused(), 0.8, 0.15);
+  });
 });
 ```
 
@@ -78,160 +95,55 @@ widget(loader, {
 
 // Load loading indicator
 widget(loader, {
-  hidden: iir($nav.currentpage.model.loading, 8) < 0.001;
+  hidden: !$nav.currentpage.model.loading;
   source: "loading.view";
 });
 ```
 
 **Page System:**
 ```view
-// The page system manages navigation between different views
-widget(playfield, {
-  cloner($nav.pages, container_z, {
-    widget(loader, {
+// The page system uses the unknown view when no matching page file exists.
+widget(layer, {
+  widget(playfield, {
+    cloner($nav.pages, loader, {
+      alt: "skin://pages/unknown.view";
       source: "skin://pages/" + $self.model.type + ".view";
     });
   });
+  cloner($core.popups, loader, {
+    alt: "skin://popups/unknown.view";
+    source: "skin://popups/" + $self.type + ".view";
+  });
 });
 ```
 
-### 2. theme.view - Macro Definitions
+### 2. Page and row views
 
-The `theme.view` file defines reusable UI macros that ensure consistent styling across your skin.
-
-#### Essential Macros
-
-**ListItemBevel() - Visual Depth**
-
-Creates a subtle 3D effect for list items:
+The standalone example has no `theme.view`; it uses short files for page types, popup types, and settings rows. The directory and settings pages load a row file by item type and fall back to `default.view`:
 
 ```view
-#define ListItemBevel() {
-  widget(container_y, {
-    filterConstraintY: true;
-    filterConstraintX: true;
-    
-    // Light line on top
-    widget(quad, {
-      height: 1;
-      alpha: 0.15;
-    });
-    
-    space(1);
-    
-    // Dark line on bottom
-    widget(quad, {
-      height: 1;
-      color: 0;
-      alpha: 0.15;
-    });
-  });
-}
-```
-
-**Usage:**
-```view
-widget(container_z, {
-  ListItemBevel();
-  // Your content here
+cloner($self.model.nodes, loader, {
+  alt: "skin://items/list/default.view";
+  source: "skin://items/list/" + $self.type + ".view";
 });
 ```
 
-**ListItemHighlight() - Interactive Feedback**
+A row that can be activated is a focusable `container_z` with a focus-colored quad. For example, `items/list/default.view` shows the item's title and opens its URL when one exists. Do not add a macro import just to use these rows; they are already selected by the page loader.
 
-Highlights items on hover and focus:
-
-```view
-#define ListItemHighlight() {
-  widget(quad, {
-    fhpSpill: true;
-    additive: true;
-    alpha: 0.1 * isHovered() + 0.2 * isNavFocused();
-  });
-}
-```
-
-**Key Features:**
-- `fhpSpill: true` - Allows the highlight to extend beyond parent bounds
-- `additive: true` - Uses additive blending for a glow effect
-- `isHovered()` - Returns 1 when mouse is over the widget
-- `isNavFocused()` - Returns 1 when widget has keyboard/remote focus
-
-**BackButton() - Navigation**
-
-Creates a consistent back button:
-
-```view
-#define BackButton(ENABLED=true, EVENT=event("back")) {
-  widget(container_y, {
-    align: center;
-    width: 4em;
-    clickable: $ui.pointerVisible || ($ui.touch && ENABLED);
-    alpha: iir($ui.pointerVisible || ($ui.touch && ENABLED), 4);
-    onEvent(activate, EVENT);
-    navFocusable: false;
-    
-    widget(icon, {
-      color: 0.5 + iir(isHovered(), 4);
-      size: 2em;
-      source: "dataroot://res/svg/Left.svg";
-    });
-  });
-}
-```
-
-**Parameters:**
-- `ENABLED` - Whether the button is enabled (default: true)
-- `EVENT` - Event to trigger on activation (default: back event)
-
-**PageHeader() - Standardized Headers**
-
-Creates a page header with title and back button:
-
-```view
-#define PageHeader(TITLE) {
-  widget(container_z, {
-    height: 3em;
-    zoffset: 10;
-    
-    widget(quad, {
-      color: 0;
-      alpha: 0.2;
-    });
-    
-    widget(label, {
-      padding: [3em, 0];
-      align: center;
-      caption: TITLE;
-      size: 1.5em;
-    });
-    
-    widget(container_x, {
-      hidden: !$nav.canGoBack;
-      BackButton();
-      space(1);
-    });
-  });
-}
-```
-
-**Usage:**
-```view
-PageHeader(_("Home"));
-```
+The separate advanced example has `advanced.view`, which imports Flat's `theme.view` and defines `AdvancedHeader()`, `AdvancedFocus()`, and `AdvancedSidebarAction()`. If you copy a macro from Flat, copy its imports and referenced assets too. In particular, a copied BackButton needs `skin://icons/ic_chevron_left_48px.svg` from Flat's `icons/` directory; `dataroot://res/svg/Left.svg` is not a valid asset here.
 
 ### 3. background.view - Visual Backdrop
 
 The background component provides the visual backdrop for your skin:
 
 ```view
+// From minimal-skin/background.view
 widget(container_z, {
   widget(backdrop, {
     source: $nav.currentpage.model.metadata.background ??
       $nav.currentpage.glw.background ??
       $core.glw.background ??
       "pixmap:gradient:30,30,30:10,10,10";
-
     zoffset: -1500;
     alpha: iir(1 - $ui.fullwindow, 4);
     maxIntensity: 0.4;
@@ -286,6 +198,13 @@ widget(container_y, {
         caption: fmt(_("%d kb/s"), $nav.currentpage.model.io.bitrate);
       });
     });
+
+    // Additional loading details, as in minimal-skin/loading.view
+    cloner($nav.currentpage.model.io.infoNodes, container_x, {
+      spacing: 0.5em;
+      widget(label, { caption: $self.title + ":"; color: 0.6; });
+      widget(label, { caption: $self.info; });
+    });
   });
 });
 ```
@@ -298,62 +217,21 @@ widget(container_y, {
 
 ### 5. pages/home.view - Content Page
 
-The home page displays available services in a grid:
+The home page displays service titles in a vertical list. This is copied from `minimal-skin/pages/home.view`:
 
 ```view
-#import "skin://theme.view"
-
-widget(container_z, {
-  widget(layer, {
-    widget(clip, {
-      widget(container_z, {
-        widget(array, {
-          id: "main";
-          
-          clipOffsetTop: 3em;
-          scrollThresholdTop: 3em;
-          
-          margin: [$ui.xmargin, 0em];
-          
-          // Grid layout
-          childTilesX: $ui.aspect > 1 ? 5 : 2;
-          childTilesY: 4;
-
-          // Service items
-          cloner($core.services.stable, container_z, {
-            focusable: true;
-            ListItemHighlight();
-            onEvent(activate, navOpen($self.url, void, $self));
-
-            widget(container_y, {
-              spacing: 0.5em;
-              padding: 0.5em;
-
-              widget(displacement, {
-                scaling: [1,1,1] - [0.11,0.1,0] * iir(isPressed(), 4, true);
-                
-                widget(icon, {
-                  source: $self.icon ?? "dataroot://res/svg/Settings.svg";
-                  saturation: iir(isPressed(), 4, true) * 0.66;
-                  size: 3em;
-                });
-              });
-
-              widget(label, {
-                align: center;
-                caption: $self.title;
-                size: 1.2em;
-              });
-            });
-          });
-        });
-      });
+widget(list_y, {
+  id: "services";
+  navWrap: true;
+  cloner($core.services.stable, container_z, {
+    height: 3em;
+    focusable: true;
+    onEvent(activate, navOpen($self.url, void, $self));
+    widget(quad, {
+      color: $ui.color1;
+      alpha: select(isNavFocused(), 0.8, 0.15);
     });
-  });
-
-  widget(container_y, {
-    align: top;
-    PageHeader(_("Home"));
+    widget(label, { caption: $self.title ?? _("Service"); });
   });
 });
 ```
@@ -394,19 +272,21 @@ alpha: iir($condition, 4);
 ```
 
 - **First parameter**: Target value (0 or 1, or any expression)
-- **Second parameter**: Speed (higher = slower, 4 is a good default)
-- **Third parameter** (optional): Absolute mode (true/false)
+- **Second parameter**: Speed (lower values react faster; higher values react more slowly)
+- **Third parameter** (optional): Spring mode (true rises immediately and falls smoothly)
 
 **Examples:**
 ```view
-// Fade in/out
-alpha: iir($visible, 4);
+// Lower value reacts faster
+alpha: iir($visible, 2);
 
-// Smooth color transition
-color: iir(isHovered(), 4);
+// Higher value reacts more slowly
+color: iir(isHovered(), 8);
 
-// Smooth scaling
-scaling: [1,1,1] * (1 + 0.1 * iir(isNavFocused(), 4));
+// Scaling belongs on a displacement widget.
+widget(displacement, {
+  scaling: [1,1,1] * (1 + 0.1 * iir(isNavFocused(), 4));
+});
 ```
 
 ### 2. Conditional Display
@@ -484,7 +364,7 @@ widget(icon, {
 
 ### 5. Data Binding with Cloner
 
-The `cloner` widget creates instances from data:
+The `cloner()` function creates instances from data:
 
 ```view
 cloner($core.services.stable, container_z, {
@@ -505,121 +385,222 @@ cloner($core.services.stable, container_z, {
 
 ### 1. Create Skin Directory
 
-Create your skin in the Movian skins directory:
+Create a folder anywhere and start Movian with its absolute path. From the documentation repository root, the example commands are:
 
-**Linux:**
-```bash
-mkdir -p ~/.hts/movian/skins/minimal-skin
-```
-
-**Windows:**
-```
-%APPDATA%\Movian\skins\minimal-skin\
+```sh
+cp -a docs/ui/theming/examples/minimal-skin ./my-skin
+movian --skin "$PWD/my-skin"
 ```
 
-**macOS:**
-```bash
-mkdir -p ~/Library/Application\ Support/Movian/skins/minimal-skin
-```
+The built-in Settings list contains Flat and Old only; a copied custom skin is not added there.
 
 ### 2. Copy Files
 
-Copy all the view files to your skin directory:
-- `universe.view`
-- `theme.view`
-- `background.view`
-- `loading.view`
-- `pages/home.view`
+The command above copies the complete example, including its page, row, and popup views. Do not leave out `items/list/` or `popups/`: `universe.view` loads them by type.
 
 ### 3. Activate Skin
 
-1. Start Movian
-2. Go to Settings → User Interface → Skin
-3. Select "minimal-skin"
-4. Restart Movian
+F5 reloads the UI after a view edit. For a clean run, start Movian with `--skin "$PWD/my-skin"` again.
 
 ### 4. Debugging
 
-**Enable debug logging:**
-1. Press `Ctrl+D` (or equivalent) to open debug menu
-2. Enable "GLW debug" to see widget tree
-3. Check console for error messages
+**Read the log:** Press F4 to open the log window. If the screen is empty, start with the first `GLW ... Error` line; it identifies a view file and line. Fix that error before changing unrelated layout. To print a container's layout while debugging, add `debug: true;` to that container and inspect the Movian console output.
 
 **Common issues:**
 - **Syntax errors**: Check for missing braces, semicolons
 - **Missing files**: Verify file paths and names
-- **Layout issues**: Use `widget(border, {})` to visualize boundaries
+- **Layout issues**: Use `widget(linebox, {})` to draw a visible boundary
 
 ## Customization
 
 ### Changing Colors
 
-Edit `universe.view`:
+The standalone example currently sets blue colors in `universe.view`. Change these values to a color you can recognize:
 ```view
 $ui.color1 = "#ff4192";  // Pink
 $ui.color2 = "#be3068";  // Dark pink
 $ui.color3 = "#ffc2dd";  // Light pink
 ```
 
-### Adding New Macros
+### Adding a Shared Macro
 
-Edit `theme.view`:
+The standalone example has no `theme.view`. Its shared pattern is a view-local row; the advanced overlay keeps its small macros in `advanced.view` and imports Flat's theme macros. This is the actual focus macro from `advanced.view`:
+
 ```view
-#define MyCustomButton(CAPTION, ACTION) {
-  widget(container_z, {
-    focusable: true;
-    onEvent(activate, ACTION);
-    ListItemHighlight();
-    
-    widget(label, {
-      padding: [1em, 0.5em];
-      caption: CAPTION;
-    });
+#define AdvancedFocus() {
+  widget(quad, {
+    fhpSpill: true;
+    color: $ui.color1;
+    alpha: 0.12 * isHovered() + 0.32 * isNavFocused();
   });
 }
 ```
 
+Use it only in a skin that also imports the advanced example's `advanced.view`; it is not available in the standalone minimal skin.
+
 ### Creating New Pages
 
-Create `pages/list.view`:
-```view
-#import "skin://theme.view"
+Create `pages/<type>.view` only when the core sends that page type. For a directory-like page, copy the list and fallback pattern from `pages/directory.view`:
 
-widget(container_z, {
-  widget(layer, {
-    widget(list_y, {
-      cloner($self.model.nodes, container_z, {
-        focusable: true;
-        ListItemHighlight();
-        onEvent(activate, navOpen($self.url));
-        
-        widget(label, {
-          padding: [1em, 0.5em];
-          caption: $self.title;
-        });
-      });
-    });
+```view
+widget(container_y, {
+  padding: 1em;
+  spacing: 0.5em;
+  widget(label, {
+    caption: $self.model.metadata.title ?? _("Directory");
+    size: 1.5em;
   });
-  
-  widget(container_y, {
-    align: top;
-    PageHeader($self.model.metadata.title);
+  widget(list_y, {
+    id: "directory";
+    navWrap: true;
+    spacing: 0.2em;
+    cloner($self.model.nodes, loader, {
+      alt: "skin://items/list/default.view";
+      source: "skin://items/list/" + $self.type + ".view";
+    });
   });
 });
 ```
 
+Keep the `alt` fallback. If an item type has no matching row, Movian can still show the title and URL using `items/list/default.view`.
+
 ## Next Steps
 
-To create a complete skin, add:
+This example already has home, directory, settings, video, and common popup views. To extend it without confusing example code with the minimal implementation:
 
-1. **More page types**: list, grid, video, settings, directory
-2. **Navigation menu**: Sidebar or top navigation bar
-3. **Media controls**: Playdeck for audio/video playback
-4. **OSD system**: On-screen display for video settings
-5. **Popup dialogs**: Authentication, messages, file picker
-6. **Custom graphics**: Icons, backgrounds, textures
-7. **Advanced animations**: Transitions, effects, transformations
+1. Add one page type only after checking the type from the current page model.
+2. Reuse a row view or add one item-specific file under `items/list/`.
+3. Overlay Flat's sidebar, icons, OSD, and playdeck when you need those features.
+4. Add an on-screen keyboard only with the keyboard view and its related popup handling.
+5. Use a shared macro file only after two or more views genuinely need the same behavior.
+6. Keep a visible focus quad next to every navigable control.
+7. Test the new page or control in Movian before documenting it as working.
 
+## Follow one interaction from data to screen
+
+The files are small on purpose. Trace one interaction before adding a new abstraction:
+
+1. `universe.view` asks for `skin://pages/<type>.view`. The current page's `model.type` is the suffix.
+2. `pages/directory.view` and `pages/settings.view` ask for a row view based on each node's `type`.
+3. A focusable row paints a quad using `isNavFocused()` and handles Activate with `navOpen()` or a setting-specific event.
+4. Popup views receive an `eventSink`; they send `"OK"`, `"Cancel"`, or another documented response back to the core.
+
+For example, an item row opens the selected item's URL:
+
+```view
+focusable: true;
+onEvent(activate, navOpen($self.url, void, $self));
+```
+
+A dialog action returns a response instead of navigating:
+
+```view
+focusable: true;
+onEvent(activate, deliverEvent($self.eventSink, "OK"));
+```
+
+A popup also sends a cancellation response on Back:
+
+```view
+onEvent(back, deliverEvent($self.eventSink, "cancel"));
+```
+
+Keep these event names as they are in the core contract. Changing capitalization or replacing an event with a URL can make a dialog stay open even though the button looks pressed.
+
+## Settings rows are small delegates
+
+`pages/settings.view` does not implement every setting widget. It loads `items/list/<type>.view` and falls back to `items/list/default.view`. That keeps each row short and lets the same row be used in another list.
+
+- `bool.view` binds the value and changes it when activated.
+- `multiopt.view` opens the option list and sends the selected value to the setting.
+- `string.view` displays a focusable text field.
+- `action.view` runs an action rather than editing a value.
+- `separator.view` is a label/divider and is not focusable.
+
+When adding a row, copy the shape of the closest existing item view. Keep a focusable widget's visible quad and its Activate handler together; otherwise the remote can move to an item without showing what will activate.
+
+## Popup and file request behavior
+
+`universe.view` chooses a popup file from the core popup's `type`, just as it chooses a page from `model.type`. The `unknown.view` fallback helps distinguish an unsupported type from a missing route. `message.view`, `auth.view`, and `textDialog.view` all answer through their `eventSink`; they are not ordinary pages.
+
+A file request is a core popup. To test the view, make a temporary copy of the skin and add a focusable `text` widget with `dirRequest: true` or `fileRequest: true` to its home page. Activate the text field, select a directory or file, and check that the popup closes with the selected URL in the field. Do not keep a test-only field in this example.
+
+The minimal skin has no on-screen keyboard. In a remote-only session, Activate focuses an ordinary text field but does not bring up a keyboard; arbitrary text entry is therefore not available in this example. A file request is still usable with the remote because the core picker provides its own list and focus handling.
+
+## Change and check one thing at a time
+
+From the repository root, copy the example to a new directory and start Movian with that directory as the `--skin` path. Then:
+
+1. Change one color in `universe.view` or one caption in the page you are testing.
+2. Press F5 to reload the UI.
+3. Look at that same page and compare it with the previous result.
+4. If it is blank, press F4 and copy the first `GLW ... Error` line. The file and line in that message are more useful than a screenshot alone.
+5. Fix the named source file, reload, and check the same action again.
+
+If asking an AI for help, provide the exact error line, the full path of the view that failed, and a small surrounding code block. Do not ask it to invent an API call from the error text alone; compare the call with a working view in this example or with the Flat source.
+
+A screenshot proves what rendered, not that every control works. For a button or setting, also activate it and confirm the expected visible change or log response. For a popup, check both the visible state and its close/response path.
+## Common screen symptoms
+
+### The wrong page appears
+
+Read the page title and inspect the type used by the page loader. The file name must match the type: `pages/directory.view` is selected for a page whose type is `directory`. If no file matches, `pages/unknown.view` is used deliberately. Do not rename the fallback to hide a bad route.
+
+### The list is empty
+
+Check that the page uses the model it owns. In a page view, `$self.model.nodes` is the collection to clone. Check that the page has a loader for each row type and that its `alt` path points to `items/list/default.view`. A missing row type should still show the fallback title.
+
+### Activate does nothing
+
+Find the focused row and read its `onEvent(activate, ...)` handler. For a directory item, the example uses `navOpen($self.url, void, $self)`. For a setting, copy the event used by the matching row in `items/list/`; do not substitute a navigation event.
+
+### The popup stays open
+
+The popup's buttons must deliver a response to `$self.eventSink`. A label that says “OK” is not an action by itself. Keep the core response string from the matching popup type, then press Back and confirm the cancellation response too.
+
+### The focus is hard to see
+
+The row that owns focus should draw the focus quad in the same container as the `focusable` property. Use `isNavFocused()` on the quad and check the focused state in the live picture. A mouse hover color is not proof that remote focus is visible.
+
+### A file chooser does not appear
+
+The `text` widget needs `dirRequest: true` or `fileRequest: true`, and it must receive focus before Activate. The picker is opened by the core; it is not the same as an ordinary string field. Test it in a temporary copy so the tutorial's home screen stays small.
+
+## A short live checklist
+
+Use a remote control and check the screen, not only the syntax checker:
+
+1. Open Home and move focus between two services; the highlight must move with it.
+2. Activate a service and confirm the directory page has a title and selectable rows.
+3. Open Settings and change a boolean or choice; confirm the displayed value changes.
+4. Open a message and use both OK and Cancel; check that each closes the popup.
+5. Open a text dialog and note that this example has no on-screen keyboard.
+6. Start video and check that the image remains visible behind the low control strip.
+7. Press Back from a nested page and confirm that navigation returns to the previous page.
+8. Open F4 and scan for `GLW ... Error` after visiting the routes.
+
+`mdev check views` checks syntax only. It does not prove that a loader selected the intended file, that a control has visible focus, or that the response returned to Movian.
+## Keep the two examples separate
+
+The standalone skin and the advanced overlay have different roots. `minimal-skin/universe.view` is included and selects its own pages and popups. `advanced-skin` has no universe file; it is copied over Flat, whose universe and shared resources remain in place.
+
+Do not import `skin://theme.view` into the standalone example unless you also add that file and its dependencies. The advanced example's `advanced.view` imports Flat's theme, and some of its macros call Flat macros such as `BackButton()`. Copying only one macro file can therefore leave an unresolved macro or icon.
+
+For a quick decision:
+
+- Use the minimal example when you want a small folder you can start directly with `--skin`.
+- Use the advanced example when you want to replace selected parts of Flat without rebuilding its entire universe.
+- In either case, open the F4 log after a screen fails to load. A missing `skin://` path and an unsupported widget expression are different errors; fix the exact one reported.
+## Compare a reference view before adding code
+
+A directory listing does not prove a view is reachable. Start at `universe.view`, follow its `source:` path, and check the exact file selected from the page or popup type. A file can pass `mdev check views` and still never be loaded.
+
+For an imported helper, verify both the import and its dependencies. `skin://name.view` starts at the skin root; a relative `common.view` is resolved beside its importer. Keep the first version small and copy the corresponding call from a working page or popup.
+
+When a view depends on a resource from Flat, the standalone example must include that resource. The advanced example can use it because the Flat skin is copied first.
+## A note on syntax checks
+
+A syntax check answers whether a view parses. A live check answers whether Movian selected that view, drew its widgets, and returned the expected event. Use both after changing a route or popup, and keep screenshots of the screens that establish the behavior.
 ## Reference
 
 - **Full example**: See `movian-docs/docs/ui/theming/examples/minimal-skin/`
@@ -629,12 +610,12 @@ To create a complete skin, add:
 
 ## Summary
 
-A minimal Movian skin requires:
+The engine starts from `universe.view`; this standalone example also supplies background and loading views, page and popup fallbacks, and typed list rows. Start it with `movian --skin <path>`. The skin is small enough to explore one view at a time, but it deliberately leaves the on-screen keyboard and full OSD to the reader.
 
 1. **universe.view** - Entry point with global configuration
-2. **theme.view** - Reusable macro definitions
+2. **No theme.view here** - The standalone example uses row-local widgets; advanced-skin imports Flat's theme.view
 3. **background.view** - Visual backdrop
 4. **loading.view** - Loading state indicator
-5. **pages/home.view** - At least one content page
+5. **pages/** - Home, directory, settings, video, and unknown-page views
 
-With these components and the essential patterns (macros, animations, data binding, focus handling), you have a solid foundation for creating custom Movian skins.
+These components form a standalone teaching skin. It has page routing, dialogs, focus feedback, and binding, but no shared macro library or on-screen keyboard.

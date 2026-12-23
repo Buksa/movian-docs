@@ -1,105 +1,34 @@
-# Minimal Skin Example
+# Minimal skin example
 
-This is a minimal working skin for Movian that demonstrates the essential components and macro patterns needed to create a functional custom skin.
+A small standalone Movian skin for learning the view-file layout. It has a home page, directory and settings lists, simple video and audio UI, and basic dialogs. It is intentionally plain: it has no full OSD, no advanced media controls, and no on-screen keyboard.
 
-## Overview
+## Try it
 
-This minimal skin includes:
+Run these commands from the root of a checkout of this documentation repository. The destination must not already exist.
 
-- **Core structure**: `universe.view` (entry point) and `theme.view` (macro definitions)
-- **Essential macros**: `ListItemBevel()`, `PageHeader()`, `BackButton()`
-- **Basic components**: background, loading screen, and a simple home page
-- **Minimal styling**: Basic color scheme and layout
-
-## File Structure
-
-```
-minimal-skin/
-├── README.md              # This file
-├── universe.view          # Main entry point and global configuration
-├── theme.view             # Macro definitions
-├── background.view        # Background component
-├── loading.view           # Loading screen
-└── pages/
-    └── home.view          # Simple home page example
+```sh
+cp -a docs/ui/theming/examples/minimal-skin ./my-skin
+movian --skin "$PWD/my-skin"
 ```
 
-## Key Concepts Demonstrated
+A custom skin is selected at startup with `--skin <path>`. It does not appear in Movian's Settings skin list; that list contains only the built-in Flat and Old skins. To use this example from the generator instead, see `docs/guides/skin-template-generator.md`.
 
-### 1. Entry Point (universe.view)
+## What each file does
 
-The `universe.view` file is the root of the skin. It:
-- Sets up global UI variables and color scheme
-- Defines global event handlers
-- Loads the background component
-- Manages the page system with navigation
-- Shows loading indicators
+- `universe.view` is the entry point. It loads the background, page views, popup views, loading view, audio line, and notifications. The `layer` keeps pages and popups in the right focus order.
+- `background.view` draws the page's backdrop; `loading.view` shows loading status and optional bitrate details.
+- `pages/home.view` lists services. `pages/directory.view` and `pages/settings.view` load a row view for each item type. `pages/video.view` displays video, title, progress, and a Play/Pause control. `pages/unknown.view` names an unsupported page and offers a Home action.
+- `items/list/action.view`, `bool.view`, `default.view`, `multiopt.view`, `separator.view`, and `string.view` draw settings and directory rows. `default.view` is the fallback for an unfamiliar item type.
+- `popups/message.view`, `textDialog.view`, `auth.view`, `filepicker.view`, and `resume.view` handle the corresponding core dialogs. `popups/unknown.view` keeps an unfamiliar dialog visible and dismissible.
 
-### 2. Macro System (theme.view)
+## Make a first change
 
-The `theme.view` file defines reusable UI macros:
-- **`ListItemBevel()`**: Adds subtle shadow effects to list items
-- **`PageHeader(TITLE)`**: Creates a standardized page header with back button
-- **`BackButton()`**: Provides consistent back navigation
+For a color, edit `$ui.color1` in `universe.view`. For a title, edit `caption: _("Home");` in `pages/home.view`. Press F5 to reload the UI or restart Movian with the same `--skin` path to see the change.
 
-### 3. Component Loading
+## Text input and limits
 
-Components are loaded dynamically using the `loader` widget:
-```view
-widget(loader, {
-  source: "background.view";
-});
-```
+Text fields are focusable, but this skin does not include Flat's on-screen keyboard. In the tested remote-only flow, Activate focuses a text field but does not open a keyboard; the remote user cannot enter arbitrary new text through this skin. A hardware keyboard can still be used, or copy Flat's keyboard views and their dependencies into the skin.
 
-### 4. Page System
+## If a screen is empty
 
-Pages are managed through the navigation system:
-```view
-cloner($nav.pages, container_z, {
-  widget(loader, {
-    source: "skin://pages/" + $self.model.type + ".view";
-  });
-});
-```
-
-## Installation
-
-To use this minimal skin in Movian:
-
-1. Copy the `minimal-skin` directory to your Movian skins directory:
-   - **Linux**: `~/.hts/movian/skins/`
-   - **Windows**: `%APPDATA%\Movian\skins\`
-   - **macOS**: `~/Library/Application Support/Movian/skins/`
-
-2. Restart Movian
-
-3. Go to Settings → User Interface → Skin and select "Minimal Skin"
-
-## Customization
-
-This minimal skin serves as a starting point. You can customize it by:
-
-1. **Changing colors**: Edit the `$ui.color1`, `$ui.color2`, `$ui.color3` variables in `universe.view`
-2. **Adding macros**: Define new macros in `theme.view` for reusable UI patterns
-3. **Creating pages**: Add new page types in the `pages/` directory
-4. **Enhancing components**: Extend `background.view` or `loading.view` with more features
-
-## Next Steps
-
-To create a more complete skin, consider adding:
-
-- Additional page types (list, grid, video, settings)
-- Navigation sidebar or menu system
-- Media player controls (playdeck)
-- On-screen display (OSD) for video playback
-- Popup dialogs (authentication, messages, file picker)
-- Custom icons and graphics
-- Advanced animations and transitions
-
-See the full Movian documentation for more details on creating complete skins.
-
-## Reference
-
-This minimal skin is based on patterns from the official "flat" skin. For more advanced examples, study:
-- `movian/glwskins/flat/` - Complete reference implementation
-- Movian documentation - Comprehensive theming guide
+Open the log with F4 and read the first `GLW ... Error` line. It gives the failing view and line. Check that the named file exists and that the syntax matches a working view nearby; when asking an AI for help, include that exact log line and the small surrounding code block. After fixing it, press F5 or restart with `--skin`.
