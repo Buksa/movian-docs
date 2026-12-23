@@ -331,7 +331,7 @@ function createBrowsePage(page, apiEndpoint) {
 }
 ```
 
-The in-flight flag prevents overlapping page loads, and a short final page disables further pagination.
+The in-flight flag prevents overlapping page loads, and a short final page disables further pagination. If the first answer arrives almost at once (from the cache or a local server), the list may not be on screen yet and the first `haveMore(true)` is lost: scrolling then loads nothing. In that case call `page.haveMore(true)` once more from `setTimeout()` about half a second after the first batch.
 
 **Benefits**:
 - Loads the first page before requesting more items
@@ -837,11 +837,12 @@ function cacheData(key, data) {
 
 #### Event Listener Cleanup
 
-`page.onEvent()` registers an action handler and returns no subscription handle. Its internal property subscription is destroyed with the page. Action names are case-sensitive.
+`page.onEvent()` registers a handler for events sent to the page's `eventSink` and returns no subscription handle. Its internal property subscription is destroyed with the page. Names are case-sensitive. The standard skin does not send key presses such as `Activate` or `Play` there: your own view must send the event with `deliverEvent()`. To run code when the user selects a row, use `page.appendAction(title, callback)`.
 
 ```javascript
 function setupPage(page) {
-    page.onEvent('Activate', function() {
+    // Your own view sends it: deliverEvent($self.eventSink, "refresh")
+    page.onEvent('refresh', function() {
         // Handler code
     });
 }
@@ -851,7 +852,7 @@ Release subscriptions created separately from `page.onEvent()` according to the 
 
 `page.onEvent()` is scoped to the page root. A native property subscription attached elsewhere has a different lifetime; do not expect it to be cancelled just because a route stops being visible.
 
-Use the action spelling reported by Movian, including capitalization. For a separately created subscription, retain its handle and destroy it when the observed property or owning resource is done.
+For a separately created subscription, retain its handle and destroy it when the observed property or owning resource is done.
 
 ### Optimize String Operations
 
@@ -1355,5 +1356,3 @@ Prefer a simpler implementation when the measured difference is insignificant. R
 - Documentation and offline fixture checks: `make test` (there is no separate performance test suite)
 
 ---
-
-

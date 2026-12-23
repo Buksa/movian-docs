@@ -83,6 +83,8 @@ page.asyncPaginator = loader;
 loader();
 ```
 
+If the first answer arrives almost at once (from the cache or a local server), the list may not be on screen yet and the first `haveMore(true)` is lost: scrolling then loads nothing. In that case call `page.haveMore(true)` once more from `setTimeout()` about half a second after the first batch.
+
 ## UI Performance
 
 ### Minimize Updates

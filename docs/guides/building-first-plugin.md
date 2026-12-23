@@ -64,16 +64,16 @@ new page.Route("^myfirst:(.*)$", function(page, action) {
     page.metadata.icon = Plugin.path + "logo.png";
     
     // Add some sample items
-    page.appendItem("http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", "video", {
+    page.appendItem("https://media.w3.org/2010/05/bunny/trailer.mp4", "video", {
         title: "Sample Video 1",
-        icon: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",
-        description: "Big Buck Bunny sample video"
+        icon: "https://media.w3.org/2010/05/bunny/poster.png",
+        description: "Big Buck Bunny trailer"
     });
 
-    page.appendItem("http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4", "video", {
+    page.appendItem("https://media.w3.org/2010/05/sintel/trailer.mp4", "video", {
         title: "Sample Video 2",
-        icon: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg",
-        description: "Elephants Dream sample video"
+        icon: "https://media.w3.org/2010/05/sintel/poster.png",
+        description: "Sintel trailer"
     });
     
     page.loading = false;
@@ -96,7 +96,8 @@ movian -p /path/to/my-first-plugin
 ### Method 2: ZIP Package
 
 ```bash
-# Create ZIP file
+# Create the ZIP file from the folder above the plugin
+cd ..
 zip -r my-first-plugin.zip my-first-plugin/
 
 # Open the ZIP in Movian: browse to the file and select it, or

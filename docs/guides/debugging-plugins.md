@@ -214,7 +214,7 @@ var page = require('movian/page');
 // Register once, then open it:  movian -d -p /path/to/plugin test:video
 new page.Route("test:video", function(page) {
   page.type = "directory";
-  page.appendItem("http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+  page.appendItem("https://media.w3.org/2010/05/bunny/trailer.mp4",
                   "video", { title: "Test Video" });
   page.loading = false;
 });

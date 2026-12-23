@@ -479,4 +479,3 @@ kvstore.set(canonicalUrl, 'plugin', 'ignoreHistory', true);
 - **История:** `bindPlayInfo` связывает элемент с историей в KVStore
 - **Привязка истории:** Для нестандартного URL передавайте `item.root` и стабильный `canonicalUrl`
 - **KVStore интеграция:** `canonicalUrl` используется как ключ для доступа к истории воспроизведения в KVStore
-
