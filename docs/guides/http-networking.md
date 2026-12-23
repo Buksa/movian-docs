@@ -2,14 +2,16 @@
 
 Comprehensive guide to HTTP and networking in Movian plugins.
 
+Code blocks below are fragments, not standalone plugins; supply route-specific values such as `url`, `page`, `username`, and `password` in the surrounding plugin.
+
 ## Overview
 
 Movian provides robust HTTP client functionality for:
-- API requests
-- Content fetching
-- Authentication
-- File downloads
-- Streaming
+- API requests (GET, POST and other methods)
+- Fetching pages and JSON
+- Authentication via request headers
+
+The whole response body is loaded into memory; video streams are opened by the player from the item URL, not through `movian/http`.
 
 ## Basic HTTP Requests
 
@@ -54,39 +56,36 @@ http.request(url, {}, function(err, response) {
 ## Request Options
 
 ```javascript
-http.request(url, {
+var response = http.request(url, {
     method: 'GET',              // HTTP method
-    headers: {                  // Custom headers
-        'User-Agent': 'Movian Plugin',
-        'Authorization': 'Bearer ' + token
+    args: {page: 1},            // query string, escaped by Movian
+    headers: {                  // custom headers
+        'User-Agent': 'Movian Plugin'
     },
-    timeout: 30000,             // Timeout in ms
-    compression: true,          // Enable compression
-    caching: true              // Enable caching
+    compression: true,          // ask for gzip
+    noFail: true,               // return 4xx/5xx responses instead of throwing
+    cacheTime: 120              // cache for at least 120 seconds; never for per-user requests
 });
 ```
 
 ## Error Handling
 
 ```javascript
-http.request(url, {}, function(err, response) {
+http.request(url, {noFail: true}, function(err, response) {
     if (err) {
-        if (err.code === 'ETIMEDOUT') {
-            page.error("Request timed out");
-        } else if (err.code === 'ENOTFOUND') {
-            page.error("Server not found");
-        } else {
-            page.error("Network error: " + err.message);
-        }
+        // err is a string (DNS failure, refused connection, ...)
+        page.error("Network error: " + err);
         return;
     }
-    
-    if (response.statuscode !== 200) {
+
+    // statuscode 0 (served from cache) and 304 are also valid answers
+    if (response.statuscode >= 400) {
         page.error("HTTP error: " + response.statuscode);
         return;
     }
-    
+
     // Process response
+    page.loading = false;
 });
 ```
 
@@ -95,6 +94,7 @@ http.request(url, {}, function(err, response) {
 ### Bearer Token
 
 ```javascript
+var store = require('movian/store').create('auth');
 var token = store.authToken;
 
 http.request(url, {
@@ -107,7 +107,7 @@ http.request(url, {
 ### Basic Auth
 
 ```javascript
-var credentials = btoa(username + ':' + password);
+var credentials = Duktape.enc('base64', username + ':' + password);
 
 http.request(url, {
     headers: {
@@ -129,12 +129,14 @@ var data = JSON.parse(response.toString());
 
 ```javascript
 var response = http.request(imageUrl);
-// response is Buffer object
+var data = response.bytes; // Duktape buffer with the raw body
 ```
 
 ### Status Codes
 
 ```javascript
+var response = http.request(url, {noFail: true});
+
 if (response.statuscode === 200) {
     // Success
 } else if (response.statuscode === 404) {
@@ -146,11 +148,11 @@ if (response.statuscode === 200) {
 
 ## Best Practices
 
-- Use HTTPS for sensitive data
+- Use HTTPS and `verifySSL: true` for sensitive data (certificates are not verified by default)
 - Implement retry logic
 - Cache responses when appropriate
 - Handle errors gracefully
-- Set reasonable timeouts
+- Use the callback form for slow servers so the plugin stays responsive (there is no timeout option)
 - Validate responses
 
 ## See Also
