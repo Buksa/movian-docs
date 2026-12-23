@@ -18,6 +18,8 @@ graph TB
         OSX[configure.osx]
         Android[configure.android]
         PS3[configure.ps3]
+        RPi[configure.rpi]
+        IOS[Autobuild/ios.sh]
     end
     
     subgraph "Common Configuration"
@@ -35,14 +37,18 @@ graph TB
     Configure --> OSX
     Autobuild --> Android
     Autobuild --> PS3
+    Autobuild --> RPi
+    Autobuild --> OSX
+    Autobuild --> IOS
     
     Linux --> ConfigInc
     OSX --> ConfigInc
     Android --> ConfigInc
     PS3 --> ConfigInc
     
+    ConfigInc --> ConfigMak
     ConfigInc --> ConfigDefault
-    ConfigDefault --> ConfigMak
+    ConfigDefault --> Makefile
     ConfigMak --> Makefile
     Makefile --> Binary
 ```
@@ -59,13 +65,15 @@ graph TB
 | `configure.android` | Android cross-compilation | Android |
 | `configure.ps3` | PlayStation 3 configuration | PS3 |
 | `configure.rpi` | Raspberry Pi configuration | Raspberry Pi |
+| `configure.sunxi` | Allwinner configuration | Allwinner (sunxi) |
+| `configure.nacl` | Native Client configuration | Native Client |
 
 ### Build Support Files
 
 | File | Purpose |
 |------|---------|
 | `support/configure.inc` | Common configuration functions and feature definitions |
-| `config.default` | Default build configuration values |
+| `config.default` | Written by configure: the `BUILD` name plain `make` uses |
 | `Makefile` | Main build rules and targets |
 | `Autobuild.sh` | Automated build script for CI/CD |
 
@@ -74,7 +82,6 @@ graph TB
 | Script | Target Platform | Description |
 |--------|----------------|-------------|
 | `Autobuild/android.sh` | Android | Cross-compilation for Android devices |
-| `Autobuild/debian.sh` | Debian Linux | Debian package building |
 | `Autobuild/ios.sh` | iOS | Cross-compilation for iOS devices |
 | `Autobuild/osx.sh` | macOS | macOS application bundle creation |
 | `Autobuild/ps3.sh` | PlayStation 3 | PS3 homebrew compilation |
@@ -82,12 +89,20 @@ graph TB
 
 ## System Dependencies
 
+### Build Tools
+
+| Tool | Purpose | Required |
+|------|---------|----------|
+| `git` | Checkout and submodules | Yes |
+| `cmake` | Build bundled libsmb2 | Yes |
+| `pkg-config` | Dependency detection | Yes |
+
 ### Core Dependencies (All Platforms)
 
 | Library | Purpose | Required | Notes |
 |---------|---------|----------|-------|
 | **libfreetype** | Font rendering | Yes | TrueType font support |
-| **libfontconfig** | Font configuration | Yes | Font discovery and matching |
+| **libfontconfig** | Font configuration | Linux (default) | Font discovery and matching |
 | **zlib** | Compression | Yes | Data compression support |
 | **libpthread** | Threading | Yes | POSIX thread support |
 | **OpenSSL/PolarSSL** | Cryptography | Yes | HTTPS and encryption |
@@ -97,9 +112,9 @@ graph TB
 
 | Library | Purpose | Required | Notes |
 |---------|---------|----------|-------|
-| **FFmpeg/libav** | Media codecs | Yes | Audio/video decoding |
+| **FFmpeg/libav** | Media codecs | Bundled | FFmpeg 4.4 in `ext/libav`, built by configure |
 | **libpulse** | Audio output | Linux | PulseAudio support |
-| **libasound** | Audio output | Linux | ALSA support |
+| **libasound** | Audio output | Optional | `--enable-libasound` (replaces PulseAudio) |
 | **CoreAudio** | Audio output | macOS | Native macOS audio |
 
 ### UI Dependencies
@@ -109,7 +124,6 @@ graph TB
 | **OpenGL** | Graphics rendering | Yes | GLW rendering backend |
 | **libX11** | Window system | Linux | X11 window management |
 | **libXext** | X11 extensions | Linux | Extended X11 functionality |
-| **libXv** | Video output | Linux | X11 video acceleration |
 | **libXss** | Screen saver | Linux | Screen saver integration |
 | **VDPAU** | Video acceleration | Linux | NVIDIA video acceleration |
 
@@ -117,7 +131,6 @@ graph TB
 
 | Library | Purpose | Required | Notes |
 |---------|---------|----------|-------|
-| **libcurl** | HTTP client | Optional | Alternative HTTP implementation |
 | **librtmp** | RTMP streaming | Optional | Real-time streaming protocol |
 | **Avahi** | Service discovery | Optional | Bonjour/Zeroconf support |
 
@@ -125,10 +138,10 @@ graph TB
 
 | Library | Purpose | Platform | Notes |
 |---------|---------|----------|-------|
-| **libwebkit** | Web rendering | Linux | HTML content display |
+| **libwebkit** | Web rendering | Linux | Only with `--enable-webpopup` |
 | **libcec** | HDMI-CEC | Linux | TV remote control |
 | **lirc** | IR remote | Linux | Infrared remote support |
-| **libntfs** | NTFS support | Linux | NTFS filesystem access |
+| **libntfs** | NTFS support | PS3 | NTFS filesystem access |
 
 ## Build Configuration Options
 
@@ -138,7 +151,7 @@ graph TB
 # Basic configuration
 ./configure --help                    # Show all options
 ./configure --release                 # Release build (optimized)
-./configure --debug                   # Debug build (symbols)
+./configure --build=debug --optlevel=0 # build.debug, no optimisation
 
 # Installation paths
 ./configure --prefix=/usr/local       # Installation prefix
@@ -161,21 +174,23 @@ graph TB
 #### Linux Options
 ```bash
 ./configure --glw-frontend=x11        # Use X11 frontend (default)
-./configure --glw-frontend=none       # Disable GLW (headless)
+# `--glw-frontend=none` is accepted but does not link on Linux
 ./configure --pkg-config-path=PATH    # Additional pkg-config paths
 ```
 
 #### macOS Options
 ```bash
 ./configure --arch=x86_64             # Target architecture
-./configure --macosx-sdk=PATH         # macOS SDK path
+./configure --macosx-sdk=PATH         # accepted but currently unused
 ./configure --release                 # Stage for release (app bundle)
 ```
 
 #### Cross-Compilation Options
 ```bash
 # Android
-./Autobuild.sh -t android -v 5.0.500
+export ANDROID_HOME=/path/to/sdk
+./configure.android --ndk=/path/to/ndk --kind=api16_armv7
+make -j$(nproc)
 
 # Raspberry Pi
 ./Autobuild.sh -t rpi -v 5.0.500
@@ -191,24 +206,22 @@ graph TB
 The build system uses a comprehensive feature flag system defined in `support/configure.inc`:
 
 ```bash
-# Core features (always enabled)
-enable libpthread
-enable zlib
+# support/configure.inc - enabled on every platform unless overridden
+enable bittorrent
+enable libav
+enable metadata
+enable plugins
+enable sqlite
+enable upnp
+
+# configure.linux - extra defaults for Linux
 enable libfreetype
 enable libfontconfig
-
-# Platform-specific features
-if [ "$PLATFORM" = "linux" ]; then
-    enable libpulse
-    enable lirc
-    enable vdpau
-fi
-
-if [ "$PLATFORM" = "osx" ]; then
-    enable coreaudio
-    enable bonjour
-    enable spotlight
-fi
+enable libpulse
+enable libsmb2
+enable avahi
+enable httpserver
+enable vdpau
 ```
 
 ### Available Features
@@ -219,9 +232,9 @@ fi
 | `plugins` | JavaScript plugin support | Enabled |
 | `httpserver` | Built-in HTTP server | Enabled |
 | `dvd` | DVD playback support | Enabled |
-| `bittorrent` | BitTorrent support | Optional |
-| `airplay` | AirPlay streaming | Optional |
-| `webpopup` | Web popup windows | Optional |
+| `bittorrent` | BitTorrent support | Enabled |
+| `airplay` | AirPlay streaming | Disabled (not functional) |
+| `webpopup` | Web popup windows | macOS, PS3 |
 
 ## Build Targets and Output
 
@@ -231,7 +244,7 @@ fi
 make                    # Build main binary
 make clean             # Clean build files
 make distclean         # Clean all generated files
-make install           # Install to system (requires root)
+./build.linux/movian    # Run from the source directory
 ```
 
 ### Platform-Specific Targets
@@ -239,13 +252,13 @@ make install           # Install to system (requires root)
 #### Linux
 ```bash
 make                   # Creates build.linux/movian
-make install          # Installs to /usr/local/bin/movian
+./build.linux/movian   # Run from the source directory
 ```
 
 #### macOS
 ```bash
 make                   # Creates build.osx/Movian.app
-make dist             # Creates distributable DMG file
+make dist              # Creates build.osx/Movian.zip
 ```
 
 #### Cross-Platform
@@ -265,7 +278,7 @@ build.{platform}/
 │   │   ├── Info.plist
 │   │   ├── MacOS/movian
 │   │   └── Resources/
-├── libmovian.a            # Static library (if built)
+├── libmovian.so           # Android only
 └── [object files]         # Compiled object files
 ```
 
@@ -278,7 +291,6 @@ The configure scripts automatically detect available libraries using several met
 1. **pkg-config**: Primary method for library detection
 2. **Header checks**: Compile tests for header availability
 3. **Library linking**: Link tests for library availability
-4. **Feature probing**: Runtime capability detection
 
 ### Manual Override
 
@@ -297,25 +309,11 @@ export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:$PKG_CONFIG_PATH"
 
 ## Version Requirements
 
-### Minimum Versions
+### Toolchain Versions
 
-| Component | Minimum Version | Notes |
-|-----------|----------------|-------|
-| **GCC** | 4.8+ | C99 and C++11 support required |
-| **Clang** | 3.4+ | Alternative to GCC |
-| **Make** | 3.81+ | GNU Make required |
-| **pkg-config** | 0.25+ | Library detection |
-| **Python** | 2.7+ or 3.x | Build script support |
-
-### Library Versions
-
-| Library | Minimum Version |[glw](../reference/glossary.md#glw-opengl-widget)commended |
-|---------|----------------|-------------|
-| **FFmpeg** | 2.8+ | 4.0+ |
-| **OpenSSL** | 1.0.2+ | 1.1.1+ |
-| **FreeType** | 2.4+ | 2.10+ |
-| **FontConfig** | 2.8+ | 2.13+ |
-| **PulseAudio** | 4.0+ | 12.0+ |
+The build scripts check whether the selected compiler can compile and link a
+test program. They do not declare minimum versions for GCC, Clang, Make,
+pkg-config, OpenSSL, FreeType, FontConfig, or PulseAudio.
 
 ## Troubleshooting Build Issues
 
@@ -336,7 +334,7 @@ sudo apt-get install libgl1-mesa-dev
 #### Compiler Issues
 ```bash
 # Use specific compiler version
-./configure --cc=gcc-8 --cxx=g++-8
+./configure --cc=gcc --cxx=g++
 
 # Add debugging symbols
 ./configure --optlevel=g --enable-bughunt
@@ -350,11 +348,11 @@ sudo apt-get install libgl1-mesa-dev
 # Ensure toolchain is in PATH
 export PATH="/opt/cross-compiler/bin:$PATH"
 
-# Specify target architecture
-./configure --arch=arm --cpu=cortex-a7
+# Select cross compilers; this does not set up a target sysroot
+./configure --cc=arm-linux-gnueabihf-gcc --cxx=arm-linux-gnueabihf-g++
 
-# Use system root for libraries
-./configure --sysroot=/opt/cross-sysroot
+# Set a toolchain and sysroot for Raspberry Pi
+./configure.rpi --toolchain=/opt/x/bin/arm-linux-gnueabihf- --sysroot=/opt/cross-sysroot
 ```
 
 ### Build Verification
@@ -383,11 +381,9 @@ ldd build.linux/movian  # Check library dependencies
 For active development with debugging support:
 
 ```bash
-./configure \
-    --enable-bughunt \
-    --optlevel=g \
-    --extra-cflags="-fsanitize=address -fno-omit-frame-pointer" \
-    --extra-ldflags="-fsanitize=address"
+./configure --build=asan --sanitize=address --optlevel=g \
+    --extra-cflags=-fno-omit-frame-pointer
+make -j$(nproc)          # builds build.asan/movian
 ```
 
 ### Minimal Builds
@@ -395,23 +391,18 @@ For active development with debugging support:
 For embedded systems with limited resources:
 
 ```bash
-./configure \
-    --disable-webkit \
-    --disable-bittorrent \
-    --disable-airplay \
-    --disable-httpserver \
-    --glw-frontend=none
+./configure --disable-webkit --disable-bittorrent --disable-httpserver
+
+# --glw-frontend=none is accepted but does not link on Linux
 ```
 
-### Static Builds
+### Self-contained Binary
 
-For distribution without external dependencies:
+There is no static-link option. From the repository root, build a binary with
+resources embedded; system libraries remain dynamically linked:
 
 ```bash
-./configure \
-    --enable-static \
-    --disable-shared \
-    --extra-ldflags="-static"
+make "$PWD/build.linux/movian.bundle"
 ```
 
 ## Integration with IDEs
@@ -439,6 +430,4 @@ For distribution without external dependencies:
 - `Makefile` - Build rules and targets
 - `Autobuild/` - Platform-specific build scripts
 
-**Accuracy Status:** 🟢 Verified from source code analysis  
-**Last Updated:** November 2025  
-**Movian Version:** 4.8+
+**Checked against:** Buksa/movian `movian6` `08cbfc5fd`
