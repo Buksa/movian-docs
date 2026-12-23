@@ -1,9 +1,6 @@
 # Debugging View Files
-Examples use GLW view syntax and describe source-level diagnostics, not live rendering.
 
-**Status**: 🟢 Complete guide based on source analysis  
-**Last Updated**: 2024-11-06  
-**Movian Version**: 4.8+
+Examples use GLW view syntax and describe source-level diagnostics, not live rendering.
 
 ## Overview
 

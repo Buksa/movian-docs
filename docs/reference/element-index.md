@@ -1,12 +1,10 @@
 # GLW Element Index
 
-**Status**: 🟢 Verified from source code analysis  
-**Last Updated**: 2024-11-08  
-**Movian Version**: 4.8+
+**Source revision:** movian6, commit 08cbfc5fd
 
 ## Overview
 
-This document provides a comprehensive quick-reference index of all GLW widget elements available in view files. For detailed information about each element, see the [Elements Reference](../ui/view-files/elements-reference.md).
+This page summarizes selected GLW widget classes used in view files. For detailed information about each element, see the [Elements Reference](../ui/view-files/elements-reference.md).
 
 ## Quick Reference Table
 
@@ -17,7 +15,7 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 | `container_z` | Container | Z-axis stacking | Overlays, backgrounds, layered UI |
 | `list_x` | List | Horizontal scrollable list | Carousels, horizontal galleries |
 | `list_y` | List | Vertical scrollable list | Content lists, menus, feeds |
-| `grid` | Layout | Grid layout | Photo galleries, app grids, thumbnails |
+| `array` | Layout | Grid layout | Photo galleries, app grids, thumbnails |
 | `deck` | Layout | Card stack (one visible) | Page navigation, wizards |
 | `label` | Content | Text display | Titles, descriptions, captions |
 | `text` | Content | Editable text | Text input fields, search boxes |
@@ -27,25 +25,29 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 | `icon` | Content | Icon display | UI icons, status indicators |
 | `bar` | Content | Progress/level bar | Progress indicators, volume levels |
 | `loader` | Dynamic | Dynamic view loading | Conditional UI, page loading |
-| `cloner` | Dynamic | Widget replication | Data-driven lists, repeated items |
-| `slider` | Interactive | Slider control | Volume, brightness, settings |
+| `cloner()` | Function | Repeats a widget body for each source item | Data-driven lists, repeated items |
 | `slider_x` | Interactive | Horizontal slider | Scrollbars, progress indicators |
 | `slider_y` | Interactive | Vertical slider | Scrollbars, vertical controls |
-| `backdrop` | Effect | Backdrop effects | Blur backgrounds, overlays |
+| `backdrop` | Effect | Picture behind a child | Panel backgrounds |
 | `mirror` | Effect | Reflection effect | Mirror images, reflections |
-| `displacement` | Effect | Displacement mapping | Visual distortions, effects |
-| `rotator` | Effect | 3D rotation | Spinning elements, transitions |
-| `expander` | Effect | Expand/collapse | Collapsible sections, accordions |
+| `displacement` | Effect | Move/scale/rotate a child | Child offsets and small animations |
+| `rotator` | Effect | Spins a child | Spinning elements, transitions |
+| `expander_x` | Effect | Horizontal expansion | Collapsible sections |
+| `expander_y` | Effect | Vertical expansion | Collapsible sections, accordions |
 | `layer` | Special | Z-order management | Page layers, modal dialogs |
-| `playfield` | Special | Media playback surface | Video playback area |
+| `playfield` | Special | Page stack with transitions | Switching between pages |
 | `underscan` | Special | Screen boundary management | TV-safe areas, overscan |
 | `border` | Special | Border rendering | Decorative borders, frames |
+
+Other source classes not listed above: `clip`, `clist`, `coverflow`, `cube`, `cursor`, `detachable`, `fader`, `flicker`, `freefloat`, `frontdrop`, `bloom`, `dummy`, `keyintercept`, `linebox`, `popup`, `repeatedimage`, `resizer`, `segway`, `slideshow`, `stencil`, `style`, `throbber`, `throbber3d`, `throbbertri`, `view`.
 
 ## Elements by Category
 
 ### Container Elements
 
 **Purpose**: Layout and organize child widgets
+
+Examples below use GLW view syntax, not XML.
 
 | Element | Layout Direction | Scrollable | Best For |
 |---------|-----------------|------------|----------|
@@ -54,7 +56,7 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 | `container_z` | Z-axis (stacked) | No | Overlays and layers |
 | `list_x` | Horizontal | Yes | Scrollable horizontal content |
 | `list_y` | Vertical | Yes | Scrollable vertical content |
-| `grid` | Grid (2D) | Yes | Multi-column/row layouts |
+| `array` | Grid (2D) | Paged | Multi-column/row layouts |
 | `deck` | Stacked (one visible) | No | Page navigation |
 
 **Key Attributes**:
@@ -64,14 +66,17 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 - `homogenous` - Equal child sizing
 
 **Example**:
-```xml
-<container_y spacing="10" padding="[20, 20, 20, 20]">
-  <label caption="Title"/>
-  <container_x spacing="5">
-    <image source="icon.png"/>
-    <label caption="Description"/>
-  </container_x>
-</container_y>
+```view
+widget(container_y, {
+  spacing: 10;
+  padding: [20, 20, 20, 20];
+  widget(label, { caption: "Title"; });
+  widget(container_x, {
+    spacing: 5;
+    widget(image, { source: "skin://icons/ic_folder_48px.svg"; });
+    widget(label, { caption: "Description"; });
+  });
+});
 ```
 
 ### Content Display Elements
@@ -84,61 +89,62 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 | `text` | Text | Editing, binding | Text input fields |
 | `image` | Image | Scaling, effects | Photos, icons, thumbnails |
 | `video` | Video | Playback, audio | Video content |
-| `quad` | Color | Gradients | Backgrounds, separators |
+| `quad` | Color | Solid color | Backgrounds, separators |
 | `icon` | Image | SVG, PNG | UI icons |
 | `bar` | Visual | Fill level | Progress, volume |
 
 **Key Attributes**:
 - `caption` - Text content (label, text)
 - `source` - Content source (image, video, icon)
+- `itemModel` - Required model input for the `video` widget
 - `color` - Primary color
 - `alpha` - Transparency
 - `size` - Font size (text) or scale
 
 **Example**:
-```xml
-<container_x>
-  <image source="$item.thumbnail" 
-         aspectConstraint="true"
-         width="100" height="100"/>
-  <container_y>
-    <label caption="$item.title" 
-           size="18" bold="true"/>
-    <label caption="$item.description" 
-           maxlines="3" ellipsize="true"/>
-  </container_y>
-</container_x>
+```view
+widget(container_x, {
+  widget(image, {
+    source: $self.metadata.icon;
+    aspectConstraint: true;
+    width: 100;
+    height: 100;
+  });
+  widget(container_y, {
+    widget(label, { caption: $self.metadata.title; size: 18; bold: true; });
+    widget(label, { caption: $self.metadata.description; maxlines: 3; ellipsize: true; });
+  });
+});
 ```
 
 ### Dynamic Content Elements
 
 **Purpose**: Load and generate content dynamically
 
-| Element | Purpose | Creates | Updates |
-|---------|---------|---------|---------|
+| Element or Function | Purpose | Creates | Updates |
+|---------------------|---------|---------|---------|
 | `loader` | Load view files | Single view instance | On source change |
-| `cloner` | Replicate widgets | Multiple instances | On data change |
+| `cloner()` | Replicate widgets | Multiple widget instances | On data change |
 
 **Key Attributes**:
 - **loader**: `source`, `args`, `time`, `effect`, `autohide`
-- **cloner**: `source` (data collection)
+- **cloner()**: arguments `source`, `class`, `body`
 
 **Example**:
-```xml
-<!-- Dynamic view loading -->
-<loader source="$page.model.contentView"
-        args="$page.model.data"
-        time="0.3"
-        effect="blend"/>
+```view
+widget(loader, {
+  source: $view.contentView;
+  args: $view.data;
+  time: 0.3;
+  effect: blend;
+});
 
-<!-- Data-driven widget replication -->
-<cloner source="$items">
-  <container_x focusable="true"
-               onEvent(activate, navOpen($self.url))>
-    <image source="$self.icon"/>
-    <label caption="$self.title"/>
-  </container_x>
-</cloner>
+cloner($self.model.nodes, container_x, {
+  focusable: true;
+  onEvent(activate, navOpen($self.url));
+  widget(image, { source: $self.metadata.icon; });
+  widget(label, { caption: $self.metadata.title; });
+});
 ```
 
 ### Interactive Elements
@@ -147,26 +153,30 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 
 | Element | Input Type | Value Type | Best For |
 |---------|------------|------------|----------|
-| `slider` | Drag/click | Numeric | General sliders |
-| `slider_x` | Horizontal drag | Numeric | Horizontal scrollbars |
+| `slider_x` | Horizontal drag | Numeric | Horizontal sliders |
 | `slider_y` | Vertical drag | Numeric | Vertical scrollbars |
 | `text` | Keyboard | String | Text input |
 
 **Key Attributes**:
-- `value` - Current value
+- `bind()` - Binds the widget value
 - `min`, `max`, `step` - Range and increment
 - `focusable` - Can receive focus
 - `onEvent` - Event handlers
 
 **Example**:
-```xml
-<slider value="$settings.volume"
-        min="0" max="100" step="1"
-        focusable="true"/>
+```view
+widget(slider_x, {
+  bind($view.volume);
+  min: 0;
+  max: 100;
+  step: 1;
+  focusable: true;
+});
 
-<text value="$settings.username"
-      focusable="true"
-      onEvent(submit, saveSettings())/>
+widget(text, {
+  bind($view.username);
+  focusable: true;
+});
 ```
 
 ### Effect Elements
@@ -175,29 +185,23 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 
 | Element | Effect Type | Parameters | Performance |
 |---------|-------------|------------|-------------|
-| `backdrop` | Blur, overlay | `blur`, `alpha`, `color` | Medium |
-| `mirror` | Reflection | `axis` | Low |
-| `displacement` | Distortion | `source`, `scale` | High |
-| `rotator` | 3D rotation | `angle`, `axis` | Medium |
-| `expander` | Expand/collapse | `expansion`, `time` | Low |
+| `backdrop` | Picture behind a child | `source`, `alpha`, `color` | Profile on target device |
+| `mirror` | Reflection | None | Profile on target device |
+| `displacement` | Move/scale/rotate child | `translation`, `scaling`, `rotation`, `padding` | Profile on target device |
+| `rotator` | Spins a child | None | Profile on target device |
+| `expander_x`, `expander_y` | Expand/collapse | `expansion` | Profile on target device |
 
 **Key Attributes**:
-- `blur` - Blur amount (backdrop)
-- `angle` - Rotation angle (rotator)
-- `expansion` - Expansion state (expander)
-- `time` - Animation duration
+- `backdrop`: `source`, `alpha`, `color`
+- `displacement`: `translation`, `scaling`, `rotation`, `padding`
+- `expander_x`, `expander_y`: `expansion`
+- `mirror` and `rotator` have no attributes of their own
 
 **Example**:
-```xml
-<backdrop blur="10" alpha="0.8">
-  <container_y>
-    <label caption="Blurred Background"/>
-  </container_y>
-</backdrop>
-
-<rotator angle="$time * 360" axis="y">
-  <image source="spinner.png"/>
-</rotator>
+```view
+widget(rotator, {
+  widget(image, { source: "skin://icons/ic_refresh_48px.svg"; });
+});
 ```
 
 ### Layout Elements
@@ -206,29 +210,30 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 
 | Element | Layout Type | Features | Best For |
 |---------|-------------|----------|----------|
-| `grid` | Grid | Multi-column/row | Galleries, app grids |
+| `array` | Grid | Multi-column/row | Galleries, app grids |
 | `deck` | Stack | One visible | Page navigation |
 | `layer` | Z-order | Layer management | Modal dialogs |
-| `playfield` | Media | Playback surface | Video playback |
+| `playfield` | Page stack | Transitions | Switching pages |
 | `underscan` | Boundary | Safe area | TV interfaces |
 
 **Key Attributes**:
-- **grid**: `childTilesX`, `childTilesY`, `spacing`
+- **array**: `childTilesX`, `childTilesY`, `Xspacing`, `Yspacing`
 - **deck**: `effect`, `time`
 - **layer**: Z-order management
 - **underscan**: Screen boundary handling
 
 **Example**:
-```xml
-<grid childTilesX="4" childTilesY="3" 
-      spacing="10" Xspacing="15" Yspacing="10">
-  <cloner source="$items">
-    <container_z>
-      <image source="$self.thumbnail"/>
-      <label caption="$self.title"/>
-    </container_z>
-  </cloner>
-</grid>
+```view
+widget(array, {
+  childTilesX: 4;
+  childTilesY: 3;
+  Xspacing: 15;
+  Yspacing: 10;
+  cloner($self.model.nodes, container_z, {
+    widget(image, { source: $self.metadata.icon; });
+    widget(label, { caption: $self.metadata.title; });
+  });
+});
 ```
 
 ## Element Compatibility Matrix
@@ -239,64 +244,51 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 |----------------|-------------|----------------|-------|
 | `container_*` | Any element | - | Universal containers |
 | `list_*` | Any element | - | Scrollable containers |
-| `grid` | Any element | - | Grid layout |
+| `array` | Any element | - | Grid layout |
 | `deck` | Any element | - | Card stack |
-| `loader` | (Dynamic) | - | Loads view file |
-| `cloner` | Template | - | Replicates template |
-| `label` | - | Any | Leaf node |
-| `image` | - | Any | Leaf node |
-| `video` | - | Any | Leaf node |
-| `quad` | - | Any | Leaf node |
-| `backdrop` | Any element | - | Effect wrapper |
-| `mirror` | Any element | - | Effect wrapper |
-| `rotator` | Any element | - | Effect wrapper |
-| `expander` | Any element | - | Effect wrapper |
+| `loader` | Dynamic view | - | Loads a view file |
+| `label` | - | - | Leaf text widget |
+| `image` | One child | - | Backdrop can draw a child over its image |
+| `video` | - | - | Playback surface |
+| `quad` | - | - | Solid-color widget |
+| `backdrop` | One child | - | Picture behind its child |
+| `mirror` | One child | - | Effect wrapper |
+| `rotator` | One child | - | Effect wrapper |
+| `expander_x`, `expander_y` | One child | - | Effect wrappers |
+
+`cloner(source, class, body)` is a function that builds repeated child widgets, not a parent widget.
 
 ### Nesting Recommendations
 
 **✅ Good Patterns**:
-```xml
-<!-- Clear hierarchy -->
-<container_y>
-  <label caption="Title"/>
-  <list_y>
-    <cloner source="$items">
-      <container_x>
-        <image source="$self.icon"/>
-        <label caption="$self.title"/>
-      </container_x>
-    </cloner>
-  </list_y>
-</container_y>
-
-<!-- Effect wrapping -->
-<backdrop blur="5">
-  <container_z>
-    <quad color="#000000" alpha="0.5"/>
-    <container_y>
-      <!-- Content -->
-    </container_y>
-  </container_z>
-</backdrop>
+```view
+// Clear hierarchy
+widget(container_y, {
+  widget(label, { caption: "Title"; });
+  widget(list_y, {
+    cloner($self.model.nodes, container_x, {
+      widget(image, { source: $self.metadata.icon; });
+      widget(label, { caption: $self.metadata.title; });
+    });
+  });
+});
 ```
 
 **❌ Avoid**:
-```xml
-<!-- Unnecessary nesting -->
-<container_y>
-  <container_y>
-    <container_y>
-      <label caption="Over-nested"/>
-    </container_y>
-  </container_y>
-</container_y>
+```view
+// Unnecessary nesting
+widget(container_y, {
+  widget(container_y, {
+    widget(container_y, {
+      widget(label, { caption: "Over-nested"; });
+    });
+  });
+});
 
-<!-- Conflicting layouts -->
-<list_y>
-  <list_y>
-    <!-- Nested scrollable lists -->
-  </list_y>
-</list_y>
+// Conflicting layouts: nested scrollable lists
+widget(list_y, {
+  widget(list_y, {});
+});
 ```
 
 ## Element Selection Guide
@@ -306,7 +298,7 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 **Navigation Menus**:
 - Horizontal: `container_x` or `list_x`
 - Vertical: `container_y` or `list_y`
-- Grid: `grid`
+- Grid: `array`
 
 **Content Display**:
 - Text: `label`
@@ -315,13 +307,13 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 - Mixed: `container_*` with children
 
 **Data-Driven Lists**:
-- Fixed: `container_*` with `cloner`
-- Scrollable: `list_*` with `cloner`
-- Grid: `grid` with `cloner`
+- Fixed: `container_*` with `cloner()`
+- Scrollable: `list_*` with `cloner()`
+- Grid: `array` with `cloner()`
 
 **User Input**:
 - Text: `text`
-- Numeric: `slider`
+- Numeric: `slider_x` or `slider_y`
 - Selection: Focusable `container_*` with `onEvent`
 
 **Page Navigation**:
@@ -331,123 +323,111 @@ This document provides a comprehensive quick-reference index of all GLW widget e
 
 ### By Performance
 
-**Low Overhead** (use freely):
-- `container_*`
-- `label`
-- `quad`
-- `icon`
-
-**Medium Overhead** (use judiciously):
-- `image`
-- `list_*`
-- `grid`
-- `rotator`
-
-**High Overhead** (use sparingly):
-- `video`
-- `backdrop` (with blur)
-- `displacement`
-- Complex `cloner` with many items
+Cost depends on widget class, content, and target hardware. Profile the view instead of assigning universal low/medium/high rankings.
 
 ## Common Patterns
 
 ### List with Items
 
-```xml
-<list_y spacing="5">
-  <cloner source="$items">
-    <container_x focusable="true"
-                 onEvent(activate, navOpen($self.url))>
-      <image source="$self.thumbnail" width="80" height="80"/>
-      <container_y>
-        <label caption="$self.title" bold="true"/>
-        <label caption="$self.description" maxlines="2"/>
-      </container_y>
-    </container_x>
-  </cloner>
-</list_y>
+```view
+widget(list_y, {
+  spacing: 5;
+  cloner($self.model.nodes, container_x, {
+    focusable: true;
+    onEvent(activate, navOpen($self.url));
+    widget(image, { source: $self.metadata.icon; width: 80; height: 80; });
+    widget(container_y, {
+      widget(label, { caption: $self.metadata.title; bold: true; });
+      widget(label, { caption: $self.metadata.description; maxlines: 2; });
+    });
+  });
+});
 ```
 
 ### Grid Gallery
 
-```xml
-<grid childTilesX="4" childTilesY="3" spacing="10">
-  <cloner source="$photos">
-    <container_z focusable="true"
-                 onEvent(activate, viewPhoto($self))>
-      <image source="$self.thumbnail" aspectConstraint="true"/>
-      <container_y align="bottom">
-        <quad color="#000000" alpha="0.7"/>
-        <label caption="$self.title" padding="[5,5,5,5]"/>
-      </container_y>
-    </container_z>
-  </cloner>
-</grid>
+```view
+widget(array, {
+  childTilesX: 4;
+  childTilesY: 3;
+  Xspacing: 10;
+  Yspacing: 10;
+  cloner($self.model.nodes, container_z, {
+    focusable: true;
+    onEvent(activate, navOpen($self.url));
+    widget(image, { source: $self.metadata.icon; aspectConstraint: true; });
+    widget(container_y, {
+      align: bottom;
+      widget(quad, { color: "#000000"; alpha: 0.7; });
+      widget(label, { caption: $self.metadata.title; padding: [5,5,5,5]; });
+    });
+  });
+});
 ```
 
 ### Conditional Content
 
-```xml
-<loader source="translate($page.model.type,
-                          'list', 'views/list.view',
-                          'grid', 'views/grid.view',
-                          'detail', 'views/detail.view')"
-        args="$page.model.data"
-        time="0.3"
-        effect="blend"/>
+```view
+widget(loader, {
+  source: translate($self.model.type, "views/list.view",
+                    "grid", "views/grid.view",
+                    "detail", "views/detail.view");
+  args: $self.model.data;
+  time: 0.3;
+  effect: blend;
+});
 ```
 
 ### Overlay with Backdrop
 
-```xml
-<container_z>
-  <!-- Main content -->
-  <container_y>
-    <!-- ... -->
-  </container_y>
-  
-  <!-- Overlay -->
-  <container_z hidden="!$showOverlay">
-    <backdrop blur="10" alpha="0.9">
-      <quad color="#000000" alpha="0.5"/>
-    </backdrop>
-    <container_y align="center" valign="middle">
-      <!-- Overlay content -->
-    </container_y>
-  </container_z>
-</container_z>
+```view
+widget(container_z, {
+  // Main content
+  widget(container_y, {
+    // ...
+  });
+
+  // Overlay
+  widget(container_z, {
+    hidden: !$view.showOverlay;
+    widget(quad, { color: "#000000"; alpha: 0.5; });
+    widget(container_y, {
+      align: center;
+      // Overlay content
+    });
+  });
+});
 ```
 
 ### Expandable Section
 
-```xml
-<container_y>
-  <container_x focusable="true"
-               onEvent(activate, toggle($expanded))>
-    <label caption="Section Title"/>
-    <icon source="$expanded ? 'chevron-up.svg' : 'chevron-down.svg'"/>
-  </container_x>
-  
-  <expander expansion="$expanded ? 1.0 : 0.0" time="0.3">
-    <container_y>
-      <!-- Expandable content -->
-    </container_y>
-  </expander>
-</container_y>
+```view
+widget(container_y, {
+  widget(container_x, {
+    height: 2em;
+    focusable: true;
+    onEvent(activate, toggle($view.expanded));
+    widget(label, { caption: "Section Title"; });
+  });
+  widget(expander_y, {
+    expansion: iir($view.expanded, 4);
+    widget(container_y, {
+      widget(label, { caption: "Details"; });
+    });
+  });
+});
 ```
 
 ## Element Lifecycle
 
 ### Creation Order
 
-1. **Parse**: Element definition parsed from view file
-2. **Lookup**: Element class looked up by name
-3. **Construct**: Constructor called (`gc_ctor`)
-4. **Configure**: Attributes set via setters
-5. **Children**: Child elements created recursively
-6. **Add**: Element added to parent
-7. **Layout**: Initial layout calculated
-8. **Render**: Element rendered to screen
+1. **Resolve**: The view element name resolves to its registered GLW class.
+2. **Allocate**: GLW allocates common and class-specific widget state.
+3. **Attach**: When a parent exists, the widget is linked to it.
+4. **Construct**: The class's `gc_ctor` callback runs.
+5. **Configure**: View evaluation sets attributes and creates child widgets.
+6. **Layout and render**: The class's layout and render callbacks run as needed.
 
 ### Update Triggers
 
@@ -460,11 +440,12 @@ Elements update when:
 
 ### Destruction Order
 
-1. **Mark**: Element marked for removal
-2. **Suspend**: Subscriptions suspended
-3. **Children**: Child elements destroyed recursively
-4. **Destruct**: Destructor called (`gc_dtor`)
-5. **Release**: Memory released
+1. **Mark**: `glw_destroy()` marks the widget as destroying.
+2. **Unsubscribe**: Property subscriptions and event mappings are removed.
+3. **Children**: `glw_destroy()` recursively destroys child widgets.
+4. **Detach**: The widget is removed from its parent and queued for reaping.
+5. **Destruct**: `glw_reap()` invokes the class's `gc_dtor` callback.
+6. **Release**: The widget reference is released after cleanup.
 
 ## Performance Considerations
 
@@ -476,7 +457,7 @@ Elements update when:
 - Minimize nesting depth (< 10 levels)
 - Use `cloner` efficiently (paginate large lists)
 - Avoid creating elements for hidden content
-- Use `autohide` on `loader` to destroy unused views
+- Set the loader source to an empty value to unload its view.
 
 ### Layout Complexity
 
@@ -484,59 +465,45 @@ Elements update when:
 
 **Guidelines**:
 - Prefer simple container hierarchies
-- Use `filterConstraintX/Y` to optimize constraints
+- `filterConstraintX/Y` make a widget ignore its children's size constraints; they are not a general optimization switch.
 - Avoid circular dependencies in sizing
 - Use fixed sizes where possible
 
 ### Rendering Overhead
 
-**Impact**: Some elements are expensive to render
-
-**High Cost Elements**:
-- `video` - Hardware decoding and rendering
-- `backdrop` with `blur` - GPU-intensive
-- `displacement` - Shader-based effects
-- `image` with large textures - Memory bandwidth
-
-**Optimization**:
-- Hide expensive elements when not visible
-- Use lower blur values
-- Scale images appropriately
-- Limit simultaneous video playback
+Rendering cost depends on the widget, content, scene, and target hardware. Profile actual views on the target device; do not infer a universal ranking from the element name.
 
 ## Debugging Elements
 
 ### Debug Attribute
 
-Enable debug output for any element:
+Use `debug` to enable GLW debug output for the widget:
 
-```xml
-<container_y debug="true">
-  <!-- Debug info printed to console -->
-</container_y>
+```view
+widget(container_y, { debug: true; });
 ```
 
 ### Element Identification
 
 Use `id` attribute for identification:
 
-```xml
-<container_y id="mainContent">
-  <label id="titleLabel" caption="Title"/>
-  <image id="thumbnailImage" source="thumb.png"/>
-</container_y>
+```view
+widget(container_y, {
+  id: "mainContent";
+  widget(label, { id: "titleLabel"; caption: "Title"; });
+  widget(image, { id: "thumbnailImage"; source: $self.metadata.icon; });
+});
 ```
 
 ### Visual Debugging
 
-Add borders to visualize layout:
+Add a `border` child to visualize layout:
 
-```xml
-<container_y>
-  <border color="#FF0000" border="[1,1,1,1]">
-    <label caption="Debug this"/>
-  </border>
-</container_y>
+```view
+widget(container_z, {
+  widget(label, { caption: "Debug this"; });
+  widget(border, { border: [1,1,1,1]; color: "#FF0000"; });
+});
 ```
 
 ## Cross-References
@@ -564,11 +531,17 @@ Add borders to visualize layout:
 - [Basic Examples](../ui/examples/README.md)
 - [Skin Examples](../ui/theming/examples/minimal-skin/README.md)
 
-## Accuracy Status
+## Element Definitions
 
-🟢 **Verified**: All elements verified from source code analysis  
-**Source Files**: `movian/src/ui/glw/glw_*.c` (widget implementations)  
-**Version**: Based on Movian source as of 2024-11-08
+Each registered GLW class declares its view name in `gc_name`.
+The extra names above are class names, not attributes or expression functions.
+Widget-specific behavior comes from each class's layout and attribute handlers.
+- `container_x` and `container_y` arrange children horizontally and vertically.
+- `array` arranges children in rows and columns; `deck` stacks children.
+- `loader` creates a view from its source and can replace that view when the source changes.
+- `backdrop` draws its image behind its child; `rotator` transforms its child.
+- `expander_x` and `expander_y` control a child's horizontal or vertical expansion.
+- `cloner()` is an expression function, not a `gc_name` registered class.
 
 ## See Also
 

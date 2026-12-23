@@ -1,6 +1,6 @@
 # Movian Media Player - Developer Documentation
 
-[![Build Status](https://doozer.io/badge/andoma/movian/buildstatus/master)](https://doozer.io/user/andoma/movian)
+**Documentation checks run through `make test` in GitHub Actions.**
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 **Movian** is a cross-platform media player designed for home theater PCs, set-top boxes, and embedded devices. This comprehensive documentation provides everything developers need to understand, extend, and contribute to the Movian ecosystem.
@@ -9,7 +9,7 @@
 
 Movian is a powerful, extensible media player that combines:
 
-- **Cross-Platform**: Runs on Linux, macOS, Windows, Android, PlayStation 3, and Raspberry Pi
+- **Cross-Platform**: Build scripts exist for Linux, macOS, Android, PlayStation 3, and Raspberry Pi
 - **Plugin Architecture**: JavaScript-based plugin system for content providers and extensions  
 - **Media Focus**: Optimized for video playback with support for numerous codecs and formats
 - **Native Performance**: Written in C/C++ for optimal performance on resource-constrained devices
@@ -36,69 +36,65 @@ Movian's architecture is built around several key subsystems that work together 
 
 ```mermaid
 graph TB
-    subgraph "User Interface Layer"
-        GLW[GLW Rendering Engine]
-        Skins[Skins & Themes]
-        Views[View Files]
+    subgraph "User Interface"
+        Views[View files / skins]
+        Skins[Skins and themes]
+        GLW[GLW UI]
     end
-    
-    subgraph "Application Layer"
+
+    subgraph "Application"
         Nav[Navigator]
-        Pages[Page System]
-        Settings[Settings Manager]
-        Events[Event System]
+        Pages[Page system]
+        Props[Property tree]
+        Settings[Settings manager]
+        Events[Event system]
     end
-    
+
     subgraph "Plugin System"
-        JSEngine[ECMAScript Runtime]
-        PluginAPI[Plugin APIs]
-        Plugins[JavaScript Plugins]
+        JSEngine[ECMAScript runtime]
+        Plugins[JavaScript plugins]
+        PluginAPI[Plugin API]
     end
-    
-    subgraph "Media Engine"
-        Backends[Media Backends]
-        Codecs[Audio/Video Codecs]
-        Streaming[Network Streaming]
+
+    subgraph "Media"
+        Backends[Media backends]
+        Media[Media pipeline]
+        Codecs[Audio/video codecs]
+        Streaming[Network streaming]
     end
-    
+
     subgraph "Core Services"
-        Storage[Storage & Database]
-        Network[HTTP Client]
+        Storage[Storage and database]
+        Network[HTTP client]
         I18N[Internationalization]
-        Metadata[Metadata Services]
+        Metadata[Metadata services]
     end
-    
-    GLW --> Nav
-    Skins --> GLW
+
     Views --> GLW
-    
-    Nav --> Pages
-    Pages --> Events
-    Events --> Settings
-    
-    JSEngine --> PluginAPI
-    PluginAPI --> Plugins
-    Plugins --> Pages
-    
-    Backends --> Codecs
-    Codecs --> Streaming
-    
-    Storage --> Network
-    Network --> I18N
-    I18N --> Metadata
-    
-    Pages --> Backends
-    PluginAPI --> Storage
-    Settings --> Storage
+    Skins --> GLW
+    GLW --> Props
+    Plugins --> PluginAPI
+    PluginAPI --> Props
+    Nav --> Props
+    Nav --> Backends
+    Backends --> Media
 ```
+
+The arrows show selected relationships rather than every call path:
+
+- Views and skins are rendered by GLW.
+- GLW and the Plugin API use the property tree.
+- Plugins call the Plugin API, which exposes operations to them.
+- The Navigator uses properties and opens media backends.
+- Media backends feed the media pipeline.
 
 ### Core Components
 
 - **GLW (OpenGL Widget) System**: Custom UI rendering engine for creating responsive interfaces
 - **ECMAScript Runtime**: JavaScript execution environment for plugins with native API bindings
 - **Navigator & Page System**: Application flow control and page lifecycle management
-- **Media Pipeline**: Multi-format playbook with codec abstraction and streaming support
-- **Plugin Architecture**: Sandboxed JavaScript environment for third-party extensions
+- **Media Pipeline**: Multi-format playback with codec abstraction and streaming support
+- **Plugin Architecture**: JavaScript environment for third-party extensions, with restricted file access
 
 ## 📚 Documentation Structure
 
@@ -115,7 +111,7 @@ Complete guides for building Movian from source on all supported platforms.
 - **[Requirements](installation/requirements.md)** - System dependencies and prerequisites
 - **[Linux Build Guide](installation/linux.md)** - Ubuntu, Debian, Fedora, and other distributions
 - **[macOS Build Guide](installation/macos.md)** - Xcode setup and dependency management
-- **[Windows Build Guide](installation/windows.md)** - MinGW and Visual Studio configurations
+- **[Windows](installation/windows.md)** - Movian Go or WSL2
 - **[Cross-Platform Builds](installation/cross-platform.md)** - Android, PS3, and Raspberry Pi
 - **[Troubleshooting](installation/troubleshooting.md)** - Common build issues and solutions
 
@@ -131,7 +127,7 @@ Deep dive into Movian's internal design and component interactions.
 #### 🔌 [Plugin Development](plugins/README.md)
 Complete guide to creating JavaScript plugins for Movian.
 
-- **[Getting Started](plugins/getting-started.md)** - Your first plugin in 15 minutes
+- **[Getting Started](plugins/getting-started.md)** - Your first plugin
 - **[Plugin Architecture](plugins/architecture.md)** - Lifecycle, manifest, and security model
 - **[ECMAScript API Reference](plugins/api/README.md)** - Complete JavaScript API documentation
   - [Core APIs](plugins/api/core-api.md) - Service registration and page management
@@ -150,7 +146,7 @@ Complete guide to creating JavaScript plugins for Movian.
 Master Movian's GLW rendering engine and create custom interfaces.
 
 - **[GLW Architecture](ui/glw-architecture.md)** - OpenGL Widget system internals
-- **View Files** - XML-like UI definition language
+- **View Files** - GLW view language
   - [Syntax Reference](ui/view-files/syntax-reference.md) - Complete language specification
   - [Elements Reference](ui/view-files/elements-reference.md) - All available UI elements
   - [Attributes Reference](ui/view-files/attributes-reference.md) - Element properties and values
@@ -201,16 +197,13 @@ Practical guides for development workflows.
 
 ### For Plugin Developers
 ```bash
-# 1. Clone and build Movian
-git clone https://github.com/andoma/movian.git
-cd movian
-./configure
-make
+# 1. Set up a test player: ai-handbook/setup.md
+# No source build is needed to write a plugin.
 
-# 2. Create your first plugin
+# 2. Create your first plugin: ai-handbook/first-plugin.md
 mkdir my-plugin
 cd my-plugin
-# Follow the plugin guide: plugins/getting-started.md
+# Use the plugin guide to build and test it in Movian.
 ```
 
 ### For UI Designers
@@ -256,16 +249,12 @@ This documentation is licensed under [Creative Commons Attribution 4.0 Internati
 
 ## 🔗 Links
 
-- **Official Website**: [https://movian.tv/](https://movian.tv/)
+- **Movian upstream site**: https://movian.tv/
 - **Source Code**: [https://github.com/andoma/movian](https://github.com/andoma/movian)
 - **Issue Tracker**: [https://github.com/andoma/movian/issues](https://github.com/andoma/movian/issues)
-- **Community Forum**: [Movian Community](https://movian.tv/forum)
 
 ---
-
-**Documentation Version**: 1.0.0  
-**Last Updated**: November 2025  
-**Movian Version Compatibility**: 4.8+  
-**Accuracy Status**: 🟢 Verified from source code analysis
-
-*This documentation is actively maintained and updated with each Movian release. For the most current information, always refer to the latest version.*
+**Source revision**: movian6 `08cbfc5fd`  
+**Plugin API**: version 2; plugin JavaScript runs on Duktape (ES5.1)  
+**Build scripts**: Linux, macOS, Android, PlayStation 3, and Raspberry Pi; no supported Windows port  
+**Deployment**: GitHub Actions publishes the site from `master`.

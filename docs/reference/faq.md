@@ -1,8 +1,6 @@
 # Frequently Asked Questions (FAQ)
 
-**Status**: 🟢 Complete reference guide  
-**Last Updated**: 2024-11-06  
-**Movian Version**: 4.8+
+**Source revision:** movian6, commit 08cbfc5fd
 
 ## Overview
 
@@ -27,14 +25,14 @@ This FAQ addresses common questions from developers working with Movian. For spe
 
 Movian is a cross-platform media player with a powerful plugin system and customizable UI. It supports:
 
-- **Multiple platforms**: Linux, macOS, Windows, Android, Raspberry Pi, PlayStation 3
+- **Multiple platforms**: Linux, macOS, Android, Raspberry Pi, PlayStation 3
 - **Plugin architecture**: JavaScript-based extensions for content providers
-- **Custom UI**: Complete theming system using view files
-- **Media formats**: Wide codec support through FFmpeg
+- **Custom UI**: Skins defined by view files and resource files
+- **Media playback**: FFmpeg/libav and platform decoders
 - **Network protocols**: HTTP, HTTPS, WebSocket, and more
 
 **Key Features**:
-- Hardware-accelerated rendering with OpenGL
+- GLW rendering through the graphics backend selected by the build
 - SQLite database for persistent storage
 - Built-in HTTP client and HTML parser
 - Property-based reactive UI system
@@ -42,18 +40,7 @@ Movian is a cross-platform media player with a powerful plugin system and custom
 
 ### How is Movian different from other media players?
 
-**Unique Characteristics**:
-
-1. **Plugin System**: JavaScript-based plugins can add content sources without recompiling
-2. **Complete UI Customization**: View files allow total interface redesign
-3. **Cross-Platform**: Single codebase runs on desktop, mobile, and embedded devices
-4. **Open Architecture**: Well-documented APIs and source code
-5. **Lightweight**: Efficient C/C++ core with minimal dependencies
-
-**Comparison**:
-- **vs Kodi**: Lighter weight, simpler plugin API, more flexible UI system
-- **vs VLC**: More extensible, better UI customization, plugin-friendly
-- **vs Plex**: Open source, no server required, local-first architecture
+Player comparisons depend on the device, enabled codecs, and use case.
 
 ### What programming languages do I need to know?
 
@@ -64,12 +51,12 @@ Movian is a cross-platform media player with a powerful plugin system and custom
 
 **For UI Customization**:
 - **View file syntax**: JavaScript-like declarative UI language
-- **CSS concepts**: Understanding of layout, styling, and positioning
+- **GLW attributes**: Understanding of layout, styling, and positioning in view files
 
 **For Core Development**:
-- **C/C++**: Core application and native modules
+- **C**: Core application and native modules
 - **OpenGL**: Graphics rendering (advanced)
-- **Platform APIs**: Linux/macOS/Windows system programming
+- **Platform APIs**: System programming for supported platforms
 
 **Learning Path**:
 - Beginners: Start with JavaScript plugins
@@ -85,9 +72,8 @@ Movian is a cross-platform media player with a powerful plugin system and custom
 - **Issue Tracker**: GitHub Issues for bug reports
 
 **Community Resources**:
-- **Forums**: Movian community forums
 - **Plugin Examples**: Study existing plugins in the repository
-- **Source Analysis**: Read the well-documented C/C++ source code
+- **Source Analysis**: Read the Movian source code
 
 **Best Practices for Getting Help**:
 1. Check this FAQ and [Troubleshooting Guide](troubleshooting.md) first
@@ -134,15 +120,16 @@ cd my-plugin
 2. **Create plugin.json**:
 ```json
 {
-  "id": "my.plugin",
+  "id": "my_plugin",
   "version": "1.0.0",
+  "type": "ecmascript",
+  "apiversion": 2,
+  "file": "plugin.js",
   "title": "My Plugin",
   "synopsis": "A simple plugin",
   "description": "My first Movian plugin",
   "author": "Your Name",
-  "homepage": "https://example.com",
-  "type": "javascript",
-  "file": "plugin.js"
+  "homepage": "https://example.com"
 }
 ```
 
@@ -150,24 +137,38 @@ cd my-plugin
 ```javascript
 var service = require('movian/service');
 var page = require('movian/page');
+var route = Plugin.id + ':start';
 
-service.create("My Service", "myservice:start", "video", true, 
-  Plugin.path + "logo.png");
+service.create('My Service', route, 'video', true, null);
 
-new page.Route("myservice:start", function(page) {
-  page.type = "directory";
-  page.contents = "items";
-  page.metadata.title = "My Plugin";
-  
-  page.appendItem("myservice:video:1", "directory", {
-    title: "Sample Video"
-  });
+new page.Route(route, function(page) {
+  page.type = 'directory';
+  page.metadata.title = 'My Plugin';
+  page.appendPassiveItem('label', null, { title: 'It works' });
+  page.loading = false;
 });
 ```
 
-4. **Install and test**: Copy to Movian plugins directory
+4. **Run it**: `movian -p /path/to/my-plugin`
 
 See [Plugin Examples](../plugins/examples/README.md) for more complete implementations.
+
+### Why do routes use `Plugin.id`?
+
+Movian identifies a plugin as its manifest `id` plus its `origin`, exposed to the plugin as `Plugin.id`. Use that value as the route prefix so a service and its `page.Route` refer to the same plugin-owned URL:
+
+```javascript
+var page = require('movian/page');
+var route = Plugin.id + ':catalog';
+
+new page.Route(route, function(page) {
+  page.type = 'directory';
+  page.metadata.title = 'Catalog';
+  page.loading = false;
+});
+```
+
+When the route is added to the main menu, pass the same `route` string to `service.create()`. A hard-coded route prefix can collide with another plugin's routes.
 
 ### Do I need to compile Movian to develop plugins?
 
@@ -175,8 +176,8 @@ See [Plugin Examples](../plugins/examples/README.md) for more complete implement
 
 **Development Workflow**:
 1. Write JavaScript plugin code
-2. Copy to plugins directory
-3. Restart Movian (or reload plugins)
+2. Start `movian -p /path/to/my-plugin`
+3. After a change, restart or reload the plugin
 4. Test and debug
 
 **When You DO Need to Compile**:
@@ -189,30 +190,14 @@ See [Plugin Examples](../plugins/examples/README.md) for more complete implement
 - No compilation step
 - Fast iteration cycle
 - Easy debugging with console.log()
-- Cross-platform by default
+- Supported targets include Linux, macOS, Android, Raspberry Pi, and PlayStation 3
 
 
 ### Where do I put my plugin files?
 
-**Plugin Installation Locations**:
+**During development**, keep the plugin in any folder and start `movian -p /path/to/plugin`.
 
-**Linux**:
-```
-~/.hts/movian/plugins/
-/usr/share/movian/plugins/
-```
-
-**macOS**:
-```
-~/Library/Application Support/Movian/plugins/
-/Applications/Movian.app/Contents/Resources/plugins/
-```
-
-**Windows**:
-```
-%APPDATA%\Movian\plugins\
-C:\Program Files\Movian\plugins\
-```
+**Installed plugins** are stored as ZIP files under `~/.hts/showtime/mrp/installed/` (Linux and macOS). Movian manages this directory; do not copy files there by hand.
 
 **Plugin Directory Structure**:
 ```
@@ -227,7 +212,7 @@ plugins/
         └── utils.js
 ```
 
-**Development Tip**: Use the user directory for development, system directory for distribution.
+
 
 ---
 
@@ -276,11 +261,11 @@ console.error("Error occurred:", error);
 
 2. **Check Movian Logs**:
 ```bash
-# Linux/macOS
-tail -f ~/.hts/movian/log/movian.log
+# Linux
+tail -f ~/.cache/movian/log/movian-0.log
 
-# Windows
-type %APPDATA%\Movian\log\movian.log
+# macOS
+tail -f ~/Library/Caches/Movian/log/movian-0.log
 ```
 
 3. **Try-Catch Blocks**:
@@ -304,6 +289,9 @@ for (var key in obj) {
 
 5. **Network Debugging**:
 ```javascript
+var http = require('movian/http');
+
+// Inside a function that receives url
 var response = http.request(url);
 console.log("Status:", response.statuscode);
 console.log("Headers:", JSON.stringify(response.headers));
@@ -316,15 +304,16 @@ console.log("Body:", response.toString());
 - Validate data types before operations
 - Use descriptive error messages
 
-See [Debugging Guide](../guides/debugging-view-files.md) for more techniques.
+See [Debugging Plugins](../guides/debugging-plugins.md) for more techniques.
 
 
 ### How do I make HTTP requests in plugins?
 
 **Basic HTTP Request**:
 ```javascript
+var http = require('movian/http');
+var url = 'https://api.example.com/data';
 var response = http.request(url, {
-  method: 'GET',
   headers: {
     'User-Agent': 'Movian Plugin/1.0'
   }
@@ -332,43 +321,80 @@ var response = http.request(url, {
 
 if (response.statuscode === 200) {
   var data = JSON.parse(response.toString());
-  // Process data
+  console.log(data);
 }
 ```
 
 **POST Request with Data**:
 ```javascript
+var http = require('movian/http');
+var url = 'https://api.example.com/data';
 var response = http.request(url, {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json'
   },
-  postdata: JSON.stringify({
-    key: 'value'
-  })
+  // A string body is text/plain unless Content-Type is set.
+  postdata: JSON.stringify({ key: 'value' })
+});
+console.log(response.statuscode);
+```
+
+**Asynchronous Request**:
+```javascript
+var http = require('movian/http');
+
+function getJson(url, callback) {
+  http.request(url, { noFail: true }, function(err, response) {
+    if (err) {
+      callback(err);
+      return;
+    }
+    if (response.statuscode < 200 || response.statuscode >= 300) {
+      callback(new Error('HTTP ' + response.statuscode));
+      return;
+    }
+    try {
+      callback(null, JSON.parse(response.toString()));
+    } catch (e) {
+      callback(e);
+    }
+  });
+}
+
+getJson('https://api.example.com/data', function(err, data) {
+  if (err) {
+    console.error(err.message);
+    return;
+  }
+  console.log(data);
 });
 ```
 
 **Error Handling**:
 ```javascript
-try {
-  var response = http.request(url, {
-    timeout: 30000  // 30 seconds
-  });
-  
-  if (response.statuscode !== 200) {
-    throw new Error("HTTP " + response.statuscode);
+var http = require('movian/http');
+
+function getData(url) {
+  try {
+    var response = http.request(url, { noFail: true });
+    if (response.statuscode !== 200) {
+      throw new Error('HTTP ' + response.statuscode);
+    }
+    return response.toString();
+  } catch (e) {
+    console.error('Request failed:', e.message);
+    return null;
   }
-} catch (e) {
-  console.error("Request failed:", e.message);
-  return null;
 }
 ```
 
 **Best Practices**:
 - Always set User-Agent header
-- Use appropriate timeouts
-- Handle non-200 status codes
+- Use a callback for asynchronous requests; a request without a callback blocks the plugin's JavaScript context
+- `cacheTime`, when set, is a number of seconds
+- With the default `noFail: false`, HTTP error statuses throw; set `noFail: true` to inspect the response status.
+- A callback receives an error for a failed request and a response for a completed request.
 - Parse responses safely
 - Cache responses when possible
 
@@ -379,50 +405,47 @@ See [HTTP API Reference](../plugins/api/http-api.md) for complete documentation.
 
 **HTML Parsing with Gumbo**:
 ```javascript
-var html = require('showtime/html');
-
-var response = http.request(url);
+var html = require('movian/html');
+var http = require('movian/http');
+var response = http.request('https://example.com/videos');
 var dom = html.parse(response.toString());
 
-// Find elements
 var titles = dom.root.getElementByClassName('title');
 for (var i = 0; i < titles.length; i++) {
   console.log(titles[i].textContent);
 }
-
-// CSS selectors
-var links = dom.root.querySelectorAll('a.video-link');
 ```
 
 **XML Parsing**:
 ```javascript
-var xml = require('showtime/xml');
-
-var response = http.request(url);
+var xml = require('movian/xml');
+var http = require('movian/http');
+var response = http.request('https://example.com/feed.xml');
 var doc = xml.parse(response.toString());
-
-// Navigate XML tree
-var items = doc.filterNodes('item');
+var channel = doc.rss.channel;
+var items = channel.filterNodes('item');
 for (var i = 0; i < items.length; i++) {
-  var title = items[i].getChildDataAsString('title');
-  var link = items[i].getChildDataAsString('link');
+  var title = String(items[i].title);
+  var link = String(items[i].link);
+  console.log(title, link);
 }
 ```
 
 **JSON Parsing** (simplest):
 ```javascript
-var response = http.request(url);
+var http = require('movian/http');
+var response = http.request('https://api.example.com/data');
 var data = JSON.parse(response.toString());
-
-// Access data directly
 console.log(data.results[0].title);
 ```
 
+The HTTP body is read with `response.toString()`. `html.parse()` returns a document with `root`; its `getElementByClassName()` method returns an array of nodes. `xml.parse()` exposes element names as properties, and `filterNodes()` selects repeated child nodes.
+
 **Parsing Tips**:
-- Use JSON APIs when available (fastest)
-- HTML parsing is more robust than regex
-- Cache parsed results
-- Handle malformed content gracefully
+- Use `JSON.parse()` for JSON responses.
+- For HTML, use `movian/html` and its class or tag lookup methods.
+- For XML, access elements by name and use `filterNodes()` for repeated children.
+- Handle malformed responses with `try/catch`.
 
 See [HTTP API Documentation](../plugins/api/http-api.md) for parsing examples.
 
@@ -431,76 +454,67 @@ See [HTTP API Documentation](../plugins/api/http-api.md) for parsing examples.
 
 **Key-Value Store** (simple data):
 ```javascript
-var store = require('movian/store');
+var store = require('movian/store').create('prefs');
 
-// Save data
-store.set('username', 'john');
-store.set('settings', JSON.stringify({theme: 'dark'}));
+store.username = 'john';
+store.settings = JSON.stringify({ theme: 'dark' });
 
-// Load data
-var username = store.get('username');
-var settings = JSON.parse(store.get('settings') || '{}');
+var username = store.username;
+var settings = JSON.parse(store.settings || '{}');
 ```
 
 **SQLite Database** (complex data):
 ```javascript
-var db = require('movian/db');
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('videos');
 
-// Create table
 db.query('CREATE TABLE IF NOT EXISTS videos (id INTEGER PRIMARY KEY, title TEXT, url TEXT)');
-
-// Insert data
-db.query('INSERT INTO videos (title, url) VALUES (?, ?)', ['Video Title', 'http://...']);
-
-// Query data
-var results = db.query('SELECT * FROM videos WHERE title LIKE ?', ['%search%']);
-for (var i = 0; i < results.length; i++) {
-  console.log(results[i].title);
+db.query('INSERT INTO videos (title, url) VALUES (?, ?)', 'Video Title', 'https://example.com/video.mp4');
+db.query('SELECT * FROM videos WHERE title LIKE ?', '%search%');
+for (var row = db.step(); row; row = db.step()) {
+  console.log(row.title);
 }
+db.close();
 ```
 
 **Settings API** (user preferences):
 ```javascript
 var settings = require('movian/settings');
+var group = new settings.globalSettings(Plugin.id, 'My Plugin', null, 'Options');
 
-// Create setting
-settings.createString('apiKey', 'API Key', '', function(v) {
-  // Called when setting changes
+var apiKey = '';
+var cacheEnabled = true;
+
+group.createString('apiKey', 'API Key', '', function(v) {
   apiKey = v;
 });
 
-settings.createBool('enableCache', 'Enable Cache', true, function(v) {
+group.createBool('enableCache', 'Enable Cache', true, function(v) {
   cacheEnabled = v;
 });
 ```
 
 **Storage Comparison**:
-- **store**: Simple key-value, good for small data
-- **db**: Relational data, complex queries
+- **store**: Simple key-value data persisted by plugin key
+- **movian/sqlite**: Relational data and queries
 - **settings**: User-configurable preferences
 
 See [Storage API Reference](../plugins/api/storage-api.md) for details.
+
+`store` keeps simple plugin data as properties. SQLite is appropriate when data needs tables and queries; `query()` executes SQL and `step()` reads rows from a `SELECT`. The settings group methods create user-editable controls and call the supplied callback when a setting changes.
+
 
 
 ### How do I create pages and navigation?
 
 **Basic Page Creation**:
 ```javascript
-new page.Route("myplugin:start", function(page) {
-  page.type = "directory";
-  page.contents = "items";
-  page.metadata.title = "My Plugin";
-  page.metadata.icon = require('showtime/richtext').imageFromPlugin("logo.png");
-  
-  // Add items
-  page.appendItem("myplugin:video:1", "video", {
-    title: "Video Title",
-    icon: "http://example.com/thumb.jpg"
-  });
-  
-  page.appendItem("myplugin:category:movies", "directory", {
-    title: "Movies"
-  });
+var page = require('movian/page');
+new page.Route(Plugin.id + ':start', function(page) {
+  page.type = 'directory';
+  page.metadata.title = 'My Plugin';
+  page.appendPassiveItem('label', null, { title: 'It works' });
+  page.loading = false;
 });
 ```
 
@@ -508,40 +522,108 @@ new page.Route("myplugin:start", function(page) {
 ```javascript
 var service = require('movian/service');
 
-service.create("My Service", "myplugin:start", "video", true,
-  Plugin.path + "logo.png");
+service.create('My Service', Plugin.id + ':start', 'video', true, null);
 ```
 
 **Navigation Patterns**:
 ```javascript
+// Fragment: fetchItems() and getVideoUrl() are plugin-defined functions.
+var page = require('movian/page');
+
 // Category -> Items
-new page.Route("myplugin:category:(.*)", function(page, category) {
-  page.type = "directory";
+new page.Route(Plugin.id + ':category:(.*)', function(page, category) {
+  page.type = 'directory';
   page.metadata.title = category;
-  
-  // Fetch and display items for category
+
   var items = fetchItems(category);
   items.forEach(function(item) {
-    page.appendItem(item.url, "video", {
+    page.appendItem(item.url, 'video', {
       title: item.title,
       icon: item.thumbnail
     });
   });
+  page.loading = false;
 });
 
 // Video playback
-new page.Route("myplugin:video:(.*)", function(page, videoId) {
-  page.type = "video";
-  page.source = "videoparams:" + JSON.stringify({
+new page.Route(Plugin.id + ':video:(.*)', function(page, videoId) {
+  page.type = 'video';
+  page.source = 'videoparams:' + JSON.stringify({
     sources: [{
       url: getVideoUrl(videoId)
     }]
   });
+  page.loading = false;
 });
 ```
 
 See [Page API Reference](../plugins/api/page-api.md) for complete documentation.
 
+
+### What are the page item helpers?
+
+`page.appendItem(url, type, metadata)` creates a navigable item and returns its `Item`. For a video item, Movian uses the URL or `videoparams:` value to open playback. `page.appendPassiveItem(type, data, metadata)` creates an item that does not navigate. `page.appendAction(title, callback, subtype)` adds an action whose callback runs on activation.
+
+A service-backed route can expose passive information and an action:
+
+```javascript
+var service = require('movian/service');
+var page = require('movian/page');
+var url = Plugin.id + ':tools';
+
+service.create('Tools', url, 'video', true, null);
+
+new page.Route(url, function(page) {
+  page.type = 'directory';
+  page.metadata.title = 'Tools';
+  page.appendPassiveItem('label', null, { title: 'Information' });
+  page.appendAction('Refresh', function() {
+    console.log('Refresh activated');
+  });
+  page.loading = false;
+});
+```
+
+Each helper attaches the new item to the page's item list. Use `appendItem()` when selecting an entry should open another route or media URL; use a passive item for display-only information.
+
+### How do I add page items incrementally?
+
+`page.paginator` is a function that appends the next batch of entries. Keep the current offset in the route callback's closure and return whether more entries remain. This fragment expects `items` to be an array of objects with `url` and `title` fields:
+
+```javascript
+function addNextBatch(page, items) {
+  var offset = 0;
+  page.paginator = function() {
+    var batch = items.slice(offset, offset + 20);
+    batch.forEach(function(item) {
+      page.appendItem(item.url, 'video', { title: item.title });
+    });
+    offset += batch.length;
+    return offset < items.length;
+  };
+}
+```
+
+`page.metadata` describes the page itself, while the third argument to `appendItem()` describes one entry. A view that clones page nodes can read item metadata with `$self.metadata` and open the selected item URL with `navOpen($self.url)`.
+
+For example, a page can publish one video entry:
+
+```javascript
+var page = require('movian/page');
+
+new page.Route(Plugin.id + ':videos', function(page) {
+  page.type = 'directory';
+  page.metadata.title = 'Videos';
+  page.appendItem('https://example.com/video.mp4', 'video', {
+    title: 'Example video'
+  });
+  page.loading = false;
+});
+```
+
+The example URL is a placeholder; replace it with a media URL that the player can open.
+
+`appendItem()` takes its metadata as the third argument. A `video` item can use a direct media URL or a `videoparams:` URL containing a `sources` array. `appendAction()` is useful for commands such as refresh or playback controls; its callback runs when the item is activated. The stock skin does not send `Activate` to `page.onEvent` or `item.onEvent`; use `page.appendAction(title, callback)` for a plugin menu action.
 
 ---
 
@@ -558,7 +640,7 @@ See [Page API Reference](../plugins/api/page-api.md) for complete documentation.
 - **Events**: User interaction handlers
 
 **Simple Example**:
-```javascript
+```view
 widget(container_x, {
   spacing: 1em;
   
@@ -582,6 +664,8 @@ widget(container_x, {
 
 See [View Files Syntax Reference](../ui/view-files/syntax-reference.md) for complete syntax.
 
+A view file is parsed by GLW; its `widget()` expressions are declarative UI, not JavaScript statements. Keep plugin logic in an ES5 plugin file and use view expressions to bind the resulting page or item model to widgets.
+
 ### How do I create a custom skin?
 
 **Minimal Skin Structure**:
@@ -594,20 +678,21 @@ my-skin/
 └── pages/                 # Page templates
     ├── directory.view     # Directory listings
     ├── video.view         # Video playback
-    └── home.view          # Home page
+    ├── home.view          # Home page
+    └── ...                 # one file per page type you open (see glwskins/flat/pages)
 ```
 
 **universe.view** (entry point):
-```javascript
-#import "theme.view"
+```view
+#import "skin://theme.view"
 
 widget(container_z, {
-  widget(loader, { source: "background.view"; });
+  widget(loader, { source: "skin://background.view"; });
   
   widget(container_y, {
     cloner($nav.pages, container_z, {
       widget(loader, {
-        source: "pages/" + $self.model.type + ".view";
+        source: "skin://pages/" + $self.model.type + ".view";
       });
     });
   });
@@ -615,7 +700,7 @@ widget(container_z, {
 ```
 
 **theme.view** (configuration):
-```javascript
+```view
 // Color scheme
 $ui.color1 = "#4192ff";
 $ui.color2 = "#306cbe";
@@ -630,6 +715,8 @@ $ui.color2 = "#306cbe";
 
 See [Creating Skins Guide](../ui/theming/creating-skins.md) for step-by-step instructions.
 
+A `loader` widget displays the view named by its `source` attribute. Use `skin://` to address a resource in the selected skin. The `time` and `effect` attributes select the transition when the loaded view changes.
+
 
 ### What's the difference between #import and #include?
 
@@ -639,9 +726,9 @@ See [Creating Skins Guide](../ui/theming/creating-skins.md) for step-by-step ins
 - Used for shared macros and definitions
 - Idempotent (safe to import multiple times)
 
-```javascript
-#import "theme.view"      // Loaded once
-#import "theme.view"      // Skipped (already loaded)
+```view
+#import "skin://theme.view"      // Loaded once
+#import "skin://theme.view"      // Skipped (already loaded)
 ```
 
 **#include** (legacy):
@@ -650,9 +737,9 @@ See [Creating Skins Guide](../ui/theming/creating-skins.md) for step-by-step ins
 - Used for inline content
 - Not idempotent
 
-```javascript
-#include "header.view"    // Loaded
-#include "header.view"    // Loaded again (duplicate)
+```view
+#include "skin://header.view"    // Loaded
+#include "skin://header.view"    // Loaded again (duplicate)
 ```
 
 **Best Practices**:
@@ -661,12 +748,16 @@ See [Creating Skins Guide](../ui/theming/creating-skins.md) for step-by-step ins
 - Prefer `#import` in modern skins
 
 **Common Pattern**:
-```javascript
-// theme.view - define macros
-#define Button(LABEL) { ... }
+```view
+// theme.view
+#define Button(LABEL) {
+  widget(container_x, {
+    widget(label, { caption: LABEL; });
+  });
+}
 
-// page.view - use macros
-#import "theme.view"
+// page.view
+#import "skin://theme.view"
 Button("Click Me");
 ```
 
@@ -675,7 +766,7 @@ Button("Click Me");
 **Variable Types**:
 
 1. **Global Variables** (system state):
-```javascript
+```view
 $ui.width                 // Screen width
 $ui.height                // Screen height
 $ui.pointerVisible        // Mouse visible
@@ -684,17 +775,17 @@ $core.audio.mastervolume // System volume
 ```
 
 2. **Local Variables** (custom):
-```javascript
-$ui.myCustomVar = "value";
-$clone.pageNumber = 1;
+```view
+$view.myCustomVar = "value";
+$view.pageNumber = 1;
 ```
 
 3. **Item Variables** (in cloners):
-```javascript
+```view
 cloner($nav.pages, container_z, {
   // $self refers to current item
   widget(label, {
-    caption: $self.model.title;
+    caption: $self.model.metadata.title;
   });
 });
 ```
@@ -703,9 +794,8 @@ cloner($nav.pages, container_z, {
 - `$ui.*` - Global UI state
 - `$nav.*` - Navigation state
 - `$core.*` - Core system state
-- `$self.*` - Current item in cloner
-- `$parent.*` - Parent widget context
-- `$clone.*` - Clone-specific state
+- `$view.*` - Variables local to the current view
+- `$self.*` - Current item in a cloner, or the current page in a page view
 
 See [Expressions Reference](../ui/view-files/expressions.md) for complete variable documentation.
 
@@ -713,7 +803,7 @@ See [Expressions Reference](../ui/view-files/expressions.md) for complete variab
 ### How do I handle user input and events?
 
 **Event Handling**:
-```javascript
+```view
 widget(container_x, {
   focusable: true;
   
@@ -724,12 +814,12 @@ widget(container_x, {
   
   // Navigation events
   onEvent(back, {
-    $ui.showMenu = false;
+    $view.showMenu = false;
   });
   
   // Custom events
   onEvent(menu, {
-    toggle($ui.showSettings);
+    toggle($view.showSettings);
   });
 });
 ```
@@ -742,7 +832,7 @@ widget(container_x, {
 - `itemMenu` - Context menu
 
 **Focus Management**:
-```javascript
+```view
 widget(container_x, {
   id: "myButton";
   focusable: true;
@@ -757,17 +847,22 @@ focus("myButton");
 ```
 
 **Interactive States**:
-```javascript
-widget(container_x, {
-  // Hover state
-  alpha: 0.8 + 0.2 * isHovered();
-  
-  // Focus state
-  color: select(isNavFocused(), "#FFFFFF", "#CCCCCC");
-  
-  // Combined states
-  scale: 1.0 + 0.1 * isHovered() + 0.2 * isNavFocused();
+```view
+widget(displacement, {
+  scaling: [1 + 0.1 * isHovered(), 1 + 0.1 * isHovered(), 1];
+  widget(container_x, {
+    alpha: 0.8 + 0.2 * isHovered();
+    color: select(isNavFocused(), "#FFFFFF", "#CCCCCC");
+  });
 });
+```
+
+### How do I debug a view file?
+
+Run Movian with diagnostic logging, open the page that loads the view, and inspect the log. A parser error identifies the view file and line, followed by the parser message. Fix the reported syntax or attribute and reload the view.
+
+```bash
+movian -d 2>&1 | tee movian.log
 ```
 
 See [Event Handlers](../ui/view-files/syntax-reference.md#event-handlers) for common event types.
@@ -776,28 +871,31 @@ See [Event Handlers](../ui/view-files/syntax-reference.md#event-handlers) for co
 ### How do I create animations?
 
 **Smooth Transitions with iir()**:
-```javascript
+```view
 widget(container_x, {
   // Smooth fade in/out
-  alpha: iir($ui.visible, 4);
-  
-  // Smooth scaling
-  scale: iir(isNavFocused() ? 1.2 : 1.0, 8);
+  alpha: iir($view.visible, 4);
   
   // Smooth color transition
-  color: iir(isHovered() ? 1.0 : 0.5, 6);
+  color: select(isHovered(), "#FFFFFF", "#808080");
+});
+widget(displacement, {
+  // Smooth scaling
+  scaling: [iir(isNavFocused() ? 1.2 : 1.0, 8),
+            iir(isNavFocused() ? 1.2 : 1.0, 8), 1];
 });
 ```
 
 **iir() Parameters**:
 - First argument: Target value
 - Second argument: Speed (higher = slower)
-- Optional third: Absolute mode
+- Optional third: spring mode - jumps up immediately, eases down
 
 **Loader Transitions**:
-```javascript
+```view
+$view.currentPage = "skin://pages/home.view";
 widget(loader, {
-  source: $ui.currentPage;
+  source: $view.currentPage;
   time: 0.3;              // Transition duration
   effect: blend;          // Fade effect
   noInitialTransform: true;
@@ -805,26 +903,29 @@ widget(loader, {
 ```
 
 **Transform Animations**:
-```javascript
+```view
 widget(displacement, {
   // Slide in from right
-  translation: [iir($ui.visible ? 0 : 100, 4), 0, 0];
+  translation: [iir($view.visible ? 0 : 100, 4), 0, 0];
   
   // Zoom effect
-  scaling: [iir($ui.visible ? 1.0 : 0.8, 6),
-            iir($ui.visible ? 1.0 : 0.8, 6),
+  scaling: [iir($view.visible ? 1.0 : 0.8, 6),
+            iir($view.visible ? 1.0 : 0.8, 6),
             1];
 });
 ```
 
 **Animation Best Practices**:
-- Use iir() for smooth interpolation
-- Keep speed values between 2-10
-- Avoid animating too many properties
-- Test on target hardware
+- `iir(value, divisor)` uses the divisor to control smoothing; a larger divisor is slower.
+- The optional third argument enables spring mode: rises immediately and eases down.
+- Keep animated expressions tied to values that change with the UI.
+- Test animation behavior on the target device.
 
 See [Animation Examples](../ui/examples/animations.view) for more patterns.
 
+A video widget needs an `itemModel` binding. The built-in video view binds it to `$self.previous.itemModel`; custom views should bind the video widget to the corresponding media item model.
+
+The `%` operator requires a nonzero numeric divisor. A zero or unset divisor causes Movian to crash, so compute the divisor from a value that is guaranteed to be nonzero.
 
 ---
 
@@ -832,33 +933,22 @@ See [Animation Examples](../ui/examples/animations.view) for more patterns.
 
 ### What are the minimum system requirements?
 
-**Development Machine**:
-- **CPU**: Dual-core 2GHz or better
-- **RAM**: 4GB minimum, 8GB recommended
-- **Disk**: 2GB free space for build
-- **OS**: Linux, macOS 10.12+, Windows 10+
+Build targets include Linux, macOS, Android (API 16 and later), Raspberry Pi, and PlayStation 3. The source tree does not specify minimum hardware requirements; dependencies differ by target and are listed in the [Installation Guide](../installation/README.md).
 
-**Target Platforms**:
-- **Desktop**: Linux (x86/x64), macOS (x86/ARM), Windows (x86/x64)
-- **Mobile**: Android 4.4+
-- **Embedded**: Raspberry Pi 2+, PlayStation 3
-
-**Build Dependencies**:
-- GCC 4.8+ or Clang 3.4+
-- Make or CMake
-- Git
-- Platform-specific libraries (see [Installation Guide](../installation/README.md))
+Native builds use GNU Make. The desktop configure scripts are `./configure.linux` and `./configure.osx`; Android, Raspberry Pi, and PlayStation 3 use separate scripts.
 
 ### How long does it take to build Movian?
 
-**Typical Build Times**:
+Build time varies with CPU, disk speed, available memory, selected features, and compiler settings.
 
-| Platform | First Build | Incremental | Parallel Jobs |
-|----------|-------------|-------------|---------------|
-| Linux (4 cores) | 15-20 min | 2-5 min | -j4 |
-| macOS (8 cores) | 20-30 min | 3-7 min | -j8 |
-| Windows (4 cores) | 30-45 min | 5-10 min | -j4 |
-| Raspberry Pi | 60-90 min | 10-20 min | -j4 |
+For a native build, run the platform's configure script and then `make`. Configuration generates the build files and selects features; subsequent `make` runs rebuild changed targets.
+
+```bash
+./configure.linux
+make -j$(nproc)
+```
+
+`./configure.osx` is the corresponding macOS script. Use `./configure.linux --help` or `./configure.osx --help` to review options for that platform.
 
 **Speed Up Builds**:
 ```bash
@@ -893,19 +983,17 @@ sudo apt-get install libX-dev  # Linux
 brew install X                  # macOS
 ```
 
-2. **Wrong Compiler Version**:
-```bash
-# Error: "GCC version too old"
-# Solution: Update compiler
-sudo apt-get install gcc-9 g++-9
-export CC=gcc-9 CXX=g++-9
-```
-
-3. **PKG_CONFIG_PATH Issues**:
+2. **PKG_CONFIG_PATH Issues**:
 ```bash
 # Error: "Cannot find package config"
 # Solution: Set PKG_CONFIG_PATH
 export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:$PKG_CONFIG_PATH
+```
+
+3. **Unsupported Configure Option**:
+```bash
+# Check accepted options before enabling or disabling a feature
+./configure --help
 ```
 
 4. **Platform Detection**:
@@ -916,52 +1004,47 @@ export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:$PKG_CONFIG_PATH
 ./configure.osx      # macOS
 ```
 
-**Debug Configure**:
+**Configure options**:
 ```bash
-# Verbose output
-./configure --verbose
-
-# Check config.log
-cat config.log | grep -i error
-
-# List available options
 ./configure --help
 ```
 
 See [Installation Troubleshooting](../installation/troubleshooting.md) for platform-specific issues.
 
+Configure option names are not interchangeable across platforms. Feature toggles are validated against `CONFIG_LIST` in `support/configure.inc`; an unsupported `--enable-*` or `--disable-*` option terminates configuration. Run the matching platform script with `--help` before adding flags from another platform's examples.
+
 ### Can I cross-compile Movian?
 
 **Yes!** Movian supports cross-compilation for embedded targets.
 
+For a native desktop build, use `./configure.linux` on Linux or `./configure.osx` on macOS. Both generate build files for GNU Make.
+
+| Target | Configure script | Target selection |
+|---|---|---|
+| Linux | `./configure.linux` | Host platform |
+| macOS | `./configure.osx` | Host platform |
+| Android | `./configure.android` | `--kind=api16_armv7` or `--kind=api16_x86` |
+| Raspberry Pi | `./configure.rpi` | `--toolchain=PREFIX`; optional `--sysroot=DIR` |
+| PlayStation 3 | `./configure.ps3` | PS3 toolchain |
+
+Use `--help` on the platform script to display its accepted options. The general configure code also accepts `--optlevel=LEVEL`; `--enable-*` and `--disable-*` names must be present in `CONFIG_LIST` in `support/configure.inc`.
+
 **Android Cross-Compilation**:
 ```bash
-# Install Android NDK
-export ANDROID_NDK=/path/to/ndk
-
-# Configure for Android
-./configure.android
-
-# Build
-make -j$(nproc)
+./configure.android --sdk=/path/to/android-sdk --ndk=/path/to/ndk --kind=api16_armv7
+make -j$(nproc)  # The script uses GCC 4.9, which newer NDKs no longer ship.
 ```
 
 **Raspberry Pi Cross-Compilation**:
+Run `./configure.rpi --help` to see its options. The toolchain prefix is required; a sysroot can be supplied when the toolchain does not provide one.
 ```bash
-# Install cross-compiler
-sudo apt-get install gcc-arm-linux-gnueabihf
-
-# Configure for RPi
-./configure.rpi
-
-# Build
+./configure.rpi --toolchain=/path/to/toolchain/bin/arm-linux-gnueabihf- --sysroot=/path/to/sysroot
 make -j$(nproc)
 ```
 
 **PlayStation 3 Cross-Compilation**:
+The following is the final configure/build step after the PS3 toolchain has been installed and its required environment is set:
 ```bash
-# Install PS3 toolchain
-# Configure for PS3
 ./configure.ps3
 
 # Build
@@ -1013,11 +1096,7 @@ ldconfig -p | grep vdpau
 ./configure --disable-vdpau
 ```
 
-**Alternative**: Use VA-API instead:
-```bash
-sudo apt-get install libva-dev
-./configure --enable-vaapi
-```
+
 
 ### macOS: Xcode Command Line Tools issues
 
@@ -1036,157 +1115,51 @@ xcode-select -p
 sudo xcode-select --reset
 ```
 
-**Homebrew Dependencies**:
-```bash
-# Install Homebrew (if not installed)
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+**Homebrew** can install the dependencies listed in the [macOS Installation Guide](../installation/macos.md).
 
-# Install dependencies
-brew install pkg-config freetype fontconfig yasm
-```
-
-**macOS Version Compatibility**:
-- **macOS 10.12+**: Full support
-- **macOS 10.10-10.11**: Limited support
-- **macOS < 10.10**: Not supported
+The source tree does not specify a minimum macOS version.
 
 
-### Windows: MinGW vs Visual Studio?
+### Windows
 
-**Movian uses MinGW** (Minimalist GNU for Windows), not Visual Studio.
+The source tree has no Windows port: `configure` supports Linux and macOS, with separate scripts for Android, Raspberry Pi, PlayStation 3, NaCl and sunxi. On Windows use Movian Go or WSL2, see [Windows](../installation/windows.md).
 
-**Why MinGW?**:
-- Cross-platform compatibility
-- POSIX API support
-- Easier dependency management
-- Consistent with Linux/macOS builds
+### Android: SDK and NDK
 
-**Setup MinGW**:
-```bash
-# Install MSYS2
-# Download from https://www.msys2.org/
-
-# Update package database
-pacman -Syu
-
-# Install build tools
-pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-make
-pacman -S mingw-w64-x86_64-pkg-config
-
-# Install dependencies
-pacman -S mingw-w64-x86_64-freetype
-pacman -S mingw-w64-x86_64-fontconfig
-```
-
-**Build on Windows**:
-```bash
-# Open MSYS2 MinGW 64-bit terminal
-./configure
-make -j$(nproc)
-```
-
-**Common Windows Issues**:
-- Path separators (use forward slashes)
-- Line endings (use Unix LF, not Windows CRLF)
-- Case sensitivity (Windows is case-insensitive)
-- Long paths (enable long path support in Windows 10+)
-
-**Visual Studio NOT Supported**: The codebase uses GCC-specific features and POSIX APIs.
-
-### Android: NDK version compatibility
-
-**Supported NDK Versions**:
-- **Recommended**: NDK r21e - r23
-- **Minimum**: NDK r19c
-- **Maximum**: NDK r25 (latest tested)
-
-**Install Specific NDK Version**:
-```bash
-# Using Android Studio SDK Manager
-# Tools -> SDK Manager -> SDK Tools -> NDK (Side by side)
-
-# Or download directly
-wget https://dl.google.com/android/repository/android-ndk-r21e-linux-x86_64.zip
-unzip android-ndk-r21e-linux-x86_64.zip
-export ANDROID_NDK=/path/to/android-ndk-r21e
-```
-
-**Configure for Android**:
-```bash
-export ANDROID_NDK=/path/to/ndk
-./configure.android --arch=arm64  # or armeabi-v7a, x86, x86_64
-make -j$(nproc)
-```
-
-**Android API Levels**:
-- **Minimum**: API 19 (Android 4.4)
-- **Recommended**: API 21+ (Android 5.0+)
-- **Target**: API 30+ (Android 11+)
-
-**Common Android Issues**:
-- NDK path not set
-- Wrong architecture selected
-- Missing Android SDK tools
-- Incompatible API level
+`./configure.android` needs the SDK (`--sdk` or `$ANDROID_HOME`), an NDK (`--ndk`, or `ndk-bundle` inside the SDK) and `--kind=api16_armv7` or `--kind=api16_x86`. The build sets minSdk 16 and targetSdk 26 and uses the GCC 4.9 toolchain, which newer NDKs no longer ship.
+`api16_armv7` selects the ARMv7 build and `api16_x86` selects x86; both use API 16 as the minimum and target API 26. The script creates a GCC 4.9 standalone toolchain from the NDK, so a newer NDK that removed that toolchain cannot satisfy this build script.
 
 
 ### Raspberry Pi: Performance optimization
 
-**Hardware Considerations**:
-- **RPi 4**: Best performance, 4K support
-- **RPi 3**: Good for 1080p
-- **RPi 2**: Basic 720p playback
-- **RPi 1/Zero**: Limited, 480p max
+Playback support depends on the decoder available in the selected build and on the device.
 
-**Build Optimizations**:
+**Build Options**:
 ```bash
-# Configure with optimizations
-./configure.rpi --enable-opt
-
-# Use all cores for compilation
+./configure.rpi --toolchain=/path/to/toolchain/bin/arm-linux-gnueabihf- --sysroot=/path/to/sysroot --optlevel=2
 make -j4
 
 # Strip debug symbols (smaller binary)
 strip build.rpi/movian
 ```
 
+`--toolchain` is required by `configure.rpi` and is a filename prefix ending before `gcc`; `--sysroot` is optional and supplies target headers and libraries when they are not already provided by the toolchain. `--optlevel` is a common configure option.
+
 **Runtime Optimizations**:
 
-1. **GPU Memory Split**:
+1. **Use a build suited to the target**:
+   - Set `--optlevel` to choose a compiler optimization level.
+   - The available configure options depend on the selected platform.
+2. **Run without a desktop environment** (when appropriate):
 ```bash
-# Edit /boot/config.txt
-gpu_mem=256  # Allocate more GPU memory
-```
-
-2. **Overclocking** (RPi 3/4):
-```bash
-# Edit /boot/config.txt
-arm_freq=1500
-gpu_freq=500
-over_voltage=2
-```
-
-3. **Disable Desktop Environment**:
-```bash
-# Boot to console
 sudo systemctl set-default multi-user.target
 ```
 
-4. **Hardware Acceleration**:
-```bash
-# Enable OpenMAX IL
-./configure.rpi --enable-omx
 
-# Enable MMAL (preferred on RPi)
-./configure.rpi --enable-mmal
-```
 
-**Performance Tips**:
-- Use H.264 video (hardware decoded)
-- Avoid 4K on RPi 3 and older
-- Disable unnecessary plugins
-- Use lightweight skins
-- Enable hardware acceleration
+**Runtime Considerations**:
+- Choose media that the available decoder supports.
+- Keep plugin and view complexity appropriate for the device.
 
 
 ---
@@ -1195,10 +1168,11 @@ sudo systemctl set-default multi-user.target
 
 ### How do I optimize plugin performance?
 
-**Performance Best Practices**:
+**Performance Patterns**:
 
 1. **Cache HTTP Requests**:
 ```javascript
+var http = require('movian/http');
 var cache = {};
 
 function fetchData(url) {
@@ -1215,22 +1189,20 @@ function fetchData(url) {
 
 2. **Batch Database Operations**:
 ```javascript
-// ❌ Slow - multiple queries
-for (var i = 0; i < items.length; i++) {
-  db.query('INSERT INTO items VALUES (?, ?)', [items[i].id, items[i].title]);
-}
-
-// ✅ Fast - single transaction
+// Fragment: db is a sqlite.DB and items is data supplied by the plugin.
+// Bind each SQL parameter as a separate argument.
 db.query('BEGIN TRANSACTION');
 for (var i = 0; i < items.length; i++) {
-  db.query('INSERT INTO items VALUES (?, ?)', [items[i].id, items[i].title]);
+  db.query('INSERT INTO items VALUES (?, ?)', items[i].id, items[i].title);
 }
 db.query('COMMIT');
 ```
 
-3. **Lazy Loading**:
+3. **Load page items incrementally**:
 ```javascript
-new page.Route("myplugin:category:(.*)", function(page, category) {
+var page = require('movian/page');
+// fetchItems(category, offset, limit) is a plugin-defined function.
+new page.Route(Plugin.id + ":category:(.*)", function(page, category) {
   page.type = "directory";
   
   // Load items on demand
@@ -1245,24 +1217,24 @@ new page.Route("myplugin:category:(.*)", function(page, category) {
     offset += limit;
     return items.length > 0;  // Return true if more items available
   };
+  page.paginator();
+  page.loading = false;
 });
 ```
 
-4. **Minimize DOM Parsing**:
+4. **Parse HTML with the supported DOM API**:
 ```javascript
-// ❌ Slow - parse entire document
+// Fragment: response is an HttpResponse from movian/http.
+var html = require('movian/html');
 var dom = html.parse(response.toString());
-var items = dom.root.querySelectorAll('.item');
-
-// ✅ Fast - use regex for simple extraction
-var matches = response.toString().match(/<div class="item"[^>]*>(.*?)<\/div>/g);
+var items = dom.root.getElementByClassName('item');
 ```
 
-5. **Avoid Blocking Operations**:
+5. **Schedule work in manageable steps**:
 ```javascript
-// Use timeouts for long operations
+// processNextBatch() is a function defined by your plugin.
 setTimeout(function() {
-  processLargeDataset();
+  processNextBatch();
 }, 0);
 ```
 
@@ -1273,71 +1245,42 @@ See [Performance Optimization Guide](../guides/performance-optimization.md) for 
 
 **View File Optimization**:
 
-1. **Minimize Widget Count**:
-```javascript
-// ❌ Slow - too many widgets
-widget(container_x, {
-  widget(container_y, {
-    widget(container_z, {
-      widget(label, { caption: "Text"; });
-    });
-  });
-});
-
-// ✅ Fast - flatten hierarchy
+1. **Keep view trees readable**:
+```view
 widget(container_x, {
   widget(label, { caption: "Text"; });
 });
 ```
 
-2. **Use Efficient Expressions**:
-```javascript
-// ❌ Slow - complex expression
-alpha: (isHovered() ? 1.0 : 0.5) * (isNavFocused() ? 1.2 : 1.0) * $ui.globalAlpha;
-
-// ✅ Fast - simplified
-alpha: iir(isNavFocused() ? 1.0 : 0.8, 4);
-```
-
-3. **Avoid Unnecessary Updates**:
-```javascript
-// ❌ Slow - updates every frame
-caption: $core.clock.unixtime;
-
-// ✅ Fast - update only when needed
-caption: changed($core.clock.unixtime, 1000, true);
-```
-
-4. **Optimize Cloners**:
-```javascript
-// ❌ Slow - clones everything
-cloner($items, container_x, {
-  widget(label, { caption: $self.title; });
-});
-
-// ✅ Fast - limit visible items
-cloner($items, list_y, {
-  // list_y only renders visible items
-  widget(label, { caption: $self.title; });
-});
-```
-
-5. **Use Hidden Instead of Conditional Loading**:
-```javascript
-// ❌ Slow - recreates widget
-widget(loader, {
-  source: select($ui.visible, "content.view", "");
-});
-
-// ✅ Fast - toggles visibility
+2. **Use supported view attributes**:
+```view
 widget(container_x, {
-  hidden: !$ui.visible;
-  // Content here
+  alpha: (isHovered() ? 1.0 : 0.5) * (isNavFocused() ? 1.2 : 1.0);
+});
+```
+
+3. **Render page items with a cloner**:
+```view
+widget(list_y, {
+  cloner($self.model.nodes, container_x, {
+    widget(label, { caption: $self.metadata.title; });
+  });
+});
+```
+
+4. **Choose loader or visibility behavior deliberately**:
+```view
+widget(loader, {
+  source: select($view.visible, "content.view", "");
+});
+
+widget(container_x, {
+  hidden: !$view.visible;
 });
 ```
 
 **Performance Monitoring**:
-- Enable FPS counter in Movian settings
+- Open the system info overlay (Sysinfo event) to see the frame rate
 - Profile on target hardware
 - Test with large datasets
 - Monitor memory usage
@@ -1347,23 +1290,15 @@ widget(container_x, {
 
 **Common Performance Issues**:
 
-1. **Synchronous HTTP Requests**:
+1. **Load a list incrementally**:
 ```javascript
-// ❌ Problem: Blocks UI thread
-function loadPage(page) {
-  for (var i = 0; i < 100; i++) {
-    var response = http.request(urls[i]);  // Blocks!
-    page.appendItem(response.url, "video", {});
-  }
-}
-
-// ✅ Solution: Load incrementally
-function loadPage(page) {
+var page = require('movian/page');
+// `urls` is a list produced by your plugin.
+function loadPage(page, urls) {
+  var offset = 0;
   page.paginator = function() {
-    var batch = urls.slice(offset, offset + 10);
-    batch.forEach(function(url) {
-      var response = http.request(url);
-      page.appendItem(response.url, "video", {});
+    urls.slice(offset, offset + 10).forEach(function(url) {
+      page.appendItem(url, "video", { title: url });
     });
     offset += 10;
     return offset < urls.length;
@@ -1371,47 +1306,52 @@ function loadPage(page) {
 }
 ```
 
-2. **Inefficient Parsing**:
+2. **Parse a bounded HTML section**:
 ```javascript
-// ❌ Problem: Parse entire HTML
-var dom = html.parse(largeHtmlString);
-var items = dom.root.querySelectorAll('.item');
-
-// ✅ Solution: Use targeted extraction
-var itemsHtml = largeHtmlString.match(/<div class="items">(.*?)<\/div>/s)[1];
-var dom = html.parse(itemsHtml);
+var html = require('movian/html');
+var largeHtmlString = '<div class="items"><div class="item">Example</div></div>';
+var match = largeHtmlString.match(/<div class="items">([\s\S]*?)<\/div>/);
+if (match) {
+  var dom = html.parse(match[1]);
+  var items = dom.root.getElementByClassName('item');
+}
 ```
 
-3. **No Caching**:
+3. **Cache data within a plugin session**:
 ```javascript
-// ❌ Problem: Fetch every time
-new page.Route("plugin:item:(.*)", function(page, id) {
-  var data = http.request(apiUrl + id);  // Always fetches
-});
-
-// ✅ Solution: Cache results
+var http = require('movian/http');
+var page = require('movian/page');
+var apiUrl = 'https://api.example.com/items/';
 var itemCache = {};
-new page.Route("plugin:item:(.*)", function(page, id) {
+
+function fetchItem(id) {
   if (!itemCache[id]) {
-    itemCache[id] = http.request(apiUrl + id);
+    itemCache[id] = http.request(apiUrl + id).toString();
   }
-  var data = itemCache[id];
+  return itemCache[id];
+}
+
+new page.Route(Plugin.id + ':item:(.*)', function(page, id) {
+  page.type = 'directory';
+  page.metadata.title = id;
+  page.appendPassiveItem('label', null, { title: fetchItem(id) });
+  page.loading = false;
 });
 ```
 
-4. **Database Without Indexes**:
+4. **Use a prefix pattern with a title index**:
 ```javascript
-// ❌ Problem: Slow queries
-db.query('SELECT * FROM items WHERE title LIKE ?', ['%search%']);
-
-// ✅ Solution: Add indexes
+var sqlite = require('movian/sqlite');
+var db = new sqlite.DB('items');
+db.query('CREATE TABLE IF NOT EXISTS items (title TEXT)');
 db.query('CREATE INDEX IF NOT EXISTS idx_title ON items(title)');
-db.query('SELECT * FROM items WHERE title LIKE ?', ['%search%']);
+db.query('SELECT * FROM items WHERE title LIKE ?', 'search%');
+db.close();
 ```
 
 **Profiling Tips**:
 ```javascript
-// Measure execution time
+// Fragment: expensiveOperation() is defined by the plugin.
 var start = Date.now();
 expensiveOperation();
 console.log("Took:", Date.now() - start, "ms");
@@ -1428,7 +1368,7 @@ console.log("Took:", Date.now() - start, "ms");
 
 ```mermaid
 graph TB
-    A[Movian Starts] --> B[Scan Plugin Directories]
+    A[Movian Starts] --> B[Load installed and -p plugins]
     B --> C[Read plugin.json]
     C --> D[Validate Manifest]
     D --> E[Load JavaScript File]
@@ -1437,14 +1377,10 @@ graph TB
     G --> H[Register Services/Routes]
     H --> I[Plugin Ready]
     
-    I --> J[User Navigates]
+    I --> J[User Opens a route]
     J --> K[Route Handler Called]
     K --> L[Plugin Executes]
-    L --> M[Update UI]
-    
-    M --> N[User Exits]
-    N --> O[Cleanup Resources]
-    O --> P[Unload Plugin]
+    L --> M[Update Page Properties]
 ```
 
 **Key Components**:
@@ -1464,16 +1400,15 @@ graph TB
    - Routes navigation requests
    - Manages plugin pages
 
-4. **Property System** (`src/prop.c`):
+4. **Property System** (`src/prop/prop_core.c`):
    - Reactive data binding
    - UI updates
    - State management
 
-**Security Model**:
-- Plugins run in sandboxed JavaScript context
-- Limited access to system APIs
-- No direct file system access (except through APIs)
-- Network requests controlled by HTTP API
+**Access Restrictions**:
+- The file API refuses paths outside the allowed locations.
+- Plugin code can make HTTP requests through the HTTP API.
+- File path restrictions do not isolate plugins from network access.
 
 
 ### How does the property system work?
@@ -1491,42 +1426,34 @@ The property system is Movian's reactive data binding mechanism that connects da
 
 **Property Types**:
 ```javascript
-// String property
-var titleProp = prop.create("My Title");
-
-// Integer property
-var countProp = prop.create(42);
-
-// Boolean property
-var visibleProp = prop.create(true);
-
-// Object property (JSON)
-var dataProp = prop.create({key: "value"});
+var prop = require('movian/prop');
+var p = prop.createRoot();
+p.title = "My Title";
+p.count = 42;
 ```
 
-**Property Operations**:
+**Property Operations** (continuing the setup above):
 ```javascript
-// Get value
-var value = titleProp.value;
+prop.subscribeValue(p.title, function(value) {
+  console.log("Title changed to:", value);
+}, { autoDestroy: true });
 
-// Set value (triggers updates)
-titleProp.value = "New Title";
-
-// Subscribe to changes
-titleProp.subscribe(function(newValue) {
-  console.log("Title changed to:", newValue);
-});
+p.title = "New Title";
+console.log(String(p.title));
 ```
 
 **UI Binding**:
-```javascript
-// In view files, properties are referenced with $
-widget(label, {
-  caption: $page.metadata.title;  // Automatically updates
-});
 
-// When property changes, UI updates automatically
-page.metadata.title = "New Title";  // UI reflects change
+```view
+widget(label, {
+  caption: $self.model.metadata.title;
+});
+```
+
+Inside a `page.Route` callback, update the page model:
+
+```javascript
+page.metadata.title = "New Title";
 ```
 
 **Property Tree**:
@@ -1544,14 +1471,31 @@ $global
     └── $core.media
 ```
 
-**Performance**:
-- Properties are lightweight
-- Updates are batched
-- Only changed values propagate
-- Efficient for large datasets
+A page view reads page data through `$self.model`; an item created by a cloner exposes its fields through `$self`. `$view` is the local root for values owned by the current view. These scopes let a view bind to the model without creating parallel JavaScript variables.
+
+**Property values and subscriptions**:
+- Assigning a value to a property updates that property.
+- `prop.subscribeValue()` calls its callback when the observed value changes.
+- Pass `{ autoDestroy: true }` when a page-owned subscription should be released automatically.
 
 See [Architecture Documentation](../architecture/components.md) for implementation details.
 
+Property handles expose child properties through property access, and `String(propHandle)` converts a value property to text. Use `prop.subscribeValue()` to observe a value; subscriptions owned by a page can use `{ autoDestroy: true }` so they are released with that page.
+
+### How do view events trigger navigation?
+
+`onEvent()` handles a named UI event on a widget. A view handler block needs `fireEvent()` to dispatch an action such as opening a route:
+
+```view
+widget(container_x, {
+  focusable: true;
+  onEvent(activate, {
+    fireEvent(navOpen("myplugin:tools"));  // Must match a route registered by the plugin.
+  });
+});
+```
+
+Use `onEvent(back, { ... })` for a back action. These are GLW widget handlers, not plugin `Page` or `Item` callbacks. The handler executes in the view expression context; use `$view.*` for view-local state and `$self.*` for the current page or item.
 
 ### What is the GLW rendering pipeline?
 
@@ -1578,7 +1522,7 @@ graph LR
    - Build widget tree
    - Resolve expressions
 
-2. **Layout** (`glw_layout.c`):
+2. **Layout** (each widget's `gc_layout`):
    - Calculate widget positions
    - Apply constraints
    - Handle alignment
@@ -1588,28 +1532,11 @@ graph LR
    - Apply transformations
    - Render textures
 
-4. **Composition** (`glw_texture.c`):
-   - Blend layers
-   - Apply effects
-   - Output to framebuffer
+4. **Textures** (`glw_texture_loader.c`):
+   - Load texture resources
+   - Pass textures to the rendering backend
 
-**Optimization Techniques**:
-- **Dirty Rectangles**: Only redraw changed areas
-- **Texture Caching**: Reuse rendered content
-- **Culling**: Skip off-screen widgets
-- **Batching**: Combine draw calls
-
-**Hardware Acceleration**:
-- OpenGL 2.0+ required
-- Shader-based rendering
-- GPU texture uploads
-- Hardware video decode integration
-
-**Performance Characteristics**:
-- 60 FPS target on desktop
-- 30 FPS acceptable on embedded
-- Adaptive quality based on hardware
-- Efficient for complex UIs
+**Rendering backends** include OpenGL, OpenGL ES, RSX (PlayStation 3), and GX (Wii); see the `glw_backend_*` options in `support/configure.inc`.
 
 See [GLW Architecture](../ui/glw-architecture.md) and [Rendering Pipeline](../ui/rendering-pipeline.md) for details.
 
@@ -1658,29 +1585,34 @@ graph TB
 
 3. **Decoders**:
    - Software: FFmpeg codecs
-   - Hardware: VDPAU, VA-API, VideoToolbox
-   - Platform-specific acceleration
+   - Platform-specific decoders are selected by the build and runtime.
 
 4. **Renderers**:
    - Video: OpenGL textures
    - Audio: ALSA, PulseAudio, CoreAudio
    - Subtitles: GLW text rendering
 
-**Supported Formats**:
-- **Containers**: MP4, MKV, AVI, WebM, TS
-- **Video**: H.264, H.265, VP9, MPEG-2, MPEG-4
-- **Audio**: AAC, MP3, Opus, Vorbis, AC3, DTS
-- **Subtitles**: SRT, ASS, SSA, WebVTT, PGS
+Supported containers, codecs, and subtitle formats depend on the FFmpeg/libav configuration used by the build.
 
 **Hardware Acceleration**:
-- Linux: VDPAU, VA-API
-- macOS: VideoToolbox
-- Windows: DXVA2
-- Android: MediaCodec
-- Raspberry Pi: MMAL, OMX
+- Linux: VDPAU
+- macOS: VideoToolbox (`src/video/vtb.c`)
+- Android: `src/arch/android/android_video_codec.c`
+- Raspberry Pi: OMX
 
 See [Architecture Overview](../architecture/overview.md) for media subsystem details.
+The build and platform determine which demuxers and decoders are available. Movian's `-d` option enables diagnostic logging; use the log to see which decoder was selected for a playback attempt.
 
+
+### How can I inspect media decoder selection?
+
+Run Movian with `-d` and inspect its log for the decoder that was opened. The available decoder set depends on the platform and the features selected at configure time.
+
+```bash
+movian -d 2>&1 | tee movian.log
+```
+
+The video page must provide a `videoparams:` source with at least one usable URL. A video widget in a view also needs an `itemModel` binding.
 
 ### Can I contribute to Movian?
 
@@ -1769,7 +1701,6 @@ See [Contributing Guide](../CONTRIBUTING.md) for detailed guidelines.
 - **GitHub**: https://github.com/andoma/movian
 - **Source Code**: Browse online or clone locally
 - **Issue Tracker**: Report bugs and request features
-- **Community**: Forums and discussions
 
 ### Quick Reference
 
@@ -1780,8 +1711,6 @@ See [Contributing Guide](../CONTRIBUTING.md) for detailed guidelines.
 
 ---
 
-**Last Updated**: 2024-11-06  
-**Movian Version**: 4.8+  
-**Documentation Status**: 🟢 Complete
+**Checked against:** movian6 source, commit 08cbfc5fd (source reading).
 
 For specific error messages and detailed troubleshooting, see the [Troubleshooting Reference](troubleshooting.md).

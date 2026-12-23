@@ -10,7 +10,7 @@ mdev --version
 mdev doctor
 ```
 
-Compare the version with `movian-plugin-sdk/lib/devkit.pin` (reviewed: `0.2.0-dev.22`). Check that `doctor` finds the intended checkout, player and analyzer. Stop on a wrong path, download or checksum failure. [Troubleshoot setup](../installation/troubleshooting.md).
+Compare the version with `movian-plugin-sdk/lib/devkit.pin` (reviewed: `0.2.0-dev.22`). Check that `doctor` finds the intended checkout, player and analyzer. Stop on a wrong path, download or checksum failure. Read the installer's last error line and run `mdev doctor` again. Player build errors: [installation troubleshooting](../installation/troubleshooting.md).
 
 ## A private screen
 

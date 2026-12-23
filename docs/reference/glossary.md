@@ -1,6 +1,6 @@
 # Technical Glossary
 
-This glossary defines all technical terms used throughout the Movian documentation. Terms are organized alphabetically with cross-references to related concepts and source code locations where applicable.
+This glossary defines selected technical terms used throughout the Movian documentation. Entries are organized alphabetically with related concepts and source-code references where applicable.
 
 ## A
 
@@ -38,7 +38,7 @@ A sequence of binary data representing encoded audio or video content. Movian in
 ## C
 
 ### Codec
-Software component that encodes or decodes digital media streams. Movian supports numerous audio and video codecs through its media pipeline architecture.
+Software component that encodes or decodes digital media streams. Codec implementations are used in the media pipeline to process audio and video content.
 
 **Related Terms**: [Backend System](#backend-system), [Media Pipeline](#media-pipeline)  
 **Documentation**: [Codec Support](../media/codecs.md)
@@ -71,7 +71,7 @@ Component that separates multiplexed media streams into individual audio, video,
 ## E
 
 ### ECMAScript Runtime
-JavaScript execution environment that runs plugin code. Provides sandboxed access to native Movian functionality through JavaScript APIs.
+JavaScript execution environment that runs plugin code and exposes native Movian functionality through JavaScript modules.
 
 **Source Location**: `movian/src/ecmascript/`  
 **Related Terms**: [Plugin System](#plugin-system), [API](#api-application-programming-interface)  
@@ -124,7 +124,7 @@ Rendering state information passed to widgets during layout and rendering operat
 ### HTTP Client
 Built-in networking component that provides HTTP/HTTPS request capabilities to plugins and core components. Includes support for cookies, authentication, and SSL.
 
-**Source Location**: `movian/src/networking/`  
+**Source Location**: `movian/src/fileaccess/fa_http.c`  
 **Related Terms**: [Plugin System](#plugin-system), [Backend System](#backend-system)  
 **Documentation**: [HTTP API](../plugins/api/http-api.md)
 
@@ -217,7 +217,7 @@ Architecture that allows third-party JavaScript code to extend Movian functional
 **Documentation**: [Plugin Development](../plugins/README.md)
 
 ### Preprocessor (View File)
-Component that processes view files before parsing, handling include directives, conditional compilation, and macro expansion.
+Component that processes view files before parsing, handling `#include`, `#import`, `#define`, and macro expansion.
 
 **Source Location**: `movian/src/ui/glw/glw_view_preproc.c`  
 **Related Terms**: [View Files](#view-files), [Parser](#parser)  
@@ -248,7 +248,7 @@ See [GLW Context](#glw-context-render-context)
 ## S
 
 ### Sandboxing
-Security mechanism that restricts plugin access to system resources, providing controlled access to native functionality through defined APIs.
+Restrictions on what plugin code can reach. The file API refuses paths outside the allowed locations (`src/ecmascript/es_fs.c`); plugin code can also make network requests through HTTP APIs.
 
 **Related Terms**: [Plugin System](#plugin-system), [ECMAScript Runtime](#ecmascript-runtime)
 
@@ -260,7 +260,7 @@ Central registry where components can register services and discover available f
 **Documentation**: [Component Interaction](../architecture/components.md)
 
 ### Skin System
-Theming architecture that allows complete customization of the user interface through view files, stylesheets, and resource files.
+Theming architecture for customizing the user interface through view files and resources such as images, fonts, and icons.
 
 **Source Location**: `movian/glwskins/`  
 **Related Terms**: [View Files](#view-files), [Theme](#theme)  
@@ -315,15 +315,15 @@ Component responsible for decoding compressed video streams into displayable fra
 **Related Terms**: [Codec](#codec), [Media Pipeline](#media-pipeline)
 
 ### View Files
-XML-like files with `.view` extension that define user interface layouts, styling, and behavior using the GLW widget system.
+Text files with the `.view` extension, written in GLW view syntax such as `widget(label, { caption: "Hi"; });`, that define user interface layouts, styling, and behavior.
 
 **Related Terms**: [GLW](#glw-opengl-widget), [Skin System](#skin-system), [Widget](#widget)  
 **Documentation**: [View Files](../ui/view-files/syntax-reference.md)
 
 ### View Loader
-Component responsible for loading view files from the filesystem, resolving includes, and managing the view file compilation process.
+The `loader` widget loads the view file named by its `source` attribute; `time` and `effect` control transitions.
 
-**Source Location**: `movian/src/ui/glw/glw_view_loader.c`  
+**Source Location**: `movian/src/ui/glw/glw_view_loader.c`
 **Related Terms**: [View Files](#view-files), [Preprocessor](#preprocessor-view-file)
 
 ## W
@@ -385,9 +385,6 @@ Individual UI element in the GLW system, such as containers, text labels, images
 
 ---
 
-**Glossary Version**: 1.0.0  
-**Last Updated**: November 2025  
-**Movian Version Compatibility**: 4.8+  
-**Accuracy Status**: 🟢 Verified from source code analysis
+**Source revision:** movian6, commit 08cbfc5fd
 
-*This glossary is maintained alongside the Movian documentation and updated with each release. Terms marked with source locations reference specific files in the Movian codebase for detailed implementation information.*
+*Source-location entries point to files in the Movian source tree.*
