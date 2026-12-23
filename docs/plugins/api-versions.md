@@ -287,4 +287,5 @@ See [API v1 to v2 Migration Guide](../guides/api-v1-to-v2-migration.md) for comp
 - **`apiversion` handling**: `src/plugins.c:712`, `src/ecmascript/ecmascript.c:916`
 - **Runtime Implementation**: `src/ecmascript/ecmascript.c`
 
---- 
+---
+ 
