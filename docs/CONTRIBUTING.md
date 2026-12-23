@@ -17,7 +17,7 @@ We welcome contributions that:
 
 ### Ways to Contribute
 
-1. **Report Issues**: Found an error or unclear section? [Open an issue](https://github.com/andoma/movian/issues)
+1. **Report Issues**: Found an error or unclear section? [Open an issue](https://github.com/Buksa/movian-docs/issues)
 2. **Submit Pull Requests**: Fix issues directly by submitting a PR
 3. **Suggest Improvements**: Share ideas for better documentation
 4. **Add Examples**: Contribute working code examples
@@ -27,8 +27,9 @@ We welcome contributions that:
 ### Prerequisites
 
 - Git
-- Python 3.7+
-- MkDocs: `pip install mkdocs mkdocs-material`
+- Python 3.11 (the version CI uses)
+- Node.js 22 or later
+- Make
 - Text editor or IDE
 
 ### Setup
@@ -36,8 +37,8 @@ We welcome contributions that:
 1. Fork the repository
 2. Clone your fork:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/movian.git
-   cd movian/movian-docs
+   git clone https://github.com/YOUR_USERNAME/movian-docs.git
+   cd movian-docs
    ```
 
 3. Install dependencies:
@@ -50,7 +51,7 @@ We welcome contributions that:
    mkdocs serve
    ```
 
-5. Open http://localhost:8000 in your browser
+5. Open http://127.0.0.1:8000/movian-docs/ in your browser
 
 ### Making Changes
 
@@ -90,31 +91,29 @@ We welcome contributions that:
 
 ### Code Examples
 
-- **Complete**: Examples should be runnable
+- **Complete**: Examples should be runnable or clearly marked as fragments
 - **Commented**: Explain non-obvious code
-- **Tested**: Verify examples work
+- **Tested**: Use the documented checks and separate syntax results from live behavior
 - **Realistic**: Use practical scenarios
 
 Example:
 
 ```javascript
-// Good: Complete and commented
-new page.Route("myplugin:start", function(page) {
-  // Set page type to directory listing
+var page = require('movian/page');
+var service = require('movian/service');
+var url = Plugin.id + ':start';
+
+service.create('My Plugin', url, 'other', true);
+
+new page.Route(url, function(page) {
   page.type = "directory";
-  
-  // Add a video item
-  page.appendItem("myplugin:video:1", "video", {
-    title: "Example Video",
-    icon: "http://example.com/thumb.jpg"
-  });
-  
-  // Hide loading indicator
+  page.metadata.title = "My Plugin";
+  page.appendPassiveItem('label', { title: 'Loaded' });
   page.loading = false;
 });
 
-// Bad: Incomplete and unclear
-page.appendItem(url, type, data);
+// Fragment: call from a page.Route callback with an available URL.
+page.appendItem(url, type, metadata);
 ```
 
 ### Markdown Formatting
@@ -139,10 +138,8 @@ Always specify language:
 var x = 10;
 ```
 
-```xml
-<widget type="label">
-  <caption>Hello</caption>
-</widget>
+```view
+widget(label, { caption: "Hello"; });
 ```
 ````
 
@@ -277,10 +274,11 @@ page.appendItem(url, type, metadata)
 - `type` (string): Item type
 - `metadata` (object): Item metadata
 
-**Returns:** void
+**Returns:** the new Item
 
 **Example:**
 ```javascript
+// Fragment inside a page.Route callback.
 page.appendItem("plugin:video:1", "video", {
   title: "Video Title"
 });
@@ -309,7 +307,7 @@ When a plugin is loaded...
 
 ### Before Submitting
 
-- [ ] Build documentation: `mkdocs build`
+- [ ] Run `make test` (strict build, language checks and plugin fixtures)
 - [ ] Check for broken links
 - [ ] Verify code examples work
 - [ ] Test on local server
@@ -319,21 +317,15 @@ When a plugin is loaded...
 ### Validation
 
 ```bash
-# Build and check for errors
-mkdocs build --strict
-
-# Serve locally
-mkdocs serve
-
-# Check links (if link checker installed)
-linkchecker http://localhost:8000
+make test   # strict build, language checks, plugin fixtures
+make dev    # local preview at /movian-docs/
 ```
 
 ## Pull Request Process
 
 ### PR Checklist
 
-- [ ] Branch is up to date with main
+- [ ] Branch is up to date with master
 - [ ] Changes are focused and related
 - [ ] Commit messages are clear
 - [ ] Documentation builds without errors
@@ -386,17 +378,11 @@ Fixes #123
 
 ## Questions?
 
-- **Documentation Issues**: [GitHub Issues](https://github.com/andoma/movian/issues)
-- **General Questions**: [Movian Forum](https://movian.tv/forum)
-- **Chat**: [Discord/IRC if available]
+- **Documentation Issues**: [GitHub Issues](https://github.com/Buksa/movian-docs/issues)
 
 ## Recognition
 
-Contributors are recognized in:
-
-- Git commit history
-- Release notes
-- Contributors list
+Contributors are recognized in the Git commit history.
 
 Thank you for helping improve Movian documentation!
 
