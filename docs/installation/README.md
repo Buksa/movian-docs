@@ -1,18 +1,19 @@
 # Movian Installation Guide
 
-This directory contains comprehensive installation instructions for building and installing Movian on all supported platforms.
+This directory contains installation instructions for building Movian from source or running it on supported platforms.
 
 ## Quick Platform Selection
 
-| Platform | Guide | Difficulty | Build Time |
-|----------|-------|------------|------------|
-| **Ubuntu/Debian** | [Linux Guide](linux.md) | Easy | 15-30 min |
-| **Fedora/CentOS** | [Linux Guide](linux.md) | Easy | 15-30 min |
-| **macOS** | [macOS Guide](macos.md) | Medium | 20-40 min |
-| **Windows** | [Windows Guide](windows.md) | Hard | 30-60 min |
-| **Android** | [Cross-Platform Guide](cross-platform.md) | Hard | 45-90 min |
-| **Raspberry Pi** | [Cross-Platform Guide](cross-platform.md) | Medium | 30-60 min |
-| **PlayStation 3** | [Cross-Platform Guide](cross-platform.md) | Hard | 60+ min |
+| Platform | Guide |
+|----------|-------|
+| **Ubuntu/Debian** | [Linux Guide](linux.md) |
+| **Fedora/CentOS** | [Linux Guide](linux.md) |
+| **macOS** | [macOS Guide](macos.md) |
+| **Windows** | [Windows Guide](windows.md) (Movian Go or WSL2) |
+| **Steam Deck / Flatpak** | `support/flatpak/README.md` in the source tree |
+| **Android** | [Cross-Platform Guide](cross-platform.md) |
+| **Raspberry Pi** | [Cross-Platform Guide](cross-platform.md) |
+| **PlayStation 3** | [Cross-Platform Guide](cross-platform.md) |
 
 ## Prerequisites
 
@@ -21,7 +22,7 @@ Before starting, ensure you have:
 - **Git** - For cloning the repository
 - **Build tools** - Platform-specific compilers and build systems
 - **Dependencies** - Required libraries (see [System Requirements](requirements.md))
-- **Disk space** - At least 2GB free space for build
+- **Disk space** - Space for the checkout and build outputs; FFmpeg and libsmb2 are built from source
 - **Internet connection** - For downloading dependencies
 
 For detailed system requirements and dependency information, see the **[System Requirements](requirements.md)** guide.
@@ -35,14 +36,12 @@ graph TB
     subgraph "Platform Detection"
         Linux{Linux?}
         macOS{macOS?}
-        Windows{Windows?}
         Other{Other Platform?}
     end
     
     subgraph "Dependency Installation"
         LinuxDeps[Install Linux Dependencies]
         macOSDeps[Install macOS Dependencies]
-        WindowsDeps[Setup Windows Build Environment]
         CrossDeps[Setup Cross-Compilation]
     end
     
@@ -50,7 +49,7 @@ graph TB
         Clone[Clone Repository]
         Configure[Run Configure Script]
         Build[Compile Source Code]
-        Install[Install Binary]
+        Run[Run from the source directory]
     end
     
     subgraph "Verification"
@@ -61,24 +60,21 @@ graph TB
     
     Start --> Linux
     Start --> macOS
-    Start --> Windows
     Start --> Other
     
     Linux --> LinuxDeps
     macOS --> macOSDeps
-    Windows --> WindowsDeps
     Other --> CrossDeps
     
     LinuxDeps --> Clone
     macOSDeps --> Clone
-    WindowsDeps --> Clone
     CrossDeps --> Clone
     
     Clone --> Configure
     Configure --> Build
-    Build --> Install
+    Build --> Run
     
-    Install --> Test
+    Run --> Test
     Test --> Success
     Test --> Troubleshoot
     Troubleshoot --> Configure
@@ -89,17 +85,25 @@ graph TB
 For the impatient, here's a one-liner for Ubuntu/Debian systems:
 
 ```bash
-# Install dependencies, clone, build, and install
+# Install dependencies, clone and build
 sudo apt-get update && \
-sudo apt-get install -y git build-essential libfreetype6-dev libfontconfig1-dev \
-    libxext-dev libgl1-mesa-dev libasound2-dev libgtk2.0-dev libxss-dev \
-    libxxf86vm-dev libxv-dev libvdpau-dev yasm libpulse-dev libssl-dev \
-    curl libwebkitgtk-dev libsqlite3-dev libavahi-client-dev && \
-git clone https://github.com/andoma/movian.git && \
+sudo apt-get install -y git build-essential pkg-config cmake curl \
+    libsqlite3-dev libfreetype6-dev libfontconfig1-dev libx11-dev libxext-dev \
+    libgl1-mesa-dev libpulse-dev libssl-dev libavahi-client-dev libxss-dev \
+    libxxf86vm-dev libvdpau-dev && \
+git clone -b movian6 https://github.com/Buksa/movian.git && \
 cd movian && \
 ./configure && \
-make -j$(nproc) && \
-sudo make install
+make -j$(nproc)
+
+# Run it from the source directory
+./build.linux/movian
+```
+
+To create a self-contained executable from the repository root:
+
+```bash
+make "$PWD/build.linux/movian.bundle"
 ```
 
 ## Platform-Specific Guides
@@ -119,12 +123,8 @@ Comprehensive macOS build guide covering:
 - Native compilation and app bundle creation
 - Code signing and distribution
 
-### [Windows Installation](windows.md)
-Windows build instructions for:
-- MinGW-w64 cross-compilation
-- Visual Studio native compilation
-- MSYS2 development environment
-- Dependency management with vcpkg
+### [Windows](windows.md)
+Run Movian with the Movian Go app; use WSL2 and the Linux guide when building the C version.
 
 ### [Cross-Platform Builds](cross-platform.md)
 Advanced cross-compilation for:
@@ -146,10 +146,10 @@ For detailed information about Movian's build system:
 
 | IDE | Platform | Setup Guide |
 |-----|----------|-------------|
-| **Visual Studio Code** | All | [VSCode Setup](../guides/development-setup.md#visual-studio-code) |
+| **Visual Studio Code** | Linux/macOS (or WSL2) | [VSCode Setup](../guides/development-setup.md#visual-studio-code) |
 | **CLion** | All | [CLion Setup](../guides/development-setup.md#clion) |
 | **Xcode** | macOS | [Xcode Setup](../guides/development-setup.md#xcode) |
-| **Code::Blocks** | Linux/Windows | [Code::Blocks Setup](../guides/development-setup.md#codeblocks) |
+| **Code::Blocks** | Linux | [Code::Blocks Setup](../guides/development-setup.md#codeblocks) |
 
 ### Debugging Tools
 
@@ -184,9 +184,7 @@ For detailed information about Movian's build system:
 - [API Reference](../reference/api-index.md) - Complete API documentation
 
 ### Community Support
-- **GitHub Issues** - [Report bugs and request features](https://github.com/andoma/movian/issues)
-- **Community Forum** - [Get help from other users](https://movian.tv/forum)
-- **IRC Channel** - #movian on Freenode
+- **GitHub Issues** - [Report bugs and request features](https://github.com/Buksa/movian/issues)
 
 ### Contributing
 - [Contributing Guide](../CONTRIBUTING.md) - How to contribute to Movian
@@ -201,4 +199,4 @@ For detailed information about Movian's build system:
 3. Test your installation with a simple media file
 4. Explore [plugin development](../plugins/getting-started.md) or [UI customization](../ui/getting-started.md)
 
-**Need Help?** Check the [troubleshooting guide](troubleshooting.md) or ask for help in the community forum.[API](../reference/glossary.md#api-application-programming-interface)
+**Need Help?** Check the [troubleshooting guide](troubleshooting.md) or report issues at [Buksa/movian](https://github.com/Buksa/movian/issues).
