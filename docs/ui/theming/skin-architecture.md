@@ -106,11 +106,10 @@ widget(loader, {
 - Component loaded immediately when parent is created
 - No conditional logic
 - Used for essential, always-visible components
-- Examples: background, theme definitions
+- Examples: background
 
 **Use Cases**:
 - Background layers
-- Global theme imports
 - Essential UI scaffolding
 
 #### 2. Conditional Loading
@@ -168,7 +167,7 @@ widget(loader, {
 
 **Characteristics**:
 - `time`: Transition duration in seconds
-- `effect`: Transition type (`blend`, `slide`, etc.)
+- `effect`: Transition type (`blend`, `flipHorizontal`, `flipVertical`, `slideHorizontal`, `slideVertical`)
 - Smooth appearance/disappearance
 - Combines with conditional loading
 
@@ -180,7 +179,7 @@ widget(loader, {
 
 ### Dynamic Component Loading with Cloner
 
-The `cloner` widget enables **data-driven component replication**:
+The `cloner()` function enables **data-driven component replication**:
 
 ```view
 cloner($nav.pages, container_z, {
@@ -194,9 +193,9 @@ cloner($nav.pages, container_z, {
 **How Cloner Works**:
 
 1. **Data Source**: `$nav.pages` - array of page objects
-2. **Container Type**: `container_z` - how cloned items are arranged
+2. **Container Type**: `container_z` - the widget created for each item; the surrounding widget arranges the clones
 3. **Template**: Widget structure to replicate for each item
-4. **Context**: Each clone has access to `$self` (current item) and `$parent` (container)
+4. **Context**: Each clone has `$self` for its item; `$parent` refers to the `$self` from the view where `cloner()` is written
 
 **Dynamic Path Construction**:
 ```view
@@ -235,9 +234,9 @@ cloner($core.clipboard.copyprogress, container_z, {
 
 ### Overview
 
-The page management system is the core of Movian's navigation and content display architecture. It manages a stack of pages, handles navigation transitions, provides visual feedback during loading, and ensures smooth user experience through sophisticated layering and animation techniques.
+The page management system manages navigation history, loads page views, and reports whether the current page is loading.
 
-**Source Reference**: `movian/glwskins/flat/universe.view` (lines 68-82)
+**Source Reference**: `glwskins/flat/universe.view` (lines 62-79)
 
 ### Complete Page System Architecture
 
@@ -249,7 +248,6 @@ widget(layer, {
   alpha: iir(1 - $ui.screensaverActive, 8);
   
   widget(playfield, {
-    effect: blend;
     noInitialTransform: true;
     alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66;
     
@@ -267,21 +265,20 @@ widget(layer, {
 
 #### Purpose and Functionality
 
-The `cloner($nav.pages, container_z, { ... })` pattern is the heart of Movian's page system. It creates a **data-driven navigation stack** where each page in the navigation history is represented as a widget in a z-ordered container.
+The `cloner($nav.pages, container_z, { ... })` pattern creates one widget for each page item. The surrounding `playfield` controls which pages are drawn and transitions between them.
 
 #### How It Works
 
 **Data Source**: `$nav.pages`
 - **Type**: Array of page objects maintained by Movian's core navigation system
 - **Content**: Each element represents a page in the navigation stack
-- **Order**: Index 0 is the oldest page (bottom of stack), last index is current page (top of stack)
-- **Dynamic**: Automatically updated when user navigates forward or backward
+- **Order**: Index 0 is the oldest page; the last index is current
+- **Dynamic**: Updated when the user navigates forward or backward
 
 **Container Type**: `container_z`
-- **Purpose**: Stacks pages in z-order (depth)
-- **Behavior**: Children are layered on top of each other
-- **Visibility**: All pages remain in memory and rendered (with varying alpha)
-- **Performance**: Enables instant back navigation without reloading
+- **Purpose**: Creates one widget for each page item
+- **Arrangement**: The surrounding `playfield` manages page order and transitions
+- **Visibility**: Pages remain in memory; only the current page is drawn except during a transition
 
 **Template Structure**:
 ```view
@@ -306,17 +303,9 @@ $self.model.loading       // Loading state (boolean)
 $self.url                 // Page URL
 ```
 
-**`$parent` - Container Reference**:
-```view
-$parent.model             // Parent container model
-$parent.url               // Parent URL
-```
+**`$parent` - Parent view context**: `$parent` is the `$self` value from the view where `cloner()` is written. For a page cloner in `universe.view`, it is not a page object and has no page `model` or `url` fields.
 
-**`$clone` - Clone-Specific State**:
-```view
-$clone.index              // Index in the cloner array
-$clone.total              // Total number of clones
-```
+**`$clone` - Private storage for this clone**: use it for state you attach to the clone. To read the current position, call `cloneIndex()`.
 
 #### Dynamic Page Loading
 
@@ -332,10 +321,7 @@ source: "skin://pages/" + $self.model.type + ".view";
 - User opens settings → `$self.model.type = "settings"` → loads `"skin://pages/settings.view"`
 
 **Fallback Mechanism**:
-If a specific page type view doesn't exist, Movian may:
-1. Use a default/generic page view
-2. Display an error page
-3. Fall back to a simpler representation
+If the page view file does not exist, the loader shows a view load error. There is no fallback.
 
 #### Navigation Stack Behavior
 
@@ -343,22 +329,22 @@ If a specific page type view doesn't exist, Movian may:
 1. User navigates to new page
 2. New page object added to `$nav.pages` array
 3. Cloner creates new widget for the page
-4. Playfield animates transition (blend effect)
-5. Previous page remains in stack (dimmed)
+4. The playfield cross-fades during the transition
+5. The previous page remains in memory; only the current page is drawn except during the transition
 
 **Backward Navigation**:
 1. User presses back button
 2. Current page removed from `$nav.pages` array
 3. Cloner destroys current page widget
 4. Playfield animates to previous page
-5. Previous page becomes active (alpha restored)
+5. The previous page becomes current and is drawn
 
 **Stack Visualization**:
 ```
 $nav.pages = [
-  { type: "home", ... },        // Index 0 - Bottom layer (most dimmed)
-  { type: "directory", ... },   // Index 1 - Middle layer (dimmed)
-  { type: "video", ... }        // Index 2 - Top layer (current, full alpha)
+  { type: "home", ... },        // kept in memory, not drawn
+  { type: "directory", ... },   // kept in memory, not drawn
+  { type: "video", ... }        // current page; drawn
 ]
 ```
 
@@ -376,10 +362,9 @@ The `$nav.currentpage.model.loading` variable provides **real-time loading state
 - **`model`**: Page's data model
 - **`loading`**: Boolean or numeric loading state
 
-**Type**: Boolean (0 or 1) or numeric (0.0 to 1.0)
-- `0` or `false` - Page fully loaded
-- `1` or `true` - Page currently loading
-- May represent loading progress (0.0 to 1.0)
+**Type**: Integer (0 or 1)
+- `0` - Page is not loading
+- `1` - Page is loading
 
 #### Loading Indicator Implementation
 
@@ -401,7 +386,7 @@ widget(loader, {
    ```view
    hidden: iir($nav.currentpage.model.loading, 8) < 0.001;
    ```
-   - `iir(..., 8)` - Smooth interpolation with speed 8
+   - `iir(..., 8)` - Smooth interpolation with divisor 8
    - `< 0.001` - Hidden when value nearly zero
    - **Effect**: Loading indicator fades out smoothly after loading completes
 
@@ -409,9 +394,7 @@ widget(loader, {
    ```view
    zoffset: -999;
    ```
-   - Places loading indicator behind main content
-   - Prevents blocking interaction with loaded content
-   - Visible through transparent areas
+  - Places the loading indicator behind main content
 
 3. **Opacity Animation**:
    ```view
@@ -420,7 +403,7 @@ widget(loader, {
    - Alpha directly tied to loading state
    - Smooth fade in when loading starts
    - Smooth fade out when loading completes
-   - Speed 8 provides quick but smooth transition
+   - Uses divisor 8
 
 4. **Custom Loading View**:
    ```view
@@ -438,32 +421,30 @@ widget(loader, {
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Idle: Page loaded
-    Idle --> Loading: User navigates
-    Loading --> Idle: Content ready
-    Loading --> Error: Load failed
-    Error --> Idle: Retry/dismiss
+  [*] --> Idle: loading = 0
+  Idle --> Loading: loading = 1
+  Loading --> Idle: loading = 0
 ```
 
-**Timeline Example**:
+**Illustrative timeline only; these timestamps are not runtime guarantees**:
 ```
-t=0.0s: User clicks link
+t=0.0s: User activates a link
         $nav.currentpage.model.loading = 1
         Loading indicator alpha: 0 → 1 (smooth)
 
-t=0.5s: Network request in progress
+t=0.5s: Example loading state remains `1`
         $nav.currentpage.model.loading = 1
         Loading indicator visible
 
-t=2.0s: Content received, parsing
+t=2.0s: Example loading state remains `1`
         $nav.currentpage.model.loading = 1
         Loading indicator still visible
 
-t=2.5s: Page ready
+t=2.5s: Example loading state changes to `0`
         $nav.currentpage.model.loading = 0
         Loading indicator alpha: 1 → 0 (smooth)
 
-t=3.0s: Fade complete
+t=3.0s: Example transition has completed
         Loading indicator hidden
 ```
 
@@ -471,17 +452,9 @@ t=3.0s: Fade complete
 
 **In Page Views**:
 ```view
-// Show loading spinner in page
-widget(container_z, {
-  widget(loader, {
-    alpha: $self.model.loading;
-    source: "spinner.view";
-  });
-  
-  widget(container_y, {
-    alpha: 1 - $self.model.loading;
-    // Page content...
-  });
+// Show a spinner while the page is loading
+widget(throbber, {
+  alpha: $self.model.loading;
 });
 ```
 
@@ -496,11 +469,9 @@ widget(container_y, {
 
 **Progress Indication**:
 ```view
-// Show progress bar
-widget(bar, {
-  fill: $nav.currentpage.model.loading;
-  color1: $ui.color1;
-  color2: $ui.color2;
+// Show a spinner while the page is loading
+widget(throbber, {
+  hidden: !$nav.currentpage.model.loading;
 });
 ```
 
@@ -508,27 +479,24 @@ widget(bar, {
 
 #### Purpose and Functionality
 
-The `getLayer()` function returns the **depth of the current page** in the navigation stack, enabling visual effects that differentiate between active and background pages.
+`getLayer()` returns the number of visible layers from an enclosing `layer()` widget that are above this widget. It does not count navigation history.
 
 #### Function Details
 
 **Signature**: `getLayer()`
 - **Parameters**: None
-- **Returns**: Integer representing page depth
-  - `0` - Current/active page (top of stack)
-  - `1` - Previous page (one level back)
-  - `2` - Two pages back
-  - `n` - n pages back in history
+- **Returns**: Number of visible layers above this widget
+  - `0` - Nothing is above this widget
+  - `1` or more - It is covered by a popup, the log window, or the on-screen keyboard
 
-**Context**: Must be called within a page widget context (inside cloner template)
+**Context**: Must be called inside a widget below an enclosing `layer()` widget
 
 #### Layer-Based Alpha Dimming
 
-The primary use of `getLayer()` is to **dim background pages** for visual hierarchy:
+The Flat skin uses `getLayer()` to dim page content while a popup, log window, or on-screen keyboard covers it:
 
 ```view
 widget(playfield, {
-  effect: blend;
   noInitialTransform: true;
   alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66;
   
@@ -544,23 +512,23 @@ widget(playfield, {
 alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66;
 ```
 
-1. **`getLayer()`** - Get page depth (0, 1, 2, ...)
+1. **`getLayer()`** - Get the number of visible layers above this widget
 2. **`clamp(getLayer(), 0, 1)`** - Limit to range [0, 1]
-   - Current page (0) → 0
-   - Background pages (1+) → 1
-3. **`iir(..., 7)`** - Smooth interpolation with speed 7
+   - No visible layer above (0) → 0
+   - Covered by one or more visible layers (1+) → 1
+3. **`iir(..., 7)`** - Smooth interpolation with divisor 7
    - Prevents abrupt alpha changes
-   - Creates smooth fade during navigation
+   - Creates a smooth fade as an overlay opens or closes
 4. **`* 0.66`** - Multiply by 66%
-   - Background pages dimmed by 66%
+   - Covered page content is dimmed by 66%
 5. **`1 - ...`** - Invert for alpha calculation
-   - Current page: `1 - 0 = 1.0` (fully opaque)
-   - Background pages: `1 - 0.66 = 0.34` (34% opacity)
+  - Uncovered content: `1 - 0 = 1.0`
+  - Covered content: `1 - 0.66 = 0.34`
 
 **Visual Effect**:
-- **Current page**: 100% opacity (fully visible)
-- **Background pages**: 34% opacity (dimmed)
-- **Transition**: Smooth fade when navigating
+- **Uncovered content**: 100% opacity
+- **Page area under an overlay**: 34% opacity while the overlay is visible
+- **Transition**: The page area fades as a visible layer opens or closes
 
 #### Global Style Application
 
@@ -573,41 +541,42 @@ style(PageContainer, {
 ```
 
 **Purpose**:
-- Applies to all widgets with `PageContainer` style
-- Provides consistent dimming across all page types
-- Speed 4 (faster than playfield) for responsive feel
-- 90% dimming (more aggressive than playfield)
+- Applies to widgets with the `PageContainer` style
+- Dims covered page content; it does not dim navigation history
+- Uses divisor 4 for the `iir()` expression
 
 **Usage in Pages**:
 ```view
-// In any page view file
+// In a page view, this container dims when a visible layer covers it
 widget(container_y, {
   style: "PageContainer";
-  // This container will automatically dim when page is in background
 });
 ```
 
-#### Advanced Layer-Based Effects
+#### Effects for Covered Content
 
-**Blur Background Pages**:
+**Blur Covered Content**:
 ```view
 widget(backdrop, {
-  blur: getLayer() > 0 ? 5 : 0;
+  blur: select(getLayer() > 0, 5, 0);
   source: $self.model.metadata.background;
 });
 ```
 
-**Scale Background Pages**:
+**Scale Covered Content**:
 ```view
-widget(container_z, {
-  scale: 1 - getLayer() * 0.1;  // Shrink background pages by 10%
+widget(displacement, {
+  scaling: [1, 1, 1] * (1 - clamp(getLayer(), 0, 1) * 0.1);
+  widget(container_y, {
+    widget(label, { caption: "Covered content"; });
+  });
 });
 ```
 
-**Disable Interaction on Background Pages**:
+**Disable Interaction on Covered Content**:
 ```view
 widget(container_y, {
-  focusable: getLayer() == 0;  // Only current page is focusable
+  focusable: getLayer() == 0;  // Only uncovered content is focusable
   clickable: getLayer() == 0;
 });
 ```
@@ -615,8 +584,8 @@ widget(container_y, {
 **Conditional Rendering**:
 ```view
 widget(loader, {
-  // Only load expensive components for current page
-  source: getLayer() == 0 ? "detailed-view.view" : "simple-view.view";
+  // Choose content based on whether a visible layer covers this widget
+  source: select(getLayer() == 0, "detailed-view.view", "simple-view.view");
 });
 ```
 
@@ -624,40 +593,32 @@ widget(loader, {
 
 #### Layer Widget
 
-**Purpose**: Manages z-order and page stacking at the container level
+**Purpose**: Tracks visible layers above the content inside it
 
 **Attributes**:
-- `filterConstraintY: true` - Constrains layout calculations for performance
-  - Prevents layout recalculation propagation
-  - Improves rendering performance for page stack
+- `filterConstraintY: true` - The parent ignores the height requested by this widget
 - `alpha: iir(1 - $ui.screensaverActive, 8)` - Fades out during screensaver
   - Smooth transition when screensaver activates
-  - Speed 8 for quick but smooth fade
+  - Uses divisor 8
 
 **Responsibilities**:
 - Contains the entire page system
 - Manages screensaver integration
-- Provides performance optimization boundary
+- Provides the `getLayer()` context for tracking visible layers
 
 #### Playfield Widget
 
-**Purpose**: Provides smooth page transitions and navigation effects
+**Purpose**: Hosts page content and provides its built-in cross-fade transition
 
 **Attributes**:
-- `effect: blend` - Smooth blending between pages
-  - Cross-fade animation during navigation
-  - Hardware-accelerated transitions
-- `noInitialTransform: true` - Prevents initial animation
-  - Pages appear instantly on first load
-  - Improves perceived performance
-- `alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66` - Dims background pages
-  - Creates visual hierarchy
-  - Focuses attention on current page
+- The cross-fade between pages is built into `playfield`
+- `noInitialTransform: true` - Prevents the initial transform on newly loaded content
+- `alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66` - Dims page content while another visible layer is above it
 
 **Responsibilities**:
 - Manages page transition animations
-- Applies visual effects to page stack
-- Handles navigation gestures (swipe, etc.)
+- Applies covered-content dimming
+- The cross-fade between pages is built into `playfield`
 
 ### Page Types and Organization
 
@@ -698,7 +659,7 @@ When a page is opened:
 1. Movian core creates a page model with a `type` property
 2. The cloner template constructs the path: `"skin://pages/" + type + ".view"`
 3. The loader widget loads the corresponding view file
-4. If file doesn't exist, fallback mechanisms may apply
+4. If the file does not exist, the loader shows a view load error. There is no fallback.
 
 **Example Flow**:
 - User navigates to a directory
