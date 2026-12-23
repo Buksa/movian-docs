@@ -503,10 +503,10 @@ color: iir(isNavFocused(), 8, true);
 scaling: [iir($highlighted, 6), iir($highlighted, 6), 1];
 ```
 
-**Animation Speed Guidelines**:
-- **Fast** (8-16): Button highlights, hover effects
+**Animation Speed Guidelines** (the second argument is a divisor: smaller is faster):
+- **Fast** (2-3): Button highlights, hover effects
 - **Normal** (4-6): Fades, transitions, page changes
-- **Slow** (2-3): Background changes, large movements
+- **Slow** (8-16): Background changes, large movements
 
 ❌ **Bad Practice** - Too many simultaneous animations:
 ```view

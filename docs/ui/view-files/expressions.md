@@ -156,7 +156,7 @@ height: $ui.height / 2;  // Half of the screen height
 ```
 
 **Note**: Division always returns a float: `10 / 3 = 3.333…`. Use `int(10 / 3)` to truncate.
-**Zero divisors**: `10 / 0` uses floating division (infinity on IEEE-754); `10 % 0` is integer modulo by zero and has undefined behavior.
+**Zero divisors**: `10 / 0` uses floating division (infinity on IEEE-754); `10 % 0` is an integer modulo by zero and crashes Movian ([#302](https://github.com/Buksa/movian/issues/302)). An unset property counts as zero.
 
 #### Modulo (%)
 

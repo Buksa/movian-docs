@@ -365,6 +365,7 @@ widget(list_y, {
                     
                     widget(label, {
                         caption: "100%";
+                        color: 0;
                         sizeScale: 0.7;
                         align: center;
                     });
@@ -382,6 +383,7 @@ widget(list_y, {
                     
                     widget(label, {
                         caption: "75%";
+                        color: 0;
                         sizeScale: 0.7;
                         align: center;
                     });
@@ -399,6 +401,7 @@ widget(list_y, {
                     
                     widget(label, {
                         caption: "50%";
+                        color: 0;
                         sizeScale: 0.7;
                         align: center;
                     });
@@ -416,6 +419,7 @@ widget(list_y, {
                     
                     widget(label, {
                         caption: "25%";
+                        color: 0;
                         sizeScale: 0.7;
                         align: center;
                     });
