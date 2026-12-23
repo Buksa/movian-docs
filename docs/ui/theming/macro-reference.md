@@ -3,7 +3,7 @@
 ## Overview
 
 The Movian flat skin defines a comprehensive set of reusable macros in `theme.view` that provide consistent visual styling and interactive components across the entire user interface. These macros encapsulate common UI patterns and ensure visual consistency throughout the application.
-Descriptions of rendered effects below follow the source definitions; the visual appearance has not been verified on movian6.
+
 
 Macros are defined using the `#define` preprocessor directive and can be invoked anywhere in view files after importing `theme.view`:
 
@@ -394,7 +394,7 @@ BackButton(true, {
 ```view
 BackButton(false, event("back"));
 ```
-With a visible pointer, the button remains active; on touch, it is disabled.
+With a visible pointer the button stays active; on a touch screen without a pointer it is hidden and cannot be pressed.
 
 **Technical Details**:
 - **Width**: Fixed 4em width for consistent sizing
@@ -947,9 +947,9 @@ widget(container_z, {
 ### Performance Considerations
 
 1. **Highlight Macros**: `GridItemHighlight()` uses spring mode: focus gain is immediate and focus loss fades smoothly; `ListItemHighlight()` changes instantly.
-2. **Bevel Macros**: Performance impact has not been measured.
-3. **ScrollBar**: Its alpha follows `canScroll()`; performance impact has not been measured.
-4. **SearchBar**: Search starts on Enter or submit; performance impact has not been measured.
+2. **Bevel Macros**: Each bevel adds a few extra widgets to the item.
+3. **ScrollBar**: It is visible only when the list can scroll.
+4. **SearchBar**: Search starts on Enter or submit.
 
 ### Customization Patterns
 
@@ -996,7 +996,7 @@ SearchBar("myplugin:shows:", "Search TV shows...");
 
 ## Source Reference
 
-The macro definitions shown here follow the Flat skin's `glwskins/flat/theme.view`; any site-specific render behavior is not verified on movian6.
+These macros are defined in the Flat skin's `glwskins/flat/theme.view`.
 
 ## See Also
 

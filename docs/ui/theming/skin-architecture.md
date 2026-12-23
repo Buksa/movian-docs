@@ -299,7 +299,7 @@ Within the cloner template, special variables provide access to page data:
 $self.model.type          // Page type: "directory", "video", "settings", etc.
 $self.model.metadata      // Page metadata (background, custom view)
 $self.model.contents      // Content type: "tracks", "album", "images"
-$self.model.loading       // Loading state (boolean)
+$self.model.loading       // 1 while the page is loading, otherwise 0
 $self.url                 // Page URL
 ```
 
@@ -1071,7 +1071,7 @@ Creates the semi-transparent background and shadow effect:
 - Black quads create shadow borders (0.2em)
 - Gradient backdrop provides depth
 - 50% alpha for semi-transparency
-- Layout constraints for performance
+- `filterConstraintX/Y` stop the parent from using this widget's requested size.
 
 #### Popup Button Macros
 
@@ -1756,13 +1756,12 @@ if (res && !res.rejected) {
 
 5. **Autohide Attribute**:
    - Shows or hides the loader based on its source
-   - No performance measurement is provided
 
 ## Playdeck System and Media Adaptation
 
 ### Overview
 
-The **playdeck system** provides controls and information for active media playback. It selects a view by **media type** (tracks or radio) and **device orientation** (landscape or portrait). Visual descriptions below follow source layouts and have not been verified on movian6.
+The **playdeck system** provides controls and information for active media playback. It selects a view by **media type** (tracks or radio) and **device orientation** (landscape or portrait).
 
 **Source Reference**: `glwskins/flat/universe.view` (lines 106-112), `glwskins/flat/playdecks/`
 
@@ -2600,7 +2599,7 @@ widget(deck, {
 
 **Update Patterns**:
 - Bind directly to media variables: `bind($core.media.current.currenttime)`
-- Use `iir()` for smooth interpolation; performance impact has not been measured
+- Use `iir()` for smooth changes
 - Use `hidden` for an existing component that should remain loaded; use a loader for conditional source selection
 
 **Resource Management**:
@@ -2610,7 +2609,7 @@ widget(deck, {
 
 **Layout and Rendering Attributes**:
 - `filterConstraintX/Y` changes how parent layout constraints are applied; it is not a speed setting
-- No redraw or hardware-acceleration measurements are provided
+
 
 ## Notification System
 
@@ -2812,7 +2811,7 @@ cloner($core.notifications.nodes, container_z, {
 ```
 
 **Optional Alpha Styling**:
-This view expression is an example; notification data does not guarantee an appearance or dismissal animation.
+This expression changes only the transparency; it does not animate the notification.
 ```view
 cloner($core.notifications.nodes, container_z, {
   widget(container_z, {
@@ -2853,7 +2852,7 @@ widget(underscan, {
 ```
 
 **Z-Order Positioning**:
-- Notifications and clipboard progress are in the bottom column, after playdeck in the flat skin's source order
+- Notifications and clipboard progress are in the bottom column, below the playdeck
 - That bottom column follows the layer containing pages, popups, log, and keyboard in `universe.view`
 - Multiple notifications stack vertically in the parent `container_y`
 - The column is aligned at the bottom of the underscan area
@@ -3262,7 +3261,11 @@ function download(name, done) {
         if (n > 0 && pos < total) { setTimeout(next, 0); return; }
         Core.resourceDestroy(fd);
         Core.resourceDestroy(src);
-        done(name, node);
+        try {
+            done(name, node);
+        } finally {
+            prop.destroy(node);
+        }
     }
     next();
 }
@@ -3618,7 +3621,6 @@ widget(loader, {
 
 **Notes**:
 - The source expression selects a component path or an empty string
-- Memory and rendering impact were not measured
 
 ### No Initial Transform
 
@@ -3631,7 +3633,7 @@ widget(loader, {
 
 **Purpose**:
 - Skip the loader's initial transform
-- No performance or perceived-speed benefit is claimed here
+
 
 ## Best Practices
 
@@ -3723,7 +3725,7 @@ widget(container_y, {
 
 ### Overview
 
-Movian notifications provide **non-modal messages** for system and plugin events. A caller may specify a nonzero delay in seconds; there is no default duration. Their visual appearance and transition timing have not been verified on movian6.
+Movian notifications provide **non-modal messages** for system and plugin events. A caller may specify a nonzero delay in seconds; otherwise the notification is not removed automatically.
 
 The notification system consists of two primary components:
 
@@ -3771,7 +3773,7 @@ widget(container_y, {
 - **Bottom-column order**: Playdeck, notifications, then clipboard copy progress
 - **Dynamic Height**: `delta($ui.universeBottomHeight, getHeight())` tracks total height
 
-**Source order in the hierarchy**:
+**Drawing order (bottom to top)**:
 ```
 1. Background
 2. Pages
@@ -3856,7 +3858,7 @@ t=0.0s: Caller adds a notification to $core.notifications.nodes
 t=caller-supplied delay: Core removes the notification from the array
         Cloner removes the corresponding widget
 ```
-No default duration or appearance animation is guaranteed.
+If no delay is given, the notification is not removed automatically.
 
 **State Diagram**:
 ```mermaid
@@ -4066,7 +4068,7 @@ fill: $self.completed / $self.total;
 
 #### Progress Indicator Lifecycle
 
-**Illustrative Timeline (example values; not measured)**:
+**Example timeline**:
 ```
 t=0.0s: User initiates file copy operation
         Core creates progress object
@@ -4156,7 +4158,7 @@ widget(container_y, {
 - **Text Color**: White (default)
 - **Padding**: Generous spacing for readability
 - **Position**: Bottom column, with playdeck before notifications and clipboard progress
-- **Source order**: Bottom column follows the layer containing pages, popups, log, and keyboard
+- **Drawing order**: the bottom column is drawn over pages, popups, the log window and the keyboard
 
 **Differentiation**:
 - **Notifications**: Simple text message
@@ -4175,7 +4177,7 @@ expediteSubscriptions: true;
 - Core manages notification lifecycle
 - Widgets automatically destroyed when removed from array
 - No manual cleanup required
-- Memory impact was not measured
+
 
 #### Integration with Core System
 
@@ -4333,7 +4335,7 @@ cloner($core.clipboard.copyprogress, container_z, {
 
 #### Performance
 
-1. **Update Priority**: `expediteSubscriptions: true` gives this widget's property updates higher priority; it is not a measured speed optimization
+1. **Update Priority**: `expediteSubscriptions: true` gives this widget's property updates higher priority. It changes update priority only.
 2. **Minimize Complexity**: Keep notification UI simple
 3. **Efficient Updates**: Avoid expensive operations in notification widgets
 4. **Automatic Cleanup**: Rely on core for lifecycle management
@@ -4349,9 +4351,9 @@ Movian's skin architecture provides a system for UI customization:
 - **Playdeck system** adapts media controls to orientation and media type
 - **Notification system** offers non-modal user feedback, with clipboard file-copy progress indicators
 - **System overlays** provide audio, info, and status displays
-- **Performance characteristics** are not measured by these examples
 
-These source examples describe selected parts of the flat skin architecture; runtime appearance and performance are not established here.
+
+These examples cover the main parts of the flat skin architecture.
 
 ## See Also
 

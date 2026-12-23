@@ -215,7 +215,7 @@ $ui.cardPadding = 1.5em;
 $ui.showDialog = false;
 ```
 
-Runtime behavior of optional `void` event arguments has not been verified on movian6.
+If `EVENT` is `void`, `onEvent()` adds no handler.
 
 Create macros for frequently used patterns:
 
@@ -469,7 +469,7 @@ Dialog(
   _("Open Settings"),
   _("Go to settings?"),
   {
-    navOpen("settings:");
+    fireEvent(navOpen("settings:"));
     $ui.showDialog = false;
   },
   {
@@ -514,7 +514,7 @@ Use default values for optional parameters:
 Button("Click Me");
 
 // Custom event
-Button("Open Settings", { navOpen("settings:"); });
+Button("Open Settings", navOpen("settings:"));
 
 // Custom size
 Button("Large Button", void, true, 20em, 3em);
@@ -550,13 +550,13 @@ ConditionalWidget(
   {
     // Show pause button
     IconButton("skin://icons/ic_pause_48px.svg", 3em, $ui.color1, {
-      deliverEvent($core.media.current.eventSink, "Pause");
+      fireEvent(deliverEvent($core.media.current.eventSink, "Pause"));
     });
   },
   {
     // Show play button
     IconButton("skin://icons/ic_play_arrow_48px.svg", 3em, $ui.color1, {
-      deliverEvent($core.media.current.eventSink, "Play");
+      fireEvent(deliverEvent($core.media.current.eventSink, "Play"));
     });
   }
 );
@@ -686,9 +686,7 @@ Pass parameters through multiple macro layers:
 **Usage**:
 ```view
 NavigationItem(_("Settings"), "skin://icons/ic_settings_48px.svg", "settings:");
-  ActionItem(_("Settings"), "skin://icons/ic_settings_48px.svg", {
-    navOpen("settings:");
-  });
+  ActionItem(_("Settings"), "skin://icons/ic_settings_48px.svg", navOpen("settings:"));
 ```
 
 ---
@@ -706,6 +704,7 @@ Create macros that adapt to application state:
     spacing: $ui.spacingSmall;
     align: center;
     focusable: true;
+    onEvent(activate, deliverEvent($core.media.current.eventSink, "PlayPause"));
     
     widget(container_z, {
       width: 3em;
@@ -722,9 +721,6 @@ Create macros that adapt to application state:
         align: center;
       });
       
-      onEvent(activate, {
-        deliverEvent($core.media.current.eventSink, "PlayPause");
-      });
     });
     
     widget(label, {
@@ -1052,7 +1048,7 @@ Create macros that generate other macros:
 
 **Container Nesting**:
 
-These examples show different tree shapes; their performance has not been measured.
+Every extra wrapper adds a level to the widget tree and makes the view harder to read.
 ```view
 // More wrappers
 #define HeavyWidget(CONTENTS) {
@@ -1243,7 +1239,7 @@ Button("Custom", 15em);
 
 **Problem**: A macro must not call itself, directly or through another macro; recursive expansion does not terminate.
 
-**Solution**: Put shared macro definitions in one file and have each view that needs them import that file; do not create circular imports.
+**Solution**: Break the cycle: move the common part into a third macro that calls neither of the two.
 
 ---
 
