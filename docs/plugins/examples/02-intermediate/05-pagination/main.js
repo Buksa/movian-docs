@@ -46,6 +46,11 @@ new page.Route("example:paginate:append", function(page) {
 
   page.asyncPaginator = loader;
   loader();
+
+  // Let the view subscribe to the initial rows before requesting another batch.
+  setTimeout(function() {
+    page.haveMore(currentOffset < 30);
+  }, 50);
 });
 
 // Pattern 2: Numbered pages
