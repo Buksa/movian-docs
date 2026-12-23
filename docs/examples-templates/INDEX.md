@@ -22,17 +22,14 @@ Complete starter templates for rapid development.
 |----------|-------------|------------|-------|
 | **basic-plugin** | Minimal plugin structure | Beginner | 3 files |
 | **content-provider** | Media content provider with API | Intermediate | 5 files |
-| **search-service** | Search integration | Intermediate | Coming Soon |
-| **settings-plugin** | Configuration management | Intermediate | Coming Soon |
-| **ui-extension** | Custom UI elements | Advanced | Coming Soon |
 
 ### Skin Templates
 
 | Template | Description | Complexity | Files |
 |----------|-------------|------------|-------|
-| **minimal-skin** | Basic skin structure | Beginner | See theming examples |
+| **minimal-skin** | Standalone skin example | Beginner | `docs/ui/theming/examples/minimal-skin/` |
 
-**Location**: `docs/examples-templates/project-templates/`
+**Plugin template location**: `docs/examples-templates/project-templates/`
 
 ---
 
@@ -95,15 +92,16 @@ Reusable view file components organized by category.
 
 ## Plugin Examples
 
-Working plugin examples from the documentation.
+Plugin examples from the documentation.
 
 | Example | Description | Features | Location |
 |---------|-------------|----------|----------|
 | **hello-world** | Minimal plugin | Basic structure | `docs/plugins/examples/hello-world/` |
-| **content-provider** | Media provider | HTTP, parsing, pagination | `docs/plugins/examples/content-provider/` |
-| **search-plugin** | Search service | Search integration | `docs/plugins/examples/search-plugin/` |
+| **content-provider** | Media provider | HTTP, JSON, pagination | `docs/plugins/examples/content-provider/` |
+| **search-plugin** | Search service | Callback-based simulated sources, history, suggestions, sorting | `docs/plugins/examples/search-plugin/` |
 | **configurable-plugin** | Settings demo | Configuration UI | `docs/plugins/examples/configurable-plugin/` |
-| **advanced-ui-plugin** | Custom UI | View files, theming | `docs/plugins/examples/advanced-ui-plugin/` |
+| **advanced-ui-plugin** | UI routes | Routes, settings, store | `docs/plugins/examples/advanced-ui-plugin/` |
+| **01-basic … 03-advanced** | Graded examples | Progressive plugin exercises | `docs/plugins/examples/` |
 
 **Location**: `docs/plugins/examples/`
 
@@ -128,7 +126,7 @@ Standalone view file examples demonstrating UI concepts.
 
 ## Skin Examples
 
-Two teaching examples: a standalone minimal skin and a focused advanced overlay on Flat. The trees below match the files currently checked into each directory.
+Two teaching examples: a standalone minimal skin and a focused advanced overlay on Flat. The minimal skin owns its entry point; the advanced example adds selected views on top of Flat.
 
 ### Minimal Skin
 
@@ -143,6 +141,8 @@ minimal-skin/
 ├── items/list/action.view
 ├── items/list/bool.view
 ├── items/list/default.view
+├── items/list/info.view
+├── items/list/integer.view
 ├── items/list/multiopt.view
 ├── items/list/separator.view
 ├── items/list/string.view
@@ -152,6 +152,7 @@ minimal-skin/
 ├── pages/settings.view
 ├── pages/unknown.view
 ├── pages/video.view
+├── pages/openerror.view
 ├── popups/auth.view
 ├── popups/filepicker.view
 ├── popups/message.view
@@ -163,7 +164,7 @@ minimal-skin/
 
 - `universe.view` routes page and popup types and loads the background, loading view, audio line, and notifications.
 - `pages/video.view` keeps a short control strip at the top so bottom-positioned subtitles remain visible.
-- `items/list/` contains action, boolean, fallback, choice, separator, and string rows.
+- `items/list/` contains action, boolean, fallback, choice, separator, string, integer, and info rows.
 - `popups/` handles authentication, file selection, messages, resume, text dialogs, and unknown popup types.
 
 **Features**:
@@ -223,27 +224,30 @@ advanced-skin/
 
 3. **Install**:
    ```bash
-   cp -r ~/my-plugin/ ~/.movian/plugins/
+   movian -p ~/my-plugin
    ```
+   Press Shift+F5 after editing to reload the plugin.
 
 ### Using UI Components
 
-1. **Copy component code**:
+1. **Copy the component file** next to the page view that will import it:
    ```bash
-   cp docs/examples-templates/ui-components/navigation/sidebar-menu.view \
-      my-skin/components/
+   mkdir -p my-skin/pages/components/
+   cp docs/examples-templates/ui-components/navigation/sidebar-menu.view my-skin/pages/components/
    ```
 
-2. **Import in view file**:
+2. **Remove** the top-level standalone usage block at the end of the copied file before importing it.
+
+3. **Import in the page view**; the path is relative to that view:
    ```view
    #import "components/sidebar-menu.view"
    
    SidebarMenu();
    ```
 
-3. **Customize parameters**:
+4. **Customize parameters**:
    ```view
-   SidebarMenuItem("icon.svg", "Label", navOpen("page:url"));
+   SidebarMenuItem("skin://icons/ic_home_48px.svg", "Home", navOpen("page:home"));
    ```
 
 ### Using Plugin Examples
@@ -269,28 +273,19 @@ advanced-skin/
 
 ## Validation
 
-All templates and components are validated using automated scripts.
+`make test` performs a strict site build, checks i18n, and runs offline plugin fixtures under `ai-handbook/examples/`; it does not exercise these starter templates or launch the plugin examples inside Movian.
 
 ### Validate Templates
 
-```bash
-cd docs/examples-templates/
-node validate-templates.js
-```
+Use the DevKit to check a view file's syntax: `mdev check views path/to/file.view`. This does not check function names.
 
 ### Validate Plugins
 
-```bash
-cd docs/tests/
-npm test
-```
+The offline fixtures exercise plugin behavior with stubs; they do not prove live networking or rendering.
 
 ### Validate View Files
 
-```bash
-cd docs/tests/
-./run-view-syntax-tests.sh
-```
+For rendering, place the view at `pages/directory.view` in an overlay skin and inspect it in Movian; syntax checks alone do not prove runtime behavior.
 
 ---
 
@@ -340,12 +335,11 @@ cd docs/tests/
 
 ## Version Information
 
-- **Last Updated**: 2024-11-08
-- **Movian Version**: 4.8+
-- **Documentation Version**: 1.0
-- **Total Templates**: 2 (5 planned)
-- **Total Components**: 5 (15 planned)
-- **Total Examples**: 11
+- **Plugin API**: v2
+- **View Language**: Movian GLW
+- **Total Templates**: 2
+- **Total Components**: 5 (14 planned)
+- **Total Examples**: 14 (5 plugin examples, 3 graded examples, 6 standalone view files)
 
 ---
 
@@ -353,14 +347,16 @@ cd docs/tests/
 
 ### Template Selection Guide
 
-| Need | Use Template |
-|------|--------------|
+The two starter templates cover basic plugin structure and content providers; use the examples for other plugin features.
+
+| Need | Use Template / Example |
+|------|------------------------|
 | Learning | basic-plugin |
 | Media content | content-provider |
-| Search | search-service |
-| Configuration | settings-plugin |
-| Custom UI | ui-extension |
-| Theme | minimal-skin |
+| Search | search-plugin example |
+| Configuration | configurable-plugin example |
+| UI routes and settings | advanced-ui-plugin example |
+| Skin structure | `docs/ui/theming/examples/minimal-skin/` |
 
 ### Component Selection Guide
 
