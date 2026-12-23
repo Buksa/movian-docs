@@ -353,9 +353,9 @@ Attributes are organized by type and function:
 - **Type**: Float/Number
 - **Handler**: `set_number()`
 - **Attribute ID**: `GLW_ATTRIB_ASPECT`
-- **Description**: Aspect ratio value
-- **Widgets**: image family, `popup`
-- **Example**: `aspect: 1.777;`
+- **Description**: Sets the popup aspect ratio; has no visible effect on image widgets in Movian 6.
+- **Widgets**: `popup` (image widgets accept the attribute but do not use it)
+- **Example**: `aspect: 1.777;  // popup only`
 
 ### Child Layout Attributes
 
@@ -684,7 +684,7 @@ These attributes control image widget behavior:
 - **Handler**: `mod_flag()`
 - **Flag**: `GLW_IMAGE_BEVEL_LEFT`
 - **Target**: `mod_img_flags`
-- **Description**: Sets the left-edge bevel flag
+- **Description**: Accepted, but has no visible effect in Movian 6.
 - **Widgets**: image family
 - **Example**: `bevelLeft: true;`
 
@@ -693,7 +693,7 @@ These attributes control image widget behavior:
 - **Handler**: `mod_flag()`
 - **Flag**: `GLW_IMAGE_BEVEL_TOP`
 - **Target**: `mod_img_flags`
-- **Description**: Sets the top-edge bevel flag
+- **Description**: Accepted, but has no visible effect in Movian 6.
 - **Widgets**: image family
 - **Example**: `bevelTop: true;`
 
@@ -702,7 +702,7 @@ These attributes control image widget behavior:
 - **Handler**: `mod_flag()`
 - **Flag**: `GLW_IMAGE_BEVEL_RIGHT`
 - **Target**: `mod_img_flags`
-- **Description**: Sets the right-edge bevel flag
+- **Description**: Accepted, but has no visible effect in Movian 6.
 - **Widgets**: image family
 - **Example**: `bevelRight: true;`
 
@@ -711,7 +711,7 @@ These attributes control image widget behavior:
 - **Handler**: `mod_flag()`
 - **Flag**: `GLW_IMAGE_BEVEL_BOTTOM`
 - **Target**: `mod_img_flags`
-- **Description**: Sets the bottom-edge bevel flag
+- **Description**: Accepted, but has no visible effect in Movian 6.
 - **Widgets**: image family
 - **Example**: `bevelBottom: true;`
 
