@@ -33,8 +33,8 @@
     // Icon
     widget(icon, {
       source: translate(MEDIA.playstatus,
-                        "skin://icons/ic_play_arrow_48px.svg",
-                        "pause", "skin://icons/ic_pause_48px.svg");
+                        "skin://icons/ic_pause_48px.svg",
+                        "pause", "skin://icons/ic_play_arrow_48px.svg");
       color: 1;
     });
   });
@@ -45,12 +45,14 @@
     height: 2em;
     max: MEDIA.metadata.duration;
     bind(MEDIA.currenttime);
+    focusable: true;
     clickable: true;
     alwaysGrabKnob: true;
     knobOverEdges: true;
     
     widget(icon, {
       source: "skin://icons/dot.png";
+      color: select(isNavFocused(), "#4192ff", 1);
     });
     
     widget(container_y, {
@@ -116,11 +118,13 @@
       min: -75;
       max: 12;
       bind($core.audio.mastervolume);
+      focusable: true;
       clickable: true;
       knobOverEdges: true;
       
       widget(icon, {
         source: "skin://icons/dot.png";
+        color: select(isNavFocused(), "#4192ff", 1);
       });
     });
   });
@@ -223,7 +227,7 @@ Integration contract
 - `slider_x` handles the seek range; no pointer-coordinate calculation is required.
 - The range follows `metadata.duration`, and its current position follows `currenttime`.
 - Both values are in seconds, so `value2duration()` receives the core values directly.
-- `playstatus` chooses the play icon, while `eventSink` handles the `PlayPause` action.
+- The play icon is shown while `playstatus` is `pause`, the pause icon otherwise, while `eventSink` handles the `PlayPause` action.
 - Fullscreen has a distinct UI-level event target: `$ui.eventSink`.
 - Volume changes global audio properties and affects the whole application.
 - The mute caption reads the same global `mastermute` property that the toggle changes.
