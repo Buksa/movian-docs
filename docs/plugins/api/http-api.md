@@ -223,7 +223,12 @@ var token = 'saved token';
 
 io.httpInspectorCreate('^https://api\\.example\\.com/', function(request) {
   if (request.authFailed) {
-    var fresh = requestNewToken(); // your function; its URL must not match this pattern
+    var fresh = null;
+    try {
+      fresh = requestNewToken(); // your function; its URL must not match this pattern
+    } catch (e) {
+      console.error('Token renewal failed:', e);
+    }
     if (!fresh || fresh === token) {
       request.fail('Login required');
       return;
@@ -236,6 +241,8 @@ io.httpInspectorCreate('^https://api\\.example\\.com/', function(request) {
 
 var profile = http.request('https://api.example.com/profile'); // no noFail here
 ```
+
+An asynchronous inspector (`true`) must always end with `proceed()`, `ignore()` or `fail()`. If it throws before that, the request never finishes, so catch errors inside it.
 
 ### Caching System
 
