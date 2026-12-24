@@ -432,6 +432,29 @@ new page.Route("myplugin:movie:(.*)", function(page, id) {
 });
 ```
 
+### Dialogs Stop the Whole Plugin
+
+`popup.message()` and `popup.textDialog()` wait for the user. Until the dialog is closed, nothing else in your plugin runs: no timers, no other pages. So:
+
+- Set `page.loading = false` and add the rows **before** you show a dialog. Otherwise the page keeps its spinner behind it.
+- Never open one at the top of the plugin file.
+- The Cancel button is selected first, so an accidental press changes nothing.
+- For news that needs no answer, use `popup.notify()`. It returns at once.
+
+```javascript
+var popup = require("native/popup");
+
+new page.Route("myplugin:clear", function(page) {
+  page.type = "directory";
+  page.metadata.title = "History";
+  page.loading = false;
+
+  if (popup.message("Clear the history?", true, true)) { // OK and Cancel buttons
+    popup.notify("History cleared", 3);
+  }
+});
+```
+
 ## Best Practices
 
 ### Error Handling

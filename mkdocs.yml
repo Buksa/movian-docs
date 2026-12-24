@@ -149,6 +149,8 @@ plugins:
               "Guides": "Руководства"
               "API v1→v2 Migration": "Переход с API v1 на v2"
               "Command-Line Options": "Аргументы командной строки"
+              "Audio and Radio": "Музыка и радио"
+              "Plugin Language": "Язык плагина"
               "Debugging View Files": "Отладка файлов .view"
               "Performance Optimization": "Оптимизация производительности"
               "Skin Template Generator": "Генератор шаблонов скина"
@@ -432,6 +434,8 @@ nav:
     - Skin Performance Best Practices: guides/skin-performance-best-practices.md
     - Pagination and Caching: guides/pagination-and-caching.md
     - Navigation Methods: guides/page.redirect_vs_openurl.md
+    - Audio and Radio: guides/audio-and-radio.md
+    - Plugin Language: guides/plugin-language.md
     - Expandable Sections: guides/accordion_developer_guide.md
     - Playback Identity: guides/canonical_url_developer_guide.md
     - Contributing to Movian: guides/contributing-to-movian.md

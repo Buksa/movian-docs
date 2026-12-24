@@ -15,7 +15,20 @@ Use the [basic template](examples/basic-plugin/README.md) for two screens, [prov
 - `plugin.addURI` or `plugin.createService`? Reject legacy code. Ask for API 2, explicit imports and `new page.Route`.
 - `item.onSelect`, browser `fetch` or an unfamiliar call? Ask for the exact [wrapper](../reference/api-index.md) and signature, not a plausible explanation. Syntax checks cannot catch a missing export.
 - “It works” with only a green test? Ask to compare actual title, rows and errors against the brief. Make one change and repeat.
+- “Movian cannot do that”? Treat it like any other claim. Ask for the file and line that prove it, or the word *unknown*. A search that found nothing is not proof.
+- “It does not work here”? Ask to run a known good example the same way first. If that fails too, the test is broken, not the plugin.
+- “I added a test”? Ask to undo the fix for a moment and run the test again. It must fail. A test that passes without the fix checks nothing.
+
+## If the agent keeps failing
+
+Do not just repeat the request. Read what it actually did, then change one of these:
+
+1. **A smaller job.** One screen or one error at a time.
+2. **The tool.** Give the exact command that shows the result, such as `mdev shot`, after trying it yourself.
+3. **An example.** Point to a page here with code close to what you need.
+
+Move to a stronger model only after that.
 
 ## Independent review
 
-Send only the brief, diff and sanitized evidence to a **different AI vendor**, not another chat with the author. Ask: *Which requirement fails? Give a reproducer and source line. Separate observed failures from guesses. Do not edit.* Reproduce findings before accepting fixes. [Package only reviewed files](packaging.md).
+Send only the brief, diff and sanitized evidence to a **different AI vendor**, not another chat with the author. Ask: *Which requirement fails? Give a reproducer and source line. Separate observed failures from guesses. Do not edit.* Reproduce findings before accepting fixes: some will be wrong or already fixed. [Package only reviewed files](packaging.md).

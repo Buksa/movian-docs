@@ -61,6 +61,82 @@ widget(list_x, {
 
 **Source:** `glw_list_x`, `glw_list_layout_x`
 
+## Rows of Cards on One Page
+
+This recipe builds a start page with several rows, such as "New" and "Popular". Up and Down move between rows, Left and Right move inside one.
+
+The plugin adds each row as one passive item. Its data is the list of cards:
+
+```javascript
+var page = require('movian/page');
+
+new page.Route('myplugin:rows', function(page) {
+  page.type = 'raw';
+  page.metadata.title = 'Films';
+  page.metadata.glwview = Plugin.path + 'rows.view';
+
+  page.appendPassiveItem('list', [
+    { title: 'Film 1', url: 'myplugin:film:1' },
+    { title: 'Film 2', url: 'myplugin:film:2' }
+  ], { title: 'New' });
+
+  page.appendPassiveItem('list', [
+    { title: 'Film 3', url: 'myplugin:film:3' },
+    { title: 'Film 4', url: 'myplugin:film:4' }
+  ], { title: 'Popular' });
+
+  page.loading = false;
+});
+```
+
+`rows.view`, next to the plugin's JavaScript file:
+
+```view
+#import "skin://theme.view"
+
+widget(list_y, {
+  padding: [2em, 5em, 2em, 1em];
+  spacing: 1em;
+
+  // One turn per row
+  cloner($self.model.nodes, container_y, {
+    spacing: 0.3em;
+
+    widget(label, {
+      caption: $self.metadata.title;
+    });
+
+    widget(list_x, {
+      height: 6em;
+      spacing: 0.7em;
+
+      // One turn per card; $self is now the card
+      cloner($self.data, container_z, {
+        width: 10em;
+        focusable: true;
+        onEvent(activate, navOpen($self.url));
+
+        widget(quad, {
+          color: 0.1;
+        });
+        widget(quad, {
+          color: "#3366cc";
+          alpha: 0.6 * iir(isNavFocused(), 4);
+        });
+        widget(label, {
+          caption: $self.title;
+          align: center;
+        });
+      });
+    });
+  });
+});
+```
+
+The fields of a card are read directly, as `$self.title`, without `metadata`. To show a poster, add `icon` to each card and a `widget(image, { source: $self.icon; })` below the first `quad`.
+
+A larger example with a scrollbar for the mouse is [`plugin_examples/listx_cloner`](https://github.com/Buksa/movian/tree/movian6/plugin_examples/listx_cloner).
+
 ## Common Properties
 
 ### spacing
