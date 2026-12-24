@@ -639,6 +639,7 @@ var cacheStorage = {
   entries: {},
   stats: { hits: 0, misses: 0, size: 0 }
 };
+var generation = 0;  // растёт при каждой очистке
 
 /**
  * Получить данные из кэша
@@ -711,6 +712,7 @@ function remove(key) {
  * Очистить весь кэш
  */
 function clear() {
+  generation++;
   cacheStorage.entries = {};
   cacheStorage.stats.size = 0;
 }
@@ -757,6 +759,7 @@ module.exports = {
   set: set,
   remove: remove,
   clear: clear,
+  generation: function() { return generation; },
   getStats: getStats
 };
 ```
@@ -808,6 +811,7 @@ var apiClient = {
     }
     
     // HTTP запрос
+    var generation = cache.generation();
     http.request(url, options, function(error, response) {
       if (error) {
         callback(error, null, false);
@@ -822,8 +826,9 @@ var apiClient = {
       try {
         var data = JSON.parse(response.toString());
         
-        // Сохранение в кэш
-        if (useCache && config.CACHE.ENABLED) {
+        // Сохранение в кэш. Если кэш очистили, пока шёл запрос (сменился аккаунт),
+        // ответ уже чужой: не сохраняем.
+        if (useCache && config.CACHE.ENABLED && generation === cache.generation()) {
           cache.set(cacheKey, data);
         }
         
@@ -1187,7 +1192,7 @@ function resetRequests() {
 }
 ```
 
-После `resetRequests()` ответ прежнего аккаунта не попадёт в новый список.
+После `resetRequests()` ответ прежнего аккаунта не попадёт в новый список, а после `cache.clear()` не попадёт и в кэш: `lib/api.js` сравнивает `cache.generation()` до и после запроса.
 
 ### 8. Логирование для отладки
 
