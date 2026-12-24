@@ -261,6 +261,24 @@ myStore.data = 'important data';
 myStore = null; // Does not trigger finalization or accelerate the pending save.
 ```
 
+**Quitting within those 5 seconds loses the change.** If a value must survive, such as a login the user just completed, write the file yourself right after the assignment:
+
+```javascript
+var fs = require('fs');
+var account = require('movian/store').create('account');
+
+function saveSession(session) {
+  account.session = session;
+  // Write every key this store holds, not only the changed one.
+  fs.writeFileSync(Core.storagePath + '/store/account', JSON.stringify({
+    userName: account.userName,
+    session: session
+  }));
+}
+```
+
+The store still writes the same file 5 seconds later, with the same contents.
+
 ---
 
 ## SQLite Database

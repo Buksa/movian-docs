@@ -188,8 +188,8 @@ Movian allows plugins to intercept and modify HTTP requests using HTTP inspector
 ```javascript
 var io = require('native/io');
 
-// Create an HTTP inspector for specific URLs
-io.httpInspectorCreate('.*api\\.example\\.com.*', function(request) {
+// Name the scheme and the whole host, up to the slash after it
+io.httpInspectorCreate('^https?://api\\.example\\.com(:[0-9]+)?/', function(request) {
   // Add custom headers
   request.setHeader('User-Agent', 'MyPlugin/1.0');
   request.setHeader('Accept-Encoding', 'gzip');
@@ -209,6 +209,40 @@ io.httpInspectorCreate('.*api\\.example\\.com.*', function(request) {
   request.proceed();
 }, false); // false = synchronous, true = asynchronous
 ```
+
+**Match the host, not just the text.** The pattern is compared with the full URL. A loose pattern such as `.*api\.example\.com.*` also matches `https://other.example/?next=https://api.example.com/`, and then your cookie and headers go to that other server.
+
+Only one inspector handles a request: the one with the longest pattern among those that match.
+
+**`noFail` and `authFailed` do not work together.** When a server answers 401, Movian normally calls the inspector again with `authFailed` set to `true`, so it can supply a new token. With `noFail: true`, a 401 that has a body goes straight back to your code and that second call never happens. Leave `noFail` out of requests whose login the inspector should renew:
+
+```javascript
+var io = require('native/io');
+var http = require('movian/http');
+var token = 'saved token';
+
+io.httpInspectorCreate('^https://api\\.example\\.com/', function(request) {
+  if (request.authFailed) {
+    var fresh = null;
+    try {
+      fresh = requestNewToken(); // your function; its URL must not match this pattern
+    } catch (e) {
+      console.error('Token renewal failed:', e);
+    }
+    if (!fresh || fresh === token) {
+      request.fail('Login required');
+      return;
+    }
+    token = fresh;
+  }
+  request.setHeader('Authorization', 'Bearer ' + token);
+  request.proceed();
+}, true);
+
+var profile = http.request('https://api.example.com/profile'); // no noFail here
+```
+
+An asynchronous inspector (`true`) must always end with `proceed()`, `ignore()` or `fail()`. If it throws before that, the request never finishes, so catch errors inside it.
 
 ### Caching System
 

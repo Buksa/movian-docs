@@ -158,7 +158,7 @@ function fetchContent(page, url) {
             args: { url: url }
         });
         
-        if (response.statuscode !== 200) {
+        if (response.statuscode >= 400) { // 0 and 304 mean a cached answer
             throw new Error('API returned status ' + response.statuscode);
         }
         
@@ -622,7 +622,7 @@ function runSelfTest() {
 function testApiConnection() {
     var response = http.request(CONFIG.API_BASE_URL + '/health');
     
-    if (response.statuscode !== 200) {
+    if (response.statuscode >= 400) {
         throw new Error('API health check failed');
     }
 }

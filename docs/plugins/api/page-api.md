@@ -65,6 +65,19 @@ new page.Route("myplugin:item:(.*):(.*)", function(page, type, id) {
 });
 ```
 
+#### When Two Routes Match
+
+Movian opens the route with the longest plain text before its first special character (`( ) [ ] * ? + $`). The order in your file does not matter:
+
+```javascript
+new page.Route("myplugin:item:(.*)", showItem);
+new page.Route("myplugin:item:new", showNewItem); // wins for myplugin:item:new
+```
+
+If that plain text is equally long, the route registered **last** wins. Do not rely on this; make the addresses different.
+
+A pattern is fixed at the start but open at the end: `myplugin:start` also opens for `myplugin:started`. Add `$` to stop there: `myplugin:start$`.
+
 ## Page Object
 
 ### Properties
@@ -384,6 +397,38 @@ new page.Route("myplugin:async", function(page) {
     
     page.loading = false;
   }, 1000);
+});
+```
+
+#### After the User Presses Back
+
+Back does not destroy the page: Movian keeps it for Forward, `prop.isZombie()` stays `false`, and there is no "page closed" event. A timer or a late answer still runs. That is harmless when it only fills the old page, but not when it opens a dialog, starts playback or moves to another page.
+
+Before such an action, check that this page is still on screen. The address alone is not enough: the user may have opened the same address again, so count the visits too:
+
+```javascript
+var page = require("movian/page");
+var popup = require("movian/popup");
+var prop = require("movian/prop");
+
+// Subscribe once, when the plugin loads.
+var currentUrl = null;
+prop.subscribeValue(prop.global.navigators.current.currentpage.url, function(url) {
+  currentUrl = url;
+});
+var visits = {}; // how many times each address was opened
+
+new page.Route("myplugin:movie:(.*)", function(page, id) {
+  var myUrl = "myplugin:movie:" + id;
+  var visit = visits[myUrl] = (visits[myUrl] || 0) + 1;
+  page.type = "directory";
+  page.loading = false;
+
+  setTimeout(function() {
+    // The user has left, or opened this address again
+    if (currentUrl !== myUrl || visits[myUrl] !== visit) return;
+    popup.notify("Next episode is ready", 5);
+  }, 4000);
 });
 ```
 

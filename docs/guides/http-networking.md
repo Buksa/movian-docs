@@ -138,8 +138,8 @@ var data = response.bytes; // Duktape buffer with the raw body
 ```javascript
 var response = http.request(url, {noFail: true});
 
-if (response.statuscode === 200) {
-    // Success
+if (response.statuscode < 400) {
+    // Success; 0 and 304 mean a cached answer
 } else if (response.statuscode === 404) {
     // Not found
 } else if (response.statuscode === 401) {

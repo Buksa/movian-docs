@@ -334,7 +334,7 @@ var response = http.request(url, {
   }
 });
 
-if (response.statuscode === 200) {
+if (response.statuscode < 400) { // 0 and 304 mean a cached answer
   var data = JSON.parse(response.toString());
   console.log(data);
 }
@@ -396,7 +396,7 @@ var http = require('movian/http');
 function getData(url) {
   try {
     var response = http.request(url, { noFail: true });
-    if (response.statuscode !== 200) {
+    if (response.statuscode >= 400) { // 0 and 304 mean a cached answer
       throw new Error('HTTP ' + response.statuscode);
     }
     return response.toString();
