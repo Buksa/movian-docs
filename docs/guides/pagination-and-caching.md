@@ -818,7 +818,7 @@ var apiClient = {
         return;
       }
       
-      if (response.statuscode !== 200) {
+      if (response.statuscode >= 400) { // 0 и 304 означают ответ из кэша
         callback(new Error('HTTP ' + response.statuscode), null, false);
         return;
       }

@@ -61,6 +61,8 @@ static int plugin_install(plugin_t *pl, const char *package) {
 3. **Compatibility Check**: `showtimeVersion` from a repository entry decides whether Install is offered
 4. **Blacklist Check**: Reject versions listed by the plugin blacklist
 
+`<origin>` is `local` for a `.zip` opened from a file, and a hash of the full download address for a repository plugin. The same `id` with another address is therefore another plugin, with its own copy and its own saved data.
+
 ### 3. Loading Phase
 
 Plugins are loaded at Movian startup, right after an install or upgrade, and (for `-p` plugins) on a manual reload:

@@ -380,8 +380,8 @@ var response = http.request(url, { debug: true });
 var http = require('movian/http');
 try {
   var response = http.request(url, { noFail: true });
-  if (response.statuscode === 200) {
-    // Success
+  if (response.statuscode < 400) {
+    // Success; 0 and 304 mean a cached answer
   } else {
     console.error("HTTP error:", response.statuscode);
   }

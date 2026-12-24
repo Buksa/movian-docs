@@ -337,12 +337,14 @@ Repository entry example:
 
 ### `downloadURL` (string, repository only)
 
-Direct download URL for the plugin package. Used by plugin repositories.
+Download URL for the plugin package. Used by plugin repositories. A relative address is resolved against the address of the feed.
+
+**Keep it the same in every release.** Movian identifies a repository plugin by `id` plus this address. If the address contains the version, the next release appears as a different plugin and is installed beside the old one. See [Publish your plugin](../ai-handbook/packaging.md#own-feed).
 
 **Example:**
 ```json
 {
-  "downloadURL": "https://repo.example.com/plugins/my-plugin-1.0.0.zip"
+  "downloadURL": "https://repo.example.com/plugins/my-plugin.zip"
 }
 ```
 
