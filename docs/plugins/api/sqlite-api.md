@@ -13,6 +13,7 @@ The SQLite API provides full database functionality for plugins that need struct
 - Type-safe parameter binding
 
 **Use Cases**:
+
 - Caching complex data structures
 - Storing user history and preferences
 - Managing large datasets
@@ -148,6 +149,7 @@ db.query(sql, param1, param2);
 ```
 
 **Parameter Types**:
+
 - `null` - NULL value
 - `number` - bound as a double; an INTEGER-affinity column can store whole values as integers
 - `string` - TEXT

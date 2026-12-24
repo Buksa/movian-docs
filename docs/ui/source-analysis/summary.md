@@ -48,6 +48,7 @@ graph TB
 **Purpose**: Dynamic view file loading with transitions
 
 **Key Responsibilities**:
+
 - Load view files dynamically at runtime
 - Manage transitions between different views
 - Handle fallback URLs
@@ -57,6 +58,7 @@ graph TB
 **Core Widget**: `loader`
 
 **Key Features**:
+
 - Smooth transitions with configurable effects
 - Animation assumes 60 fps
 - Automatic child lifecycle management
@@ -73,6 +75,7 @@ widget(loader, { args: $self.model.data; time: 0.3; effect: blend; source: $self
 **Purpose**: Macro expansion and file inclusion
 
 **Key Responsibilities**:
+
 - Define and expand macros
 - Include files (#include)
 - Import files once (#import)
@@ -80,11 +83,13 @@ widget(loader, { args: $self.model.data; time: 0.3; effect: blend; source: $self
 - Handle default argument values
 
 **Directives**:
+
 - `#define macroname(args) { body }` - Define macro
 - `#include "file.view"` - Include file (multiple times allowed)
 - `#import "file.view"` - Import file (once only)
 
 **Macro Features**:
+
 - Named arguments: `Box(name="test", w=100)`
 - Positional arguments: `Box("test", 100)`
 - Default values: `#define Box(name, w=100) { ... }`
@@ -105,6 +110,7 @@ Box("wideBox", 200);
 **Purpose**: Convert text to tokens
 
 **Key Responsibilities**:
+
 - Tokenize view file text
 - Recognize keywords, identifiers, operators
 - Parse string literals and numbers
@@ -112,6 +118,7 @@ Box("wideBox", 200);
 - Handle comments
 
 **Token Categories**:
+
 - **Structural**: `{`, `}`, `(`, `)`, `[`, `]`, `,`, `;`
 - **Operators**: `=`, `?=`, `:=`, `<-`, `_=_`, `??`, `^^`, `!`, `%`, `?`, `+`, `-`, `*`, `/`, `&&`, `||`, `==`, `!=`, `<`, `>`
 - **Values**: integers, floats, strings, identifiers
@@ -125,6 +132,7 @@ Box("wideBox", 200);
 **Purpose**: Build expression (RPN) trees; widgets are created later when the evaluator runs `widget()`
 
 **Key Responsibilities**:
+
 - Parse view expressions and build RPN trees
 - Resolve function and attribute names (widget classes are resolved by the evaluator)
 - Parse attribute assignments
@@ -139,6 +147,7 @@ widget(container_y, {
 ```
 
 **Supported Constructs**:
+
 - Widget instantiation
 - Attribute assignment (`:` / `=`, `?=`, `:=`, `_=_`, `<-`)
 - Property references ($variable)
@@ -152,6 +161,7 @@ widget(container_y, {
 **Purpose**: Process widget attributes
 
 **Key Responsibilities**:
+
 - Resolve attribute names to attribute IDs
 - Validate attribute types
 - Convert values to appropriate types
@@ -159,6 +169,7 @@ widget(container_y, {
 - Support dynamic attributes
 
 **Attribute Types**:
+
 - **Integer**: width, height, zoffset, etc.
 - **Float**: alpha, blur, saturation, etc.
 - **String**: id, source, caption, etc.
@@ -178,6 +189,7 @@ widget(container_y, {
 **Purpose**: Evaluate expressions and bindings
 
 **Key Responsibilities**:
+
 - Evaluate mathematical expressions
 - Resolve property references
 - Handle function calls
@@ -185,6 +197,7 @@ widget(container_y, {
 - Update bindings dynamically
 
 **Expression Types**:
+
 - **Arithmetic**: `$self.model.width * 2 + 10`
 - **Logical**: `$view.enabled && $view.visible`
 - **Comparison**: `$view.count > 0`
@@ -193,7 +206,8 @@ widget(container_y, {
 - **Property access**: `$self.model.metadata.title`
 
 **Evaluation Modes**:
-**Static**: Evaluated once when the view is instantiated, not at parse time.
+
+- **Static**: Evaluated once when the view is instantiated, not at parse time.
 - **Dynamic**: Re-evaluated when properties change
 - **RPN**: Reverse Polish Notation for efficiency
 
@@ -203,6 +217,7 @@ widget(container_y, {
 **Purpose**: Token manipulation utilities
 
 **Key Responsibilities**:
+
 - Allocate/free tokens
 - Copy/clone tokens and chains
 - Convert tokens to strings (debugging)
@@ -211,6 +226,7 @@ widget(container_y, {
 - Property name conversion
 
 **Core Functions**:
+
 - `glw_view_token_alloc()` - Allocate token
 - `glw_view_token_free()` - Free token
 - `glw_view_token_copy()` - Copy single token
@@ -225,78 +241,87 @@ widget(container_y, {
 ### Step-by-Step Execution
 
 1. **View File Request**
-   ```
-   User/Code → loader.source = "views/content.view"
-   ```
+    ```
+    User/Code → loader.source = "views/content.view"
+    ```
 
 2. **File Loading** (`glw_view_loader.c`)
-   ```
-   set_source() → glw_view_create() → gcv_load()
-   ```
-   - Resolves file path
-   - Reads file content
-   - Creates initial token stream
+    ```
+    set_source() → glw_view_create() → gcv_load()
+    ```
+
+    - Resolves file path
+    - Reads file content
+    - Creates initial token stream
 
 3. **Lexical Analysis** (`glw_view_lexer.c`)
-   ```
-   File Content → Tokenizer → Token Chain
-   ```
-   - Converts text to tokens
-   - Tracks line numbers
-   - Handles string escaping
+    ```
+    File Content → Tokenizer → Token Chain
+    ```
+
+    - Converts text to tokens
+    - Tracks line numbers
+    - Handles string escaping
 
 4. **Preprocessing** (`glw_view_preproc.c`)
-   ```
-   Token Chain → Preprocessor → Expanded Token Chain
-   ```
-   - Expands macros
-   - Includes files
-   - Imports definitions
+    ```
+    Token Chain → Preprocessor → Expanded Token Chain
+    ```
+
+    - Expands macros
+    - Includes files
+    - Imports definitions
 
 5. **Parsing** (`glw_view_parser.c`)
     ```
     Expanded Tokens → Parser → Expression (RPN) Trees
     ```
+
     - Parses blocks and expressions
     - Resolves names and attributes
     - Widget instances are created later by the evaluator's `widget()` function
 
 6. **Attribute Resolution** (`glw_view_attrib.c`)
-   ```
-   Attribute Names → Resolver → Attribute IDs + Values
-   ```
-   - Maps names to IDs
-   - Validates types
-   - Converts values
+    ```
+    Attribute Names → Resolver → Attribute IDs + Values
+    ```
+
+    - Maps names to IDs
+    - Validates types
+    - Converts values
 
 7. **Expression Evaluation** (`glw_view_eval.c`)
-   ```
-   Expressions → Evaluator → Values + Subscriptions
-   ```
-   - Evaluates expressions
-   - Creates property bindings
-   - Sets up subscriptions
+    ```
+    Expressions → Evaluator → Values + Subscriptions
+    ```
+
+    - Evaluates expressions
+    - Creates property bindings
+    - Sets up subscriptions
 
 8. **Widget Instantiation**
-   ```
-   Widget Tree → GLW System → Live Widgets
-   ```
-   - Calls widget constructors
-   - Initializes state
-   - Adds to parent
+    ```
+    Widget Tree → GLW System → Live Widgets
+    ```
+
+    - Calls widget constructors
+    - Initializes state
+    - Adds to parent
 
 9. **Layout** (various widget files)
-   ```
-   Widget Tree → Layout Engine → Positioned Widgets
-   ```
-   - Calculates sizes
-   - Positions children
-   - Handles constraints
+    ```
+    Widget Tree → Layout Engine → Positioned Widgets
+    ```
+
+    - Calculates sizes
+    - Positions children
+    - Handles constraints
 
 10. **Rendering** (`glw_renderer.c`)
     ```
     Positioned Widgets → Renderer → Screen Output
     ```
+
     - Renders widgets
     - Applies effects
     - Handles transitions
@@ -356,6 +381,7 @@ typedef struct glw_scope {
 ```
 
 **Scope Roots**:
+
 - `GLW_ROOT_SELF` - `$self`
 - `GLW_ROOT_PARENT` - `$parent` (inside `cloner()`, this is the `$self` of the view that declared the cloner)
 - `GLW_ROOT_VIEW` - `$view`
@@ -372,6 +398,7 @@ typedef struct glw_scope {
 **Concept**: Link widget attributes to property values
 
 **Mechanism**:
+
 1. Parse property reference: `$self.model.metadata.title`
 2. Resolve property path
 3. Create subscription
@@ -392,6 +419,7 @@ Property Change → Subscription Callback → Attribute Update → Widget Refres
 **Concept**: Reusable view fragments with parameters
 
 **Mechanism**:
+
 1. Define macro with parameters
 2. Parse macro body
 3. On invocation, bind arguments
@@ -427,6 +455,7 @@ widget(container_y, {
 **Concept**: Load views at runtime based on data
 
 **Mechanism**:
+
 1. Loader widget monitors source property
 2. When source changes, load new view
 3. Transition out old view
@@ -448,6 +477,7 @@ Property Change → Load View → Parse → Create Widgets → Transition → Di
 **Concept**: Pass data context to child views
 
 **Mechanism**:
+
 1. Parent creates scope with $args
 2. Loader passes scope to loaded view
 3. View accesses $args.property
@@ -570,6 +600,7 @@ widget(container_x, {
 ### Error Reporting
 
 All errors include:
+
 - File name
 - Line number
 - Error description
@@ -616,6 +647,7 @@ Enable `debug: true;` on the widget to log its property subscriptions. `_=_` doe
 ### View File Validation
 
 Check syntax before loading:
+
 1. Verify braces match
 2. Check attribute names
 3. Validate expressions
@@ -675,6 +707,7 @@ views/
 ### Plugin System
 
 Plugins can:
+
 - Create pages with custom views
 - Provide view URLs dynamically
 - Pass data via $args
@@ -691,6 +724,7 @@ page.appendItem("", "separator", {
 ### Property System
 
 Views bind to properties:
+
 - `$self.*`: Current page or cloned item
 - `$core.*` / `$global.*`: Global property tree
 
@@ -703,6 +737,7 @@ widget(label, { caption: $core.app.version; });
 ### Event System
 
 Views can:
+
 - Handle user events (activate, cancel, etc.)
 - Fire navigation events
 - Trigger plugin actions

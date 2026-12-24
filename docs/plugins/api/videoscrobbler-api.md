@@ -37,6 +37,7 @@ The Video Scrobbler API provides a mechanism for plugins to receive notification
 When a user plays a video in Movian, the system creates a video scrobble event. The VideoScrobbler class registers a hook that receives these events and dispatches them to your plugin's event handlers.
 
 **Event Flow:**
+
 1. User starts playing a video
 2. Movian emits "start" event with video metadata
 3. VideoScrobbler calls `onstart` handler
@@ -48,21 +49,25 @@ When a user plays a video in Movian, the system creates a video scrobble event. 
 ### Use Cases
 
 **🎬 Watch History:**
+
 - Track what users watched and when
 - Store last watched position for resume playback
 - Build "Continue Watching" features
 
 **📊 Statistics:**
+
 - Calculate total watch time
 - Track viewing habits (genres, time of day)
 - Generate viewing reports
 
 **🔄 External Sync:**
+
 - Scrobble to Trakt.tv
 - Sync with Plex servers
 - Update IMDB watchlists
 
 **✅ Progress Tracking:**
+
 - Mark episodes as watched at 90% completion
 - Track series progress (X of Y episodes watched)
 - Show completion badges
@@ -159,6 +164,7 @@ scrobbler.onstart = function(data, prop, origin) {
 ```
 
 **Parameters:**
+
 - `data` (Object): Video metadata (see [Data Object Structure](#data-object-structure))
 - `prop` (Property): Video property object with playstatus, current time, etc.
 - `origin` (Property): Origin property object (navigation context)
@@ -181,6 +187,7 @@ scrobbler.onstart = function(data, prop, origin) {
 ```
 
 **When Called:**
+
 - User starts playing a video
 - Video auto-plays after loading
 - Resume transitions are reported through `onresume`, not `onstart`.
@@ -197,6 +204,7 @@ scrobbler.onstop = function(data, prop, origin) {
 ```
 
 **Parameters:**
+
 - `data` (Object): Video metadata with position information (see [Data Object Structure](#data-object-structure))
 - `prop` (Property): Video property object
 - `origin` (Property): Origin property object
@@ -230,6 +238,7 @@ scrobbler.onstop = function(data, prop, origin) {
 ```
 
 **When Called:**
+
 - User closes the video player
 - User stops playback
 - Video playback ends
@@ -247,6 +256,7 @@ scrobbler.onpause = function(data, prop, origin) {
 ```
 
 **Parameters:**
+
 - `data` (Object): Video metadata
 - `prop` (Property): Video property object (playstatus is 'pause')
 - `origin` (Property): Origin property object
@@ -263,6 +273,7 @@ scrobbler.onpause = function(data, prop, origin) {
 ```
 
 **When Called:**
+
 - User presses pause button
 - Video is paused programmatically
 - System pauses video (incoming call, etc.)
@@ -279,6 +290,7 @@ scrobbler.onresume = function(data, prop, origin) {
 ```
 
 **Parameters:**
+
 - `data` (Object): Video metadata
 - `prop` (Property): Video property object (playstatus is 'play' or other)
 - `origin` (Property): Origin property object
@@ -294,6 +306,7 @@ scrobbler.onresume = function(data, prop, origin) {
 ```
 
 **When Called:**
+
 - User presses play after pause
 - Video resumes from system pause
 
@@ -422,6 +435,7 @@ The `origin` parameter provides context about how the video was opened.
 ### Use Cases
 
 The origin can be used to:
+
 - Track which plugin/URL opened the video
 - Implement "Return to previous page" functionality
 - Log navigation context for analytics
@@ -1040,6 +1054,7 @@ data.duration        // Total duration in seconds, when supplied
 - [Plugin Examples](../examples/03-advanced/04-video-scrobbler/README.md) - Complete working example
 
 **Source Files:**
+
 - API Implementation: `res/ecmascript/modules/movian/videoscrobbler.js`
 - Example: `docs/plugins/examples/03-advanced/04-video-scrobbler/main.js`
 - Native events: `src/ecmascript/es_scrobble.c`; hook registration: `src/ecmascript/es_hook.c`

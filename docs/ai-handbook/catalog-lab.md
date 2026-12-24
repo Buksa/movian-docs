@@ -64,12 +64,12 @@ and late callbacks after Back. See [Pagination and caching](../guides/pagination
 ### Try negative cases
 
 1. Open `docslab:failure`. It should show the synthetic error rather
-   than spin forever. The route calls `page.error`, not HTTP.
+    than spin forever. The route calls `page.error`, not HTTP.
 2. Open `docslab:item:Charlie`. Its detail page should show Charlie
-   and a link back to the catalog.
+    and a link back to the catalog.
 3. Reopen `docslab:start`. Confirm Charlie cannot appear twice even when
-   the skin asks for more again. Try a second target separately; stock
-   skin demand and focus timing can differ.
+    the skin asks for more again. Try a second target separately; stock
+    skin demand and focus timing can differ.
 
 ## Exercise 2: preview a view with fake data
 

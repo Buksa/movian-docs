@@ -29,6 +29,7 @@ graph LR
 ```
 
 **Error Categories**:
+
 1. **Syntax Errors** - Lexer/Parser stage (file won't load)
 2. **Macro Errors** - Preprocessor stage (expansion fails)
 3. **Runtime Errors** - Evaluation stage (expressions fail)
@@ -106,6 +107,7 @@ widget(container_x, {
 ```
 
 **Debugging Technique**:
+
 1. Check the error message for file name and line number
 2. Look for unmatched braces, quotes, or parentheses
 3. Use a text editor with syntax highlighting
@@ -172,6 +174,7 @@ widget(container_y, {
 A call with no value for a parameter that has no default fails with `Too few arguments to macro …`.
 
 **Debugging Technique**:
+
 1. Check that all macros are defined before use
 2. Verify macro arguments match the definition
 3. Use #import instead of #include for shared definitions
@@ -218,6 +221,7 @@ widget(label, { caption: $self.metadata.title; });
 ```
 
 **Debugging Technique**:
+
 1. Use `trace(prefix, value)` to log an expression from the view
 2. Add fallback values with `??` operator
 3. Check property availability in current scope
@@ -258,6 +262,7 @@ alpha: ($view.enabled && $view.visible) ? 1.0 : 0.3;
 ```
 
 **Debugging Technique**:
+
 1. Break complex expressions into simpler parts
 2. Use parentheses to control precedence
 3. Add intermediate variables for debugging
@@ -323,6 +328,7 @@ widget(container_z, {
 ```
 
 **Debugging Technique**:
+
 1. Add visible backgrounds to containers (colored quads)
 2. Check widget hierarchy and nesting
 3. Verify size constraints are appropriate
@@ -382,6 +388,7 @@ widget(container_z, {
 ```
 
 **Debugging Technique**:
+
 1. Add visible focus indicators during development
 2. Test navigation with keyboard/remote
 3. Check focusable attribute on interactive widgets
@@ -522,6 +529,7 @@ Build views incrementally:
 ### 1. Setup Development Environment
 
 **Enable Debug Logging**:
+
 - Start Movian with debug flags (see [Command-Line Options](command-line-options.md))
 - Use `-d` for general debug output
 - Use `--debug-glw` for GLW-specific debugging (only in debug builds)
@@ -529,6 +537,7 @@ Build views incrementally:
 - Use log filtering for relevant messages
 
 **Use Version Control**:
+
 - Commit working versions frequently
 - Create branches for experiments
 - Revert easily when things break
@@ -545,30 +554,35 @@ Views are cached. Editing a file has no effect until the UI is reloaded (`Reload
 ```
 
 **Step 1: Plan**
+
 - Sketch layout on paper
 - Identify required widgets
 - Plan property bindings
 - Consider edge cases
 
 **Step 2: Implement**
+
 - Start with basic structure
 - Add widgets incrementally
 - Use placeholders for complex parts
 - Comment your code
 
 **Step 3: Test**
+
 - Test with real data
 - Test with empty data
 - Test with edge cases
 - Test navigation flow
 
 **Step 4: Debug**
+
 - Check logs for errors
 - Add debug visualizations
 - Isolate problem areas
 - Test hypotheses
 
 **Step 5: Refine**
+
 - Remove debug code
 - Optimize performance
 - Improve code clarity
@@ -577,22 +591,26 @@ Views are cached. Editing a file has no effect until the UI is reloaded (`Reload
 ### 3. Testing Strategies
 
 **Unit Testing**:
+
 - Test individual widgets in isolation
 - Create test view files for components
 - Verify with different data
 
 **Integration Testing**:
+
 - Test complete pages
 - Verify navigation flow
 - Test with real content
 
 **Visual Testing**:
+
 - Test on different screen sizes
 - Test with different themes
 - Verify focus indicators
 - Check text readability
 
 **Performance Testing**:
+
 - Monitor frame rate
 - Check memory usage
 - Test with large datasets
@@ -605,6 +623,7 @@ Views are cached. Editing a file has no effect until the UI is reloaded (`Reload
 **Symptoms**: Widget exists but doesn't appear
 
 **Checklist**:
+
 - [ ] Check alpha value (should be > 0)
 - [ ] Verify size constraints (width/height)
 - [ ] Check parent container size
@@ -637,6 +656,7 @@ widget(container_x, {
 **Symptoms**: Widget doesn't reflect property changes
 
 **Checklist**:
+
 - [ ] Verify property path is correct
 - [ ] Check property exists in scope
 - [ ] Verify subscription is created
@@ -665,6 +685,7 @@ widget(label, {
 **Symptoms**: Widgets positioned incorrectly
 
 **Checklist**:
+
 - [ ] Check container type (x, y, z)
 - [ ] Verify size constraints
 - [ ] Check spacing and padding
@@ -701,6 +722,7 @@ widget(container_y, {
 **Symptoms**: Can't navigate to or between widgets
 
 **Checklist**:
+
 - [ ] Check focusable attribute
 - [ ] Verify event handlers
 - [ ] Check focus weight
@@ -736,6 +758,7 @@ widget(container_x, {
 **Symptoms**: Slow rendering, lag, stuttering
 
 **Checklist**:
+
 - [ ] Check widget count (minimize)
 - [ ] Verify expression complexity
 - [ ] Check for unnecessary subscriptions
@@ -925,23 +948,27 @@ movian -d 2>&1 | grep GLW
 ```
 
 **Common Log Messages**:
+
 - `Error <file>:<line>: <message>`, for example `Unable to open "…"`, `Unterminated quote`, `Invalid char`, `Unknown function: …`, or `widget: No such widget: …`
 Missing property paths are silent; check the scope root and property path directly.
 
 ### External Tools
 
 **Text Editors with Syntax Highlighting**:
+
 - Visual Studio Code (with custom language support)
 - Sublime Text
 - Atom
 - Vim/Emacs (with custom syntax files)
 
 **Version Control**:
+
 - Git for tracking changes
 - Diff tools for comparing versions
 - Blame for identifying changes
 
 **Image Tools**:
+
 - ImageMagick for batch processing
 - GIMP for image editing
 - Inkscape for SVG editing

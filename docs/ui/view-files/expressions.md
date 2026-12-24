@@ -9,6 +9,7 @@
 This document provides a comprehensive guide to the expression system in GLW view files. Expressions enable dynamic, data-driven user interfaces through property binding, arithmetic operations, and conditional logic.
 
 **Source References**:
+
 - `movian/src/ui/glw/glw_view_parser.c` - Expression parsing
 - `movian/src/ui/glw/glw_view_eval.c` - Expression evaluation
 
@@ -19,6 +20,7 @@ This document provides a comprehensive guide to the expression system in GLW vie
 #### Static Expressions (TOKEN_PURE_RPN)
 
 **Characteristics**:
+
 - No property references
 - No dynamic values
 - Evaluated once each time the widget is created
@@ -36,6 +38,7 @@ caption: "Hello" + " World";  // Evaluated to "Hello World"
 #### Dynamic Expressions (TOKEN_RPN)
 
 **Characteristics**:
+
 - Contains property references
 - Contains EM units or other dynamic values
 - Re-evaluated when dependencies change
@@ -67,6 +70,7 @@ a b c * +
 ```
 
 **Evaluation Process**:
+
 1. Push `a` onto stack
 2. Push `b` onto stack
 3. Push `c` onto stack
@@ -75,6 +79,7 @@ a b c * +
 6. Final stack value is result
 
 **Benefits**:
+
 - No parentheses needed
 - Unambiguous evaluation order
 - Stack-based execution
@@ -322,12 +327,14 @@ $ui.color1
 ### Property Resolution
 
 **Resolution Process**:
+
 1. Parse property chain: `$self.model.metadata.title`
 2. Resolve root: `$self` → the current page
 3. Navigate the property chain to `metadata.title`
 4. Return the property reference or `void`
 
 **Resolution Order**:
+
 1. Scope roots (`$self`, `$parent`, `$args`, etc.)
 2. UI properties (`$ui`)
 3. Navigation properties (`$nav`)
@@ -343,6 +350,7 @@ caption: $self.model.metadata.title;
 ```
 
 **Subscription Lifecycle**:
+
 1. Expression parsed
 2. Property reference identified
 3. Subscription created
@@ -380,6 +388,7 @@ $view.value = 0.5;
 #### String (TOKEN_RSTRING / TOKEN_CSTRING)
 
 **Types**:
+
 - `TOKEN_RSTRING` - Reference-counted string
 - `TOKEN_CSTRING` - C-style string
 
@@ -502,6 +511,7 @@ value: 1.5 em;
 ```
 
 **Behavior**:
+
 - Represents multiple of current font size
 - Requires dynamic evaluation
 - Converted to pixels at runtime
@@ -559,6 +569,7 @@ $view.result = "Hello " + "World";
 ### Function Resolution
 
 **Process**:
+
 1. Identifier followed by `(`
 2. Function name lookup
 3. Argument parsing
@@ -695,6 +706,7 @@ if(dynamic_eval & GLW_VIEW_EVAL_PROP) {
 ### Performance Optimization
 
 **Static Expressions**:
+
 - Evaluated once each time the widget is created
 - Not re-evaluated afterwards
 
@@ -918,16 +930,19 @@ widget(label, {
 ### Common Issues
 
 **Property Not Updating**:
+
 - Check property path is correct
 - Verify property is actually changing
 
 
 **Unexpected Value**:
+
 - Check operator precedence
 - Verify type conversions
 - Use `trace()` to log a property value
 
 **Performance Issues**:
+
 - Use static expressions where possible
 - Check for unnecessary re-evaluations
 
@@ -946,21 +961,23 @@ iir(value, speed, springMode)
 ```
 
 **Parameters**:
+
 - **`value`** (float|int|string|void): The target value to transition to
-  - Numeric values: Smoothly interpolated
-  - String/void: Treated as 0
+    - Numeric values: Smoothly interpolated
+    - String/void: Treated as 0
 - **`speed`** (float): Transition speed factor (higher = slower transition)
-  - Values such as 1-16 are starting points; tune for your view
-  - Lower values = faster transitions
-  - Higher values = slower, smoother transitions
-  - Numeric literals are lexed as floats; a property with integer type is rejected
+    - Values such as 1-16 are starting points; tune for your view
+    - Lower values = faster transitions
+    - Higher values = slower, smoother transitions
+    - Numeric literals are lexed as floats; a property with integer type is rejected
 - **`springMode`** (boolean, optional): Spring behavior mode
-  - `false` (default): Normal smooth transition
-  - `true`: Spring mode - instantly jumps up, smoothly falls down
+    - `false` (default): Normal smooth transition
+    - `true`: Spring mode - instantly jumps up, smoothly falls down
 
 **Returns**: Float - The current interpolated value
 
 **Behavior**:
+
 - Applies exponential smoothing to value changes
 - Creates natural-feeling animations without explicit keyframes
 - Automatically triggers re-evaluation on value changes
@@ -968,6 +985,7 @@ iir(value, speed, springMode)
 - Maintains state between evaluations in `t_extra_float`
 
 **Technical Details**:
+
 - **Source**: `movian/src/ui/glw/glw_view_eval.c:4167` (`glwf_iir`)
 - **Algorithm**: Low-pass filter using `glw_lp()` function
 - **Update Rate**: Depends on frame rate and speed parameter
@@ -1011,6 +1029,7 @@ alpha: iir($view.triggered, 10.0, true);
 ```
 
 **Performance Notes**:
+
 - Triggers layout re-evaluation when value changes significantly
 
 **IIR Divisor**: A smaller divisor approaches the target faster; a larger divisor approaches it more slowly.
@@ -1025,21 +1044,24 @@ select(condition, valueIfTrue, valueIfFalse)
 ```
 
 **Parameters**:
+
 - **`condition`** (any): Expression evaluated as boolean
-  - Truthy: non-zero numbers, non-empty strings, `true`
-  - Falsy: 0, empty string, `void`, `false`
+    - Truthy: non-zero numbers, non-empty strings, `true`
+    - Falsy: 0, empty string, `void`, `false`
 - **`valueIfTrue`** (any): Value returned when condition is true
 - **`valueIfFalse`** (any): Value returned when condition is false
 
 **Returns**: The selected value (type depends on chosen branch)
 
 **Behavior**:
+
 - Evaluates condition first
 - Returns second argument if condition is truthy
 - Returns third argument if condition is falsy
 - All three arguments are evaluated before the call; `select()` only chooses which result to return
 
 **Technical Details**:
+
 - **Source**: `movian/src/ui/glw/glw_view_eval.c:5421` (`glwf_select`)
 - **Equivalent**: Returns the same selected result as `condition ? true_val : false_val`, but eagerly evaluates all arguments
 - **Type Safety**: Return type can differ between branches
@@ -1103,10 +1125,12 @@ caption: select($view.count > 0,
 ```
 
 **Performance Notes**:
+
 - All arguments are evaluated, including the unselected branch
 - Do not use `select()` to avoid evaluating an expensive or invalid branch
 
 **Best Practices**:
+
 - Use for simple binary choices
 - For multiple conditions, consider nested `select()` or state-based logic
 - Combine with `isVoid()` for null checking: `select(isVoid($view.value), "default", $view.value)`
@@ -1123,22 +1147,26 @@ isNavFocused()
 **Parameters**: None
 
 **Returns**: Integer (0 or 1)
+
 - `1` (true): Widget has navigation focus AND keyboard mode is active
 - `0` (false): Widget does not have focus OR keyboard mode is inactive
 
 **Behavior**:
+
 - Checks if widget is in the focus path
 - Requires keyboard navigation mode to be active
 - Automatically triggers re-evaluation on focus changes
 - Sets `GLW_VIEW_EVAL_FHP_CHANGE` flag for dynamic updates
 
 **Technical Details**:
+
 - **Source**: `movian/src/ui/glw/glw_view_eval.c:5006` (`glwf_isFocused`)
 - **Alias**: `isFocused()` - same implementation
 - **Focus Check**: Uses `glw_is_focused(ec->w)` internal function
 - **Keyboard Mode**: Checks `ec->w->glw_root->gr_keyboard_mode`
 
 **Difference from isHovered()**:
+
 - `isNavFocused()`: Keyboard/gamepad navigation focus
 - `isHovered()`: Mouse pointer hover state
 - Both can be true simultaneously on hybrid input devices
@@ -1211,6 +1239,7 @@ widget(quad, {
 - Only re-evaluates when focus path changes
 
 **Best Practices**:
+
 - Combine with `iir()` for smooth focus transitions
 - Use with `isHovered()` for comprehensive interactive feedback
 - Apply to interactive elements (buttons, list items, inputs)
@@ -1228,21 +1257,25 @@ isHovered()
 **Parameters**: None
 
 **Returns**: Integer (0 or 1)
+
 - `1` (true): Mouse pointer is over the widget
 - `0` (false): Mouse pointer is not over the widget
 
 **Behavior**:
+
 - Checks current hover state of the widget
 - Automatically triggers re-evaluation on hover changes
 - Sets `GLW_VIEW_EVAL_FHP_CHANGE` flag for dynamic updates
 - Only relevant when pointer/mouse input is active
 
 **Technical Details**:
+
 - **Source**: `movian/src/ui/glw/glw_view_eval.c:5024` (`glwf_isHovered`)
 - **Hover Check**: Uses `glw_is_hovered(ec->w)` internal function
 - **Input Method**: Requires pointer device (mouse, touchpad)
 
 **Difference from isNavFocused()**:
+
 - `isHovered()`: Pointer position-based
 - `isNavFocused()`: Keyboard/gamepad navigation-based
 - Can be used together for hybrid input support
@@ -1308,6 +1341,7 @@ $ui.showTopIcons = $ui.pointerVisible || $ui.touch;
 - Only relevant when pointer input is available
 
 **Best Practices**:
+
 - Combine with `isNavFocused()` for comprehensive input support
 - Use `iir()` for smooth hover transitions
 - Check `$ui.pointerVisible` to adapt UI for pointer availability
@@ -1422,12 +1456,13 @@ widget(quad, {
 
 **Partly verified against Movian 6 revision `08cbfc5fd`**; this page is not a complete guarantee that every expression is valid or supported.  
 **Source Files**:
+
 - `glw_view_parser.c` - Expression parsing and RPN conversion
 - `glw_view_eval.c` - Expression evaluation engine and built-in functions
-  - `glwf_iir` (line 4167) - IIR filter implementation
-  - `glwf_select` (line 5421) - Conditional selection
-  - `glwf_isFocused` (line 5006) - Focus detection (isNavFocused alias)
-  - `glwf_isHovered` (line 5024) - Hover detection
+    - `glwf_iir` (line 4167) - IIR filter implementation
+    - `glwf_select` (line 5421) - Conditional selection
+    - `glwf_isFocused` (line 5006) - Focus detection (isNavFocused alias)
+    - `glwf_isHovered` (line 5024) - Hover detection
 **Version**: Movian 6, revision `08cbfc5fd`
 
 ## See Also

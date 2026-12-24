@@ -19,6 +19,7 @@ The Service API allows plugins to register services that appear in Movian's main
 ### Module: `movian/service`
 
 **Source References:**
+
 - Native implementation: `src/ecmascript/es_service.c`
 - JavaScript wrapper: `res/ecmascript/modules/movian/service.js`
 
@@ -29,6 +30,7 @@ The Service API allows plugins to register services that appear in Movian's main
 Creates and registers a new service in Movian's interface.
 
 **Parameters:**
+
 - `title` (string): Display name for the service
 - `url` (string): URL that will be opened when service is accessed
 - `type` (string): Service type (e.g., 'directory', 'video', 'music')
@@ -36,6 +38,7 @@ Creates and registers a new service in Movian's interface.
 - `icon` (string, optional): Path to service icon
 
 **Returns:**
+
 - `Service`: Service object with control methods
 
 **Example:**
@@ -92,6 +95,7 @@ The Page API provides functionality for creating and managing content pages with
 ### Module: `movian/page`
 
 **Source References:**
+
 - JavaScript implementation: `res/ecmascript/modules/movian/page.js`
 - Native route handling: `src/ecmascript/es_route.c`
 
@@ -104,6 +108,7 @@ Represents a content page that can display items, handle navigation, and manage 
 **Constructor:** Created automatically by Route handlers
 
 **Properties:**
+
 - `type` (string): Page type
 - `metadata` (object): Page metadata under `page.model`
 - `loading` (boolean): Loading state indicator under `page.model`
@@ -117,11 +122,13 @@ Represents a content page that can display items, handle navigation, and manage 
 Adds a new item to the page.
 
 **Parameters:**
+
 - `url` (string): Item URL for navigation
 - `type` (string): Item type ('video', 'directory', 'separator', 'list', etc.)
 - `metadata` (object): Item metadata
 
 **Returns:**
+
 - `Item`: Created item object
 
 **Example:**
@@ -150,11 +157,13 @@ For items with `type: 'video'`, appendItem() binds playback information separate
 Adds an action item that executes a function when activated.
 
 **Parameters:**
+
 - `title` (string): Action display name
 - `func` (function): Function to execute when activated
 - `subtype` (string, optional): Action subtype for styling
 
 **Returns:**
+
 - `Item`: Created action item
 
 **Example:**
@@ -170,11 +179,13 @@ page.appendAction('Refresh Content', function() {
 Adds a passive item that displays data without navigation.
 
 **Parameters:**
+
 - `type` (string): Item type
 - `data` (any): Item data payload
 - `metadata` (object): Display metadata
 
 **Returns:**
+
 - `Item`: Created passive item
 
 #### `page.getItems()`
@@ -182,6 +193,7 @@ Adds a passive item that displays data without navigation.
 Returns a copy of items added with appendItem() and appendPassiveItem(). Action items are not listed, and flush() does not clear this array.
 
 **Returns:**
+
 - `Array<Item>`: Copy of items array
 
 **Example:**
@@ -206,6 +218,7 @@ Calling page.error(message) sets model.loading to false, model.type to "openerro
 Sets the page to error state with the specified message.
 
 **Parameters:**
+
 - `message` (string): Error message to display
 
 **Example:**
@@ -218,6 +231,7 @@ page.error('Failed to load content: Network timeout');
 Redirects the page to a new URL.
 
 **Parameters:**
+
 - `url` (string): Target URL
 
 **Example:**
@@ -241,6 +255,7 @@ page.dump(); // Print page structure to console
 Registers a URL route handler for the plugin.
 
 **Parameters:**
+
 - `pattern` (string): URL pattern to match (regex supported)
 - `callback` (function): Handler function receiving (page, ...args)
 
@@ -262,6 +277,7 @@ var route = new page.Route('^plugin:myplugin:browse:(.*)$', function(page, categ
 Registers a search provider that appears in Movian's global search.
 
 **Parameters:**
+
 - `title` (string): Search provider name
 - `icon` (string): Provider icon path
 - `callback` (function): Search handler receiving (page, query)
@@ -292,6 +308,7 @@ The Property API provides access to Movian's property tree system for data bindi
 ### Module: `movian/prop`
 
 **Source References:**
+
 - JavaScript implementation: `res/ecmascript/modules/movian/prop.js`
 - Native implementation: `src/ecmascript/es_prop.c`
 
@@ -321,9 +338,11 @@ var currentUrl = String(prop.global.navigators.current.currentpage.url);
 Creates a new root property node.
 
 **Parameters:**
+
 - `name` (string, optional): Property name
 
 **Returns:**
+
 - `Object`: New proxied property object; read plain values with `valueOf()` or `String()`
 
 **Example:**
@@ -338,9 +357,11 @@ root.count = 42;
 Creates a proxied version of a raw native property object.
 
 **Parameters:**
+
 - `nativeProp` (Object): Raw native property object
 
 **Returns:**
+
 - `Object`: Proxied property object with get/set handlers
 
 **Example:**
@@ -354,17 +375,20 @@ var proxied = prop.makeProp(rawNativeProp);
 Subscribes to property changes and events.
 
 **Parameters:**
+
 - `target` (Object): Property object to monitor
 - `callback` (function): Callback function receiving (type, value1, value2)
 - `options` (Object, optional): Subscription options
 
 **Options:**
+
 - `autoDestroy` (boolean): Auto-cleanup when property is destroyed
 - `noInitialUpdate` (boolean): Skip initial callback invocation
 - `ignoreVoid` (boolean): Ignore void/undefined values
 - `actionAsArray` (boolean): Receive action events as arrays
 
 **Returns:**
+
 - `Object`: Subscription handle for cleanup
 
 **Example:**
@@ -384,6 +408,7 @@ var subscription = prop.subscribe(item.root.eventSink, function(type, value) {
 Subscribes specifically to property value changes.
 
 **Parameters:**
+
 - `target` (Object): Property object to monitor
 - `callback` (function): Callback receiving new value
 - `options` (Object, optional): Subscription options
@@ -404,6 +429,7 @@ prop.subscribeValue(mySetting.model.value, function(newValue) {
 Sends an event to a property's event sink.
 
 **Parameters:**
+
 - `target` (Object): Target property object (usually eventSink)
 - `event` (string): `'redirect'` or `'openurl'`; any other value throws
 - `data` (any): Event data
@@ -419,6 +445,7 @@ prop.sendEvent(page.root.eventSink, 'redirect', 'plugin:myplugin:settings');
 Attaches a property as child of another property in the tree.
 
 **Parameters:**
+
 - `child` (Object): Child property object
 - `parent` (Object): Parent property object
 
@@ -437,6 +464,7 @@ prop.setParent(item, page.model.nodes);
 Prints property tree structure to console for debugging.
 
 **Parameters:**
+
 - `target` (Object): Property object to dump
 
 **Example:**
@@ -449,10 +477,12 @@ prop.print(page.root); // Debug page structure
 Compares if two property objects refer to the same native object.
 
 **Parameters:**
+
 - `prop1` (Object): First property object
 - `prop2` (Object): Second property object
 
 **Returns:**
+
 - `boolean`: True if both properties refer to the same native object
 
 **Example:**
@@ -479,6 +509,7 @@ Items represent individual content entries within pages.
 Binds looked-up video metadata to the item; it does not bind playback history.
 
 **Parameters:**
+
 - `metadata` (Object): `filename` or `title`, and optionally `year`, `season`, `episode`, `imdb`, `duration`. Other fields are ignored, so `restartpos` or `canonicalUrl` here do not set a resume position.
 
 **Description:**
@@ -526,11 +557,13 @@ item.disable(); // Sets root.enabled=false; visual appearance depends on the ski
 Adds an action to the item's context menu.
 
 **Parameters:**
+
 - `title` (string): Action display name
 - `func` (function): Function to execute
 - `subtype` (string, optional): Action subtype
 
 **Returns:**
+
 - `Object`: Option node for further customization
 
 **Example:**
@@ -545,6 +578,7 @@ item.addOptAction('Mark as Favorite', function() {
 Adds a URL navigation option to the item's context menu.
 
 **Parameters:**
+
 - `title` (string): Option display name
 - `url` (string): Target URL
 - `subtype` (string, optional): Option subtype
@@ -561,6 +595,7 @@ Registers a handler for events that a view sends to the item with `deliverEvent(
 The standard skin does not send `Activate` for items with a URL: it opens the URL. To run code when the user selects a row, use `page.appendAction(title, callback)`.
 
 **Parameters:**
+
 - `type` (string): Event name to match, exactly as your view sends it
 - `callback` (function): Event handler function
 

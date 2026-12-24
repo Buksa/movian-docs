@@ -110,6 +110,7 @@ make "$PWD/build.linux/movian.bundle"
 
 ### [Linux Installation](linux.md)
 Complete guide for Linux distributions including:
+
 - Ubuntu/Debian package installation
 - Fedora/CentOS/RHEL setup
 - Arch Linux installation
@@ -118,6 +119,7 @@ Complete guide for Linux distributions including:
 
 ### [macOS Installation](macos.md)
 Comprehensive macOS build guide covering:
+
 - Xcode and command line tools setup
 - Homebrew dependency management
 - Native compilation and app bundle creation
@@ -128,6 +130,7 @@ Run Movian with the Movian Go app; use WSL2 and the Linux guide when building th
 
 ### [Cross-Platform Builds](cross-platform.md)
 Advanced cross-compilation for:
+
 - Android devices and Android TV
 - Raspberry Pi and ARM boards
 - PlayStation 3 homebrew
@@ -136,6 +139,7 @@ Advanced cross-compilation for:
 ## Build System Documentation
 
 For detailed information about Movian's build system:
+
 - [System Requirements](requirements.md) - Hardware, software, and dependency requirements
 - [Build System Overview](build-system.md) - Architecture and configuration
 - [Troubleshooting Guide](troubleshooting.md) - Common issues and solutions
@@ -194,6 +198,7 @@ For detailed information about Movian's build system:
 ---
 
 **Next Steps:**
+
 1. Choose your platform from the guides above
 2. Follow the step-by-step instructions
 3. Test your installation with a simple media file

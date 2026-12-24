@@ -14,6 +14,7 @@ This section covers Movian's core architecture and system design.
 ## Architecture Diagrams
 
 The architecture documentation includes comprehensive diagrams showing:
+
 - System [component](../reference/glossary.md#component) relationships
 - Data flow between subsystems
 - Plugin integration points
@@ -22,6 +23,7 @@ The architecture documentation includes comprehensive diagrams showing:
 ## Source References
 
 Key files for understanding Movian's architecture:
+
 - `src/main.c` - Application entry point
 - `src/navigator.c` - Navigation and page management
 - `src/service.c` - Service registration system

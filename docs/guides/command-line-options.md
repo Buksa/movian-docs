@@ -47,6 +47,7 @@ movian -d
 ```
 
 **Effect**: 
+
 - Enables verbose debug logging
 - Shows detailed trace messages from all subsystems
 - Useful for troubleshooting and development
@@ -61,6 +62,7 @@ movian --libav-log
 ```
 
 **Effect**:
+
 - Shows FFmpeg/libav internal logging
 - Useful for debugging media playback issues
 - Shows codec, format, and stream information
@@ -147,6 +149,7 @@ movian --cache /tmp/movian-cache
 ```
 
 **Effect**: 
+
 - Overrides default cache location
 - Used for thumbnails, temporary files, blob cache
 - Directory is created if it doesn't exist
@@ -187,6 +190,7 @@ movian --disable-upnp
 ```
 
 **Effect**: 
+
 - Disables UPnP device discovery
 - Disables DLNA media server
 - Reduces network traffic
@@ -203,6 +207,7 @@ movian --disable-sd
 ```
 
 **Effect**:
+
 - Disables mDNS/Bonjour service discovery
 - Disables automatic network service detection
 - Reduces network traffic
@@ -219,6 +224,7 @@ movian -p /path/to/my-plugin
 ```
 
 **Effect**:
+
 - Loads plugin directly from filesystem
 - Bypasses plugin repository
 - Can be specified multiple times for multiple plugins
@@ -234,6 +240,7 @@ movian --plugin-repo https://my-repo.com/plugins
 ```
 
 **Effect**: 
+
 - Overrides default plugin repository
 - Useful for testing custom plugin repositories
 - Intended for plugin development
@@ -248,6 +255,7 @@ movian --disable-upgrades
 ```
 
 **Effect**:
+
 - Disables plugin auto-updates
 - Disables application auto-updates
 - Useful for development and testing
@@ -287,6 +295,7 @@ movian --pointer-is-touch
 ```
 
 **Effect**:
+
 - Treats mouse as touch input
 - Useful for testing touch interfaces with mouse
 - Enables touch-specific UI behaviors
@@ -301,6 +310,7 @@ movian --show-usage-events
 ```
 
 **Effect**:
+
 - Shows analytics/usage events in logs
 - Useful for debugging usage tracking
 - Shows what data would be sent to analytics
@@ -517,17 +527,18 @@ paths.
 ## See Also
 
 - [Development Setup](development-setup.md) - IDE configuration with debug
-  flags
+    flags
 - [Debugging Plugins](debugging-plugins.md) - Plugin development debugging
 - [Debugging View Files](debugging-view-files.md) - UI debugging techniques
 - [Architecture Overview](../architecture/overview.md) - Application startup
-  flow
+    flow
 - [Application Lifecycle](../architecture/lifecycle.md) - Initialization
-  sequence
+    sequence
 
 ## Source Code Reference
 
 All command-line parsing is implemented in:
+
 - **File**: `src/main.c`
 - **Function**: `parse_opts(int argc, char **argv)`
 - **Lines**: 546-767 (movian6 08cbfc5fd)
@@ -537,7 +548,7 @@ All command-line parsing is implemented in:
 
 1. **Order Matters**: Options are processed left-to-right.
 2. **Multiple Plugins**: Use `-p` multiple times to load multiple
-   development plugins.
+    development plugins.
 3. **Security**: Use `--bypass-ecmascript-acl` only with trusted code.
 4. **Platform Differences**: Availability can depend on the target platform
-   and build configuration.
+    and build configuration.

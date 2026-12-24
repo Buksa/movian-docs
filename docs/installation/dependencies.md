@@ -17,42 +17,51 @@ Some dependencies are bundled and built from the source tree; others are system 
 ### Build Essentials
 
 **GCC or Clang Compiler**
+
 - **Purpose**: C compilation
 - **Required**: Yes; the compiler is selected by the platform configure script
 
 **GNU Make**
+
 - **Purpose**: Build automation
 - **Required**: Yes
 
 **pkg-config**
+
 - **Purpose**: Linux configure scripts use pkg-config to locate system libraries
 - **Required**: On Linux; not required by configure.osx
 
 ### Core Libraries
 
 **FFmpeg**
+
 - **Version**: bundled FFmpeg 4.4 in `ext/libav`
 - **Purpose**: Media decoding, encoding, and format handling
 - **Required**: Yes; configure builds the bundled source statically
 - **System package**: Do not install FFmpeg from the distribution
 
 **SQLite**
+
 - **Purpose**: Local database storage; Linux uses system SQLite, while macOS and Android configure internal SQLite
 - **Required**: Yes
 
 **OpenSSL**
+
 - **Purpose**: TLS support
 - **Required**: Linux configure uses system OpenSSL by default; macOS, Android, PS3, and Raspberry Pi use bundled PolarSSL. GnuTLS is not the default TLS backend.
 
 **zlib**
+
 - **Purpose**: Compression support
 - **Required**: Used by the build; the source scripts do not set a minimum version
 
 **bzip2**
+
 - **Purpose**: Additional compression support
 - **Build source**: Configure downloads and builds it for cross targets; it is not needed as a Linux system package
 
 **FreeType**
+
 - **Purpose**: Font rendering
 - **Build source**: Linux uses the system library; macOS downloads and builds FreeType 2.4.9
 
@@ -193,11 +202,13 @@ There is no native Windows build of Movian. On Windows use Movian Go or WSL2, se
 ### Android
 
 **Android NDK**
+
 - **Version**: r17 or older, with the GCC 4.9 toolchain
 - **Purpose**: Native code compilation for Android
 - **Required**: Yes
 
 **Android SDK**
+
 - **Version**: platform `android-26` and build-tools `27.0.3`
 - **Purpose**: Android application packaging; the app supports API 16+
 - **Required**: Yes
@@ -206,6 +217,7 @@ There is no native Windows build of Movian. On Windows use Movian Go or WSL2, se
 Set `ANDROID_HOME` or pass the SDK path with `--sdk=`.
 
 **Java Development Kit (JDK)**
+
 - **Version**: JDK 8 exactly, with `JAVA_HOME` set
 - **Purpose**: Android build tools
 - **Required**: Yes
@@ -222,15 +234,18 @@ export NDK=/path/to/android-ndk
 ### iOS
 
 **Xcode**
+
 - **Purpose**: iOS and tvOS project compilation
 - **Required**: Yes
 
 **iOS SDK**
+
 - **Deployment target**: iOS 8.3 in the Xcode project
 - **Purpose**: iOS framework headers and libraries
 - **Required**: Yes
 
 **CocoaPods**
+
 - Not used by the project: there is no Podfile
 
 `ios/Movian.xcodeproj` builds the app; `ios/build_libav.sh` builds libav from
@@ -259,20 +274,24 @@ DVD navigation and reading sources are bundled under `ext/dvd`; no distribution
 ### Advanced Audio Support
 
 **PulseAudio**
+
 - **Purpose**: Linux audio output; enabled by default
 - **Installation**: `apt-get install libpulse-dev` (Debian/Ubuntu)
 
 **ALSA**
+
 - **Purpose**: Optional direct Linux audio output; `--enable-libasound` replaces PulseAudio
 - **Installation**: `apt-get install libasound2-dev` (Debian/Ubuntu)
 
 ### Network Protocol Support
 
 **librtmp**
+
 - **Purpose**: RTMP streaming protocol support
 - **Build source**: bundled in `ext/rtmpdump`
 
 **libsmb2**
+
 - **Purpose**: SMB/CIFS network share access
 - **Build source**: bundled in `ext/libsmb2`; Linux configure uses CMake to build it
 
@@ -394,10 +413,10 @@ After installing dependencies:
 1. **Verify Installation**: Run dependency checks
 2. **Configure Build**: See [Build System](build-system.md)
 3. **Platform-Specific Setup**: See platform-specific guides:
-   - [Linux Build Guide](linux.md)
-   - [macOS Build Guide](macos.md)
-   - [Windows Build Guide](windows.md)
-   - [Cross-Platform Build Guide](cross-platform.md)
+    - [Linux Build Guide](linux.md)
+    - [macOS Build Guide](macos.md)
+    - [Windows Build Guide](windows.md)
+    - [Cross-Platform Build Guide](cross-platform.md)
 
 ## See Also
 

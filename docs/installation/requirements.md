@@ -47,6 +47,7 @@ The build toolset varies by target:
 | **CMake** | Used to build bundled `libsmb2` on Linux | External dependency build |
 
 **Compiler Feature Requirements:**
+
 - C code uses `gnu99`; the project does not require C++11.
 - Linux x86 builds disable FFmpeg's x86 assembly flags.
 - Platform configure scripts select target-specific compiler settings.
@@ -182,6 +183,7 @@ This list covers Linux configure's default system-library checks and the
 CMake-built `libsmb2` dependency.
 
 **Build storage depends on:**
+
 - The checked-out source and initialized submodules
 - The selected platform and target architecture
 - Generated executables and optional distribution packages
@@ -219,6 +221,7 @@ Debian and Fedora lists above.
 macOS version.
 
 **Required Tools:**
+
 - Xcode or Xcode Command Line Tools
 - Homebrew only if installing yasm
 
@@ -242,6 +245,7 @@ builds FreeType 2.4.9. System OpenSSL is only needed when `--enable-openssl`
 is passed.
 
 **Build storage depends on:**
+
 - The installed Xcode version and SDKs
 - The selected target and generated `build.osx` output
 - `make dist` output under `build.osx/dist` and the ZIP archive
@@ -256,6 +260,7 @@ There is no native Windows build of Movian. On Windows use Movian Go or WSL2, se
 **Minimum Version:** Android 4.1 (API 16); target SDK 26
 
 **Build Requirements:**
+
 - Android NDK r17 or older with the GCC 4.9 toolchain
 - Android SDK platform `android-26`, build-tools `27.0.3`
 - Java JDK 8 with `JAVA_HOME` set
@@ -295,6 +300,7 @@ available hardware acceleration. The project defines no universal CPU or RAM
 threshold for playback.
 
 **Codec Support:**
+
 - Decoding uses bundled FFmpeg 4.4 from `ext/libav`.
 - Available codecs and hardware decoders depend on the target build.
 - Linux VDPAU support is enabled by default when its development library is present.
@@ -303,12 +309,14 @@ threshold for playback.
 ### Network Requirements
 
 **For Streaming:**
+
 - Protocols: HTTP, HTTPS, HLS, RTMP, SMB, FTP, BitTorrent.
 - Buffering depends on the stream bitrate, server behavior, and network conditions.
 - The project does not impose a minimum network bandwidth or latency.
 - Plugin providers may need internet access and DNS resolution.
 
 **For Plugin Functionality:**
+
 - Internet connection for content providers
 - DNS resolution
 - Firewall: Allow outbound HTTP/HTTPS

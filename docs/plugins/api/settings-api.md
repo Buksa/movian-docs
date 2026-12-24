@@ -35,6 +35,7 @@ var mySettings = new settings.globalSettings('myplugin', 'My Plugin', Plugin.pat
 ```
 
 **Parameters:**
+
 - `pluginId` (string) - Unique identifier for the plugin
 - `title` (string) - Display name in settings UI
 - `icon` (string) - Path to plugin icon
@@ -57,6 +58,7 @@ var serviceSettings = new settings.kvstoreSettings(
 ```
 
 **Parameters:**
+
 - `nodes` - Property nodes container for the settings
 - `url` (string) - URL to scope the settings to
 - `domain` - (string) - The only supported domain is `'plugin'`; other values throw
@@ -88,6 +90,7 @@ enableFeature.enabled = false;
 ```
 
 **Parameters:**
+
 - `id` (string) - Unique identifier for the setting
 - `title` (string) - Display name in UI
 - `defaultValue` (boolean) - Default value
@@ -122,6 +125,7 @@ var timeout = pluginSettings.createInt('timeout', 'Request Timeout', 30, 5, 300,
 ```
 
 **Parameters:**
+
 - `min` (number) - Minimum allowed value
 - `max` (number) - Maximum allowed value  
 - `step` (number) - Step size for UI controls
@@ -146,6 +150,7 @@ pluginSettings.createMultiOpt('quality', 'Video Quality', [
 ```
 
 **Options Array Format:**
+
 - `[0]` - Internal value (string)
 - `[1]` - Display name (string)  
 - `[2]` - Is default option (boolean)
@@ -691,38 +696,38 @@ function safeKVSet(url, domain, key, value) {
 ### ECMAScript KVStore Implementation
 - **File**: `src/ecmascript/es_kvstore.c`
 - **Functions**:
-  - `es_kvstore_get_string()` - String retrieval
-  - `es_kvstore_get_int()` - Integer retrieval
-  - `es_kvstore_get_bool()` - Boolean retrieval
-  - `es_kvstore_set()` - Value storage with type detection
-  - `es_kvstore_get_domain()` - Domain validation
+    - `es_kvstore_get_string()` - String retrieval
+    - `es_kvstore_get_int()` - Integer retrieval
+    - `es_kvstore_get_bool()` - Boolean retrieval
+    - `es_kvstore_set()` - Value storage with type detection
+    - `es_kvstore_get_domain()` - Domain validation
 
 ### Settings JavaScript Module
 - **File**: `res/ecmascript/modules/movian/settings.js`
 - **Key Functions**:
-  - `createSetting()` - Base setting creation
-  - `createBool()` - Boolean settings
-  - `createString()` - String settings
-  - `createInt()` - Integer settings
-  - `createMultiOpt()` - Multi-option settings
-  - `globalSettings()` - Global settings group
-  - `kvstoreSettings()` - URL-scoped settings
+    - `createSetting()` - Base setting creation
+    - `createBool()` - Boolean settings
+    - `createString()` - String settings
+    - `createInt()` - Integer settings
+    - `createMultiOpt()` - Multi-option settings
+    - `globalSettings()` - Global settings group
+    - `kvstoreSettings()` - URL-scoped settings
 
 ### Store JavaScript Module  
 - **File**: `res/ecmascript/modules/movian/store.js`
 - **Key Components**:
-  - `storeproxy` - Proxy handlers for transparent access
-  - `createFromPath()` - Store creation with custom path
-  - `create()` - Named store creation
+    - `storeproxy` - Proxy handlers for transparent access
+    - `createFromPath()` - Store creation with custom path
+    - `create()` - Named store creation
 
 ### KVStore Native Implementation
 - **File**: `src/db/kvstore.h`
 - **Storage Domains**:
-  - `KVSTORE_DOMAIN_SYS = 1` - System storage
-  - `KVSTORE_DOMAIN_PROP = 2` - Property storage  
-  - `KVSTORE_DOMAIN_PLUGIN = 3` - Plugin storage
-  - `KVSTORE_DOMAIN_SETTING = 4` - Settings storage
-  - Only `KVSTORE_DOMAIN_PLUGIN` (`'plugin'`) can be used from JavaScript.
+    - `KVSTORE_DOMAIN_SYS = 1` - System storage
+    - `KVSTORE_DOMAIN_PROP = 2` - Property storage
+    - `KVSTORE_DOMAIN_PLUGIN = 3` - Plugin storage
+    - `KVSTORE_DOMAIN_SETTING = 4` - Settings storage
+    - Only `KVSTORE_DOMAIN_PLUGIN` (`'plugin'`) can be used from JavaScript.
 
 ## Version Compatibility
 Checked against movian6 source only; first supported releases for these APIs are not established.

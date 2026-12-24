@@ -497,6 +497,7 @@ After successful installation:
 ---
 
 **Source References:**
+
 - `configure.linux` - Linux-specific build configuration
 - `README.markdown` - Original build instructions
 - `support/configure.inc` - Common configuration options

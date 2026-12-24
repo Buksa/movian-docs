@@ -66,12 +66,14 @@ void glw_prepare_frame(glw_root_t *gr, int flags) {
 ```
 
 **Property Processing:**
+
 - Dispatch pending property events
 - Update widget properties from data bindings
 - Process dynamic view evaluations
 - Handle delayed focus leave, per-frame widget callbacks, and finish loading view files
 
 **Resource Management:**
+
 - Update screen dimensions and aspect ratio
 - Purge and auto-flush unused textures (loading and font rendering run in separate threads)
 - Clean up destroyed widgets
@@ -121,12 +123,14 @@ void glw_layout0(glw_t *w, const glw_rctx_t *rc)
 ```
 
 **Size and Position Calculation:**
+
 - Container widgets calculate child positions
 - Constraint propagation (requested width, height, and weight)
 - Alignment and spacing application
 - Transformation matrix generation
 
 **Visibility Culling:**
+
 - Scrolling containers and decks skip children that are off screen or fully transparent
 
 ### Render Phase
@@ -483,15 +487,18 @@ pixmap_t *(*gr_br_read_pixels)(glw_root_t *gr);
 ```
 
 **Vertex Buffer Management:**
+
 - Dynamic vertex/index buffer allocation
 - One vertex buffer object, re-uploaded every rendered frame
 
 **Shader Program Management:**
+
 - Program selection based on render job flags
 - Uniform parameter binding
 - Texture unit management
 
 **State Management:**
+
 - Blend mode switching
 - Stencil test configuration (z-index)
 - Face culling setup

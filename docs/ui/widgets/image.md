@@ -21,6 +21,7 @@ Movian provides several image widget types for different use cases:
 The image uses the size allocated by its parent and draws the texture within that area using the texture's aspect ratio, unless `fixedSize` is set.
 
 **Properties:**
+
 - **source**: Image URL or file path
 - **angle**: Rotation angle in degrees
 - **saturation**: Wash toward white (0 = unchanged, 1 = white)
@@ -43,6 +44,7 @@ widget(image, {
 Fixed or scaled icon display, typically for UI elements.
 
 **Properties:**
+
 - **source**: Icon image URL
 - **size**: Fixed size in pixels or em units
 - **sizeScale**: Size multiplier relative to system size
@@ -58,6 +60,7 @@ widget(icon, {
 ```
 
 **Behavior:**
+
 - Scales relative to the root's current size unless a fixed `size` is set
 - Uses square size constraints
 
@@ -68,6 +71,7 @@ widget(icon, {
 Background image that can contain child widgets.
 
 **Properties:**
+
 - **source**: Background image URL
 - **border**: Border widths for 9-patch scaling [left, top, right, bottom]
 - **padding**: Internal padding for children
@@ -83,6 +87,7 @@ widget(backdrop, {
 ```
 
 **Use Cases:**
+
 - Panel backgrounds
 - Dialog boxes
 - Decorated containers
@@ -94,6 +99,7 @@ widget(backdrop, {
 Foreground image rendered on top of child content.
 
 **Properties:**
+
 - Same as backdrop
 - Children render behind the image
 
@@ -107,6 +113,7 @@ widget(frontdrop, {
 ```
 
 **Use Cases:**
+
 - Decorative frames
 - Overlay effects
 - Borders and edges
@@ -118,6 +125,7 @@ widget(frontdrop, {
 Tiles an image to fill the widget area.
 
 **Properties:**
+
 - **source**: Image to tile
 - **color**: Tint color
 - **alpha**: Opacity
@@ -131,6 +139,7 @@ widget(repeatedimage, {
 ```
 
 **Use Cases:**
+
 - Background patterns
 - Textures
 - Decorative fills
@@ -208,6 +217,7 @@ widget(image, {
 
 **Type:** Float (0.0 to 1.0)  
 **Values:**
+
 - 0.0 = Unchanged
 - 0.5 = Halfway toward white
 - 1.0 = White
@@ -251,11 +261,13 @@ widget(backdrop, {
 
 **Type:** Four integers [left, top, right, bottom]  
 **Behavior:**
+
 - Corners remain fixed size
 - Edges stretch in one direction
 - Center stretches in both directions
 
 **Mode Flags:**
+
 - `bevelLeft`, `bevelRight`, `bevelTop`, `bevelBottom` - Accepted, but have no visible effect in Movian 6
 - `borderOnly` - Render only borders, not center
 
@@ -332,6 +344,7 @@ widget(image, {
 ### Loading States
 
 Images progress through loading states:
+
 - **Loading** - Image is being fetched/decoded
 - **Loaded** - Image ready for display
 - **Error** - Failed to load image

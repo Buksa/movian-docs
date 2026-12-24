@@ -75,6 +75,7 @@ movian -p /path/to/hello-world
 ```
 
 Key points:
+
 - `apiversion: 2` selects the API without legacy `showtime`/`plugin` globals; both API versions use ES5.1 JavaScript
 - `type: "ecmascript"` specifies JavaScript plugin
 - `id` must be unique across all plugins

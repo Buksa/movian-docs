@@ -47,10 +47,12 @@ widget(loader, {
 ```
 
 **Media Type Detection:**
+
 - `$core.media.current.type` - Current media type ("tracks", "radio", etc.)
 - Automatically switches playdeck layout when media type changes
 
 **Orientation Adaptation:**
+
 - `$ui.orientation` - Current screen orientation ("landscape" or "portrait")
 - Calculated in `universe.view`: `$ui.orientation = select($ui.aspect > 1, "landscape", "portrait");`
 
@@ -80,11 +82,13 @@ Defined in `playdeck_include.view`, creates clickable media control buttons:
 ```
 
 **Parameters:**
+
 - `ICON` - Path to icon file (SVG or PNG)
 - `EVENT` - Action to execute on button press
 - `ENABLED` - Boolean expression controlling button availability
 
 **Visual Feedback:**
+
 - Uses `GridItemHighlight2()` macro for hover/focus effects
 - Alpha animation: `0.7 * iir(ENABLED, 8) + 0.3` (smooth fade between 0.3 and 1.0)
 
@@ -115,11 +119,13 @@ Creates toggle buttons for repeat/shuffle functionality:
 ```
 
 **Parameters:**
+
 - `ICON` - Path to icon file
 - `VALUE` - Variable to toggle (e.g., `$core.media.current.repeat`)
 - `ENABLED` - Boolean expression controlling button availability
 
 **Visual State:**
+
 - Active state: `color: 1` (full brightness)
 - Inactive state: `color: 0.3` (dimmed)
 
@@ -159,6 +165,7 @@ Creates the standard row of media control buttons:
 ```
 
 **Button Functions:**
+
 1. **Play Queue** - Opens the play queue page
 2. **Previous Track** - Skip to previous track
 3. **Play/Pause** - Toggle playback (icon changes based on play status)
@@ -610,6 +617,7 @@ widget(container_y, {
 ```
 
 **Seekbar Features:**
+
 - **Current Time**: `$self.media.currenttime` (bound to slider)
 - **Tentative Position**: `$view.tentativeSeekPosition` (preview while dragging)
 - **Buffer Indicator**: `secondBarValue: $core.media.current.buffer.delay`
@@ -627,6 +635,7 @@ $view.showSeekBar =
 ```
 
 **Visibility Conditions:**
+
 - Mouse/pointer is visible
 - Playdeck is shown
 - Seek operation occurred in last 5 seconds
@@ -754,6 +763,7 @@ $ui.orientation = select($ui.aspect > 1, "landscape", "portrait");
 ```
 
 **Calculation Logic:**
+
 - `$ui.aspect` - Screen aspect ratio (width / height)
 - `$ui.aspect > 1` - Landscape (wider than tall)
 - `$ui.aspect <= 1` - Portrait (taller than wide)
@@ -780,6 +790,7 @@ widget(loader, {
 ```
 
 **Path Resolution Examples:**
+
 - Landscape tracks: `"playdecks/landscape/tracks.view"`
 - Portrait tracks: `"playdecks/portrait/tracks.view"`
 - Landscape radio: `"playdecks/landscape/radio.view"`
@@ -817,6 +828,7 @@ $ui.xmargin = select($ui.aspect > 1, $ui.width / 100, 0.2em);
 ```
 
 This creates adaptive horizontal margins:
+
 - Landscape: 1% of screen width
 - Portrait: Fixed 0.2em margin
 
@@ -839,6 +851,7 @@ $core.audio.mastermute              // Mute state (boolean)
 ```
 
 **Volume Range:**
+
 - Minimum: -75 dB (near silence)
 - Maximum: +12 dB (amplification)
 - Default: 0 dB (unity gain)
@@ -860,6 +873,7 @@ widget(container_x, {
 ```
 
 **Volume Bar Calculation:**
+
 - Range: -75 dB to +12 dB = 87 dB total
 - Formula: `(volume + 75) / 87`
 - Example: 0 dB → (0 + 75) / 87 = 0.86 (86% full)
@@ -898,6 +912,7 @@ SIDEBAR_INTEGER(_("Master volume"), "skin://icons/ic_speaker_48px.svg",
 ```
 
 This creates an interactive slider:
+
 - Min: -75 dB
 - Max: +12 dB
 - Step: 1 dB
@@ -948,6 +963,7 @@ changed($core.audio.mastervolume, 2, true)
 ```
 
 Parameters:
+
 - Variable: `$core.audio.mastervolume`
 - Timeout: 2 seconds (returns true for 2 seconds after change)
 - Initial: `true` (returns true on first evaluation)
@@ -959,6 +975,7 @@ alpha: iir(changed($core.audio.mastervolume, 2, true), 7);
 ```
 
 This creates a volume indicator that:
+
 1. Appears when volume changes
 2. Stays visible for 2 seconds
 3. Fades out smoothly over 7 frames
@@ -1040,6 +1057,7 @@ deliverEvent($self.control, EventName)
 ```
 
 **Common Media Events:**
+
 - `PlayPause` - Toggle play/pause
 - `Stop` - Stop playback
 - `NextTrack` - Skip to next

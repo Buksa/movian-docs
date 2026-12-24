@@ -27,21 +27,21 @@ The plugin templates are launched from their own directories with `movian -p <fo
 ### Using Project Templates
 
 1. **Copy a template** to your development directory:
-   ```bash
-   cp -r docs/examples-templates/project-templates/basic-plugin/ ~/my-movian-plugin/
-   ```
+    ```bash
+    cp -r docs/examples-templates/project-templates/basic-plugin/ ~/my-movian-plugin/
+    ```
 
 2. **Customize the template**:
-   - Edit `plugin.json` with your plugin details
-   - Modify `main.js` with your functionality
-   - For the content-provider template, set `API_BASE_URL` to an endpoint with the expected JSON shape
-   - Update `README.md` with your documentation
+    - Edit `plugin.json` with your plugin details
+    - Modify `main.js` with your functionality
+    - For the content-provider template, set `API_BASE_URL` to an endpoint with the expected JSON shape
+    - Update `README.md` with your documentation
 
 3. **Run and reload your plugin**:
-   ```bash
-   movian -p ~/my-movian-plugin
-   ```
-   Press Shift+F5 after editing to reload it.
+    ```bash
+    movian -p ~/my-movian-plugin
+    ```
+    Press Shift+F5 after editing to reload it.
 
 ### Using UI Components
 
@@ -111,6 +111,7 @@ API v2 is the plugin API generation, not a Movian release number.
 ## Support
 
 For questions and issues:
+
 - Check `docs/reference/troubleshooting.md`
 - Review `docs/reference/faq.md`
 - See plugin examples in `docs/plugins/examples/`

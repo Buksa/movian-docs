@@ -368,6 +368,7 @@ mii->mii_restartpos =
 ```
 
 **Ключи KVStore для canonicalUrl:**
+
 - `playcount` - количество просмотров
 - `lastplayed` - время последнего просмотра (timestamp)
 - `restartposition` - позиция воспроизведения в миллисекундах
@@ -495,6 +496,7 @@ kvstore.set(canonicalUrl, 'plugin', 'watchDate', null);
 ```
 
 **Системные данные очищаются только Movian:**
+
 - `playcount` - увеличивается на 1 при достижении порога просмотра (по умолчанию 90%) или конца видео
 - `lastplayed` и `restartposition` - когда они обновляются, показано в таблице раздела 7.3; `restartposition` очищается после достижения порога просмотра или конца видео
 

@@ -168,6 +168,7 @@ minimal-skin/
 - `popups/` handles authentication, file selection, messages, resume, text dialogs, and unknown popup types.
 
 **Features**:
+
 - Standalone entry point and dynamic page/popup routing
 - Typed directory and settings rows with fallback handling
 - Basic dialogs and visible remote-focus feedback
@@ -200,6 +201,7 @@ advanced-skin/
 - The two popup files override authentication and message; other popup types remain Flat's.
 
 **Features**:
+
 - A small header, focus, and sidebar-action macro set
 - A custom OSD main menu that reuses Flat pages and actions
 - An audio-track playdeck override; video playback UI remains Flat's
@@ -213,61 +215,61 @@ advanced-skin/
 ### Using Project Templates
 
 1. **Copy template**:
-   ```bash
-   cp -r docs/examples-templates/project-templates/basic-plugin/ ~/my-plugin/
-   ```
+    ```bash
+    cp -r docs/examples-templates/project-templates/basic-plugin/ ~/my-plugin/
+    ```
 
 2. **Customize**:
-   - Edit `plugin.json`
-   - Modify `main.js`
-   - Add functionality
+    - Edit `plugin.json`
+    - Modify `main.js`
+    - Add functionality
 
 3. **Install**:
-   ```bash
-   movian -p ~/my-plugin
-   ```
-   Press Shift+F5 after editing to reload the plugin.
+    ```bash
+    movian -p ~/my-plugin
+    ```
+    Press Shift+F5 after editing to reload the plugin.
 
 ### Using UI Components
 
 1. **Copy the component file** next to the page view that will import it:
-   ```bash
-   mkdir -p my-skin/pages/components/
-   cp docs/examples-templates/ui-components/navigation/sidebar-menu.view my-skin/pages/components/
-   ```
+    ```bash
+    mkdir -p my-skin/pages/components/
+    cp docs/examples-templates/ui-components/navigation/sidebar-menu.view my-skin/pages/components/
+    ```
 
 2. **Remove** the top-level standalone usage block at the end of the copied file before importing it.
 
 3. **Import in the page view**; the path is relative to that view:
-   ```view
-   #import "components/sidebar-menu.view"
+    ```view
+    #import "components/sidebar-menu.view"
    
-   SidebarMenu();
-   ```
+    SidebarMenu();
+    ```
 
 4. **Customize parameters**:
-   ```view
-   SidebarMenuItem("skin://icons/ic_home_48px.svg", "Home", navOpen("page:home"));
-   ```
+    ```view
+    SidebarMenuItem("skin://icons/ic_home_48px.svg", "Home", navOpen("page:home"));
+    ```
 
 ### Using Plugin Examples
 
 1. **Study example**:
-   ```bash
-   cd docs/plugins/examples/content-provider/
-   cat README.md
-   ```
+    ```bash
+    cd docs/plugins/examples/content-provider/
+    cat README.md
+    ```
 
 2. **Copy patterns**:
-   - HTTP request handling
-   - Response parsing
-   - Page routing
-   - Error handling
+    - HTTP request handling
+    - Response parsing
+    - Page routing
+    - Error handling
 
 3. **Adapt to your needs**:
-   - Change API endpoints
-   - Modify data parsing
-   - Customize UI
+    - Change API endpoints
+    - Modify data parsing
+    - Customize UI
 
 ---
 
@@ -373,6 +375,7 @@ The two starter templates cover basic plugin structure and content providers; us
 ## Support
 
 For questions and issues:
+
 - Check component/template README
 - Review documentation
 - See troubleshooting guide: `docs/reference/troubleshooting.md`

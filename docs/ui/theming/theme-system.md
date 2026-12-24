@@ -5,6 +5,7 @@ Complete guide to Movian's theming system architecture.
 ## Overview
 
 The theme system provides:
+
 - Global configuration
 - Macro libraries
 - Style definitions

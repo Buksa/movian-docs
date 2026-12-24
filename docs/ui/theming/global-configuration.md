@@ -10,6 +10,7 @@ The `universe.view` file serves as the **root configuration and entry point** fo
 **Entry file**: `universe.view`, loaded as the root view for a skin.
 
 **Key Responsibilities**:
+
 - Initialize global UI variables and configuration
 - Define the color system and theme palette
 - Register system-wide event handlers
@@ -37,6 +38,7 @@ $ui.xmargin = select($ui.aspect > 1, $ui.width / 100, 0.2em);
 **Purpose**: Dynamic horizontal margin based on screen aspect ratio  
 **Type**: Dimension (calculated)  
 **Logic**: 
+
 - Landscape mode (`aspect > 1`): 1% of screen width
 - Portrait mode: Fixed 0.2em
 **Usage**: Consistent horizontal spacing in layouts
@@ -213,6 +215,7 @@ style(PageContainer, {
 **Style Name**: `PageContainer`  
 **Property**: `alpha` (opacity)  
 **Logic**: 
+
 - Base opacity: 1.0 (fully opaque)
 - When the layer number is nonzero, the style fades toward 10% opacity
 - Smoothing: `iir()` function with speed 4
@@ -230,6 +233,7 @@ style(NavSelectedText, {
 **Style Name**: `NavSelectedText`  
 **Property**: `color` (text color)  
 **Logic**: 
+
 - Focused: Full brightness (1.0)
 - Unfocused: Reduced brightness (0.8)
 - Detection: `isNavFocused()` function
@@ -244,6 +248,7 @@ style(NavSelectedTextSecondary, {
 **Style Name**: `NavSelectedTextSecondary`  
 **Property**: `color` (text color)  
 **Logic**: 
+
 - Focused: High brightness (0.9)
 - Unfocused: Lower brightness (0.7)
 
@@ -333,6 +338,7 @@ widget(bar, {
 ```
 
 **Normalization Formula**: `(volume + 75) / 87`
+
 - Converts -75 to +12 dB range to 0.0 to 1.0 range
 - -75 dB (minimum) → 0.0 (0%)
 - 0 dB (unity) → 0.86 (86%)
@@ -427,6 +433,7 @@ widget(loader, {
 ```
 
 **Related Variables**:
+
 - **`$ui.aspect`**: Screen aspect ratio (width/height)
 - **`$ui.width`**: Screen width in pixels
 - **`$ui.height`**: Screen height in pixels
@@ -443,6 +450,7 @@ cloner($nav.pages, container_z, {
 ```
 
 **Variables**:
+
 - `$nav.pages`: Collection of all navigation pages in the stack
 - `$nav.currentpage.model.loading`: Loading state of current page
 - `$nav.canGoBack`: Boolean indicating if back navigation is possible
@@ -469,10 +477,12 @@ widget(container_x, {
 ```
 
 **Variables**:
+
 - `$core.audio.mastervolume`: Master volume level in dB (-75 to +12)
 - `$core.audio.mastermute`: Boolean mute state
 
 **Features**:
+
 - Real-time volume bar visualization
 - Smooth fade-in/out for volume changes
 - Mute state indicator with smooth transitions
@@ -490,6 +500,7 @@ widget(loader, {
 ```
 
 **Variables**:
+
 - `$core.media.current.type`: Type of currently playing media
 - `$core.stpp.remoteControlled`: Remote control state
 
@@ -504,6 +515,7 @@ cloner($core.popups, loader, {
 ```
 
 **Variables**:
+
 - `$core.popups`: Collection of active popup dialogs
 
 **Pattern**: Dynamic popup loading based on popup type
@@ -524,6 +536,7 @@ cloner($core.notifications.nodes, container_z, {
 ```
 
 **Variables**:
+
 - `$core.notifications.nodes`: Collection of active notifications
 
 **Pattern**: Toast-style notifications with semi-transparent background
@@ -545,6 +558,7 @@ cloner($core.clipboard.copyprogress, container_z, {
 ```
 
 **Variables**:
+
 - `$core.clipboard.copyprogress`: Active file copy operations
 - `$self.files`: Number of files being copied
 - `$self.completed`: Completed bytes
@@ -560,6 +574,7 @@ widget(loader, {
 ```
 
 **Variables**:
+
 - `$ui.osk.show`: Boolean indicating if on-screen keyboard should be visible
 
 **Pattern**: Conditional loading with autohide
@@ -574,6 +589,7 @@ widget(label, {
 ```
 
 **Variables**:
+
 - `$core.clock.localtimeofday`: Current local time string
 
 **Logic**: Show clock when top icons are hidden and clock is not explicitly hidden
@@ -612,6 +628,7 @@ container_z (root)
 ### Layer Architecture
 
 **Z-Order Layers** (bottom to top):
+
 1. **Background Layer**: Content-aware backdrop and screensaver loader (`background.view`)
 2. **Loading Layer**: Loading indicator (z-offset: -999)
 3. **Content Layer**: Main application pages and navigation
@@ -662,6 +679,7 @@ alpha: iir($nav.currentpage.model.loading, 8);
 ```
 
 **Parameters**:
+
 - First: Source value
 - Second: Interpolation divisor (higher = slower transition)
 - Third (optional): A true value rises immediately and falls smoothly

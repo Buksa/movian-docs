@@ -535,6 +535,7 @@ After successful installation:
 ---
 
 **Source References:**
+
 - `configure.osx` - macOS-specific build configuration
 - `Autobuild/osx.sh` - Automated macOS build script
 - `README.markdown` - Original macOS build instructions

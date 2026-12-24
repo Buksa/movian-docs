@@ -26,6 +26,7 @@ This reference provides quick solutions to common problems encountered when deve
 **Symptoms**: The log names the view file and line, followed by the parser message.
 
 **Causes**:
+
 - Missing semicolon
 - Unmatched braces
 - Invalid operator
@@ -79,6 +80,7 @@ width: 100 + 50;
 **Symptoms**: the log names the view file and line, followed by the parser message.
 
 **Causes**:
+
 - File path incorrect
 - File doesn't exist
 - Syntax error in file
@@ -132,6 +134,7 @@ Too many arguments to macro Button
 ```
 
 **Causes**:
+
 - Macro not defined before use
 - Wrong number of arguments
 - Missing default values
@@ -191,6 +194,7 @@ view/main.view:42: Unterminated quote
 ```
 
 **Causes**:
+
 - Missing closing quote
 - Unescaped quote in string
 - Wrong quote type
@@ -223,6 +227,7 @@ caption: "He said \"Hello\"";
 **Symptoms**: the log reports a plugin load error such as `Unable to load <path> -- <reason>`.
 
 **Causes**:
+
 - Invalid plugin.json
 - JavaScript syntax error
 - Missing required fields
@@ -274,11 +279,13 @@ new page.Route(url, function(page) {
 ### Plugin Crashes Movian
 
 **Symptoms**:
+
 - Movian crashes when plugin loads
 - Segmentation fault
 - Application freeze
 
 **Causes**:
+
 - Infinite loop in plugin code
 - Invalid API call
 - A video widget without an `itemModel`
@@ -328,11 +335,13 @@ if (url && typeof url === "string") {
 ### HTTP Request Fails
 
 **Symptoms**:
+
 - Network error
 - Timeout
 - Empty response
 
 **Causes**:
+
 - Invalid URL
 - Network connectivity
 - Server error
@@ -389,6 +398,7 @@ SyntaxError: ...
 ```
 
 **Causes**:
+
 - Invalid JSON format
 - Server returned HTML instead of JSON
 - Encoding issues
@@ -442,10 +452,12 @@ if (text.length > 0) {
 ### Property Not Found
 
 **Symptoms**:
+
 - Widget shows no data
 - Undefined value
 
 **Causes**:
+
 - Property doesn't exist
 - Wrong property path
 - Scope issue
@@ -486,11 +498,13 @@ caption: $args.metadata.title;
 ### Property Not Updating
 
 **Symptoms**:
+
 - Widget doesn't reflect changes
 - Stale data displayed
 - No subscription created
 
 **Causes**:
+
 - Static expression (no property reference)
 - Subscription not created
 - Property path incorrect
@@ -517,11 +531,13 @@ caption _=_ $self.model.metadata.title;
 ### Scope Error
 
 **Symptoms**:
+
 - On a page, `$self` is the page model; an item clone has its own `$self`
 - `$args` is unavailable outside a loaded child view that receives `args`
 - Wrong data displayed
 
 **Causes**:
+
 - Using $self outside cloner
 - Using $args outside loader
 - Incorrect scope reference
@@ -569,11 +585,13 @@ widget(label, {
 ### Widget Not Visible
 
 **Symptoms**:
+
 - Widget exists but doesn't appear
 - Blank space where widget should be
 - No error in log
 
 **Causes**:
+
 - Alpha is 0
 - No size constraints
 - Covered by other widget
@@ -621,11 +639,13 @@ widget(label, {
 ### Widget Wrong Size
 
 **Symptoms**:
+
 - Widget too large or too small
 - Doesn't fit in container
 - Overlaps other widgets
 
 **Causes**:
+
 - Missing size constraints
 - Conflicting constraints
 - Wrong weight value
@@ -670,11 +690,13 @@ widget(container_x, {
 ### Widget Wrong Position
 
 **Symptoms**:
+
 - Widget in wrong location
 - Not aligned correctly
 - Overlapping incorrectly
 
 **Causes**:
+
 - Wrong container type
 - Incorrect alignment
 - Wrong parent
@@ -725,11 +747,13 @@ widget(container_y, {
 ### Spacing Issues
 
 **Symptoms**:
+
 - Widgets too close together
 - Too much space between widgets
 - Inconsistent spacing
 
 **Causes**:
+
 - Missing spacing attribute
 - Wrong spacing value
 - Padding not set
@@ -768,11 +792,13 @@ widget(container_x, {
 ### Slow Rendering
 
 **Symptoms**:
+
 - Lag when scrolling
 - Stuttering animations
 - Low frame rate
 
 **Causes**:
+
 - Too many widgets
 - Complex expressions
 - Large images
@@ -826,11 +852,13 @@ widget(list_y, {
 ### High Memory Usage
 
 **Symptoms**:
+
 - Memory usage increases over time
 - Application becomes slow
 - Eventually crashes
 
 **Causes**:
+
 - Memory leaks
 - Too many cached items
 - Large images
@@ -861,11 +889,13 @@ var imageUrl = item.image + "?size=medium";
 ### Stuttering Animations
 
 **Symptoms**:
+
 - Animations not smooth
 - Jerky transitions
 - Inconsistent frame rate
 
 **Causes**:
+
 - Complex calculations during animation
 - Too many animated widgets
 - Inefficient iir() usage
@@ -901,11 +931,13 @@ widget(displacement, {
 ### Can't Focus Widget
 
 **Symptoms**:
+
 - Widget not selectable
 - Navigation skips widget
 - No focus indicator
 
 **Causes**:
+
 - Missing focusable attribute
 - Widget hidden or alpha 0
 - Focus weight is lower than competing widgets
@@ -939,11 +971,13 @@ widget(container_x, {
 ### Focus Indicator Not Visible
 
 **Symptoms**:
+
 - Can navigate but can't see focus
 - No visual feedback
 - Hard to tell what's selected
 
 **Causes**:
+
 - No focus indicator implemented
 - Focus indicator same color as background
 - Alpha too low
@@ -990,11 +1024,13 @@ widget(displacement, {
 ### Event Not Firing
 
 **Symptoms**:
+
 - Button doesn't respond
 - onEvent handler not called
 - No action on activation
 
 **Causes**:
+
 - Event handler syntax error
 - Widget not focusable
 - Event type wrong
@@ -1032,11 +1068,13 @@ onEvent(LostFocus, ...);
 ### Video Won't Play
 
 **Symptoms**:
+
 - Black screen
 - Error message
 - Playback fails to start
 
 **Causes**:
+
 - Unsupported codec
 - Invalid URL
 - DRM protected
@@ -1066,11 +1104,13 @@ if (videoUrl && (videoUrl.indexOf("http://") === 0 ||
 ### Audio Out of Sync
 
 **Symptoms**:
+
 - Audio doesn't match video
 - Delay in audio
 - Audio ahead of video
 
 **Causes**:
+
 - Incorrect timestamps
 - Codec issues
 - Performance problems
@@ -1087,11 +1127,13 @@ if (videoUrl && (videoUrl.indexOf("http://") === 0 ||
 ### Subtitles Not Showing
 
 **Symptoms**:
+
 - No subtitles displayed
 - Subtitle option not available
 - Wrong subtitles shown
 
 **Causes**:
+
 - Subtitle track not detected
 - Wrong encoding
 - Subtitle format not supported
@@ -1117,6 +1159,7 @@ error: 'struct' has no member named 'field'
 ```
 
 **Causes**:
+
 - Missing dependency
 - Wrong include path
 - API version mismatch
@@ -1148,6 +1191,7 @@ undefined reference to 'symbol'
 ```
 
 **Causes**:
+
 - Missing library
 - Wrong library path
 - Library version mismatch
@@ -1176,11 +1220,13 @@ pkg-config --modversion library-name
 ### Platform-Specific Issues
 
 **Symptoms**:
+
 - Builds on one platform but not another
 - Platform-specific errors
 - Missing platform features
 
 **Causes**:
+
 - Platform-specific code
 - Different library versions
 - Missing platform dependencies

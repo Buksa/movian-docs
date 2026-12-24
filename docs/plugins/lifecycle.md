@@ -134,6 +134,7 @@ void *es_resource_create(es_context_t *ec, const es_resource_class_t *erc,
 ### 5. Unloading Phase
 
 Plugin unloading can occur due to:
+
 - User uninstallation
 - Movian shutdown (the process ends; no plugin callback is documented for this)
 - Plugin reload during development
@@ -302,6 +303,7 @@ void es_context_suspend(es_context_t *ec, duk_context *ctx,
 ### Development Mode
 
 Development plugins have special handling:
+
 - **Manual Reload**: Shift+F5
 - **Enhanced Debugging**: Detailed execution traces
 
@@ -394,6 +396,7 @@ new page.Route("myservice:start", function(page) {
 ```
 
 **Characteristics**:
+
 - Module system with `require()`
 - Global `Plugin` and `Core` objects
 - No legacy wrapper layer
@@ -413,6 +416,7 @@ plugin.addURI("myservice:start", function(page) {
 ```
 
 **Characteristics**:
+
 - Global `showtime` and `plugin` objects
 - `require()` also works; the legacy globals are added on top
 - Extra wrapper layer for legacy API calls

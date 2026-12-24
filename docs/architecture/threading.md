@@ -43,6 +43,7 @@ void hts_thread_create_detached(const char *name,
 ### 1. Main Thread Responsibilities
 
 The main thread handles:
+
 - **UI Event Processing**: User input and interface updates
 - **UI**: on Linux the main thread runs the GLW loop: input, layout, rendering, and the UI's own property courier
 

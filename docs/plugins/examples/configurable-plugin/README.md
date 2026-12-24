@@ -39,20 +39,20 @@ movian -p /path/to/configurable-plugin
 
 1. Go to Settings → Applications and installed plugins → "Configurable Plugin Example"
 2. Explore the different setting types and sections:
-   - **API Configuration** - Sample connection settings; this example does not send API requests
-   - **Features** - Toggle various plugin features
-   - **User Preferences** - Quality, language, and theme settings
-   - **Advanced Settings** - Demo cache-size and update-interval values
-   - **Actions** - Buttons to perform various operations
+    - **API Configuration** - Sample connection settings; this example does not send API requests
+    - **Features** - Toggle various plugin features
+    - **User Preferences** - Quality, language, and theme settings
+    - **Advanced Settings** - Demo cache-size and update-interval values
+    - **Actions** - Buttons to perform various operations
 
 ### Testing Features
 
 1. Open "Configurable Plugin Example" from the home screen
 2. View current configuration and user statistics
 3. Use the demo actions to test:
-   - Adding items to favorites
-   - Marking items as watched
-   - Page-specific settings
+    - Adding items to favorites
+    - Marking items as watched
+    - Page-specific settings
 
 ### Configuration Examples
 

@@ -36,6 +36,7 @@ $ui.orientation = select($ui.aspect > 1, "landscape", "portrait");
 ```
 
 **Assignment Operators**:
+
 - `=`: Assign a value; expressions are re-evaluated when their referenced properties change.
 - `:=`: Link the left property to the property reference on the right; for example, inside an event handler: `$clone.itemData := currentEvent("prop");`.
 - `?=`: Assign only when the right side is not void.
@@ -195,6 +196,7 @@ color: 0.5 + iir(isHovered(), 4);
 ```
 
 **Parameters**: `iir(value, divisor, [spring])`
+
 - `value`: Target value
 - `divisor`: Interpolation divisor (higher = slower)
 - `spring`: When true, increases apply immediately and decreases are smoothed
@@ -768,6 +770,7 @@ style(NavSelectedTextSecondary, {
 Movian's theme variable and customization system provides powerful tools for creating flexible, maintainable, and visually consistent user interfaces. By understanding variables, styles, and macros, you can create themes that are both beautiful and easy to customize.
 
 **Key Takeaways**:
+
 - Variables enable dynamic, reactive UI behavior
 - Styles provide consistent appearance across components
 - Macros reduce code duplication and improve maintainability
@@ -776,6 +779,7 @@ Movian's theme variable and customization system provides powerful tools for cre
 - Responsive design patterns adapt to different devices and orientations
 
 **Next Steps**:
+
 - Explore [Skin Structure and Organization](skin-structure.md)
 - Learn about [Creating Custom Skins](creating-skins.md)
 - Study [View File Syntax Reference](../view-files/syntax-reference.md)

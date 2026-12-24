@@ -42,6 +42,7 @@ Creates a subtle shadow effect for list items, providing visual depth and separa
 **Parameters**: None
 
 **Visual Effect**: 
+
 - Top light line (white, 15% opacity)
 - Flexible space that pushes one line to an edge
 - Bottom shadow line (black, 15% opacity)
@@ -81,6 +82,7 @@ widget(container_z, {
 ```
 
 **Technical Details**:
+
 - Uses `filterConstraintY` and `filterConstraintX` to prevent layout interference
 - Creates two 1-pixel-high quads separated by flexible space, which pushes them toward opposite edges
 - Light line uses default white color (1.0)
@@ -98,6 +100,7 @@ Creates a more complex shadow effect for grid items, adding depth on both vertic
 **Parameters**: None
 
 **Visual Effect**:
+
 - Vertical bevel: top light line + bottom shadow line
 - Horizontal bevel: left light line + right shadow line
 - Creates a raised appearance for grid items
@@ -148,6 +151,7 @@ widget(container_z, {
 ```
 
 **Technical Details**:
+
 - Creates both vertical and horizontal bevels
 - Vertical bevel: white and gray (color 0.6) 1-pixel-high quads separated by flexible space
 - Horizontal bevel: white and gray (color 0.6) 1-pixel-wide quads separated by flexible space
@@ -167,6 +171,7 @@ Creates an interactive highlight overlay for list items that responds to hover a
 **Parameters**: None
 
 **Visual Effect**:
+
 - 10% opacity on hover
 - 20% opacity when keyboard focused
 - Additive blending for bright highlight effect
@@ -199,14 +204,15 @@ widget(container_z, {
 ```
 
 **Technical Details**:
+
 - `fhpSpill: true` - Shares the parent's focus, hover, and pressed state
 - `additive: true` - Uses additive blending for bright overlay effect
 - `isHovered()` - Returns 1.0 when mouse hovers, 0.0 otherwise
 - `isNavFocused()` - Returns 1.0 when item has keyboard focus, 0.0 otherwise
 - Alpha calculation: `0.1 * hover + 0.2 * focus`
-  - Hover only: 10% opacity
-  - Focus only: 20% opacity
-  - Both: 30% opacity (combined)
+    - Hover only: 10% opacity
+    - Focus only: 20% opacity
+    - Both: 30% opacity (combined)
 - Instant state changes (no interpolation)
 
 ---
@@ -220,6 +226,7 @@ Creates an interactive highlight overlay whose focus state rises immediately and
 **Parameters**: None
 
 **Visual Effect**:
+
 - 10% opacity on hover (instant)
 - 20% opacity when keyboard focused; it appears immediately and fades out smoothly
 - Additive blending for bright highlight
@@ -252,14 +259,16 @@ widget(container_z, {
 ```
 
 **Technical Details**:
+
 - Similar to `ListItemHighlight()`, but focus gain is immediate and focus loss fades smoothly
 - `iir(isNavFocused(), 4, true)` - Infinite Impulse Response filter
-  - Spring mode: rises immediately and falls smoothly
-  - Divisor: 4
+    - Spring mode: rises immediately and falls smoothly
+    - Divisor: 4
 - Hover state remains instant for immediate feedback
 - Focus gain is immediate; focus loss fades out smoothly
 
 **Comparison with ListItemHighlight()**:
+
 - `ListItemHighlight()`: Instant focus changes
 - `GridItemHighlight()`: Immediate focus gain and smooth fade-out using `iir()` spring mode
 
@@ -274,6 +283,7 @@ Enhanced grid item highlight with additional hover border effect.
 **Parameters**: None
 
 **Visual Effect**:
+
 - Base highlight: 10% hover + 20% focus (instant transitions)
 - Additional hover border: 50% opacity vertical lines on left and right edges
 - Creates a more pronounced hover effect than `GridItemHighlight()`
@@ -319,15 +329,17 @@ widget(container_z, {
 ```
 
 **Technical Details**:
+
 - Combines two visual effects:
-  1. **Base highlight quad**: Same as `ListItemHighlight()` (instant transitions)
-  2. **Hover border**: Two vertical black lines (1px each) on left and right
+    1. **Base highlight quad**: Same as `ListItemHighlight()` (instant transitions)
+    2. **Hover border**: Two vertical black lines (1px each) on left and right
 - Border effect only visible on hover (`alpha: isHovered() * 0.5`)
 - Border uses 50% opacity when hovered
 - `filterConstraintX: true` prevents border from affecting layout
 - No smooth interpolation (instant state changes)
 
 **Use Cases**:
+
 - Grid items that need more prominent hover feedback
 - Situations where instant visual response is preferred
 - UI designs requiring border emphasis on interaction
@@ -343,10 +355,12 @@ Creates a chevron back button that appears when the pointer is visible or on tou
 **Purpose**: Provide consistent back navigation UI across all pages
 
 **Parameters**:
+
 - `ENABLED` (optional, default: `true`) - Used only in touch mode; with a visible pointer the button is always active
 - `EVENT` (optional, default: `event("back")`) - Event to fire when button is activated
 
 **Visual Effect**:
+
 - Chevron left icon (2em size)
 - Fades in/out based on pointer visibility and touch mode
 - Hover effect: icon brightens from 50% to 100% opacity
@@ -397,6 +411,7 @@ BackButton(false, event("back"));
 With a visible pointer the button stays active; on a touch screen without a pointer it is hidden and cannot be pressed.
 
 **Technical Details**:
+
 - **Width**: Fixed 4em width for consistent sizing
 - **Clickability**: Only clickable when pointer visible OR (touch mode AND enabled)
 - **Visibility**: Fades in/out using `iir()` filter (speed: 4)
@@ -405,6 +420,7 @@ With a visible pointer the button stays active; on a touch screen without a poin
 - **Icon source**: Material Design chevron left icon (48px)
 
 **Behavior**:
+
 - Desktop (pointer visible): Always clickable and visible
 - Touch devices: Only visible/clickable when ENABLED is true
 - Hover effect: Icon smoothly brightens on mouse hover
@@ -419,9 +435,11 @@ Creates a standardized page header with title, optional icon, and back button.
 **Purpose**: Provide consistent page header layout with title display and navigation
 
 **Parameters**:
+
 - `TITLE` (required) - String or expression for the page title
 
 **Visual Effect**:
+
 - 3em height header bar
 - Semi-transparent black background (20% opacity)
 - Centered title text (1.5em size)
@@ -482,20 +500,21 @@ PageHeader(fmt("Search: %s", $view.searchQuery));
 ```
 
 **Technical Details**:
+
 - **Height**: Fixed 3em height
 - **Z-order**: `zoffset: 10` ensures header appears above page content
 - **Background**: Black quad with 20% opacity
 - **Title**: 
-  - Centered horizontally
-  - 3em left padding (space for back button)
-  - 1.5em font size
+    - Centered horizontally
+    - 3em left padding (space for back button)
+    - 1.5em font size
 - **Icon**: 
-  - Displayed from `$self.model.metadata.icon`
-  - Left-aligned with 4em left padding
-  - 0.5em right padding
+    - Displayed from `$self.model.metadata.icon`
+    - Left-aligned with 4em left padding
+    - 0.5em right padding
 - **Back button**: 
-  - Only visible when `$nav.canGoBack` is true
-  - Uses standard `BackButton()` macro
+    - Only visible when `$nav.canGoBack` is true
+    - Uses standard `BackButton()` macro
 
 **Layout Structure**:
 ```
@@ -514,9 +533,11 @@ Creates a customizable page header container with back button support.
 **Purpose**: Provide flexible page header layout where content can be fully customized
 
 **Parameters**:
+
 - `CONTENTS` (required) - View file code block defining the header content
 
 **Visual Effect**:
+
 - 3em height header bar
 - Semi-transparent black background (20% opacity)
 - Custom content area
@@ -586,20 +607,23 @@ PageHeader0({
 ```
 
 **Technical Details**:
+
 - **Height**: Fixed 3em height
 - **Z-order**: `zoffset: 10` ensures header appears above page content
 - **Background**: Black quad with 20% opacity
 - **Content area**: Completely customizable via CONTENTS parameter
 - **Back button**: 
-  - Automatically included
-  - Only visible when `$nav.canGoBack` is true
-  - Positioned on the left side
+    - Automatically included
+    - Only visible when `$nav.canGoBack` is true
+    - Positioned on the left side
 
 **Comparison with PageHeader()**:
+
 - `PageHeader(TITLE)`: Predefined layout with centered title and icon
 - `PageHeader0(CONTENTS)`: Fully customizable content area
 
 **Use Cases**:
+
 - Complex header layouts with multiple elements
 - Headers with custom controls (search, filters, buttons)
 - Headers requiring non-standard layouts
@@ -616,11 +640,13 @@ Creates a vertical scrollbar that binds to a scrollable target widget.
 **Purpose**: Provide visual scroll position indicator and scrolling control
 
 **Parameters**:
+
 - `TARGET` (required) - ID of the scrollable widget
 - `TOP_PAD` (optional, default: `0`) - Top padding dimension, for example `3em`
 - `BOTTOM_PAD` (optional, default: `0`) - Bottom padding dimension, for example `2em`
 
 **Visual Effect**:
+
 - 0.6em wide vertical slider on the right edge
 - Fades in when content is scrollable
 - Its alpha expression is `0.6 + isHovered()` (1.6 while hovered)
@@ -697,23 +723,25 @@ widget(container_z, {
 ```
 
 **Technical Details**:
+
 - **Width**: Fixed 0.6em width
 - **Positioning**: Right-aligned using `space(1)` before scrollbar
 - **Visibility**: 
-  - `alpha: iir(canScroll(), 16)` - Fades in/out based on scroll availability
-  - Very smooth fade (speed: 16 = slow transition)
+    - `alpha: iir(canScroll(), 16)` - Fades in/out based on scroll availability
+    - Very smooth fade (speed: 16 = slow transition)
 - **Focusability**: `focusable: canScroll()` - Only focusable when scrolling is possible
 - **Appearance**:
-  - Base alpha: 0.6
-  - Hover alpha expression: `0.6 + isHovered()` (1.6 while hovered; no GLW-side cap is applied)
-  - 0.2em horizontal padding for visual spacing
+    - Base alpha: 0.6
+    - Hover alpha expression: `0.6 + isHovered()` (1.6 while hovered; no GLW-side cap is applied)
+    - 0.2em horizontal padding for visual spacing
 - **Binding**: `bind(TARGET)` - Connects scrollbar to target widget's scroll position
 - **Layout**: 
-  - `filterConstraintX: true` - Doesn't affect horizontal layout
-  - `filterConstraintY: true` - Doesn't affect vertical layout
-  - Padding applied: `[left, top, right, bottom]`
+    - `filterConstraintX: true` - Doesn't affect horizontal layout
+    - `filterConstraintY: true` - Doesn't affect vertical layout
+    - Padding applied: `[left, top, right, bottom]`
 
 **Behavior**:
+
 - Automatically shows/hides based on content scrollability
 - Smooth fade in/out transitions
 - Hover effect for better visibility
@@ -729,11 +757,13 @@ Creates an interactive search input field with icon and placeholder text.
 **Purpose**: Provide standardized search interface for content discovery
 
 **Parameters**:
+
 - `URLPREFIX` (required) - Route prefix; the query is appended, and a custom prefix must be registered by a plugin
 - `TEXT` (optional, default: `void`) - Placeholder text shown when search field is empty
 - `ICON` (optional, default: `void`) - Currently unused in implementation
 
 **Visual Effect**:
+
 - List item style with divider
 - Search icon alpha is `0.3 + isNavFocused()` (1.3 while focused)
 - Text input field with custom font
@@ -817,39 +847,42 @@ PageHeader0({
 ```
 
 **Technical Details**:
+
 - **Style**: Uses the "ListItem" style with a divider; views that need the style must add `#import "skin://styles/style_list.view"`.
 - **Height**: Fixed 2em height
 - **Layout**: Horizontal container with 0.5em spacing
 - **Search icon**:
-  - Material Design search icon (48px)
-  - Size: 1.2em
-  - Base alpha: 0.3
-  - Focus alpha expression: `0.3 + isNavFocused()` (1.3 while focused; no GLW-side cap is applied)
-  - `fhpSpill: true` - Shares the parent's focus, hover, and pressed state
+    - Material Design search icon (48px)
+    - Size: 1.2em
+    - Base alpha: 0.3
+    - Focus alpha expression: `0.3 + isNavFocused()` (1.3 while focused; no GLW-side cap is applied)
+    - `fhpSpill: true` - Shares the parent's focus, hover, and pressed state
 - **Placeholder text**:
-  - Shown when `$view.searchQuery` is empty
-  - 50% opacity gray color
-  - Same font and size as input text
-  - Hidden when user types
+    - Shown when `$view.searchQuery` is empty
+    - 50% opacity gray color
+    - Same font and size as input text
+    - Hidden when user types
 - **Text input**:
-  - Binds to `$view.searchQuery` variable
-  - Font: RobotoCondensed-Regular (1.2em)
-  - Horizontal padding: 0.4em
-  - `focusable: 0.1` - Can receive focus
-  - `filterConstraintX: true` - Expands to fill available space
+    - Binds to `$view.searchQuery` variable
+    - Font: RobotoCondensed-Regular (1.2em)
+    - Horizontal padding: 0.4em
+    - `focusable: 0.1` - Can receive focus
+    - `filterConstraintX: true` - Expands to fill available space
 - **Events**:
-  - `enter` event: Triggers navigation when Enter key pressed
-  - `submit` event: Triggers navigation on form submission
-  - Both events only fire when `$view.searchQuery` is not empty
-  - Navigation URL: `URLPREFIX + $view.searchQuery`
+    - `enter` event: Triggers navigation when Enter key pressed
+    - `submit` event: Triggers navigation on form submission
+    - Both events only fire when `$view.searchQuery` is not empty
+    - Navigation URL: `URLPREFIX + $view.searchQuery`
 
 **Data Binding**:
+
 - Search query stored in `$view.searchQuery` variable
 - Variable persists within the current view scope
 - Automatically updates as user types
 - Can be accessed by other view components
 
 **Behavior**:
+
 1. User focuses on search bar
 2. Search icon brightens to indicate focus
 3. User types search query
@@ -980,17 +1013,17 @@ SearchBar("myplugin:shows:", "Search TV shows...");
 ### Accessibility Considerations
 
 1. **Keyboard Navigation**: 
-   - `ListItemHighlight()` and `GridItemHighlight()` respond to `isNavFocused()`
-   - `BackButton()` has `navFocusable: false` (mouse/touch only)
-   - `ScrollBar()` is focusable when scrolling is possible
+    - `ListItemHighlight()` and `GridItemHighlight()` respond to `isNavFocused()`
+    - `BackButton()` has `navFocusable: false` (mouse/touch only)
+    - `ScrollBar()` is focusable when scrolling is possible
 
 2. **Touch Support**:
-   - `BackButton()` adapts to touch mode via `$ui.touch`
-   - `SearchBar()` works with on-screen keyboard
+    - `BackButton()` adapts to touch mode via `$ui.touch`
+    - `SearchBar()` works with on-screen keyboard
 
 3. **Visual Feedback**:
-   - All interactive macros provide clear hover and focus states
-   - Smooth transitions help users track state changes
+    - All interactive macros provide clear hover and focus states
+    - Smooth transitions help users track state changes
 
 ---
 

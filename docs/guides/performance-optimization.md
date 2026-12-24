@@ -12,6 +12,7 @@ Code blocks are focused snippets unless they show a complete function; supply ro
 **Target Audience**: Plugin developers, skin creators, and core contributors who want to optimize their code for performance, memory efficiency, and user experience.
 
 **Performance Goals**:
+
 - Set frame-time and memory budgets for the target device and workload
 - Measure interaction latency and network use under representative conditions
 - Account for battery impact on mobile and embedded devices
@@ -342,6 +343,7 @@ function createBrowsePage(page, apiEndpoint) {
 The in-flight flag prevents overlapping page loads, and a short final page disables further pagination. If the first answer arrives almost at once (from the cache or a local server), the list may not be on screen yet and the first `haveMore(true)` is lost: scrolling then loads nothing. In that case call `page.haveMore(true)` once more from `setTimeout()` about half a second after the first batch.
 
 **Benefits**:
+
 - Loads the first page before requesting more items
 - Requests the next page as the user reaches the end of the list
 - Avoids scheduling additional synchronous requests with `setTimeout`
@@ -388,6 +390,7 @@ widget(container_y, {
 ```
 
 **Optimization Strategy**: Flatten hierarchies by:
+
 1. Removing unnecessary container wrappers
 2. Using layout attributes instead of nested containers
 3. Combining multiple simple widgets into single complex widgets
@@ -494,6 +497,7 @@ scaling: [iir($highlighted, 6), iir($highlighted, 6), 1];
 ```
 
 **Animation Speed Guidelines** (the second argument is a divisor: smaller is faster):
+
 - **Fast** (2-3): Button highlights, hover effects
 - **Normal** (4-6): Fades, transitions, page changes
 - **Slow** (8-16): Background changes, large movements
@@ -568,11 +572,13 @@ widget(container_x, {
 ```
 
 **When to Use**:
+
 - A child whose content size must not stretch its parent
 
 ### Image and Asset Optimization
 
 **Choose Appropriate Formats**:
+
 - **SVG**: Icons, logos, simple graphics (scalable, small)
 - **PNG**: Screenshots, complex images with transparency
 - **JPEG**: Photos, backgrounds without transparency
@@ -1307,15 +1313,18 @@ Choose budgets for the target device and workload, then compare repeated runs wi
 Record the build, device, data set, and cache state with each comparison. Use the same steps before and after a change, and report memory, latency, and frame time as separate measurements.
 
 **Plugin Measurements**:
+
 - Startup and page-navigation duration
 - Memory usage and retained objects
 - Request count and response latency
 
 **UI Measurements**:
+
 - Frame time and layout changes
 - Animation behavior on target devices
 
 **Network Measurements**:
+
 - Response latency, payload size, cache reuse, and concurrency
 
 Record the request method and response status with latency. A cached response and a network response are different paths and should not be compared as the same run.

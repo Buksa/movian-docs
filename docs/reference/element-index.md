@@ -60,6 +60,7 @@ Examples below use GLW view syntax, not XML.
 | `deck` | Stacked (one visible) | No | Page navigation |
 
 **Key Attributes**:
+
 - `spacing` - Space between children
 - `padding` - Internal padding
 - `align` - Child alignment
@@ -94,6 +95,7 @@ widget(container_y, {
 | `bar` | Visual | Fill level | Progress, volume |
 
 **Key Attributes**:
+
 - `caption` - Text content (label, text)
 - `source` - Content source (image, video, icon)
 - `itemModel` - Required model input for the `video` widget
@@ -127,6 +129,7 @@ widget(container_x, {
 | `cloner()` | Replicate widgets | Multiple widget instances | On data change |
 
 **Key Attributes**:
+
 - **loader**: `source`, `args`, `time`, `effect`, `autohide`
 - **cloner()**: arguments `source`, `class`, `body`
 
@@ -160,6 +163,7 @@ widget(list_y, {
 | `text` | Keyboard | String | Text input |
 
 **Key Attributes**:
+
 - `bind()` - Binds the widget value
 - `min`, `max`, `step` - Range and increment
 - `focusable` - Can receive focus
@@ -194,6 +198,7 @@ widget(text, {
 | `expander_x`, `expander_y` | Expand/collapse | `expansion` | Profile on target device |
 
 **Key Attributes**:
+
 - `backdrop`: `source`, `alpha`, `color`
 - `displacement`: `translation`, `scaling`, `rotation`, `padding`
 - `expander_x`, `expander_y`: `expansion`
@@ -219,6 +224,7 @@ widget(rotator, {
 | `underscan` | Boundary | Safe area | TV interfaces |
 
 **Key Attributes**:
+
 - **array**: `childTilesX`, `childTilesY`, `Xspacing`, `Yspacing`
 - **deck**: `effect`, `time`
 - **layer**: Z-order management
@@ -298,27 +304,32 @@ widget(list_y, {
 ### By Use Case
 
 **Navigation Menus**:
+
 - Horizontal: `container_x` or `list_x`
 - Vertical: `container_y` or `list_y`
 - Grid: `array`
 
 **Content Display**:
+
 - Text: `label`
 - Images: `image`
 - Video: `video`
 - Mixed: `container_*` with children
 
 **Data-Driven Lists**:
+
 - Fixed: `container_*` with `cloner()`
 - Scrollable: `list_*` with `cloner()`
 - Grid: `array` with `cloner()`
 
 **User Input**:
+
 - Text: `text`
 - Numeric: `slider_x` or `slider_y`
 - Selection: Focusable `container_*` with `onEvent`
 
 **Page Navigation**:
+
 - Single page: `loader`
 - Multiple pages: `deck` or `layer`
 - Conditional: `loader` with dynamic `source`
@@ -434,6 +445,7 @@ widget(container_y, {
 ### Update Triggers
 
 Elements update when:
+
 - **Property Change**: Bound property changes
 - **Attribute Change**: Attribute value changes
 - **Parent Layout**: Parent recalculates layout
@@ -456,6 +468,7 @@ Elements update when:
 **Impact**: Each element has memory and CPU overhead
 
 **Guidelines**:
+
 - Minimize nesting depth (< 10 levels)
 - Use `cloner` efficiently (paginate large lists)
 - Avoid creating elements for hidden content
@@ -466,6 +479,7 @@ Elements update when:
 **Impact**: Complex layouts require more CPU for calculation
 
 **Guidelines**:
+
 - Prefer simple container hierarchies
 - `filterConstraintX/Y` make a widget ignore its children's size constraints; they are not a general optimization switch.
 - Avoid circular dependencies in sizing
@@ -521,15 +535,18 @@ widget(container_z, {
 ### By Topic
 
 **Layout**:
+
 - [Container Widgets](../ui/widgets/container.md)
 - [List Widgets](../ui/widgets/list.md)
 - [Grid Widgets](../ui/widgets/grid.md)
 
 **Content**:
+
 - [Text Widgets](../ui/widgets/text.md)
 - [Image Widgets](../ui/widgets/image.md)
 
 **Examples**:
+
 - [Basic Examples](../ui/examples/README.md)
 - [Skin Examples](../ui/theming/examples/minimal-skin/README.md)
 
@@ -538,6 +555,7 @@ widget(container_z, {
 Each registered GLW class declares its view name in `gc_name`.
 The extra names above are class names, not attributes or expression functions.
 Widget-specific behavior comes from each class's layout and attribute handlers.
+
 - `container_x` and `container_y` arrange children horizontally and vertically.
 - `array` arranges children in rows and columns; `deck` stacks children.
 - `loader` creates a view from its source and can replace that view when the source changes.

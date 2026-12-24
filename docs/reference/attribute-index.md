@@ -568,6 +568,7 @@ onEvent(itemMenu, { $view.menu = 1; });
 ```
 
 **Common Events**:
+
 - `activate` - User activation (Enter/Click)
 - `cancel` - Cancel action (Back/Escape)
 - `GainedFocus` - Widget gained focus
@@ -677,6 +678,7 @@ caption: $self.metadata.title;
 ```
 
 **Optimization Tips**:
+
 - Use static values when possible
 - Minimize property references in expressions
 - Avoid redundant calculations
@@ -736,15 +738,18 @@ widget(container_y, {
 ### By Topic
 
 **Layout**:
+
 - [Container Widgets](../ui/widgets/container.md)
 - [List Widgets](../ui/widgets/list.md)
 - [Grid Widgets](../ui/widgets/grid.md)
 
 **Styling**:
+
 - [Theme System](../ui/theming/theme-variables.md)
 - [Skin Structure](../ui/theming/skin-structure.md)
 
 **Examples**:
+
 - [Basic Examples](../ui/examples/README.md)
 - [Skin Examples](../ui/theming/examples/minimal-skin/README.md)
 

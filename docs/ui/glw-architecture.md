@@ -41,6 +41,7 @@ graph TB
 The GLW root is the central management structure that coordinates all UI operations:
 
 **Key Responsibilities:**
+
 - Widget tree management and lifecycle
 - Rendering pipeline coordination
 - Event routing and focus management
@@ -163,26 +164,26 @@ typedef struct glw_rctx {
 The rendering pipeline follows this sequence:
 
 1. **Frame Preparation** (`glw_prepare_frame`)
-   - Update timing information
-   - Process property events
-   - Delayed focus leave; per-frame widget callbacks; finish loading of view files (dynamic expressions are re-evaluated during property dispatch and layout)
+    - Update timing information
+    - Process property events
+    - Delayed focus leave; per-frame widget callbacks; finish loading of view files (dynamic expressions are re-evaluated during property dispatch and layout)
 
 2. **Layout Phase** (`glw_layout0`)
-   - Traverse widget tree
-   - Calculate positions and sizes
-   - Apply transformations
-   - Update visibility flags
+    - Traverse widget tree
+    - Calculate positions and sizes
+    - Apply transformations
+    - Update visibility flags
 
 3. **Render Phase** (`glw_render0`)
-   - Generate geometry
-   - Apply effects (clipping, fading)
-   - Submit render jobs
-   - Handle Z-ordering
+    - Generate geometry
+    - Apply effects (clipping, fading)
+    - Submit render jobs
+    - Handle Z-ordering
 
 4. **Backend Rendering** (`glw_renderer_render`)
-   - Sort render jobs by Z-order and texture
-   - Execute OpenGL commands
-   - The platform front-end then swaps buffers
+    - Sort render jobs by Z-order and texture
+    - Execute OpenGL commands
+    - The platform front-end then swaps buffers
 
 ### Geometry Processing
 
@@ -201,6 +202,7 @@ GLW uses a sophisticated geometry processing system:
 ```
 
 **Clipping and Effects:**
+
 - Software clipping for complex shapes
 - Multi-plane clipping support
 - View-controlled alpha and clipping
@@ -240,6 +242,7 @@ GLW uses a sophisticated geometry processing system:
 GLW uses a signal-based event system for widget communication:
 
 **Signal Types:**
+
 - `GLW_SIGNAL_DESTROY` - Widget being destroyed
 - `GLW_SIGNAL_ACTIVE/INACTIVE` - Visibility changes
 - `GLW_SIGNAL_CHILD_*` - Child widget events
@@ -251,12 +254,14 @@ GLW uses a signal-based event system for widget communication:
 Focus management is hierarchical and automatic:
 
 **Focus Path:**
+
 - Each widget can have one focused child
 - Focus path traces from root to focused leaf
 - Automatic focus weight-based selection
 - Interactive vs automatic focus modes
 
 **Focus Flags:**
+
 - `GLW_IN_FOCUS_PATH` - Widget is in focus chain
 - `GLW_IN_HOVER_PATH` - Widget is under mouse
 - `GLW_IN_PRESSED_PATH` - Widget is being pressed

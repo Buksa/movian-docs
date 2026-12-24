@@ -5,6 +5,7 @@ Best practices for creating fast and efficient Movian plugins.
 ## Overview
 
 Performance optimization focuses on:
+
 - Fast page loading
 - Efficient data processing
 - Minimal memory usage

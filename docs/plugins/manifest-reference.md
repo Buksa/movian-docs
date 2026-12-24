@@ -28,6 +28,7 @@ The `plugin.json` file is the manifest that describes a Movian plugin's metadata
 Specifies the plugin type. Determines how the plugin is loaded and executed.
 
 **Valid values:**
+
 - `"ecmascript"` - JavaScript plugin using Duktape runtime
 - `"views"` - UI-only plugin with view files
 - `"bitcode"` - LLVM bitcode plugin (when VMIR support is enabled in the build)
@@ -98,6 +99,7 @@ Always set it to `2` for new plugins.
 ECMAScript API version the plugin is designed for.
 
 **Valid values:**
+
 - `1` - Legacy API (deprecated, uses compatibility layer)
 - `2` - Current API (recommended)
 
@@ -169,6 +171,7 @@ An HTTP(S) URL or a path inside the plugin folder. A square PNG is a safe choice
 Plugin category for organization in the plugin browser.
 
 **Valid values:**
+
 - `"tv"` - Online TV and live streaming
 - `"video"` - Video streaming services
 - `"music"` - Music streaming and audio
@@ -222,6 +225,7 @@ Enable debug mode for the plugin during development.
 Extra file access the plugin grants itself; the user is not asked.
 
 **Available entitlements:**
+
 - `bypassFileACLRead` - Bypass file system read restrictions
 - `bypassFileACLWrite` - Bypass file system write restrictions
 
@@ -281,6 +285,7 @@ Custom view files provided by the plugin.
 ```
 
 **Fields:**
+
 - `uitype` - UI type (`"standard"` is most common)
 - `class` - one of `background`, `loading`, `screensaver`, `home`, `osk`, `tracks`, `album`, `albums`, `artist`, `tvchannels`, `images`, `movies` (Settings → Look and feel → Preferred views from plugins)
 - `title` - Display name for the view

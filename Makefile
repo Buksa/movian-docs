@@ -12,6 +12,7 @@ build:
 
 test: build
 	$(PYTHON) scripts/test_i18n.py
+	$(PYTHON) scripts/test_lists.py
 	$(MAKE) test-plugins
 
 test-plugins:

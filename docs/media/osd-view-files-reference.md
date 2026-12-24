@@ -93,9 +93,9 @@ widget(container_y, {
 - **Fixed Width**: 22em container for consistent sizing
 - **Sidebar Navigation**: Vertical list with circular navigation (`navWrap: true`)
 - **Three Main Actions**:
-  1. Subtitle settings → Page 2
-  2. Audio settings → Page 3
-  3. Video settings → Page 4
+    1. Subtitle settings → Page 2
+    2. Audio settings → Page 3
+    3. Video settings → Page 4
 - **Common Controls**: Imports `sidebar_common.view` for media controls and system settings
 
 **Navigation Actions**:
@@ -270,12 +270,14 @@ OSD_SETTINGS_MENU($self.media.audio.settings.nodes, _("Audio settings"),
 **Data Source**: `$self.media.audio.settings.nodes`
 
 **Settings Categories** (typical):
+
 - Audio volume
 - Audio delay
 - Save as global default
 - Per-directory save and clear
 
 **Navigation**:
+
 - **Entry**: From `osd_main.view` via "Audio settings" action
 - **Exit**: Back/Left → `osd_main.view` (page 1)
 - **Page Number**: 3
@@ -302,6 +304,7 @@ OSD_SETTINGS_MENU($self.media.subtitle.settings.nodes, _("Subtitle settings"),
 **Data Source**: `$self.media.subtitle.settings.nodes`
 
 **Settings Categories** (typical):
+
 - Delay
 - Scaling
 - Align on video frame
@@ -310,6 +313,7 @@ OSD_SETTINGS_MENU($self.media.subtitle.settings.nodes, _("Subtitle settings"),
 - Save as global default
 
 **Navigation**:
+
 - **Entry**: From `osd_main.view` via "Subtitle settings" action
 - **Exit**: Back/Left → `osd_main.view` (page 1)
 - **Page Number**: 2
@@ -336,6 +340,7 @@ OSD_SETTINGS_MENU($self.media.video.settings.nodes, _("Video settings"),
 **Data Source**: `$self.media.video.settings.nodes`
 
 **Settings Categories** (typical):
+
 - Video zoom
 - Horizontal / vertical pan
 - Horizontal / vertical scale
@@ -345,6 +350,7 @@ OSD_SETTINGS_MENU($self.media.video.settings.nodes, _("Video settings"),
 - Save as global default
 
 **Navigation**:
+
 - **Entry**: From `osd_main.view` via "Video settings" action
 - **Exit**: Back/Left → `osd_main.view` (page 1)
 - **Page Number**: 4
@@ -449,8 +455,8 @@ widget(container_y, {
 
 1. **Track List Display**: Shows all available audio tracks
 2. **Current Track Indicators**:
-   - Check icon (✓) for currently playing track
-   - Favorite icon (heart) for manually selected track
+    - Check icon (✓) for currently playing track
+    - Favorite icon (heart) for manually selected track
 3. **Track Information**: Title, language, and format
 4. **Track Selection**: Activate event triggers track change
 5. **Smooth Animations**: Icons fade in/out with `iir()` function
@@ -458,6 +464,7 @@ widget(container_y, {
 **Data Source**: `$self.media.audio.sorted`
 
 **Track Properties**:
+
 - `$self.url` - Track identifier
 - `$self.title` - Track name/description
 - `$self.language` - Language name (e.g., "English"); `$self.isolang` - language code (e.g., "eng")
@@ -490,6 +497,7 @@ onEvent(activate, deliverEvent($parent.control,
 ```
 
 **Navigation**:
+
 - **Entry**: From playdeck via "Audio tracks" button
 - **Exit**: Back → Playdeck (page 0), focus on `"audio-btn"`
 - **Page Number**: 101
@@ -606,17 +614,18 @@ widget(container_y, {
 
 1. **Track List Display**: Shows all available subtitle tracks
 2. **Current Track Indicators**:
-   - Check icon (✓) for currently active subtitle
-   - Favorite icon (heart) for manually selected subtitle
+    - Check icon (✓) for currently active subtitle
+    - Favorite icon (heart) for manually selected subtitle
 3. **Multi-line Track Information**:
-   - Line 1: Title and format
-   - Line 2: Language and source
+    - Line 1: Title and format
+    - Line 2: Language and source
 4. **Track Selection**: Activate event triggers subtitle change
 5. **Taller Items**: 2.5em height vs 1.5em for audio (more info displayed)
 
 **Data Source**: `$self.media.subtitle.sorted`
 
 **Track Properties**:
+
 - `$self.url` - Track identifier
 - `$self.title` - Track name/description
 - `$self.longformat` - Detailed format (e.g., "SubRip", "ASS")
@@ -650,6 +659,7 @@ onEvent(activate, deliverEvent($parent.control,
 ```
 
 **Navigation**:
+
 - **Entry**: From playdeck via "Subtitles" button
 - **Exit**: Back → Playdeck (page 0), focus on `"subtitles-btn"`
 - **Page Number**: 100
@@ -686,6 +696,7 @@ widget(loader, {
 ```
 
 **Loading Features**:
+
 - **Conditional Loading**: `osd_main.view` stays loaded while `osdpage != 0` (invisible on sub-pages); the second loader loads only the selected sub-page
 - **Auto-hide**: `autohide` hides an empty loader
 
@@ -714,6 +725,7 @@ onEvent(back, {
 ```
 
 **Focus Targets**:
+
 - `"osd_main"` - Main OSD sidebar
 - `"osd_settings_subs"` - Subtitle settings page
 - `"osd_settings_audio"` - Audio settings page
@@ -736,6 +748,7 @@ onEvent(activate, deliverEvent($parent.control,
 ```
 
 **Event Flow**:
+
 1. User activates track item
 2. `deliverEvent()` sends command to `$parent.control`
 3. Media system processes track selection
@@ -779,6 +792,7 @@ cloner(NODES, loader, {
 ```
 
 Benefits:
+
 - Automatic UI updates when settings change
 - No hardcoded settings items
 - Easy to add new settings
@@ -803,6 +817,7 @@ widget(container_x, { alpha: iir($self.enabled, 4); });
 ```
 
 Benefits of the `alpha:` form:
+
 - Maintains layout stability
 - Smooth fade in/out
 
@@ -821,6 +836,7 @@ widget(slider_y, {
 ```
 
 Features:
+
 - Only visible when scrollable
 - Smooth fade in/out
 - Focusable for direct scrolling
@@ -838,20 +854,20 @@ To add a new OSD page:
 
 3. **Add to Page Loading**: Update `pages/video.view` loader:
 This edits the skin itself; a plugin cannot add a page without changing the skin's `pages/video.view`. Use `OSD_SETTINGS_MENU` or add your own `onEvent(back, …)` handler.
-   ```view
-   source: translate($clone.osdpage, "",
-                     // ... existing pages ...
-                     5, "skin://osd/osd_new_page.view"
-                    );
-   ```
+    ```view
+    source: translate($clone.osdpage, "",
+                      // ... existing pages ...
+                      5, "skin://osd/osd_new_page.view"
+                     );
+    ```
 
 4. **Add Navigation**: Add action to `osd_main.view`:
-   ```view
-   SIDEBAR_ACTION(_("New Settings"), "icon.svg", {
-     $clone.osdpage = 5;
-     focus("osd_new_page");
-   });
-   ```
+    ```view
+    SIDEBAR_ACTION(_("New Settings"), "icon.svg", {
+      $clone.osdpage = 5;
+      focus("osd_new_page");
+    });
+    ```
 
 ### Modifying Track Display
 
@@ -874,6 +890,7 @@ OSD_SETTINGS_MENU($self.media.video.settings.nodes, _("Custom Settings"), "osd_c
 Replace the first argument with your own node list; each node needs `type` and `enabled`.
 
 The macro handles:
+
 - Title display
 - Navigation
 - Scrolling
@@ -884,21 +901,25 @@ The macro handles:
 ### Common Issues
 
 **Issue**: OSD doesn't appear
+
 - **Check**: `$clone.osdpage` value
 - **Check**: Loader source paths
 - **Check**: Page number in translate() function
 
 **Issue**: Focus not working
+
 - **Check**: Widget ID matches focus() call
 - **Check**: Widget is focusable
 - **Check**: Navigation events are properly defined
 
 **Issue**: Track selection not working
+
 - **Check**: `deliverEvent()` target is correct
 - **Check**: Track URL is valid
 - **Check**: Media control system is available
 
 **Issue**: Scrollbar not appearing
+
 - **Check**: List has enough items to scroll
 - **Check**: `bind()` target matches list ID
 - **Check**: `canScroll()` function is working
@@ -906,26 +927,26 @@ The macro handles:
 ### Debugging Tips
 
 1. **Add Debug Labels**: Display state variables
-   ```view
-   widget(label, {
-     caption: fmt("Page: %d", $clone.osdpage);
-   });
-   ```
+    ```view
+    widget(label, {
+      caption: fmt("Page: %d", $clone.osdpage);
+    });
+    ```
 
 2. **Check Data Sources**: Verify data is available
-   ```view
-   widget(label, {
-     caption: fmt("Tracks: %d", count($self.media.audio.sorted));
-   });
-   ```
+    ```view
+    widget(label, {
+      caption: fmt("Tracks: %d", count($self.media.audio.sorted));
+    });
+    ```
 
 3. **Test Navigation**: Verify page transitions
-   ```view
-   onEvent(activate, {
-     trace("Navigating to page", 2);
-     $clone.osdpage = 2;
-   });
-   ```
+    ```view
+    onEvent(activate, {
+      trace("Navigating to page", 2);
+      $clone.osdpage = 2;
+    });
+    ```
 
 ## Summary
 

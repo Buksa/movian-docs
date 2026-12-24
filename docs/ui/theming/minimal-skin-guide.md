@@ -160,6 +160,7 @@ widget(container_z, {
 ```
 
 **Key Features:**
+
 - **Fallback chain**: Uses page background, then global background, then gradient
 - **Z-ordering**: `zoffset: -1500` ensures it's behind all content
 - **Fade effect**: `alpha: iir(1 - $ui.fullwindow, 4)` fades out in fullscreen
@@ -218,6 +219,7 @@ widget(container_y, {
 ```
 
 **Components:**
+
 - **Throbber**: Animated loading spinner
 - **Status text**: Shows what's being loaded
 - **Bitrate display**: Shows network speed (when available)
@@ -386,6 +388,7 @@ cloner($core.services.stable, container_z, {
 ```
 
 **Common data sources:**
+
 - `$core.services.stable` - Available services
 - `$nav.pages` - Navigation pages
 - `$core.notifications.nodes` - Notifications
@@ -417,6 +420,7 @@ In C Movian, F5 reloads the UI after a view edit. If the platform does not deliv
 **Read the log:** This standalone skin does not load Flat's `log.view` and has no Log Window, so F4 does nothing here. For C Movian, start with `movian -d --skin "$PWD/my-skin"` and inspect `<cache-path>/log/movian-0.log`; the `-d` flag and path are C Movian behavior. Remote-only users can temporarily switch to Flat or the advanced overlay, open its sidebar or video OSD menu, and choose **Log Window**. Those menu routes are not present in minimal-skin. If the screen is empty, start with the first `GLW ... Error` line; it identifies a view file and line. Fix that error before changing unrelated layout. To print a container's layout while debugging, add `debug: true;` to that container and inspect the C Movian console output.
 
 **Common issues:**
+
 - **Syntax errors**: Check for missing braces, semicolons
 - **Missing files**: Verify file paths and names
 - **Layout issues**: Use `widget(linebox, {})` to draw a visible boundary

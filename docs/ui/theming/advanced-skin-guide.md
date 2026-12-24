@@ -43,6 +43,7 @@ $ui.colorTextSecondary = "#b0b0b0"; // Secondary text
 ```
 
 **Benefits**:
+
 - Consistent color usage across the skin
 - Easy theme customization by changing variables
 - Semantic naming improves code readability
@@ -176,6 +177,7 @@ Provides visual feedback for button interactions:
 ```
 
 **Features**:
+
 - Responds to both mouse hover and keyboard focus
 - Uses additive blending for glow effect
 - Configurable color
@@ -216,6 +218,7 @@ Creates consistent sidebar navigation items:
 ```
 
 **Parameters**:
+
 - `CAPTION`: Text label
 - `ICON`: Icon source path
 - `EVENT`: Event to trigger on activation
@@ -280,6 +283,7 @@ Creates media control buttons with consistent styling:
 ```
 
 **Features**:
+
 - Icon with label
 - Enabled/disabled states
 - Highlight state for active buttons
@@ -338,6 +342,7 @@ $clone.osdpage = 0;
 ```
 
 **Page Numbers**:
+
 - `0`: OSD hidden
 - `1`: Main OSD menu
 - `2`: Subtitle settings
@@ -374,6 +379,7 @@ widget(displacement, {
 ```
 
 **Features**:
+
 - Smooth slide-in animation with scaling
 - Semi-transparent background dimming
 - Left arrow dismisses OSD
@@ -946,6 +952,7 @@ style(ActionText, {
 The advanced example reuses Flat's shared universe, assets, widgets, and media pages while replacing selected screens. It must be combined with Flat and is not a standalone skin.
 
 For more information, see:
+
 - [Minimal Skin Guide](minimal-skin-guide.md) - Basic skin concepts
 - [OSD System Documentation](../../media/osd-system.md) - Detailed OSD reference
 - [Macro Reference](macro-reference.md) - Complete macro documentation

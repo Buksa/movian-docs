@@ -38,6 +38,7 @@ if (element) {
 #### Naming Aliases
 
 The singular and plural method names are both exported aliases. Both tag and class methods return arrays:
+
 - `getElementByTagName()` and `getElementsByTagName()`
 - `getElementByClassName()` and `getElementsByClassName()`
 
@@ -184,32 +185,38 @@ Both modules use the same native Gumbo parser, so parsing speed is similar. The 
 ### Use Built-in movian/html When:
 
 ✅ **Performance is Critical**
+
 - Large HTML documents (>1MB)
 - High-frequency parsing operations
 - Memory-constrained environments
 
 ✅ **Simple Parsing Needs**
+
 - Basic element access by ID
 - Simple text extraction
 - Minimal DOM manipulation
 
 ✅ **Plugin Size Matters**
+
 - Avoiding additional dependencies
 - Minimal plugin footprint
 
 ### Use Enhanced html2.js When:
 
 ✅ **Standards Compliance Required**
+
 - Porting existing web code
 - Team familiar with DOM APIs
 - Future-proofing code
 
 ✅ **Complex Parsing Needs**
+
 - CSS selector queries
 - Advanced DOM manipulation
 - Content extraction workflows
 
 ✅ **Development Speed Priority**
+
 - Rapid prototyping
 - Complex parsing logic
 - Rich feature requirements
@@ -258,31 +265,31 @@ var elements = root.getElementsByTagName('div');
 ### For Plugin Developers
 
 1. **Choose Based on Requirements**
-   - Simple parsing → Built-in module
-   - Complex parsing → Enhanced module
+    - Simple parsing → Built-in module
+    - Complex parsing → Enhanced module
 
 2. **Use the root node for built-in searches**
-   - Start searches from `html.parse(source).root`
-   - Document whether examples use core `movian/html` or a plugin-local wrapper
+    - Start searches from `html.parse(source).root`
+    - Document whether examples use core `movian/html` or a plugin-local wrapper
 
 3. **Performance Considerations**
-   - Profile your specific use case
-   - Consider caching parsed results
+    - Profile your specific use case
+    - Consider caching parsed results
 
 4. **Future Compatibility**
-   - Prefer standard DOM API names
-   - Use feature detection when possible
+    - Prefer standard DOM API names
+    - Use feature detection when possible
 
 ### For Movian Core Development
 
 1. **Fix Built-in Module**
-   - Make searches from `result.document` work
-   - Add missing DOM properties
-   - Maintain backward compatibility
+    - Make searches from `result.document` work
+    - Add missing DOM properties
+    - Maintain backward compatibility
 
 2. **Consider Integration**
-   - Evaluate integrating enhanced features
-   - Provide migration path for existing plugins
+    - Evaluate integrating enhanced features
+    - Provide migration path for existing plugins
 
 ## Conclusion
 

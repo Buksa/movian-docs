@@ -40,11 +40,13 @@ widget(container_y, {
 ```
 
 **Advantages:**
+
 - Simple and explicit
 - Full control over layout
 - Easy to understand
 
 **Disadvantages:**
+
 - Verbose for large grids
 - Manual row management
 - Not dynamic
@@ -68,6 +70,7 @@ widget(array, {
 ```
 
 **Properties:**
+
 - **childTilesX**: Number of columns
 - **childTilesY**: Rows per visible page; used only together with `childTilesX`
 - **Xspacing** / **Yspacing**: Horizontal and vertical gaps in pixels
@@ -92,6 +95,7 @@ widget(array, {
 ```
 
 **Behavior:**
+
 - Items are arranged into rows and columns
 - Rows are created as needed
 - The array is scrollable
@@ -241,6 +245,7 @@ widget(list_y, {
 ```
 
 **Behavior:**
+
 - Vertical scrolling
 - Rows remain intact
 
@@ -268,6 +273,7 @@ widget(list_x, {
 ```
 
 **Behavior:**
+
 - Horizontal scrolling
 - Columns remain intact
 - Suitable for carousels
@@ -295,6 +301,7 @@ widget(container_y, {
 ```
 
 **Behavior:**
+
 - Up/Down moves between rows
 - Left/Right moves within row
 - Focus wraps inside each container that has `navWrap: true`, when the global focus-wrap setting is on

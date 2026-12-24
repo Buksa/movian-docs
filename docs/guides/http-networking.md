@@ -7,6 +7,7 @@ Code blocks below are fragments, not standalone plugins; supply route-specific v
 ## Overview
 
 Movian provides robust HTTP client functionality for:
+
 - API requests (GET, POST and other methods)
 - Fetching pages and JSON
 - Authentication via request headers

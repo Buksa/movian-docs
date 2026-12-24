@@ -638,6 +638,7 @@ When reporting issues, include:
 ---
 
 **Source References:**
+
 - `configure.linux`, `configure.osx` - Platform-specific configuration
 - `support/configure.inc` - Common configuration functions
 - `Makefile` - Build and clean targets

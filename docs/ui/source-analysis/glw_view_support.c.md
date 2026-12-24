@@ -22,6 +22,7 @@ token_t *glw_view_token_alloc(glw_root_t *gr)
 ```
 
 **Benefits**:
+
 - Fast allocation (no malloc overhead)
 - Reduced memory fragmentation
 - Efficient reuse of token structures
@@ -45,6 +46,7 @@ glw_view_token_alloc(glw_root_t *gr)
 **Purpose**: Allocate a new token from the memory pool
 
 **Parameters**:
+
 - **gr**: GLW root context containing the token pool
 
 **Returns**: A zero-filled token; set `type`, `file`, and `line`
@@ -65,6 +67,7 @@ glw_view_token_free(glw_root_t *gr, token_t *t)
 **Purpose**: Free a token and its associated resources
 
 **Parameters**:
+
 - **gr**: GLW root context
 - **t**: Token to free (must be unlinked from all lists)
 
@@ -80,57 +83,66 @@ rstr_release(t->file);  // Release file reference
 **Type-Specific Cleanup**:
 
 1. **TOKEN_FUNCTION**:
-   ```c
-   if(t->t_func->ctor != NULL)
-     t->t_func->dtor(gr, t);
-   ```
-   - Calls function-specific destructor if defined
+    ```c
+    if(t->t_func->ctor != NULL)
+      t->t_func->dtor(gr, t);
+    ```
+
+    - Calls function-specific destructor if defined
 
 2. **TOKEN_PROPERTY_REF**:
-   ```c
-   prop_ref_dec(t->t_prop);
-   ```
-   - Decrements property reference count
+    ```c
+    prop_ref_dec(t->t_prop);
+    ```
+
+    - Decrements property reference count
 
 3. **TOKEN_PROPERTY_OWNER**:
-   ```c
-   prop_destroy(t->t_prop);
-   ```
-   - Destroys owned property
+    ```c
+    prop_destroy(t->t_prop);
+    ```
+
+    - Destroys owned property
 
 4. **TOKEN_RSTRING, TOKEN_IDENTIFIER, TOKEN_UNRESOLVED_ATTRIBUTE**:
-   ```c
-   rstr_release(t->t_rstring);
-   ```
-   - Releases reference-counted string
+    ```c
+    rstr_release(t->t_rstring);
+    ```
+
+    - Releases reference-counted string
 
 5. **TOKEN_PROPERTY_NAME**:
-   ```c
-   for(i = 0; i < t->t_elements; i++)
-     rstr_release(t->t_pnvec[i]);
-   ```
-   - Releases all property name components
+    ```c
+    for(i = 0; i < t->t_elements; i++)
+      rstr_release(t->t_pnvec[i]);
+    ```
+
+    - Releases all property name components
 
 6. **TOKEN_GEM** (GLW Event Map):
-   ```c
-   glw_event_map_destroy(gr, t->t_gem);
-   ```
-   - Destroys event map structure
+    ```c
+    glw_event_map_destroy(gr, t->t_gem);
+    ```
+
+    - Destroys event map structure
 
 7. **TOKEN_EVENT**:
-   ```c
-   event_release(t->t_event);
-   ```
-   - Releases event reference
+    ```c
+    event_release(t->t_event);
+    ```
+
+    - Releases event reference
 
 8. **TOKEN_URI**:
-   ```c
-   rstr_release(t->t_uri_title);
-   rstr_release(t->t_uri);
-   ```
-   - Releases both URI and title strings
+    ```c
+    rstr_release(t->t_uri_title);
+    rstr_release(t->t_uri);
+    ```
+
+    - Releases both URI and title strings
 
 **No Cleanup Required**:
+
 - Numeric types (TOKEN_FLOAT, TOKEN_EM, TOKEN_INT, TOKEN_VECTOR_FLOAT)
 - Operators and punctuation
 - TOKEN_VOID, TOKEN_DIRECTORY, TOKEN_CSTRING
@@ -140,6 +152,7 @@ rstr_release(t->file);  // Release file reference
 ```c
 pool_put(gr->gr_token_pool, t);
 ```
+
 - Returns token to memory pool for reuse
 
 ### Token Copying
@@ -156,6 +169,7 @@ glw_view_token_copy(glw_root_t *gr, token_t *src)
 **Purpose**: Create a shallow copy of a single token
 
 **Parameters**:
+
 - **gr**: GLW root context
 - **src**: Source token to copy
 
@@ -176,60 +190,64 @@ dst->t_flags = src->t_flags;
 #### Type-Specific Copying
 
 1. **TOKEN_FLOAT, TOKEN_EM**:
-   ```c
-   dst->t_float = src->t_float;
-   ```
+    ```c
+    dst->t_float = src->t_float;
+    ```
 
 2. **TOKEN_INT**:
-   ```c
-   dst->t_int = src->t_int;
-   ```
+    ```c
+    dst->t_int = src->t_int;
+    ```
 
 3. **TOKEN_MOD_FLAGS**:
-   ```c
-   dst->t_clr = src->t_clr;
-   dst->t_int = src->t_int;
-   ```
+    ```c
+    dst->t_clr = src->t_clr;
+    dst->t_int = src->t_int;
+    ```
 
 4. **TOKEN_PROPERTY_REF**:
-   ```c
-   dst->t_prop = prop_ref_inc(src->t_prop);
-   ```
-   - Increments reference count
+    ```c
+    dst->t_prop = prop_ref_inc(src->t_prop);
+    ```
+
+    - Increments reference count
 
 5. **TOKEN_PROPERTY_OWNER**:
-   ```c
-   dst->t_prop = prop_xref_addref(src->t_prop);
-   ```
-   - Creates cross-reference
+    ```c
+    dst->t_prop = prop_xref_addref(src->t_prop);
+    ```
+
+    - Creates cross-reference
 
 6. **TOKEN_FUNCTION**:
-   ```c
-   dst->t_func = src->t_func;
-   dst->t_func_arg = src->t_func_arg;
-   if(dst->t_func->ctor != NULL)
-     dst->t_func->ctor(dst);
-   dst->t_num_args = src->t_num_args;
-   ```
-   - Copies function pointer and arguments
-   - Calls constructor if defined
+    ```c
+    dst->t_func = src->t_func;
+    dst->t_func_arg = src->t_func_arg;
+    if(dst->t_func->ctor != NULL)
+      dst->t_func->ctor(dst);
+    dst->t_num_args = src->t_num_args;
+    ```
+
+    - Copies function pointer and arguments
+    - Calls constructor if defined
 
 7. **TOKEN_RESOLVED_ATTRIBUTE**:
-   ```c
-   dst->t_attrib = src->t_attrib;
-   ```
+    ```c
+    dst->t_attrib = src->t_attrib;
+    ```
 
 8. **TOKEN_CSTRING**:
-   ```c
-   dst->t_cstring = src->t_cstring;
-   ```
-   - Shallow copy (C string not owned)
+    ```c
+    dst->t_cstring = src->t_cstring;
+    ```
+
+    - Shallow copy (C string not owned)
 
 9. **TOKEN_RSTRING**:
-   ```c
-   dst->t_rstrtype = src->t_rstrtype;
-   dst->t_rstring = rstr_dup(src->t_rstring);
-   ```
+    ```c
+    dst->t_rstrtype = src->t_rstrtype;
+    dst->t_rstring = rstr_dup(src->t_rstring);
+    ```
 
 10. **TOKEN_IDENTIFIER, TOKEN_UNRESOLVED_ATTRIBUTE**:
     ```c
@@ -270,6 +288,7 @@ glw_view_clone_chain(glw_root_t *gr, token_t *src, token_t **lp)
 **Purpose**: Deep copy of an entire token chain
 
 **Parameters**:
+
 - **gr**: GLW root context
 - **src**: First token in source chain
 - **lp**: Optional pointer to receive last token in cloned chain
@@ -293,6 +312,7 @@ return r;
 ```
 
 **Process**:
+
 1. Iterates through source chain
 2. Copies each token using `glw_view_token_copy()`
 3. Links copied tokens together
@@ -300,6 +320,7 @@ return r;
 5. Optionally returns pointer to last token
 
 **Use Cases**:
+
 - Macro expansion copies each body token with `glw_view_token_copy()`
 - Default argument values use `glw_view_clone_chain()`
 - Duplicating view fragments
@@ -319,6 +340,7 @@ glw_view_free_chain(glw_root_t *gr, token_t *t)
 **Purpose**: Free an entire token chain
 
 **Parameters**:
+
 - **gr**: GLW root context
 - **t**: First token in chain to free
 
@@ -345,9 +367,11 @@ glw_view_free_chain2(glw_root_t *gr, token_t *t, int indent)
 **Purpose**: Recursively free token chain (internal implementation)
 
 **Parameters**:
+
 - **indent**: Indentation level for debugging (currently unused)
 
 **Behavior**:
+
 1. Iterates through chain
 2. Recursively frees child chains
 3. Frees each token
@@ -367,6 +391,7 @@ token2name(token_t *t)
 **Purpose**: Convert token to human-readable string representation
 
 **Parameters**:
+
 - **t**: Token to convert
 
 - **Returns**: String representation (static buffer or token data); use `token2name_r()` when two names are needed at once
@@ -375,57 +400,57 @@ token2name(token_t *t)
 **Examples**:
 
 1. **Punctuation**:
-   ```c
-   TOKEN_START         → "<start>"
-   TOKEN_END           → "<end>"
-   TOKEN_BLOCK_OPEN    → "{"
-   TOKEN_BLOCK_CLOSE   → "}"
-   TOKEN_SEPARATOR     → ","
-   TOKEN_ASSIGNMENT    → "="
-   ```
+    ```c
+    TOKEN_START         → "<start>"
+    TOKEN_END           → "<end>"
+    TOKEN_BLOCK_OPEN    → "{"
+    TOKEN_BLOCK_CLOSE   → "}"
+    TOKEN_SEPARATOR     → ","
+    TOKEN_ASSIGNMENT    → "="
+    ```
 
 2. **Operators**:
-   ```c
-   TOKEN_ADD           → "+"
-   TOKEN_SUB           → "-"
-   TOKEN_MULTIPLY      → "*"
-   TOKEN_DIVIDE        → "/"
-   TOKEN_BOOLEAN_AND   → "AND"
-   TOKEN_BOOLEAN_OR    → "OR"
-   TOKEN_GT            → ">"
-   TOKEN_LT            → "<"
-   ```
+    ```c
+    TOKEN_ADD           → "+"
+    TOKEN_SUB           → "-"
+    TOKEN_MULTIPLY      → "*"
+    TOKEN_DIVIDE        → "/"
+    TOKEN_BOOLEAN_AND   → "AND"
+    TOKEN_BOOLEAN_OR    → "OR"
+    TOKEN_GT            → ">"
+    TOKEN_LT            → "<"
+    ```
 
 3. **Values**:
-   ```c
-   TOKEN_FLOAT         → "3.140000f"
-   TOKEN_EM           → "2.500000em"
-   TOKEN_INT           → "42"
-   TOKEN_VOID          → "(void)"
-   TOKEN_RSTRING       → "string content"
-   TOKEN_CSTRING       → "string content"
-   TOKEN_IDENTIFIER    → "identifier"
-   ```
+    ```c
+    TOKEN_FLOAT         → "3.140000f"
+    TOKEN_EM           → "2.500000em"
+    TOKEN_INT           → "42"
+    TOKEN_VOID          → "(void)"
+    TOKEN_RSTRING       → "string content"
+    TOKEN_CSTRING       → "string content"
+    TOKEN_IDENTIFIER    → "identifier"
+    ```
 
 4. **Complex Types**:
-   ```c
-   TOKEN_FUNCTION      → "functionName()"
-   TOKEN_PROPERTY_NAME → "<property> name parts"
-   TOKEN_RESOLVED_ATTRIBUTE → "attributeName:"
-   TOKEN_UNRESOLVED_ATTRIBUTE → "attributeName:"
-   TOKEN_URI           → "Link<title, url>"
-   TOKEN_VECTOR_FLOAT  → "[1.000000 2.000000 3.000000 ]"
-   ```
+    ```c
+    TOKEN_FUNCTION      → "functionName()"
+    TOKEN_PROPERTY_NAME → "<property> name parts"
+    TOKEN_RESOLVED_ATTRIBUTE → "attributeName:"
+    TOKEN_UNRESOLVED_ATTRIBUTE → "attributeName:"
+    TOKEN_URI           → "Link<title, url>"
+    TOKEN_VECTOR_FLOAT  → "[1.000000 2.000000 3.000000 ]"
+    ```
 
 5. **Abstract Types**:
-   ```c
-   TOKEN_BLOCK         → "<block>"
-   TOKEN_EXPR          → "<infix expr>"
-   TOKEN_RPN           → "<rpn>"
-   TOKEN_PURE_RPN      → "<pure-rpn>"
-   TOKEN_NOP           → "<nop>"
-   TOKEN_DIRECTORY     → "<directory>"
-   ```
+    ```c
+    TOKEN_BLOCK         → "<block>"
+    TOKEN_EXPR          → "<infix expr>"
+    TOKEN_RPN           → "<rpn>"
+    TOKEN_PURE_RPN      → "<pure-rpn>"
+    TOKEN_NOP           → "<nop>"
+    TOKEN_DIRECTORY     → "<directory>"
+    ```
 
 **Usage**: Debugging, error messages, logging
 
@@ -455,6 +480,7 @@ glw_view_print_tree(token_t *f, int indent)
 **Purpose**: Print token tree structure for debugging
 
 **Parameters**:
+
 - **f**: First token in chain
 - **indent**: Initial indentation level
 
@@ -471,6 +497,7 @@ glw_view_print_tree(token_t *f, int indent)
 ```
 
 **Features**:
+
 - Indentation shows hierarchy
 - Shows token type, pointer, file, and line number
 - Recursively prints child tokens
@@ -509,6 +536,7 @@ glw_view_seterr(errorinfo_t *ei, token_t *b, const char *fmt, ...)
 **Purpose**: Set error information and log error message
 
 **Parameters**:
+
 - **ei**: Error info structure (can be NULL)
 - **b**: Token where error occurred
 - **fmt**: Printf-style format string
@@ -517,6 +545,7 @@ glw_view_seterr(errorinfo_t *ei, token_t *b, const char *fmt, ...)
 **Returns**: Always returns -1 (for convenient error propagation)
 
 **Behavior**:
+
 1. Allocates error info on stack if NULL
 2. Formats error message
 3. Extracts file and line from token
@@ -561,10 +590,12 @@ glw_propname_to_array(const char *pname[16], const token_t *a)
 **Purpose**: Convert property name token chain to string array
 
 **Parameters**:
+
 - **pname**: Output array (must have space for 16 pointers)
 - **a**: First token in property name chain
 
 **Behavior**:
+
 1. Iterates through token chain (following `child` pointers)
 2. Extracts property name components from each token
 3. Stores pointers to strings in output array

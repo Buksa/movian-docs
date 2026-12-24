@@ -79,6 +79,7 @@ Configure search behavior through: Settings → Applications and installed plugi
 ### Search Source Interface
 
 Each source reports availability and completes through an error-first callback. This is an interface fragment; `config` is the shared object filled by settings callbacks. Call exactly once with results or an error.
+
 - `enabled()` determines whether the aggregator starts this source.
 - `options.maxResults` gives each source its per-query result limit.
 - A successful callback has `(null, results)`; a failed callback receives an error.
@@ -100,6 +101,7 @@ var searchSource = {
 ### Result Aggregation
 
 This standalone aggregator passes the same options object to every source, logs failures, and retains results from successful sources. The built-in `performSearch` in `main.js` reports a source error.
+
 - With no enabled sources, the callback receives an empty array immediately.
 - Each started source must call back once so the pending count can reach zero.
 
@@ -120,6 +122,7 @@ function parallelSearch(query, options, sources, callback) {
 ### Search History Management
 
 This fragment uses the `getSearchHistory()` helper in `main.js`. History is stored as a top-level array on `storage`, so assigning the new array schedules persistence.
+
 - The newest query is first, and duplicate queries are removed.
 - The stored list is limited to the last 50 queries.
 
@@ -152,6 +155,7 @@ function addToSearchHistory(query) {
 Add a new search source for your content:
 
 `searchSources` and `config` are declared in `main.js`; this fragment also needs an `enableMySource` setting callback. Replace the placeholder endpoint with your service.
+
 - The placeholder response must contain an `items` array with the fields mapped below.
 - The callback receives either an error or a normalized results array.
 
@@ -193,6 +197,7 @@ searchSources.mySource = {
 ### Advanced Result Filtering
 
 This helper is optional and is not called by `main.js`; the built-in search implementation sorts results but does not filter them.
+
 - The helper supports year bounds, minimum rating, genre, and result type.
 - Add a filter step to a real source only when those fields are present.
 
@@ -220,6 +225,7 @@ function filterResults(results, filters) {
 ### Search Analytics
 
 This fragment assumes `storage` is the object returned by `store.create(...)`. Clone it before changing nested values, then assign the clone back to `storage.searchAnalytics` so the store proxy observes the update.
+
 - The helper counts each query and accumulates result totals by source.
 - Call it from a source or route that has the query, count, and source names.
 
@@ -251,6 +257,7 @@ function trackSearchAnalytics(query, resultCount, sources) {
 
 This is a standalone in-memory cache helper; `main.js` does not call it.
 Entries expire after ten minutes; cache keys include both the query and enabled source names.
+
 - `getCachedResults` returns `null` when the entry has expired or has no key.
 - The cache is process-local and is lost when Movian unloads the plugin.
 
