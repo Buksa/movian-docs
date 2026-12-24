@@ -170,6 +170,7 @@ if(src[0] == 'f' && src[1] == 'a' && src[2] == 'l' && src[3] == 's' &&
 ```
 
 **Built-in Constants**:
+
 - `void` → `TOKEN_VOID`
 - `true` → `TOKEN_INT` with value 1
 - `false` → `TOKEN_INT` with value 0
@@ -202,10 +203,12 @@ if(*src == '"' || *src == '\'') {
 ```
 
 **String Types**:
+
 - `"double quoted"` → `TOKEN_RSTRING` with `PROP_STR_UTF8`
 - `'single quoted'` → `TOKEN_RSTRING` with `PROP_STR_RICH`
 
 **Escape Sequences**:
+
 - Only `\n` and `\\` are processed. Any other backslash pair (including `\"`, `\'`, `\t`) is removed from the string.
 - To use a quote inside a string, quote with the other kind: `"it's"` or `'say "hi"'` (single quotes make a rich-text string).
 - Processed by `deescape_cstyle()`
@@ -261,6 +264,7 @@ static token_t *lexer_add_token_float(glw_root_t *gr, token_t *prev, rstr_t *f, 
 ```
 
 **Numeric Formats**:
+
 - Integers and decimals are both lexed as `TOKEN_FLOAT`: `123`, `-456`, `3.14`, `-2.5`
 - Floats: `3.14`, `-2.5`, `0.5`
 - Optional `f` suffix: `3.14f`
@@ -286,6 +290,7 @@ if(lex_isalpha(*src)) {
 ```
 
 **Identifier Rules**:
+
 - Must start with letter or underscore: `[a-zA-Z_]`
 - Can contain letters, digits, underscores, and hyphens: `[a-zA-Z0-9_-]*`
 - Case sensitive
@@ -323,6 +328,7 @@ if(*src == '/' && src[1] == '*') {
 ```
 
 **Comment Types**:
+
 - Line comments: `// comment text`
 - Block comments: `/* comment text */`
 - Nested block comments: **Not supported**
@@ -345,6 +351,7 @@ if(*src <= 32) {
 ```
 
 **Whitespace Characters**:
+
 - Spaces, tabs, and all ASCII control characters (≤ 32)
 - Newlines tracked for line number reporting
 - All whitespace ignored except for line counting
@@ -374,6 +381,7 @@ case '&' : ty = TOKEN_AMPERSAND;                break;
 ```
 
 **Usage**:
+
 - `$` - Property reference prefix: `$self.title`
 - `&` - Canonical property reference (deprecated): `&property`
 - `.` - Property chain separator: `foo.bar.baz`
@@ -394,6 +402,7 @@ static void lexer_link_token(token_t *prev, rstr_t *f, int line, token_t *t,
 
 ### Token Data
 Each token contains:
+
 - **Type**: Token type enumeration
 - **File**: Source file reference
 - **Line**: Line number for error reporting
@@ -431,6 +440,7 @@ token_t *glw_view_load1(glw_root_t *gr, rstr_t *url, errorinfo_t *ei, token_t *p
 ```
 
 **Features**:
+
 - Path resolution with `glw_resolve_path()`
 - Thread-safe file loading with optional unlocking
 - Error reporting with file context
@@ -456,11 +466,13 @@ return NULL;
 ```
 
 **Error Types**:
+
 - Unterminated string literals
 - Invalid characters
 - File loading errors
 
 **Error Context**:
+
 - File name
 - Line number
 - Descriptive error message

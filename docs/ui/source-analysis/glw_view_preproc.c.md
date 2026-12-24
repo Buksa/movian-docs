@@ -27,6 +27,7 @@ typedef struct macro {
 ```
 
 **Key Fields**:
+
 - **body**: The token chain representing the macro's body
 - **rname**: The macro name (as a reference-counted string)
 - **args**: Queue of macro arguments with their names and default values
@@ -45,6 +46,7 @@ typedef struct macro_arg {
 ```
 
 **Key Fields**:
+
 - **first/last**: Pointers to the first and last tokens of the argument value in a macro invocation
 - **rname**: The argument name
 - **ma_def**: Default value token chain (NULL if no default)
@@ -109,12 +111,14 @@ glw_view_preproc(glw_root_t *gr, token_t *p, errorinfo_t *ei, int may_unlock)
 **Purpose**: Entry point for preprocessing a token chain
 
 **Behavior**:
+
 1. Initializes macro and import lists
 2. Calls `glw_view_preproc0()` to perform actual preprocessing
 3. Cleans up all macros and imports after preprocessing
 4. Returns 0 on success, -1 on error
 
 **Parameters**:
+
 - **gr**: GLW root context
 - **p**: Token chain to preprocess (must start with TOKEN_START)
 - **ei**: Error information structure
@@ -156,6 +160,7 @@ while(1) {
 ```
 
 **Processing Order**:
+
 1. Macro invocations (identifier followed by parenthesis)
 2. Preprocessor directives (starting with `#`)
 3. Regular tokens (passed through unchanged)
@@ -186,6 +191,7 @@ if(!strcmp(rstr_get(t->t_rstring), "include")) {
 **Syntax**: `#include "filename.view"`
 
 **Behavior**:
+
 1. Expects a string token with the filename
 2. Loads the file using `glw_view_load1()`
 3. Inserts the loaded token chain at the current position
@@ -238,12 +244,13 @@ if(!strcmp(rstr_get(t->t_rstring), "import")) {
 **Syntax**: `#import "filename.view"`
 
 **Behavior**:
+
 1. Checks if file has already been imported
 2. If not imported:
-   - Adds to import list
-   - Loads and inserts the file
+    - Adds to import list
+    - Loads and inserts the file
 3. If already imported:
-   - Does not load the file again, but leaves its filename string in the token stream (core bug; avoid repeating `#import` in one file chain)
+    - Does not load the file again, but leaves its filename string in the token stream (core bug; avoid repeating `#import` in one file chain)
 
 **Use Case**: Import macro definitions or common code once
 
@@ -336,6 +343,7 @@ if(t->type == TOKEN_ASSIGNMENT) {
 ```
 
 **Rules**:
+
 - Default arguments must come after non-default arguments
 - Default values can contain parentheses (depth tracking)
 - Default values end at comma or closing parenthesis
@@ -391,6 +399,7 @@ while(1) {
 ```
 
 **Behavior**:
+
 1. Expects opening brace `{`
 2. Tracks brace balance to handle nested blocks
 3. Marks identifiers that match argument names (stores pointer in `t->tmp`)
@@ -452,6 +461,7 @@ if(p->next->type == TOKEN_IDENTIFIER &&
 **Syntax**: `macroname(arg1=value1, arg2=value2)`
 
 **Behavior**:
+
 - Arguments can be in any order
 - Unspecified arguments use default values
 - Mixing named and positional arguments is not supported
@@ -508,6 +518,7 @@ TAILQ_FOREACH(ma, &m->args, link) {
 **Syntax**: `macroname(value1, value2, value3)`. Missing arguments use defaults; a parameter used in the body with neither a supplied value nor a default is an error.
 
 **Behavior**:
+
 - Arguments matched in order
 - Extra arguments cause error
 - Missing arguments use defaults; a parameter used in the body with neither a supplied value nor a default is an error
@@ -571,14 +582,15 @@ glw_view_free_chain(gr, c);
 ```
 
 **Process**:
+
 1. Iterate through macro body tokens
 2. For each token:
-   - If it's an argument reference (`a->tmp != NULL`):
-     - Use provided value if available
-     - Use default value if no value provided
-     - Error if no value and no default
-   - Otherwise:
-     - Copy token as-is
+    - If it's an argument reference (`a->tmp != NULL`):
+        - Use provided value if available
+        - Use default value if no value provided
+        - Error if no value and no default
+    - Otherwise:
+        - Copy token as-is
 3. Insert expanded tokens into token stream
 4. Free original invocation tokens
 5. Continue preprocessing (expanded tokens are processed)
@@ -634,6 +646,7 @@ macro_destroy(glw_root_t *gr, macro_t *m)
 **Purpose**: Free all resources associated with a macro
 
 **Cleanup**:
+
 - Frees all macro arguments and their default values
 - Frees macro body token chain
 - Releases macro name string
@@ -652,6 +665,7 @@ macro_destroy(glw_root_t *gr, macro_t *m)
 **Purpose**: Remove current token from chain and advance
 
 **Behavior**:
+
 1. Asserts that `p` (previous) is not the same as `t` (current)
 2. Links previous token to next token (bypassing current)
 3. Frees current token
@@ -672,49 +686,49 @@ return glw_view_seterr(ei, t, "Error message");
 **Common Errors**:
 
 1. **Invalid filename after include/import**:
-   ```c
-   #include 123  // Error: not a string
-   ```
+    ```c
+    #include 123  // Error: not a string
+    ```
 
 2. **Invalid macro name**:
-   ```c
-   #define 123() { }  // Error: not an identifier
-   ```
+    ```c
+    #define 123() { }  // Error: not an identifier
+    ```
 
 3. **Expected '(' after macro name**:
-   ```c
-   #define Box { }  // Error: missing argument list
-   ```
+    ```c
+    #define Box { }  // Error: missing argument list
+    ```
 
 4. **Expected macro argument**:
-   ```c
-   #define Box(123) { }  // Error: not an identifier
-   ```
+    ```c
+    #define Box(123) { }  // Error: not an identifier
+    ```
 
 5. **Non default arg after default arg**:
-   ```c
-   #define Box(a=1, b) { }  // Error: b has no default
-   ```
+    ```c
+    #define Box(a=1, b) { }  // Error: b has no default
+    ```
 
 6. **Expected '{' after macro header**:
-   ```c
-   #define Box() body  // Error: missing braces
-   ```
+    ```c
+    #define Box() body  // Error: missing braces
+    ```
 
 7. **Unexpected end of input**:
-   ```c
-   #define Box() {  // Error: no closing brace
-   ```
+    ```c
+    #define Box() {  // Error: no closing brace
+    ```
 
 8. **Too many arguments to macro**:
-   ```c
-    Pair(1, 2, 3)  // Error: Pair only takes 2 args
-   ```
+    ```c
+     Pair(1, 2, 3)  // Error: Pair only takes 2 args
+    ```
 
 9. **Too few arguments to macro**:
-   ```c
-    Pair(1)  // Error: Pair requires 2 args (no defaults)
-   ```
+    ```c
+     Pair(1)  // Error: Pair requires 2 args (no defaults)
+    ```
 
 10. **Mixing named and unnamed arguments**:
     ```c

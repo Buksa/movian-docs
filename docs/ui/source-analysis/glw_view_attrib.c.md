@@ -373,6 +373,7 @@ typedef struct glw_class {
 
 ### Fallback Mechanism
 If a widget doesn't support a specific attribute type, the system tries alternatives:
+
 1. Try primary handler (e.g., `gc_set_float`)
 2. Try alternative handler (e.g., `gc_set_int` with conversion)
 3. Otherwise only a debug-level log line "does not respond to attribute" is written; the view still loads
@@ -385,6 +386,7 @@ if(r)
 ```
 
 **Refresh Types**:
+
 - `GLW_REFRESH_LAYOUT_ONLY`: Layout recalculation only
 - `GLW_REFRESH_FLAG_LAYOUT | GLW_REFRESH_FLAG_RENDER`: Full refresh
 
@@ -414,6 +416,7 @@ rstr_t *glw_resolve_path(rstr_t *filename, rstr_t *at, glw_root_t *gr, int *flag
 ```
 
 **Supported Schemes**:
+
 - `skin://path` → Resolved relative to current skin directory
 - `dataroot://path` → Resolved relative to data root
 - Relative paths → Resolved relative to current file
@@ -440,6 +443,7 @@ void glw_view_attrib_optimize(token_t *t, glw_root_t *gr)
 ```
 
 **Benefits**:
+
 - Reduces number of widget method calls
 - Minimizes refresh operations
 - Improves performance for complex flag combinations

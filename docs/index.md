@@ -130,16 +130,16 @@ Complete guide to creating JavaScript plugins for Movian.
 - **[Getting Started](plugins/getting-started.md)** - Your first plugin
 - **[Plugin Architecture](plugins/architecture.md)** - Lifecycle, manifest, and security model
 - **[ECMAScript API Reference](plugins/api/README.md)** - Complete JavaScript API documentation
-  - [Core APIs](plugins/api/core-api.md) - Service registration and page management
-  - [HTTP Client](plugins/api/http-api.md) - Network requests and content fetching
-  - [Storage APIs](plugins/api/storage-api.md) - Persistent data and SQLite database
-  - [Settings APIs](plugins/api/settings-api.md) - Plugin configuration and preferences
+    - [Core APIs](plugins/api/core-api.md) - Service registration and page management
+    - [HTTP Client](plugins/api/http-api.md) - Network requests and content fetching
+    - [Storage APIs](plugins/api/storage-api.md) - Persistent data and SQLite database
+    - [Settings APIs](plugins/api/settings-api.md) - Plugin configuration and preferences
 - **Working Examples** - Complete plugin implementations
-  - [Hello World](plugins/examples/hello-world/README.md) - Basic plugin structure
-  - [Content Provider](plugins/examples/content-provider/README.md) - Media source integration
-  - [Search Plugin](plugins/examples/search-plugin/README.md) - Search functionality
-  - [Configurable Plugin](plugins/examples/configurable-plugin/README.md) - Settings and preferences
-  - [Advanced UI Plugin](plugins/examples/advanced-ui-plugin/README.md) - Custom interface elements
+    - [Hello World](plugins/examples/hello-world/README.md) - Basic plugin structure
+    - [Content Provider](plugins/examples/content-provider/README.md) - Media source integration
+    - [Search Plugin](plugins/examples/search-plugin/README.md) - Search functionality
+    - [Configurable Plugin](plugins/examples/configurable-plugin/README.md) - Settings and preferences
+    - [Advanced UI Plugin](plugins/examples/advanced-ui-plugin/README.md) - Custom interface elements
 - **[Best Practices](plugins/best-practices.md)** - Patterns, performance, and debugging
 
 #### 🎨 [UI System & Theming](ui/README.md)
@@ -147,23 +147,23 @@ Master Movian's GLW rendering engine and create custom interfaces.
 
 - **[GLW Architecture](ui/glw-architecture.md)** - OpenGL Widget system internals
 - **View Files** - GLW view language
-  - [Syntax Reference](ui/view-files/syntax-reference.md) - Complete language specification
-  - [Elements Reference](ui/view-files/elements-reference.md) - All available UI elements
-  - [Attributes Reference](ui/view-files/attributes-reference.md) - Element properties and values
-  - [Expression System](ui/view-files/expressions.md) - Dynamic values and data binding
+    - [Syntax Reference](ui/view-files/syntax-reference.md) - Complete language specification
+    - [Elements Reference](ui/view-files/elements-reference.md) - All available UI elements
+    - [Attributes Reference](ui/view-files/attributes-reference.md) - Element properties and values
+    - [Expression System](ui/view-files/expressions.md) - Dynamic values and data binding
 - **[Source Code Analysis](ui/source-analysis/README.md)** - Deep dive into GLW implementation
-  - [Parser Analysis](ui/source-analysis/glw_view_parser.c.md) - Element and attribute parsing
-  - [Lexer Analysis](ui/source-analysis/glw_view_lexer.c.md) - Token definitions and syntax
-  - [Evaluator Analysis](ui/source-analysis/glw_view_eval.c.md) - Expression evaluation engine
+    - [Parser Analysis](ui/source-analysis/glw_view_parser.c.md) - Element and attribute parsing
+    - [Lexer Analysis](ui/source-analysis/glw_view_lexer.c.md) - Token definitions and syntax
+    - [Evaluator Analysis](ui/source-analysis/glw_view_eval.c.md) - Expression evaluation engine
 - **[Theming System](ui/theming/skin-architecture.md)** - Create and customize skins
-  - [Skin Structure](ui/theming/skin-structure.md) - Directory organization and file relationships
-  - [Creating Skins](ui/theming/creating-skins.md) - Complete skin development workflow
-  - [Theme Variables](ui/theming/theme-variables.md) - Customization and device adaptation
+    - [Skin Structure](ui/theming/skin-structure.md) - Directory organization and file relationships
+    - [Creating Skins](ui/theming/creating-skins.md) - Complete skin development workflow
+    - [Theme Variables](ui/theming/theme-variables.md) - Customization and device adaptation
 - **Widget Reference** - Available UI components
-  - [Containers](ui/widgets/container.md) - Layout and positioning widgets
-  - [Text Elements](ui/widgets/text.md) - Typography and text rendering
-  - [Images](ui/widgets/image.md) - Image display and manipulation
-  - [Lists & Grids](ui/widgets/list.md) - Data presentation widgets
+    - [Containers](ui/widgets/container.md) - Layout and positioning widgets
+    - [Text Elements](ui/widgets/text.md) - Typography and text rendering
+    - [Images](ui/widgets/image.md) - Image display and manipulation
+    - [Lists & Grids](ui/widgets/list.md) - Data presentation widgets
 
 #### 🎬 Media System
 Understanding Movian's media playback pipeline and backend architecture.

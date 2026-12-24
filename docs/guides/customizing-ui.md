@@ -5,6 +5,7 @@ Guide to customizing Movian's user interface through view files and skins.
 ## Overview
 
 Movian's UI can be customized through:
+
 - View files for layout
 - Skins for complete themes
 - Macros for reusable components

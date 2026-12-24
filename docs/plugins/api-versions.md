@@ -176,6 +176,7 @@ console.log("API Version:", manifest.apiversion);
 ✅ **Supported** - API v1 plugins run on API v2 runtime via emulation layer
 
 The emulation layer (`api-v1.js`) provides:
+
 - Global `showtime` object mapping to API v2 modules
 - Global `plugin` object mapping to API v2 modules
 - Automatic translation of method calls
@@ -245,6 +246,7 @@ var response = http.request(url, c);
 **Recommended**: Migrate to API v2
 
 **Benefits**:
+
 - ✅ No legacy wrapper layer
 - ✅ Explicit module imports
 

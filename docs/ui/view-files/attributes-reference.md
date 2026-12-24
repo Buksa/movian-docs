@@ -89,16 +89,16 @@ Attributes are organized by type and function:
 - **Handler**: `set_align()`
 - **Widgets**: any GLW widget
 - **Values**:
-  - `center` - Center alignment
-  - `left` - Left alignment
-  - `right` - Right alignment
-  - `top` - Top alignment
-  - `bottom` - Bottom alignment
-  - `topLeft` - Top-left corner
-  - `topRight` - Top-right corner
-  - `bottomLeft` - Bottom-left corner
-  - `bottomRight` - Bottom-right corner
-  - `justified` - Justified alignment (text)
+    - `center` - Center alignment
+    - `left` - Left alignment
+    - `right` - Right alignment
+    - `top` - Top alignment
+    - `bottom` - Bottom alignment
+    - `topLeft` - Top-left corner
+    - `topRight` - Top-right corner
+    - `bottomLeft` - Bottom-left corner
+    - `bottomRight` - Bottom-right corner
+    - `justified` - Justified alignment (text)
 - **Example**: `align: center;`
 
 ### Spacing Attributes
@@ -186,9 +186,9 @@ Attributes are organized by type and function:
 - **Description**: Primary color
 - **Widgets**: `label`, `text`, `quad`, `border`, image family, `throbber`
 - **Examples**:
-  - `color: [1.0, 0.0, 0.0];`  // Red
-  - `color: "#FF0000";`  // Red (hex)
-  - `color: 0.5;`  // Gray (broadcast to all components)
+    - `color: [1.0, 0.0, 0.0];`  // Red
+    - `color: "#FF0000";`  // Red (hex)
+    - `color: 0.5;`  // Gray (broadcast to all components)
 
 #### color1
 - **Type**: Float vector [r, g, b]
@@ -259,10 +259,10 @@ Attributes are organized by type and function:
 - **Description**: Content source (image, video, view file)
 - **Widgets**: image family, `stencil`, `video`, `loader`
 - **Path Resolution**:
-  - `skin://path` - Relative to skin directory
-  - `dataroot://path` - Relative to data root
-  - Relative paths - Relative to current file
-  - Absolute paths - Full file system path
+    - `skin://path` - Relative to skin directory
+    - `dataroot://path` - Relative to data root
+    - Relative paths - Relative to current file
+    - Absolute paths - Full file system path
 - **Example**: `source: "skin://images/icon.png";`
 
 #### alt
@@ -462,11 +462,11 @@ Attributes are organized by type and function:
 - **Handler**: `set_transition_effect()`
 - **Widgets**: `deck`, `loader`
 - **Values**:
-  - `blend` - Fade transition
-  - `flipHorizontal` - Horizontal flip
-  - `flipVertical` - Vertical flip
-  - `slideHorizontal` - Horizontal slide
-  - `slideVertical` - Vertical slide
+    - `blend` - Fade transition
+    - `flipHorizontal` - Horizontal flip
+    - `flipVertical` - Vertical flip
+    - `slideHorizontal` - Horizontal slide
+    - `slideVertical` - Vertical slide
 - **Description**: Transition effect type
 - **Example**: `effect: blend;`
 
@@ -963,6 +963,7 @@ RPN: [attribute] [value] [assignment]
 ```
 
 **Conditions**:
+
 - Must be `TOKEN_PURE_RPN` (no dynamic evaluation)
 - Simple value types: FLOAT, INT, VECTOR_FLOAT, VOID, CSTRING, RSTRING, IDENTIFIER
 - Static assignment (no property references)

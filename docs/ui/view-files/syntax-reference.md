@@ -59,6 +59,7 @@ graph LR
 ### Identifiers
 
 **Rules**:
+
 - Start with a letter or `_`.
 - May contain letters, digits, `_`, and `-`; put spaces around subtraction to avoid reading `a-1` as one identifier.
 - Avoid names beginning with `void`, `true`, or `false`; those prefixes are tokenized as built-in values.
@@ -146,6 +147,7 @@ For example, `"\n"` contains a newline and `"\\n"` contains a backslash followed
 | `_=_` | `TOKEN_DEBUG_ASSIGNMENT` | Property-link debug assignment | `$view.width _=_ 100;` |
 
 **Assignment Behavior**:
+
 - Standard `=`: Always assigns value
 - Conditional `?=`: Does nothing when the right-hand side is `void`; it does not check the old left-hand value.
 - Link `<-`: Makes the left property follow the right property.
@@ -169,6 +171,7 @@ $view.savedWidth = $self.model.width;
 | `%` | `TOKEN_MODULO` | 11 | Modulo |
 
 **Type Behavior**:
+
 - Numeric + Numeric = Numeric result
 - String + String = Concatenated string
 - String + Number = `void`; use `fmt()` to format a value into a string.
@@ -187,6 +190,7 @@ Vector arithmetic is component-wise for equal-sized vectors. A scalar can be com
 | `>` | `TOKEN_GT` | 8 | Greater than |
 
 **Comparison Rules**:
+
 - `==` and `!=` compare strings as strings.
 - `<` and `>` convert both operands to numbers; strings therefore convert to zero.
 - `int` and `float` values compare numerically; other mismatched types are unequal.
@@ -203,6 +207,7 @@ Vector arithmetic is component-wise for equal-sized vectors. A scalar can be com
 Both operands of `&&` and `||` are evaluated; these operators do not short-circuit.
 
 **Boolean Conversion**:
+
 - `void` → `false`
 - Empty string → `false`
 - `0` (int/float) → `false`
@@ -317,6 +322,7 @@ A property path starts at one of the roots above. Missing properties resolve to 
 ### Expression Types
 
 **Expressions without property dependencies**:
+
 - Evaluated when the widget is created.
 - Not evaluated at parse time.
 
@@ -325,6 +331,7 @@ widget(container_x, { width: 100 + 50; });
 ```
 
 **Expressions with property dependencies**:
+
 - Subscribe to the referenced properties.
 - Re-evaluated when a referenced property changes.
 
@@ -344,6 +351,7 @@ RPN is the parser's internal representation; view files are written with the inf
 **RPN**: `a b c * +`
 
 **Evaluation**:
+
 1. Push operands onto stack
 2. Pop operands for operators
 3. Push result back onto stack
@@ -414,6 +422,7 @@ widget(container_y, {
 ```
 
 **Nesting Rules**:
+
 - Widgets can be nested arbitrarily deep
 - Parent widgets control layout of children
 - Children inherit scope from parent
@@ -450,6 +459,7 @@ widget(label, { caption: $self.model.title; }); // Updates when the property cha
 ```
 
 **Behavior**:
+
 - Loads and inserts file content at current position
 - File is preprocessed recursively
 - Can be used multiple times (file loaded each time)
@@ -470,6 +480,7 @@ Use `#include` for content that should be inserted at each occurrence and `#impo
 ```
 
 **Behavior**:
+
 - Loads and inserts file content at current position
 - File is preprocessed recursively
 - File is loaded only once per preprocessing session
@@ -499,6 +510,7 @@ make_label("Label");
 ```
 
 **Components**:
+
 - **Macro Name**: Identifier
 - **Arguments**: Comma-separated identifiers (optional)
 - **Body**: Token sequence in braces
@@ -534,6 +546,7 @@ card(ID="b", H=80);
 **Named Arguments**: `card(ID="b", H=80);`
 
 **Rules**:
+
 - Default arguments must come after required arguments.
 - Do not mix positional and named arguments in one invocation.
 - Missing arguments with defaults use the default; a missing required argument reports “Too few arguments.”
@@ -554,6 +567,7 @@ Macro arguments are token sequences. Named arguments refer to the declared param
 ```
 
 **Usage**:
+
 - Widget bodies
 - Macro definitions
 - Object literals
@@ -584,6 +598,7 @@ widget(list_y, {
 ```
 
 **Behavior**:
+
 - Creates widget instance for each item in source
 - `$self` bound to current item
 - Dynamic updates when source changes
@@ -611,6 +626,7 @@ widget(container_x, {
 ```
 
 **Common Events**:
+
 - `activate` - User activation (Enter/Click)
 - `cancel` - Cancel action.
 - `back` - Navigate back; distinct from cancel.
@@ -632,6 +648,7 @@ widget(loader, {
 ```
 
 **Attributes**:
+
 - `source`: View file URL to load
 - `alt`: Alternative/fallback URL
 - `args`: Data passed as `$args` to loaded view
@@ -689,6 +706,7 @@ The evaluator uses dependency flags to schedule reevaluation for property change
 Property references create subscriptions; destroying the widget releases them. EM and layout-dependent values can be recalculated when the corresponding evaluator flag is set.
 
 **Automatic Subscriptions**:
+
 - Created for property references in expressions
 - Repeated references are merged within one expression, not across assignments.
 - Released when the widget is destroyed.
@@ -767,6 +785,7 @@ file.view:1: Unexpected '}'
 Source checked against Movian 6 revision `08cbfc5fd`. Parser acceptance alone does not confirm layout or rendering.
 
 Source files checked:
+
 - `glw_view_lexer.c`: identifiers, literals, and comments.
 - `glw_view_parser.c`: attribute syntax, expression parsing, and precedence.
 - `glw_view_preproc.c`: includes, imports, and macro expansion.

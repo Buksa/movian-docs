@@ -19,12 +19,14 @@ Movian provides three primary container types that differ in their layout direct
 Arranges child widgets horizontally from left to right.
 
 **Properties:**
+
 - **spacing**: Gap between child widgets (in pixels)
 - **padding**: Internal padding [left, top, right, bottom]
 - **align**: Horizontal child alignment (left, center, right)
 - **homogenous**: When enabled, all children get equal width
 
 **Layout Behavior:**
+
 - Children with fixed width constraints maintain their size
 - Remaining space is distributed among weighted children
 - Supports aspect ratio constraints for children
@@ -48,12 +50,14 @@ widget(container_x, {
 Arranges child widgets vertically from top to bottom.
 
 **Properties:**
+
 - **spacing**: Gap between child widgets (in pixels)
 - **padding**: Internal padding [left, top, right, bottom]
 - **align**: Vertical child alignment (top, center, bottom)
 - **autofade**: Fades out hidden or removed children
 
 **Layout Behavior:**
+
 - Children with fixed height constraints maintain their size
 - Remaining space is distributed among weighted children
 - Supports smooth transitions when children are added/removed when `autofade` is on
@@ -79,9 +83,11 @@ widget(container_y, {
 Stacks child widgets on top of each other (z-axis layering).
 
 **Properties:**
+
 - **zoffset**: Higher values render on top
 
 **Layout Behavior:**
+
 - All children occupy the same space
 - Children are rendered in order (last child on top)
 - Useful for overlays, backgrounds, and layered effects
@@ -137,6 +143,7 @@ widget(container_y, {
 Controls how children are positioned when they don't fill the container.
 
 **Values:**
+
 - `left` / `top` - Align to start
 - `center` - Center alignment
 - `right` / `bottom` - Align to end

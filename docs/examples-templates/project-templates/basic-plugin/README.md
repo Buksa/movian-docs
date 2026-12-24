@@ -24,27 +24,27 @@ basic-plugin/
 ## Installation
 
 1. **Copy this template** to your development directory:
-   ```bash
-   cp -r basic-plugin/ ~/my-plugin/
-   ```
+    ```bash
+    cp -r basic-plugin/ ~/my-plugin/
+    ```
 
 2. **Customize plugin.json**:
-   - Change `id`, `title`, `description`
-   - Update `author` and `homepage`
-   - Modify `version` as needed
+    - Change `id`, `title`, `description`
+    - Update `author` and `homepage`
+    - Modify `version` as needed
 
 3. **Edit main.js**:
-   - Implement your plugin logic
-   - Add service handlers
-   - Create custom pages
+    - Implement your plugin logic
+    - Add service handlers
+    - Create custom pages
 
 4. **Run in Movian**:
-   ```bash
-   movian -p ~/my-plugin
-   ```
-   This development command loads the plugin from the given directory; no plugin-folder copy or enable step is needed.
-   Its service appears on the home screen.
-   The command expects this directory to contain `plugin.json` and its JavaScript entry file.
+    ```bash
+    movian -p ~/my-plugin
+    ```
+    This development command loads the plugin from the given directory; no plugin-folder copy or enable step is needed.
+    Its service appears on the home screen.
+    The command expects this directory to contain `plugin.json` and its JavaScript entry file.
 
 5. **Reload after editing**: Press Shift+F5, or restart Movian.
 
@@ -100,28 +100,28 @@ The callback runs with the stored/default value at registration and again when t
 Global settings are saved by Movian; use the callback value instead of reading a property from the settings module.
 
 1. **Enable Debug Logging**:
-   ```javascript
-   console.log("Debug message:", variable);
-   ```
+    ```javascript
+    console.log("Debug message:", variable);
+    ```
 
 2. **Check Movian Logs**:
-   - Start Movian from a terminal with `-d` and read the console output
-   - Look for your plugin messages
+    - Start Movian from a terminal with `-d` and read the console output
+    - Look for your plugin messages
    The core does not watch the directory for edits; Shift+F5 runs Reload Data.
 
 3. **Reload Plugin**:
-   - Press Shift+F5 (Reload Data) to reload a development plugin and its current page.
-   - Or restart Movian.
+    - Press Shift+F5 (Reload Data) to reload a development plugin and its current page.
+    - Or restart Movian.
 
 4. **Test Error Handling**:
-   ```javascript
-   try {
-     // Your code
-   } catch(e) {
-     console.error("Error:", e.message);
-     page.error("Something went wrong");
-   }
-   ```
+    ```javascript
+    try {
+      // Your code
+    } catch(e) {
+      console.error("Error:", e.message);
+      page.error("Something went wrong");
+    }
+    ```
 
 ## Next Steps
 
@@ -133,6 +133,7 @@ Global settings are saved by Movian; use the callback value instead of reading a
 ## Examples
 
 Based on this template, you can create:
+
 - Content aggregators
 - Search services
 - Media scrapers
@@ -142,16 +143,19 @@ Based on this template, you can create:
 ## Troubleshooting
 
 **Plugin doesn't appear in Movian:**
+
 - Check plugin.json syntax (use JSON validator)
 - Verify file permissions
 - Check Movian logs for errors
 
 **Plugin crashes on load:**
+
 - Check JavaScript syntax
 - Review error messages in logs
 - Add try-catch blocks
 
 **Service doesn't register:**
+
 - Verify service.create() parameters
 - Check route pattern syntax
 - Ensure logo file exists

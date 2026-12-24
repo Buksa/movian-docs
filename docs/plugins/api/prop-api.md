@@ -51,6 +51,7 @@ The Property System consists of two layers:
 The JavaScript wrapper uses ES6 Proxy objects to provide a clean, intuitive interface while delegating operations to the native layer.
 
 **Source References:**
+
 - JavaScript wrapper: `res/ecmascript/modules/movian/prop.js`
 - Native implementation: `src/ecmascript/es_prop.c`
 - Usage examples: `res/ecmascript/modules/movian/page.js`, `settings.js`
@@ -62,6 +63,7 @@ The JavaScript wrapper uses ES6 Proxy objects to provide a clean, intuitive inte
 ### Property Nodes
 
 Properties are organized as nodes in a tree structure. A node is either a scalar value (string, number, boolean, or void) or a directory with child nodes:
+
 - Hold a value (string, number, boolean, or void)
 - Have child nodes
 - Emit events when changed
@@ -98,6 +100,7 @@ var title = String(root.metadata.title); // Property access returns a Proxy; Str
 ```
 
 **How it works:**
+
 - Property access (`.`) triggers the `get` trap in `propHandler`
 - Property assignment triggers the `set` trap in `propHandler`
 - The Proxy delegates to native functions via `native/prop`
@@ -153,6 +156,7 @@ The module exports an object with all native property functions through `exports
 Creates a new root property node.
 
 **Parameters:**
+
 - `name` (string, optional): Name for the property
 
 **Returns:** Property object (wrapped in Proxy)
@@ -160,6 +164,7 @@ Creates a new root property node.
 **Source:** `createRoot()` in `res/ecmascript/modules/movian/prop.js` wraps native `create()`.
 
 **Usage Examples:**
+
 - `Item` constructor in `page.js` - Creates Item root
 - `Item.prototype.addOptAction` in `page.js` - Creates option nodes
 - `createDivider` in `settings.js` - Creates separator/info nodes
@@ -186,6 +191,7 @@ item.url = "http://example.com/video.mp4";
 Wraps a raw native property object in a JavaScript Proxy.
 
 **Parameters:**
+
 - `rawProp` (object): Raw property from native layer
 
 **Returns:** Proxy-wrapped property
@@ -193,6 +199,7 @@ Wraps a raw native property object in a JavaScript Proxy.
 **Source:** `makeProp()` in `res/ecmascript/modules/movian/prop.js`.
 
 **Usage Examples:**
+
 - `Route` in `page.js` - Wraps page property from route handler
 - `Searcher` in `page.js` - Wraps search model
 - `itemhook.create` in `itemhook.js` - Wraps navigation property
@@ -342,12 +349,14 @@ root.config = {
 Sets the parent of a child property, adding it to the parent's children.
 
 **Parameters:**
+
 - `child` (Property): The child property to add
 - `parent` (Property): The parent property
 
 **Source:** native `setParent()`
 
 **Usage Examples:**
+
 - `Item.prototype.addOptAction` in `page.js` - Adds option to item options
 - `Page.prototype.appendItem` in `page.js` - Adds item to page nodes
 - `createDivider`/`createInfo` in `settings.js` - Adds node to settings group
@@ -368,6 +377,7 @@ prop.setParent(child, parent);
 Gets a child property by name.
 
 **Parameters:**
+
 - `prop` (Property): Parent property
 - `name` (string|number): Child name or index
 
@@ -394,6 +404,7 @@ var child2 = prop.getChild(root, "child");
 Gets the name of a property.
 
 **Parameters:**
+
 - `prop` (Property): The property
 
 **Returns:** The property's name as a string, or `null` when it has no name (the native binding pushes a null value for a null name pointer).
@@ -415,11 +426,13 @@ var name = prop.getName(root); // "myName"
 Destroys a property and all its children, removing it from the tree.
 
 **Parameters:**
+
 - `prop` (Property): Property to destroy
 
 **Source:** native `destroy()`
 
 **Usage Examples:**
+
 - `Item.prototype.destroyOption` in `page.js` - Destroys option items
 - `Item.prototype.destroy` in `page.js` - Destroys item when removed
 - `itemhook.create` destroy closure in `itemhook.js` - Destroys item hook
@@ -441,6 +454,7 @@ prop.destroy(child);
 Deletes all children of a property.
 
 **Parameters:**
+
 - `parent` (Property): Parent property
 
 **Source:** native `deleteChilds()`
@@ -464,6 +478,7 @@ prop.deleteChilds(root);
 Deletes a specific child property by name and returns `true` (also when no child with that name exists).
 
 **Parameters:**
+
 - `prop` (Property): Parent property
 - `name` (string): Name of child to delete
 
@@ -487,11 +502,13 @@ prop.deleteChild(root, "temp");
 Marks a property for destruction when the plugin unloads.
 
 **Parameters:**
+
 - `prop` (Property): Property to destroy on unload
 
 **Source:** native `unloadDestroy()`
 
 **Usage Examples:**
+
 - `globalSettings` in `settings.js` - Destroys settings when plugin unloads
 - `itemhook.create` in `itemhook.js` - Destroys item hook on unload
 
@@ -510,6 +527,7 @@ prop.unloadDestroy(hook);
 Checks if a property has been destroyed (is no longer valid).
 
 **Parameters:**
+
 - `prop` (Property): Property to check
 
 **Returns:** Boolean (true if destroyed)
@@ -517,6 +535,7 @@ Checks if a property has been destroyed (is no longer valid).
 **Source:** native `isZombie()`
 
 **Usage Examples:**
+
 - `Page` paginator in `page.js` - Checks if page closed during pagination
 - `Route` in `page.js` - Error handling in route callback
 - `Searcher` in `page.js` - Search error handling
@@ -538,12 +557,14 @@ if (prop.isZombie(root)) {
 Moves a property before another property in the parent's children list.
 
 **Parameters:**
+
 - `prop` (Property): Property to move
 - `beforeProp` (Property|null): Property to move before (null for end)
 
 **Source:** native `moveBefore()`
 
 **Usage Examples:**
+
 - `Item.prototype.moveBefore` in `page.js` - Reorders items
 - `Page` child event handler in `page.js` - Handles item reordering from UI
 
@@ -567,6 +588,7 @@ prop.moveBefore(item2, item1);
 Selects an option property (used in multi-option settings).
 
 **Parameters:**
+
 - `option` (Property): Option to select
 
 **Source:** native `select()`
@@ -592,6 +614,7 @@ prop.select(opt1);
 Links the source property into the target property; changes flow from source to target. Existing links on the target are replaced.
 
 **Parameters:**
+
 - `source` (Property): Source property
 - `target` (Property): Target property to link to
 
@@ -615,6 +638,7 @@ prop.link(option, current);
 Removes the link from a property.
 
 **Parameters:**
+
 - `prop` (Property): Property to unlink
 
 **Source:** native `unlink()`
@@ -634,6 +658,7 @@ prop.unlink(target);
 Returns an array of child names. Unnamed children are represented by their numeric indices.
 
 **Parameters:**
+
 - `prop` (Property): Parent property
 
 **Returns:** Array of strings and numbers: named children use strings; unnamed children use their numeric indices.
@@ -660,6 +685,7 @@ for (var name in root) {
 Checks if a property has a child with the given name.
 
 **Parameters:**
+
 - `prop` (Property): Parent property
 - `name` (string): Child name to check
 
@@ -697,6 +723,7 @@ The subscription system allows you to react to property changes and events.
 Subscribes to all events on a property.
 
 **Parameters:**
+
 - `prop` (Property): Property to subscribe to
 - `callback` (function): Event handler function
 - `options` (object, optional): Subscription options
@@ -714,6 +741,7 @@ var eventHandler = function(type, a, b) {
 **Source:** native `subscribe()` (delegated via `__proto__`)
 
 **Usage Examples:**
+
 - `Item.prototype.addOptAction` in `page.js` - Subscribes to action events
 - `Item.prototype.onEvent` in `page.js` - Subscribes to item events
 - `Page` subscription in `page.js` - Subscribes to page nodes for pagination
@@ -740,6 +768,7 @@ Core.resourceDestroy(sub);
 Wraps `subscribe()` and converts `set` events to the new value. A `uri` event passes its two values; other non-destroy events pass `null`. It skips `destroyed` events, but does not filter the subscription to `set` events only.
 
 **Parameters:**
+
 - `prop` (Property): Property to subscribe to
 - `callback` (function): Value change handler
 - `options` (object, optional): Subscription options
@@ -756,6 +785,7 @@ var valueHandler = function(value) {
 **Source:** `subscribeValue` in `prop.js`
 
 **Usage Examples:**
+
 - `createBool` in `settings.js` - Watches setting value changes
 - `createString` in `settings.js` - Watches string setting changes
 - `createInt` in `settings.js` - Watches integer setting changes
@@ -844,6 +874,7 @@ When using `prop.subscribe()`, the callback receives these event types. A naviga
 Sends a supported `redirect` or `openurl` event to a property. Other event type strings are rejected by the native handler.
 
 **Parameters:**
+
 - `prop` (Property): Target property (usually eventSink)
 - `type` (string): Event type
 - `data` (any): Event data
@@ -851,6 +882,7 @@ Sends a supported `redirect` or `openurl` event to a property. Other event type 
 **Source:** native `sendEvent()` accepts only `redirect` and `openurl`.
 
 **Usage Examples:**
+
 - `Page.prototype.redirect` in `page.js` - Sends redirect event
 - `itemhook.create` openURL callback in `itemhook.js` - Sends openurl event
 
@@ -906,12 +938,14 @@ Properties support pagination for lazy loading of large lists.
 Signals whether more children are available for pagination.
 
 **Parameters:**
+
 - `nodes` (Property): The nodes container property
 - `hasMore` (boolean): True if more data is available
 
 **Source:** native `haveMore()`
 
 **Usage Examples:**
+
 - `Page` paginator setter in `page.js` - Signals pagination availability
 - `Page` pagination event handler in `page.js` - Updates pagination state
 
@@ -984,6 +1018,7 @@ Thread-safe operations for concurrent access.
 Atomically adds a value to an integer property.
 
 **Parameters:**
+
 - `prop` (Property): Integer property
 - `value` (number): Value to add (can be negative)
 
@@ -1012,6 +1047,7 @@ prop.atomicAdd(loadingValue, -1);
 Sets clipping range for integer values.
 
 **Parameters:**
+
 - `prop` (Property): Integer property
 - `min` (number): Minimum allowed value
 - `max` (number): Maximum allowed value
@@ -1042,6 +1078,7 @@ volume.value = -10; // The child value is clipped to 0
 Generates a core-defined URL for a property tree. The exact URL format and lifetime are not part of this API contract.
 
 **Parameters:**
+
 - `prop` (Property): Root property
 
 **Returns:** String URL
@@ -1049,6 +1086,7 @@ Generates a core-defined URL for a property tree. The exact URL format and lifet
 **Source:** native `makeUrl()`
 
 **Usage Examples:**
+
 - `Searcher` in `page.js` - Generates URL for search page
 - `globalSettings` in `settings.js` - Generates URL for settings page
 
@@ -1069,6 +1107,7 @@ page.redirect(url);
 Checks if two properties are the same object.
 
 **Parameters:**
+
 - `prop1` (Property): First property
 - `prop2` (Property): Second property
 
@@ -1094,6 +1133,7 @@ console.log(prop.isSame(child1, child2)); // true
 Checks if a property holds a value (as opposed to being a directory).
 
 **Parameters:**
+
 - `prop` (Property): Property to check
 
 **Returns:** Boolean
@@ -1118,11 +1158,13 @@ console.log(prop.isValue(root.child)); // false (it has a child)
 Prints the property tree to console for debugging.
 
 **Parameters:**
+
 - `prop` (Property): Root of tree to print
 
 **Source:** native `print()`
 
 **Usage Examples:**
+
 - `Item.prototype.dump` in `page.js` - Debug item dump
 - `Page.prototype.dump` in `page.js` - Debug page dump
 - `dump` in `settings.js` - Debug settings dump
@@ -1158,6 +1200,7 @@ Advanced filtering for property trees (rarely needed in plugins).
 Creates a node filter from two property handles; the destination receives filtered children from the source.
 
 **Parameters:**
+
 - `destination` (Property): Output property
 - `source` (Property): Source property whose children are filtered
 
@@ -1847,7 +1890,7 @@ prop.tagGet(sub, property);
 - JavaScript Wrapper: `res/ecmascript/modules/movian/prop.js`
 - Native Implementation: `src/ecmascript/es_prop.c`
 - Usage Examples:
-  - `res/ecmascript/modules/movian/page.js`
-  - `res/ecmascript/modules/movian/settings.js`
-  - `res/ecmascript/modules/movian/itemhook.js`
-  - `res/ecmascript/modules/movian/videoscrobbler.js`
+    - `res/ecmascript/modules/movian/page.js`
+    - `res/ecmascript/modules/movian/settings.js`
+    - `res/ecmascript/modules/movian/itemhook.js`
+    - `res/ecmascript/modules/movian/videoscrobbler.js`

@@ -49,6 +49,7 @@ graph TB
 The property system (`src/prop/prop.h`) serves as the primary communication mechanism between components:
 
 **Key Features:**
+
 - **Hierarchical Structure**: Properties form a tree structure with global root
 - **Subscription Model**: Components can subscribe to property changes
 - **Thread-Safe**: All property operations are thread-safe with mutex protection
@@ -86,6 +87,7 @@ prop_subscribe(0,
 The event system (`src/event.h`) handles user interactions and system events:
 
 **Event Types:**
+
 - **User Actions**: Navigation, playback control, UI interaction
 - **System Events**: URL opening, page navigation, media events
 - **Internal Events**: Component lifecycle, state changes
@@ -151,6 +153,7 @@ sequenceDiagram
 ```
 
 **Initialization Groups:**
+
 - **INIT_GROUP_NET**: network and TLS setup, network status, early BitTorrent and usage reporting
 - **INIT_GROUP_GRAPHICS**: FreeType font rasterizer; the UI itself starts later from platform `main`
 - **INIT_GROUP_IPC**: input and inter-process interfaces such as stdin, CEC and LIRC, depending on platform
@@ -183,6 +186,7 @@ graph TB
 The navigator (`src/navigator.c`) manages page lifecycle and navigation:
 
 **Key Responsibilities:**
+
 - Page creation and destruction
 - Navigation history management
 - URL routing and backend selection
@@ -209,6 +213,7 @@ prop_set_int(nav->nav_prop_can_go_back, can_go_back);
 The plugin system (`src/plugins.c`) provides runtime extensibility:
 
 **Plugin Communication:**
+
 - **JavaScript API**: ECMAScript runtime for plugin execution
 - **Property Binding**: Plugins can read/write properties
 - **Event Handling**: Plugins receive and generate events
@@ -230,6 +235,7 @@ stateDiagram-v2
 The GLW UI system communicates through:
 
 **View File Processing:**
+
 - View files define UI structure and behavior
 - Property bindings connect UI to application state
 - Event handlers process user interactions
@@ -312,6 +318,7 @@ sequenceDiagram
 ### 2. State Recovery
 
 The property system stores component state:
+
 - Component state is stored in properties
 - Settings and per-item values persist across restarts
 
@@ -320,6 +327,7 @@ The property system stores component state:
 ### 1. Asynchronous Operations
 
 Long-running operations use background threads:
+
 - Plugin loading and execution
 - Network operations
 - File system access

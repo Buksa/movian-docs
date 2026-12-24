@@ -459,6 +459,7 @@ var serializedHTML = html.DOMUtils.serializeToHTML(element, {
 #### HTML Parser API Reference
 
 **Core Parse Result:**
+
 - `html.parse(source)` returns an object with `document` and `root` Node wrappers.
 - Search from `root`; the native search routines do not traverse from the document node.
 - `getElementById(id)` returns a Node or `null`.
@@ -469,6 +470,7 @@ var serializedHTML = html.DOMUtils.serializeToHTML(element, {
 The following selector names and examples describe a plugin-local html2-style library, not `movian/html`.
 
 **CSS Selector Support:**
+
 - Tag selectors: `div`, `span`, `a`
 - ID selectors: `#header`, `#main-content`
 - Class selectors: `.menu-item`, `.active`
@@ -478,6 +480,7 @@ The following selector names and examples describe a plugin-local html2-style li
 - Multiple selectors: `.class1, .class2, #id1`
 
 **Attribute Selector Operators:**
+
 - `[attr]` - Attribute exists
 - `[attr="value"]` - Exact match
 - `[attr~="value"]` - Word match
@@ -711,10 +714,12 @@ http.request('https://api.example.com/data.xml', {}, function(error, response) {
 #### XML Module API Reference
 
 **Core Functions:**
+
 - `xml.parse(xmlString)` - Parse XML string into htsmsg object
 - `xml.htsmsg(htsmsgObject)` - Wrap existing htsmsg object
 
 **XML Object Methods:**
+
 - `toString()` - Convert to string representation
 - `valueOf()` - Get primitive value
 - `dump()` - Print XML structure for debugging
@@ -722,6 +727,7 @@ http.request('https://api.example.com/data.xml', {}, function(error, response) {
 - `length` - Number of child fields (attributes and elements)
 
 **Property Access:**
+
 - Direct property access: `xmlDoc.elementName`
 - Numeric indexing: `xmlDoc[0]`, `xmlDoc[1]`
 - Dynamic property access: `xmlDoc['element-name']`
@@ -1124,19 +1130,19 @@ function processQueue() {
 The HTTP implementation in Movian is primarily located in:
 
 - **Native Implementation**: `src/ecmascript/es_io.c`
-  - `es_http_req()` reads the HTTP request options and dispatches synchronous or asynchronous requests.
-  - The same file implements HTTP inspectors.
+    - `es_http_req()` reads the HTTP request options and dispatches synchronous or asynchronous requests.
+    - The same file implements HTTP inspectors.
 
 - **JavaScript Modules**:
-  - `res/ecmascript/modules/movian/http.js` - Main HTTP module
-  - `res/ecmascript/modules/http.js` - Node.js compatible module
-  - `res/ecmascript/modules/websocket.js` - WebSocket support
+    - `res/ecmascript/modules/movian/http.js` - Main HTTP module
+    - `res/ecmascript/modules/http.js` - Node.js compatible module
+    - `res/ecmascript/modules/websocket.js` - WebSocket support
 
 - **HTTP Client**: `src/fileaccess/fa_http.c` and `src/fileaccess/http_client.h`
-  - Core HTTP functionality
-  - SSL/TLS support
-  - Authentication handling
-  - Caching integration
+    - Core HTTP functionality
+    - SSL/TLS support
+    - Authentication handling
+    - Caching integration
 
 ## Version Compatibility
 

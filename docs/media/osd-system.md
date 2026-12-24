@@ -8,6 +8,7 @@
 The On-Screen Display (OSD) system in Movian provides an overlay interface for accessing media playback settings, track selection, and system controls during video playback. The OSD appears as a sidebar menu that slides in from the left side of the screen, offering hierarchical navigation through various settings pages.
 
 **Key Characteristics**:
+
 - **Overlay Interface**: Appears on top of video playback without interrupting playback
 - **Sidebar Navigation**: 22em wide sidebar with vertical list navigation
 - **Page-Based Architecture**: Multiple interconnected pages for different functions
@@ -104,6 +105,7 @@ widget(loader, {
 ```
 
 **Loading Features**:
+
 - **Conditional Loading**: `select()` and `translate()` functions choose source based on page number
 - **Auto-hide**: `autohide: true` removes widgets when source is empty
 - **Smooth Transitions**: `alpha: iir($clone.osdpage == 1, 4)` creates fade effects
@@ -150,6 +152,7 @@ widget(container_y, {
 ```
 
 **Key Features**:
+
 - **Fixed Width**: 22em container for consistent sizing across all screens
 - **Sidebar Navigation**: Vertical list with `navWrap: true` for circular navigation
 - **Three Main Actions**: Subtitle, audio, and video settings
@@ -188,12 +191,14 @@ The `SIDEBAR_ACTION` macro (defined in `sidebar_include.view`) creates consisten
 ```
 
 **Macro Parameters**:
+
 - `CAPTION` - Text label for the action (e.g., `_("Subtitle settings")`)
 - `ICON` - Path to icon resource (e.g., `"skin://icons/ic_subtitles_48px.svg"`)
 - `EVENT` - Action to execute on activation (typically page change + focus)
 - `HIDDEN` - Optional boolean to conditionally hide the action
 
 **Visual Feedback**:
+
 - `ListItemBevel()` - Adds subtle shadow effect for depth
 - `ListItemHighlight()` - Provides hover and focus highlighting
 - Both macros defined in `theme.view` for consistent appearance
@@ -323,11 +328,13 @@ The `OSD_SETTINGS_MENU` macro (defined in `osd_settings.view`) provides a reusab
 ```
 
 **Macro Parameters**:
+
 - `NODES` - Data source for settings items (e.g., `$self.media.audio.settings.nodes`)
 - `TITLE` - Page title displayed at top (e.g., `_("Audio settings")`)
 - `ID` - Widget ID for focus targeting (e.g., `"osd_settings_audio"`)
 
 **Key Features**:
+
 1. **Title Bar**: Centered label with `osdsettingtitle` style
 2. **Dual Back Navigation**: Both `back` and `left` events return to main menu
 3. **Data-Driven Content**: Uses `cloner()` to dynamically load settings items
@@ -463,11 +470,12 @@ widget(container_y, {
 ```
 
 **Key Features**:
+
 - **Data Source**: `$self.media.subtitle.sorted` - sorted list of subtitle tracks
 - **Multi-line Display**: Shows title, format, language, and source
 - **Current Track Indicators**:
-  - Check icon (✓) for currently active subtitle
-  - Favorite icon (★) for manually selected subtitle
+    - Check icon (✓) for currently active subtitle
+    - Favorite icon (★) for manually selected subtitle
 - **Track Selection**: `deliverEvent($parent.control, selectSubtitleTrack($self.url))`
 - **Back Navigation**: Returns to playdeck (page 0) with focus on `"subtitles-btn"`
 
@@ -559,6 +567,7 @@ widget(container_y, {
 ```
 
 **Key Features**:
+
 - **Data Source**: `$self.media.audio.sorted` - sorted list of audio tracks
 - **Single-line Display**: Shows title, language, and format in weighted columns (2:1:0.5 ratio)
 - **Current Track Indicators**: Same as subtitle selection
@@ -720,6 +729,7 @@ widget(displacement, {
 ```
 
 **Visual Effects**:
+
 - **Scaling Animation**: `scaling: [1.2 - iir($clone.osdpage > 0, 3) * 0.2, ...]` creates zoom effect
 - **Background Dimming**: Semi-transparent black quad with `alpha: iir($clone.osdpage > 0, 4) * 0.8`
 - **Smooth Transitions**: `iir()` function provides interpolated animations
@@ -748,6 +758,7 @@ PLAYDECK_BUTTON("skin://icons/ic_menu_48px.svg", _("Settings"), {
 ```
 
 **Button Features**:
+
 - **Toggle Behavior**: `select($clone.osdpage == 100, 0, 100)` toggles between page and closed
 - **Focus Coordination**: Each button focuses appropriate OSD page
 - **Visual State**: Menu button shows rotation when OSD is open
@@ -763,6 +774,7 @@ iir(value, speed)
 ```
 
 **Parameters**:
+
 - `value` - Target value (typically boolean or numeric)
 - `speed` - Number of frames for transition (lower = faster)
 
@@ -810,6 +822,7 @@ scaling: [1.2 - iir($clone.osdpage > 0, 3) * 0.2,
 ```
 
 **Calculation**:
+
 - Closed state: `1.2 - 0 * 0.2 = 1.2` (120% scale)
 - Open state: `1.2 - 1 * 0.2 = 1.0` (100% scale)
 - Transition: Smooth interpolation over 3 frames
@@ -877,6 +890,7 @@ deliverEvent($parent.control, selectSubtitleTrack($self.url))
 ```
 
 **Event Flow**:
+
 1. User activates track item
 2. `deliverEvent()` sends command to control system
 3. Media system processes track selection
@@ -913,6 +927,7 @@ cloner(NODES, loader, {
 ```
 
 **Benefits**:
+
 - Automatic UI updates when settings change
 - No hardcoded settings items
 - Easy to add new settings
@@ -927,6 +942,7 @@ alpha: iir($condition, frames);
 ```
 
 **Guidelines**:
+
 - Lower frame count (3-4) = faster transition
 - Higher frame count (8-16) = smoother, slower transition
 - Typical values: 4 for quick fades, 16 for subtle effects
@@ -941,6 +957,7 @@ alpha: iir($condition, 4);
 ```
 
 **Benefits**:
+
 - Maintains layout stability
 - Smooth fade in/out
 - Better performance than adding/removing widgets
@@ -961,6 +978,7 @@ widget(slider_y, {
 ```
 
 **Features**:
+
 - Only visible when scrollable
 - Smooth fade in/out
 - Focusable for direct scrolling
@@ -1077,6 +1095,7 @@ OSD_SETTINGS_MENU($custom.data.source, _("Custom Settings"),
 ```
 
 The macro handles:
+
 - Title display
 - Navigation (back/left events)
 - Scrolling
@@ -1090,67 +1109,72 @@ The macro handles:
 **Issue: OSD doesn't appear**
 
 Possible causes and solutions:
+
 - **Check**: `$clone.osdpage` value - should be 1-4, 100, or 101
 - **Check**: Loader source paths are correct
 - **Check**: Page number exists in `translate()` function
 - **Solution**: Add debug label to display page state:
-  ```view
-  widget(label, {
-    caption: fmt("OSD Page: %d", $clone.osdpage);
-  });
-  ```
+    ```view
+    widget(label, {
+      caption: fmt("OSD Page: %d", $clone.osdpage);
+    });
+    ```
 
 **Issue: Focus not working**
 
 Possible causes and solutions:
+
 - **Check**: Widget ID matches `focus()` call exactly
 - **Check**: Widget has `focusable: true` attribute
 - **Check**: Navigation events are properly defined
 - **Solution**: Verify focus target exists:
-  ```view
-  widget(container_y, {
-    id: "osd_main";  // Must match focus("osd_main")
-    focusable: true;
-  });
-  ```
+    ```view
+    widget(container_y, {
+      id: "osd_main";  // Must match focus("osd_main")
+      focusable: true;
+    });
+    ```
 
 **Issue: Track selection not working**
 
 Possible causes and solutions:
+
 - **Check**: `deliverEvent()` target is correct (`$parent.control`)
 - **Check**: Track URL (`$self.url`) is valid
 - **Check**: Media control system is available
 - **Solution**: Add debug output:
-  ```view
-  onEvent(activate, {
-    trace("Selecting track", $self.url);
-    fireEvent(deliverEvent($parent.control, selectAudioTrack($self.url)));
-  });
-  ```
+    ```view
+    onEvent(activate, {
+      trace("Selecting track", $self.url);
+      fireEvent(deliverEvent($parent.control, selectAudioTrack($self.url)));
+    });
+    ```
 
 **Issue: Scrollbar not appearing**
 
 Possible causes and solutions:
+
 - **Check**: List has enough items to require scrolling
 - **Check**: `bind()` target matches list widget ID
 - **Check**: `canScroll()` function returns true
 - **Solution**: Force scrollbar visibility for testing:
-  ```view
-  widget(slider_y, {
-    bind("list");
-    alpha: 1;  // Force visible instead of iir(canScroll(), 16)
-  });
-  ```
+    ```view
+    widget(slider_y, {
+      bind("list");
+      alpha: 1;  // Force visible instead of iir(canScroll(), 16)
+    });
+    ```
 
 **Issue: Animations are jerky**
 
 Possible causes and solutions:
+
 - **Check**: `iir()` frame count is appropriate (4-16 typical)
 - **Check**: Not animating too many properties simultaneously
 - **Solution**: Adjust interpolation speed:
-  ```view
-  alpha: iir($condition, 8);  // Increase from 4 for smoother
-  ```
+    ```view
+    alpha: iir($condition, 8);  // Increase from 4 for smoother
+    ```
 
 ### Debugging Tips
 

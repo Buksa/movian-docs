@@ -46,6 +46,7 @@ skin-name/
 **Purpose**: The main entry point that defines the overall application structure and layout hierarchy.
 
 **Key Responsibilities**:
+
 - Set default fonts and global UI variables
 - Define application-wide event handlers
 - Create the main container hierarchy (background, pages, overlays)
@@ -71,6 +72,7 @@ universe.view
 ```
 
 **Key Patterns**:
+
 - Uses `playfield` widget for page navigation with layer-based transitions
 - Implements `cloner` widgets to dynamically load pages and popups
 - Uses conditional `loader` widgets with `autohide` for optional overlays
@@ -81,6 +83,7 @@ universe.view
 **Purpose**: Defines reusable UI components, macros, and theme-specific styling patterns. Import it in each view file that uses its macros; an import in `universe.view` does not expose macros to separately loaded page views.
 
 **Key Responsibilities**:
+
 - Define preprocessor macros for common UI patterns
 - Create reusable component templates
 - Define theme-specific styling functions
@@ -89,54 +92,54 @@ universe.view
 **Common Macro Types**:
 
 1. **Visual Effects**:
-   ```view
-   #define ListItemBevel() {
-     widget(quad, {
-       alpha: 0.1;
-       additive: true;
-     });
-   }
+    ```view
+    #define ListItemBevel() {
+      widget(quad, {
+        alpha: 0.1;
+        additive: true;
+      });
+    }
 
-   #define GridItemHighlight() {
-     widget(quad, {
-       alpha: 0.2 * isNavFocused();
-     });
-   }
-   ```
+    #define GridItemHighlight() {
+      widget(quad, {
+        alpha: 0.2 * isNavFocused();
+      });
+    }
+    ```
 
 2. **Layout Components**:
-   ```view
-   #define PageHeader(TITLE) {
-     widget(label, {
-       caption: TITLE;
-     });
-   }
+    ```view
+    #define PageHeader(TITLE) {
+      widget(label, {
+        caption: TITLE;
+      });
+    }
 
-   #define ScrollBar(TARGET) {
-     widget(slider_y, {
-       bind(TARGET);
-     });
-   }
-   ```
+    #define ScrollBar(TARGET) {
+      widget(slider_y, {
+        bind(TARGET);
+      });
+    }
+    ```
 
 3. **Interactive Elements**:
-   ```view
-   #define BackButton(ENABLED, EVENT) {
-     widget(container_z, {
-       clickable: ENABLED;
-       onEvent(activate, EVENT);
-     });
-   }
+    ```view
+    #define BackButton(ENABLED, EVENT) {
+      widget(container_z, {
+        clickable: ENABLED;
+        onEvent(activate, EVENT);
+      });
+    }
 
-   #define SearchBar(URLPREFIX, TEXT, ICON) {
-     widget(container_z, {
-       focusable: true;
-       onEvent(activate, navOpen(URLPREFIX + TEXT));
-       widget(icon, { source: ICON; });
-       widget(label, { caption: TEXT; });
-     });
-   }
-   ```
+    #define SearchBar(URLPREFIX, TEXT, ICON) {
+      widget(container_z, {
+        focusable: true;
+        onEvent(activate, navOpen(URLPREFIX + TEXT));
+        widget(icon, { source: ICON; });
+        widget(label, { caption: TEXT; });
+      });
+    }
+    ```
 
 These are shortened sketches, not the Flat code, and some draw nothing on their own. The full macros with the same names are in the Flat skin's `theme.view`.
 
@@ -147,6 +150,7 @@ Each macro parameter is referenced by its name without a `$` prefix.
 **Purpose**: Defines the application background, which can be static, dynamic, or content-aware.
 
 **Common Patterns**:
+
 - Static image backgrounds
 - Content-aware backgrounds: Flat shows the page's own background image with the `backdrop` widget
 - Animated or gradient backgrounds
@@ -157,6 +161,7 @@ Each macro parameter is referenced by its name without a `$` prefix.
 **Purpose**: Displayed while content is loading, providing visual feedback to users.
 
 **Typical Elements**:
+
 - Loading spinner or animation
 - Loading message or progress indicator
 - Branded elements (logo, colors)
@@ -221,6 +226,7 @@ pages/
 ```
 
 **Item Renderer Responsibilities**:
+
 - Display item metadata (title, description, rating)
 - Show thumbnails or icons
 - Handle focus and selection states
@@ -243,6 +249,7 @@ pages/
 Placement varies by skin and layout.
 
 **Menu Patterns**:
+
 - Expandable/collapsible navigation
 - Focus management and keyboard navigation
 - Dynamic menu item generation
@@ -266,6 +273,7 @@ Placement varies by skin and layout.
 | `common.view` | Shared popup components |
 
 **Popup Structure Pattern**:
+
 - Semi-transparent backdrop
 - Centered dialog container
 - Title and message area
@@ -288,6 +296,7 @@ playdecks/
 ```
 
 **Playdeck Responsibilities**:
+
 - Display current media information
 - Show playback controls (play, pause, skip)
 - Display progress bar and time
@@ -316,6 +325,7 @@ style(ListItem, {
 ```
 
 **Common Style Categories**:
+
 - List item styles (height, spacing, colors)
 - Grid item styles (size, padding, borders)
 - Text styles (fonts, sizes, colors)
@@ -328,6 +338,7 @@ style(ListItem, {
 **Purpose**: Temporary overlays that appear during playback or interaction.
 
 **Menus shown over video**:
+
 - Main OSD menu
 - Audio and subtitle track lists
 - Audio, video, and subtitle settings
@@ -347,6 +358,7 @@ The Old skin uses `cmdmenu/` for command menus.
 **Purpose**: Typography assets for the skin.
 
 **Common Pattern**:
+
 - Include multiple weights (Regular, Bold, Light)
 - Use TrueType (.ttf) or OpenType (.otf) formats
 - Organize by font family
@@ -369,12 +381,14 @@ setDefaultFont("skin://fonts/RobotoCondensed-Regular.ttf");
 **Purpose**: Bitmap graphics used in the skin.
 
 **Common Asset Types**:
+
 - Background images
 - Texture overlays
 - Borders and decorative elements
 - Fallback images (e.g., "sad panda" for errors)
 
 **Format Recommendations**:
+
 - PNG for transparency and UI elements
 - JPG for photographs and backgrounds
 - Keep file sizes reasonable for performance
@@ -384,10 +398,12 @@ setDefaultFont("skin://fonts/RobotoCondensed-Regular.ttf");
 **Purpose**: Icons for UI elements, buttons, and content types.
 
 **Format Recommendations**:
+
 - **SVG** (preferred): Scalable, resolution-independent
 - **PNG**: For raster icons, provide multiple sizes if needed
 
 **Organization Pattern**:
+
 - Use consistent naming conventions
 - Group by function or category
 - Include standard icon sizes (24px, 48px)
@@ -428,6 +444,7 @@ widget(icon, {
 **Design Philosophy**: Modern, clean, component-based architecture
 
 **Key Features**:
+
 - Modular component system with reusable macros
 - Separate style definitions for maintainability
 - Integrated navigation with sidebars
@@ -436,6 +453,7 @@ widget(icon, {
 - Transparency effects
 
 **File Organization**:
+
 - Clear separation of concerns
 - Dedicated directories for each component type
 - Centralized style management
@@ -447,6 +465,7 @@ widget(icon, {
 **Design Philosophy**: Traditional, explicit, self-contained pages
 
 **Key Features**:
+
 - Self-contained page implementations
 - Explicit styling within pages
 - Command menu system
@@ -454,6 +473,7 @@ widget(icon, {
 - Simpler component hierarchy
 
 **File Organization**:
+
 - Page-centric structure
 - Item renderers within page directories
 - Less abstraction, more direct implementation
@@ -625,6 +645,7 @@ Movian's skin system provides a flexible and powerful way to customize the entir
 The evolution from the `old` skin to the `flat` skin demonstrates a move toward more modular, component-based architecture that improves maintainability and enables more sophisticated visual designs.
 
 **Key Takeaways**:
+
 - Skins are self-contained directories with a standard structure
 - `universe.view` is the entry point that defines the overall UI hierarchy
 - `theme.view` provides reusable macros and components
@@ -634,6 +655,7 @@ The evolution from the `old` skin to the `flat` skin demonstrates a move toward 
 - Proper organization improves maintainability and performance
 
 **Next Steps**:
+
 - Explore [Theme Variables and Customization](theme-variables.md)
 - Learn about [Creating Custom Skins](creating-skins.md)
 - Study [View File Syntax Reference](../view-files/syntax-reference.md)

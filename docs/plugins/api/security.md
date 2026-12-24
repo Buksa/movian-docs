@@ -5,6 +5,7 @@ Security best practices for Movian plugin development.
 ## Overview
 
 Security considerations include:
+
 - Input validation
 - XSS prevention
 - Secure data storage

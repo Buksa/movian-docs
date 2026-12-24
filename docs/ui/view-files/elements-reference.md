@@ -18,11 +18,13 @@ Widgets that contain and layout other widgets.
 **Purpose**: Horizontal container that layouts children left-to-right
 
 **Layout Behavior**:
+
 - Children arranged horizontally
 - Respects child width constraints
 - Distributes space based on weight
 
 **Common Attributes**:
+
 - `spacing` - Space between children
 - `align` - Horizontal placement of children when they do not fill the width
 - `padding` - Internal padding
@@ -41,11 +43,13 @@ widget(container_x, { spacing: 10;
 **Purpose**: Vertical container that layouts children top-to-bottom
 
 **Layout Behavior**:
+
 - Children arranged vertically
 - Respects child height constraints
 - Distributes space based on weight
 
 **Common Attributes**:
+
 - `spacing` - Space between children
 - `align` - Vertical placement of children when they do not fill the height
 - `padding` - Internal padding
@@ -64,11 +68,13 @@ widget(container_y, { spacing: 5;
 **Purpose**: Z-axis container that stacks children in depth
 
 **Layout Behavior**:
+
 - Children stacked on Z-axis
 - All children occupy same 2D space
 - Useful for overlays and layers
 
 **Common Attributes**:
+
 - `alpha` - Transparency for blending (generic attribute)
 
 **Example**:
@@ -88,11 +94,13 @@ Scrollable containers for dynamic content.
 **Purpose**: Horizontal scrollable list
 
 **Layout Behavior**:
+
 - Children arranged horizontally
 - Scrollable when content exceeds width
 - Supports focus navigation
 
 **Common Attributes**:
+
 - `spacing` - Space between items
 - `padding` - Internal padding
 - `scrollThresholdTop` / `scrollThresholdBottom` - Scroll trigger distances
@@ -112,11 +120,13 @@ widget(list_x, {
 **Purpose**: Vertical scrollable list
 
 **Layout Behavior**:
+
 - Children arranged vertically
 - Scrollable when content exceeds height
 - Supports focus navigation
 
 **Common Attributes**:
+
 - `spacing` - Space between items
 - `padding` - Internal padding
 - `scrollThresholdTop` / `scrollThresholdBottom` - Scroll trigger distances
@@ -140,12 +150,14 @@ Widgets that display content.
 **Purpose**: Display text content
 
 **Features**:
+
 - Text rendering with font support
 - Multi-line text with wrapping
 - Rich text support (single-quoted strings)
 - Text styling (bold, italic, outline)
 
 **Common Attributes**:
+
 - `caption` - Text to display
 - `font` - Font file path or URL
 - `size` - Font size
@@ -172,6 +184,7 @@ widget(label, {
 **Purpose**: Display images
 
 **Features**:
+
 - Image loading from various sources
 - Scaling and aspect ratio control
 - Border effects
@@ -179,6 +192,7 @@ widget(label, {
 - May contain a child widget
 
 **Common Attributes**:
+
 - `source` - Image URL/path
 - `color` - Tint color
 - `saturation` - Washes the image toward white (0 = unchanged, 1 = white)
@@ -201,10 +215,12 @@ widget(image, {
 **Purpose**: Render colored rectangle
 
 **Features**:
+
 - Simple colored quad
 - Useful for backgrounds and separators
 
 **Common Attributes**:
+
 - `color` - Fill color
 - `alpha` - Transparency
 
@@ -223,6 +239,7 @@ widget(quad, {
 **Purpose**: Gradient bar.
 
 **Attributes**:
+
 - `color1` - Start color
 - `color2` - End color
 - `fill` - Filled fraction
@@ -241,11 +258,13 @@ widget(bar, {
 **Purpose**: Video playback widget
 
 **Features**:
+
 - Video rendering
 - Audio control
 - Playback state management
 
 **Common Attributes**:
+
 - `source` - Video URL
 - `primary` - Primary video flag
 - `noAudio` - Disable audio
@@ -270,11 +289,13 @@ Widgets for dynamic content loading and generation.
 **Purpose**: Dynamically load view files at runtime
 
 **Features**:
+
 - Load a view from a source URL or property
 - Pass `args` into the loaded view as `$args`
 - Use `alt` as a fallback source
 
 **Common Attributes**:
+
 - `source` - View file URL to load
 - `alt` - Alternative/fallback URL
 - `args` - Arguments passed as `$args`
@@ -303,6 +324,7 @@ widget(loader, {
 The second argument names the widget class to clone; the third argument is the cloned template block.
 
 **Features**:
+
 - Dynamic widget generation
 - Data binding with `$self`
 - Pagination support
@@ -323,6 +345,7 @@ widget(list_y, {
 ```
 
 **Context Variables**:
+
 - `$self` - Current item
 - `$clone` - Scratch properties private to the clone; use `cloneIndex()` to read its zero-based index.
 
@@ -390,12 +413,14 @@ widget(array, {
 **Purpose**: Select one child view at a time.
 
 **Features**:
+
 - Children can be selected through navigation
 - Optional transitions when switching children
 - `effect` selects the transition type
 - `time` sets the transition duration
 
 **Common Attributes**:
+
 - `effect` - Transition effect
 - `time` - Transition duration
 
@@ -507,6 +532,7 @@ Attribute names are parsed globally, but each widget class decides which setters
 Containers can contain nested widgets. `image` and `backdrop` can also contain a child widget.
 
 **Dynamic Widgets** (loader, cloner):
+
 - Manage child lifecycle
 - Create/destroy children dynamically
 
@@ -681,6 +707,7 @@ GLW_REGISTER_CLASS(glw_mywidget);
 Widget names are declared in core C source, typically in `src/ui/glw/glw_*.c`, and registered with `GLW_REGISTER_CLASS()`. The table below lists specialized names alongside the common classes and aliases.
 
 **Runtime**:
+
 - Widgets registered at startup
 - Available in all view files
 - No explicit import needed

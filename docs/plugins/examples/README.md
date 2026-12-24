@@ -37,6 +37,7 @@ The sample videos are short public trailers from media.w3.org. The same file is 
 Minimal plugin demonstrating basic concepts including service registration and simple page routing.
 
 **Key Concepts**:
+
 - Service creation
 - Basic page routing
 - Plugin structure
@@ -45,6 +46,7 @@ Minimal plugin demonstrating basic concepts including service registration and s
 Media source integration showing how to fetch and display content from external sources.
 
 **Key Concepts**:
+
 - HTTP requests
 - Content parsing
 - Media item creation
@@ -54,6 +56,7 @@ Media source integration showing how to fetch and display content from external 
 Search functionality implementation with query handling and result display.
 
 **Key Concepts**:
+
 - Search provider registration
 - Query processing
 - Result formatting
@@ -63,6 +66,7 @@ Search functionality implementation with query handling and result display.
 Settings and preferences management for user-configurable plugins.
 
 **Key Concepts**:
+
 - Settings creation
 - User preferences
 - Configuration persistence
@@ -72,6 +76,7 @@ Settings and preferences management for user-configurable plugins.
 Custom interface elements and advanced UI patterns.
 
 **Key Concepts**:
+
 - Custom UI components
 - Advanced page layouts
 - User interaction

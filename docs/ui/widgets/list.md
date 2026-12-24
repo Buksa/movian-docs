@@ -18,6 +18,7 @@ Movian provides two list widget types for different scroll directions:
 Vertical scrolling list that arranges items top to bottom.
 
 **Properties:**
+
 - **spacing**: Gap between list items (pixels)
 - **padding**: Internal padding [left, top, right, bottom]
 - **scrollThresholdTop**: Top scroll trigger distance
@@ -44,6 +45,7 @@ widget(list_y, {
 Horizontal scrolling list that arranges items left to right.
 
 **Properties:**
+
 - Same as list_y
 - Scrolls horizontally instead of vertically
 
@@ -169,6 +171,7 @@ widget(list_y, {
 ```
 
 **Behavior:**
+
 1. User navigates to an item.
 2. If it is outside the threshold, the list scrolls.
 3. The scroll position moves toward the new target.
@@ -179,6 +182,7 @@ widget(list_y, {
 ### Scroll Position
 
 Lists maintain scroll position state:
+
 - `target_pos` - Target scroll position
 - `filtered_pos` - Smoothed current position
 - `rounded_pos` - Pixel-aligned position
@@ -238,11 +242,13 @@ widget(list_y, {
 Lists handle directional navigation:
 
 **list_y:**
+
 - Up/Down
 - Page Up/Page Down
 - Top/Bottom actions
 
 **list_x:**
+
 - Left/Right
 
 **Source:** `glw_navigate_vertical`, `glw_navigate_horizontal`
@@ -276,6 +282,7 @@ widget(list_y, {
 ```
 
 **Behavior:**
+
 - Items outside the viewport are marked clipped
 - Clipped items are not drawn
 
@@ -320,6 +327,7 @@ widget(list_y, {
 ```
 
 **Behavior:**
+
 - Items with height constraints use those dimensions
 - Items without height constraints use the list's default sizing
 - The list positions items using their available constraints
@@ -430,6 +438,7 @@ widget(list_y, {
 ```
 
 **Behavior:**
+
 - Drag/pointer input can scroll the list
 - Scroll motion has momentum
 

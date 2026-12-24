@@ -424,6 +424,7 @@ make "$PWD/build.linux/movian.bundle"
 ---
 
 **Source References:**
+
 - `configure` - Main configuration entry point
 - `support/configure.inc` - Common configuration functions  
 - `Makefile` - Build rules and targets

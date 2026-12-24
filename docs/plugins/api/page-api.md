@@ -23,6 +23,7 @@ new page.Route(pattern, handler);
 ```
 
 **Parameters:**
+
 - `pattern` (string): regular expression anchored at the start; add `$` for a full-URL match. Registering the same pattern twice throws.
 - `handler` (function): Function called when route is accessed
 
@@ -80,6 +81,7 @@ page.type = "image";      // Image viewer
 ```
 
 **Valid Types:**
+
 - `"directory"` - Item list/grid
 - `"video"` - Video playback
 - `"audio"` - No page view is bundled in the flat skin
@@ -117,6 +119,7 @@ page.metadata.logo = Plugin.path + "logo.png";
 ```
 
 **Metadata Properties:**
+
 - `title` (string): Page title
 - `icon` (string): Page icon URL
 - `background` (string): Background image URL
@@ -142,11 +145,13 @@ page.appendItem(url, type, metadata);
 ```
 
 **Parameters:**
+
 - `url` (string): Item URL/route
 - `type` (string): Item type
 - `metadata` (object): Item metadata
 
 **Item Types:**
+
 - `"video"` - Video item
 - `"audio"` - Audio item
 - `"directory"` - Subdirectory
@@ -189,6 +194,7 @@ page.appendAction(title, func, subtype);
 ```
 
 **Parameters:**
+
 - `title` (string): Button text
 - `func` (function): Called on activation
 - `subtype` (string, optional): Action discriminator

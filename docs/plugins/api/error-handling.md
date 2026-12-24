@@ -9,6 +9,7 @@ The examples are API v2 fragments: `page` is a route handler's Page object, `htt
 `http.request(url)` is synchronous when no callback is passed: it returns a response object or throws on an invalid URL or failed request. An invalid URL throws in both modes. In callback mode, the first argument is an error message string on failure and `response` is `null`; on success the error argument is `null`. With `noFail: true`, an HTTP-status error is delivered as success after a status arrives, even if a later body read fails; `response.bytes` can then be `undefined`. Without a callback, `noFail` can still throw when the error response has no body.
 
 Proper error handling ensures:
+
 - Graceful degradation
 - User-friendly error messages
 - Debugging information

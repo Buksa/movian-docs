@@ -207,9 +207,9 @@ Deployment is triggered by:
 1. Navigate to **Actions** tab in your repository
 2. View **Deploy Documentation to GitHub Pages** workflow
 3. Check status of recent runs:
-   - ✅ Green checkmark: Successful deployment
-   - ❌ Red X: Failed deployment
-   - 🟡 Yellow circle: In progress
+    - ✅ Green checkmark: Successful deployment
+    - ❌ Red X: Failed deployment
+    - 🟡 Yellow circle: In progress
 
 #### Deployment Logs
 
@@ -461,6 +461,7 @@ curl -o /dev/null -sS -w 'Total: %{time_total}s\n' https://buksa.github.io/movia
 #### Issue: Build Fails
 
 **Symptoms:**
+
 - GitHub Actions shows red X
 - Error in build logs
 
@@ -478,6 +479,7 @@ If the failure is in a page example, check the example against its stated source
 #### Issue: Site Not Updating
 
 **Symptoms:**
+
 - Deployment succeeds but changes not visible
 - Old content still showing
 
@@ -502,6 +504,7 @@ If the latest intended run has a failed deploy job, inspect that job before disp
 #### Issue: 404 Errors
 
 **Symptoms:**
+
 - Some pages return 404
 - Links broken after deployment
 
@@ -530,6 +533,7 @@ Compare the missing page path against the navigation and links in `mkdocs.yml`, 
 #### Issue: Search Not Working
 
 **Symptoms:**
+
 - Search returns no results
 - Search index not loading
 
@@ -556,6 +560,7 @@ Confirm the public search index responds at `https://buksa.github.io/movian-docs
 #### Issue: Mermaid Diagrams Not Rendering
 
 **Symptoms:**
+
 - Diagrams show as code blocks
 - Mermaid syntax not processed
 
@@ -584,6 +589,7 @@ The local build confirms that MkDocs processes the configured `mermaid` fence; i
 #### Issue: Slow Build Times
 
 **Symptoms:**
+
 - Build takes several minutes
 - GitHub Actions timeout
 
@@ -612,14 +618,16 @@ The workflow caches pip dependencies. A slow local preview and a slow Actions bu
 1. Identify the bad change and the last known-good state with `git log --oneline`.
 2. Create a short-lived branch for the correction.
 3. Revert the bad commit on that branch:
-   ```bash
-   git revert <commit-hash>
-   ```
+    ```bash
+    git revert <commit-hash>
+    ```
+
 4. Run `make test` and resolve any conflicts or validation failures.
 5. Push the branch and open a pull request:
-   ```bash
-   git push -u origin revert-bad-change
-   ```
+    ```bash
+    git push -u origin revert-bad-change
+    ```
+
 6. After review and merge to `master`, the Pages workflow deploys the reverted content.
 
 #### Rollback to Previous Tag

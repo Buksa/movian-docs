@@ -30,6 +30,7 @@ content-provider/
 ## Use Cases
 
 This template is perfect for:
+
 - Video streaming services
 - Podcast aggregators
 - Music libraries
@@ -40,28 +41,28 @@ This template is perfect for:
 ## Quick Start
 
 1. **Copy template**:
-   ```bash
-   cp -r content-provider/ ~/my-content-plugin/
-   ```
+    ```bash
+    cp -r content-provider/ ~/my-content-plugin/
+    ```
 
 2. **Configure API**:
-   Edit `api.js` with your API endpoint:
-   ```javascript
-   var API_BASE = "https://api.example.com/v1";
-   ```
+    Edit `api.js` with your API endpoint:
+    ```javascript
+    var API_BASE = "https://api.example.com/v1";
+    ```
 
 3. **Update plugin.json**:
-   - Change the plugin ID, title, synopsis, and other manifest details.
-   - Settings are created in `main.js`, not declared in `plugin.json`.
+    - Change the plugin ID, title, synopsis, and other manifest details.
+    - Settings are created in `main.js`, not declared in `plugin.json`.
 
 4. **Implement parser**:
-   Edit `parser.js` to parse your API responses
+    Edit `parser.js` to parse your API responses
 
 5. **Test**:
-   ```bash
-   movian -p ~/my-content-plugin
-   ```
-   The service appears on the home screen; press Shift+F5 after editing.
+    ```bash
+    movian -p ~/my-content-plugin
+    ```
+    The service appears on the home screen; press Shift+F5 after editing.
 
 ## Configuration
 
@@ -258,26 +259,26 @@ function safeRequest(url) {
 ## Testing
 
 1. **Test API connection**:
-   ```javascript
-   console.log("Testing API...");
-   var response = http.request(API_BASE + "/test");
-   console.log("Status:", response.statuscode);
-   ```
+    ```javascript
+    console.log("Testing API...");
+    var response = http.request(API_BASE + "/test");
+    console.log("Status:", response.statuscode);
+    ```
 
 2. **Validate JSON**:
-   ```javascript
-   try {
-     var data = JSON.parse(response.toString());
-     console.log("Valid JSON, items:", data.length);
-   } catch(e) {
-     console.error("Invalid JSON:", e.message);
-   }
-   ```
+    ```javascript
+    try {
+      var data = JSON.parse(response.toString());
+      console.log("Valid JSON, items:", data.length);
+    } catch(e) {
+      console.error("Invalid JSON:", e.message);
+    }
+    ```
 
 3. **Check item rendering**:
-   - Open plugin in Movian
-   - Verify items appear correctly
-   - Test navigation and playback
+    - Open plugin in Movian
+    - Verify items appear correctly
+    - Test navigation and playback
 
 ## Performance Tips
 
@@ -290,16 +291,19 @@ function safeRequest(url) {
 ## Troubleshooting
 
 **No items appear:**
+
 - Check API response format
 - Verify parsing logic
 - Check console logs
 
 **Slow loading:**
+
 - Implement caching
 - Reduce items per page
 - Optimize API requests
 
 **Playback fails:**
+
 - Verify video URL format
 - Check mimetype
 - Test URL in browser

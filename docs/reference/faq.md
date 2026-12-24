@@ -32,6 +32,7 @@ Movian is a cross-platform media player with a powerful plugin system and custom
 - **Network protocols**: HTTP, HTTPS, WebSocket, and more
 
 **Key Features**:
+
 - GLW rendering through the graphics backend selected by the build
 - SQLite database for persistent storage
 - Built-in HTTP client and HTML parser
@@ -45,20 +46,24 @@ Player comparisons depend on the device, enabled codecs, and use case.
 ### What programming languages do I need to know?
 
 **For Plugin Development**:
+
 - **JavaScript (ES5)**: Primary language for plugins
 - **JSON**: Plugin manifests and configuration
 - **HTML/XML**: Content parsing (optional)
 
 **For UI Customization**:
+
 - **View file syntax**: JavaScript-like declarative UI language
 - **GLW attributes**: Understanding of layout, styling, and positioning in view files
 
 **For Core Development**:
+
 - **C**: Core application and native modules
 - **OpenGL**: Graphics rendering (advanced)
 - **Platform APIs**: System programming for supported platforms
 
 **Learning Path**:
+
 - Beginners: Start with JavaScript plugins
 - Intermediate: Add custom view files and UI
 - Advanced: Contribute to C/C++ core
@@ -67,15 +72,18 @@ Player comparisons depend on the device, enabled codecs, and use case.
 ### Where can I get help?
 
 **Official Resources**:
+
 - **Documentation**: This documentation site (you're here!)
 - **Source Code**: https://github.com/andoma/movian
 - **Issue Tracker**: GitHub Issues for bug reports
 
 **Community Resources**:
+
 - **Plugin Examples**: Study existing plugins in the repository
 - **Source Analysis**: Read the Movian source code
 
 **Best Practices for Getting Help**:
+
 1. Check this FAQ and [Troubleshooting Guide](troubleshooting.md) first
 2. Search existing GitHub issues
 3. Provide minimal reproducible examples
@@ -92,16 +100,17 @@ Player comparisons depend on the device, enabled codecs, and use case.
 
 1. **Install Movian**: Follow the [Installation Guide](../installation/README.md)
 2. **Choose Your Focus**:
-   - **Plugins**: Read [Plugin Architecture](../plugins/architecture.md)
-   - **UI/Themes**: Read [View Files Syntax](../ui/view-files/syntax-reference.md)
-   - **Core**: Read [Architecture Overview](../architecture/overview.md)
+    - **Plugins**: Read [Plugin Architecture](../plugins/architecture.md)
+    - **UI/Themes**: Read [View Files Syntax](../ui/view-files/syntax-reference.md)
+    - **Core**: Read [Architecture Overview](../architecture/overview.md)
 3. **Study Examples**:
-   - Plugin: [Hello World Example](../plugins/examples/hello-world/README.md)
-   - UI: [Basic Layout Example](../ui/examples/basic-layout.view)
+    - Plugin: [Hello World Example](../plugins/examples/hello-world/README.md)
+    - UI: [Basic Layout Example](../ui/examples/basic-layout.view)
 4. **Build Something**: Start with a simple plugin or view file
 5. **Test and Iterate**: Use Movian's built-in debugging tools
 
 **Recommended First Projects**:
+
 - Simple content provider plugin (RSS feed reader)
 - Custom page layout for existing plugin
 - Theme color customization
@@ -175,18 +184,21 @@ When the route is added to the main menu, pass the same `route` string to `servi
 **No!** Plugins are JavaScript files that run in Movian's runtime.
 
 **Development Workflow**:
+
 1. Write JavaScript plugin code
 2. Start `movian -p /path/to/my-plugin`
 3. After a change, restart or reload the plugin
 4. Test and debug
 
 **When You DO Need to Compile**:
+
 - Modifying core C/C++ code
 - Adding new native APIs
 - Platform-specific features
 - Performance-critical operations
 
 **Plugin Development is Interpreted**:
+
 - No compilation step
 - Fast iteration cycle
 - Easy debugging with console.log()
@@ -223,6 +235,7 @@ plugins/
 **ECMAScript 5 (ES5)** is the primary supported version.
 
 **Supported Features**:
+
 - ✅ Functions, objects, arrays
 - ✅ Closures and callbacks
 - ✅ JSON parsing
@@ -231,6 +244,7 @@ plugins/
 - ✅ setTimeout/setInterval
 
 **NOT Supported**:
+
 - ❌ ES6+ features (arrow functions, classes, `let`; `const` is accepted but not block-scoped, so write `var`)
 - ❌ async/await
 - ❌ Promises (use callbacks instead)
@@ -299,6 +313,7 @@ console.log("Body:", response.toString());
 ```
 
 **Common Debug Patterns**:
+
 - Add logging at function entry/exit
 - Log API responses before parsing
 - Validate data types before operations
@@ -393,6 +408,7 @@ function getData(url) {
 ```
 
 **Best Practices**:
+
 - Always set User-Agent header
 - Use a callback for asynchronous requests; a request without a callback blocks the plugin's JavaScript context
 - `cacheTime`, when set, is a number of seconds
@@ -445,6 +461,7 @@ console.log(data.results[0].title);
 The HTTP body is read with `response.toString()`. `html.parse()` returns a document with `root`; its `getElementByClassName()` method returns an array of nodes. `xml.parse()` exposes element names as properties, and `filterNodes()` selects repeated child nodes.
 
 **Parsing Tips**:
+
 - Use `JSON.parse()` for JSON responses.
 - For HTML, use `movian/html` and its class or tag lookup methods.
 - For XML, access elements by name and use `filterNodes()` for repeated children.
@@ -498,6 +515,7 @@ group.createBool('enableCache', 'Enable Cache', true, function(v) {
 ```
 
 **Storage Comparison**:
+
 - **store**: Simple key-value data persisted by plugin key
 - **movian/sqlite**: Relational data and queries
 - **settings**: User-configurable preferences
@@ -639,6 +657,7 @@ The example URL is a placeholder; replace it with a media URL that the player ca
 **View files** are declarative UI definitions using a JavaScript-like syntax. They define the visual layout and behavior of Movian's interface.
 
 **Key Concepts**:
+
 - **Widgets**: UI components (containers, labels, images, etc.)
 - **Properties**: Widget attributes (width, color, alignment, etc.)
 - **Expressions**: Dynamic values using variables and functions
@@ -663,6 +682,7 @@ widget(container_x, {
 ```
 
 **View files are NOT**:
+
 - XML (despite similar appearance)
 - HTML (different rendering model)
 - CSS (though concepts are similar)
@@ -727,6 +747,7 @@ A `loader` widget displays the view named by its `source` attribute. Use `skin:/
 ### What's the difference between #import and #include?
 
 **#import** (recommended):
+
 - Loads file only once (like C++ #pragma once)
 - Prevents circular dependencies
 - Used for shared macros and definitions
@@ -738,6 +759,7 @@ A `loader` widget displays the view named by its `source` attribute. Use `skin:/
 ```
 
 **#include** (legacy):
+
 - Loads file every time
 - Can cause circular dependency issues
 - Used for inline content
@@ -749,6 +771,7 @@ A `loader` widget displays the view named by its `source` attribute. Use `skin:/
 ```
 
 **Best Practices**:
+
 - Use `#import` for macro definitions and shared code
 - Use `#include` only when you need multiple copies
 - Prefer `#import` in modern skins
@@ -799,6 +822,7 @@ widget(container_z, {
 ```
 
 **Variable Scope**:
+
 - `$ui.*` - Global UI state
 - `$nav.*` - Navigation state
 - `$core.*` - Core system state
@@ -833,6 +857,7 @@ widget(container_x, {
 ```
 
 **Common Events**:
+
 - `activate` - Enter key or click
 - `back` - Back button
 - `menu` - Menu button
@@ -897,6 +922,7 @@ widget(displacement, {
 ```
 
 **iir() Parameters**:
+
 - First argument: Target value
 - Second argument: Speed (higher = slower)
 - Optional third: spring mode - jumps up immediately, eases down
@@ -926,6 +952,7 @@ widget(displacement, {
 ```
 
 **Animation Best Practices**:
+
 - `iir(value, divisor)` uses the divisor to control smoothing; a larger divisor is slower.
 - The optional third argument enables spring mode: rises immediately and eases down.
 - Keep animated expressions tied to values that change with the UI.
@@ -974,6 +1001,7 @@ make clean && make -j$(nproc)
 ```
 
 **Factors Affecting Build Time**:
+
 - CPU cores (more = faster)
 - Disk speed (SSD vs HDD)
 - Available RAM
@@ -1062,6 +1090,7 @@ make -j$(nproc)
 ```
 
 **Cross-Compilation Tips**:
+
 - Use dedicated build machine
 - Install target SDK/toolchain first
 - Test on actual hardware
@@ -1158,8 +1187,8 @@ strip build.rpi/movian
 **Runtime Optimizations**:
 
 1. **Use a build suited to the target**:
-   - Set `--optlevel` to choose a compiler optimization level.
-   - The available configure options depend on the selected platform.
+    - Set `--optlevel` to choose a compiler optimization level.
+    - The available configure options depend on the selected platform.
 2. **Run without a desktop environment** (when appropriate):
 ```bash
 sudo systemctl set-default multi-user.target
@@ -1168,6 +1197,7 @@ sudo systemctl set-default multi-user.target
 
 
 **Runtime Considerations**:
+
 - Choose media that the available decoder supports.
 - Keep plugin and view complexity appropriate for the device.
 
@@ -1290,6 +1320,7 @@ widget(container_x, {
 ```
 
 **Performance Monitoring**:
+
 - Open the system info overlay (Sysinfo event) to see the frame rate
 - Profile on target hardware
 - Test with large datasets
@@ -1398,26 +1429,27 @@ graph TB
 **Key Components**:
 
 1. **Plugin Loader** (`src/plugins.c`):
-   - Scans plugin directories
-   - Validates manifests
-   - Manages plugin lifecycle
+    - Scans plugin directories
+    - Validates manifests
+    - Manages plugin lifecycle
 
 2. **ECMAScript Runtime** (`src/ecmascript/`):
-   - Duktape JavaScript engine
-   - Native module bindings
-   - Sandboxed execution
+    - Duktape JavaScript engine
+    - Native module bindings
+    - Sandboxed execution
 
 3. **Service Registry** (`src/service.c`):
-   - Registers plugin services
-   - Routes navigation requests
-   - Manages plugin pages
+    - Registers plugin services
+    - Routes navigation requests
+    - Manages plugin pages
 
 4. **Property System** (`src/prop/prop_core.c`):
-   - Reactive data binding
-   - UI updates
-   - State management
+    - Reactive data binding
+    - UI updates
+    - State management
 
 **Access Restrictions**:
+
 - The file API refuses paths outside the allowed locations.
 - Plugin code can make HTTP requests through the HTTP API.
 - File path restrictions do not isolate plugins from network access.
@@ -1486,6 +1518,7 @@ $global
 A page view reads page data through `$self.model`; an item created by a cloner exposes its fields through `$self`. `$view` is the local root for values owned by the current view. These scopes let a view bind to the model without creating parallel JavaScript variables.
 
 **Property values and subscriptions**:
+
 - Assigning a value to a property updates that property.
 - `prop.subscribeValue()` calls its callback when the observed value changes.
 - Pass `{ autoDestroy: true }` when a page-owned subscription should be released automatically.
@@ -1530,23 +1563,23 @@ graph LR
 **Pipeline Stages**:
 
 1. **Parsing** (`glw_view_parser.c`):
-   - Read view file syntax
-   - Build widget tree
-   - Resolve expressions
+    - Read view file syntax
+    - Build widget tree
+    - Resolve expressions
 
 2. **Layout** (each widget's `gc_layout`):
-   - Calculate widget positions
-   - Apply constraints
-   - Handle alignment
+    - Calculate widget positions
+    - Apply constraints
+    - Handle alignment
 
 3. **Rendering** (`glw_renderer.c`):
-   - Generate OpenGL commands
-   - Apply transformations
-   - Render textures
+    - Generate OpenGL commands
+    - Apply transformations
+    - Render textures
 
 4. **Textures** (`glw_texture_loader.c`):
-   - Load texture resources
-   - Pass textures to the rendering backend
+    - Load texture resources
+    - Pass textures to the rendering backend
 
 **Rendering backends** include OpenGL, OpenGL ES, RSX (PlayStation 3), and GX (Wii); see the `glw_backend_*` options in `support/configure.inc`.
 
@@ -1586,27 +1619,28 @@ graph TB
 **Key Components**:
 
 1. **Backends** (`src/backend/`):
-   - Protocol handlers (HTTP, file, etc.)
-   - Stream management
-   - Buffering
+    - Protocol handlers (HTTP, file, etc.)
+    - Stream management
+    - Buffering
 
 2. **Demuxers** (FFmpeg):
-   - Container parsing (MP4, MKV, etc.)
-   - Stream extraction
-   - Metadata reading
+    - Container parsing (MP4, MKV, etc.)
+    - Stream extraction
+    - Metadata reading
 
 3. **Decoders**:
-   - Software: FFmpeg codecs
-   - Platform-specific decoders are selected by the build and runtime.
+    - Software: FFmpeg codecs
+    - Platform-specific decoders are selected by the build and runtime.
 
 4. **Renderers**:
-   - Video: OpenGL textures
-   - Audio: ALSA, PulseAudio, CoreAudio
-   - Subtitles: GLW text rendering
+    - Video: OpenGL textures
+    - Audio: ALSA, PulseAudio, CoreAudio
+    - Subtitles: GLW text rendering
 
 Supported containers, codecs, and subtitle formats depend on the FFmpeg/libav configuration used by the build.
 
 **Hardware Acceleration**:
+
 - Linux: VDPAU
 - macOS: VideoToolbox (`src/video/vtb.c`)
 - Android: `src/arch/android/android_video_codec.c`
@@ -1633,29 +1667,29 @@ The video page must provide a `videoparams:` source with at least one usable URL
 **Ways to Contribute**:
 
 1. **Plugin Development**:
-   - Create new content provider plugins
-   - Share on GitHub
-   - Submit to plugin repository
+    - Create new content provider plugins
+    - Share on GitHub
+    - Submit to plugin repository
 
 2. **Skin/Theme Creation**:
-   - Design custom skins
-   - Share with community
-   - Document your approach
+    - Design custom skins
+    - Share with community
+    - Document your approach
 
 3. **Documentation**:
-   - Improve existing docs
-   - Add examples
-   - Fix errors
+    - Improve existing docs
+    - Add examples
+    - Fix errors
 
 4. **Core Development**:
-   - Fix bugs
-   - Add features
-   - Optimize performance
+    - Fix bugs
+    - Add features
+    - Optimize performance
 
 5. **Testing**:
-   - Report bugs
-   - Test on different platforms
-   - Verify fixes
+    - Report bugs
+    - Test on different platforms
+    - Verify fixes
 
 **Contribution Process**:
 
@@ -1675,12 +1709,13 @@ git commit -m "Add feature X"
 ```
 
 3. **Submit Pull Request**:
-   - Push to your fork
-   - Create PR on GitHub
-   - Describe changes clearly
-   - Reference related issues
+    - Push to your fork
+    - Create PR on GitHub
+    - Describe changes clearly
+    - Reference related issues
 
 **Contribution Guidelines**:
+
 - Follow existing code style
 - Add tests for new features
 - Update documentation
@@ -1688,6 +1723,7 @@ git commit -m "Add feature X"
 - Be responsive to feedback
 
 **Getting Started**:
+
 - Check "good first issue" labels
 - Ask questions in discussions
 - Read architecture documentation

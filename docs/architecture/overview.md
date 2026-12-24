@@ -37,12 +37,14 @@ graph TB
 ### 1. Application Foundation
 
 **Main Entry Point** (`src/main.c`)
+
 - Application startup and shutdown coordination
 - Command-line argument parsing
 - Global configuration management
 - Initialization group orchestration
 
 **Property System** (`src/prop/`)
+
 - Hierarchical data model for application state
 - Event-driven property updates
 - Data binding between components
@@ -51,12 +53,14 @@ graph TB
 ### 2. Service Architecture
 
 **Service Registry** (`src/service.c`)
+
 - Central registry for all application services
 - Service discovery and management
 - Status tracking and health monitoring
 - Integration with settings system
 
 **Navigation System** (`src/navigator.c`)
+
 - Page lifecycle management
 - History stack and navigation flow
 - URL routing and backend integration
@@ -65,12 +69,14 @@ graph TB
 ### 3. Plugin System
 
 **Plugin Manager** (`src/plugins.c`)
+
 - Plugin discovery and loading from ZIP packages or development directories
 - Repository management and updates
 - Version checking (minimum Movian version from `showtimeVersion`)
 - Auto-installation based on content detection
 
 **ECMAScript Runtime** (`src/ecmascript/`)
+
 - JavaScript execution environment for plugins
 - Native API bindings (HTTP, storage, UI)
 - Security sandboxing and access control
@@ -79,12 +85,14 @@ graph TB
 ### 4. User Interface
 
 **GLW Rendering Engine** (`src/ui/glw/`)
+
 - Custom OpenGL-based widget system
 - View file parsing and compilation
 - Layout engine and event handling
 - Animation and transition system
 
 **Skin System** (`glwskins/`)
+
 - Theme and appearance management
 - View file inheritance and preprocessing
 - Device-specific adaptations
@@ -93,6 +101,7 @@ graph TB
 ### 5. Media Engine
 
 **Backend System** (`src/backend/`)
+
 - Pluggable content handlers
 - Protocol and format support
 - Content metadata extraction

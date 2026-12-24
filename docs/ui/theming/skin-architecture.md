@@ -106,12 +106,14 @@ widget(loader, {
 ```
 
 **Characteristics**:
+
 - Component loaded immediately when parent is created
 - No conditional logic
 - Used for essential, always-visible components
 - Examples: background
 
 **Use Cases**:
+
 - Background layers
 - Essential UI scaffolding
 
@@ -128,12 +130,14 @@ widget(loader, {
 ```
 
 **Characteristics**:
+
 - `autohide: true` enables automatic show/hide based on source
 - `select()` function provides ternary conditional logic
 - Empty string `""` means "load nothing"
 - Component lifecycle managed automatically
 
 **Use Cases**:
+
 - Optional UI elements (log window, on-screen keyboard)
 - State-dependent displays
 - User preference-based components
@@ -150,6 +154,7 @@ widget(loader, {
 ```
 
 The `translate()` function provides multi-way conditional loading:
+
 - First parameter: value to match
 - Second parameter: default value if no match
 - Remaining parameters: pairs of (match_value, result_value)
@@ -169,12 +174,14 @@ widget(loader, {
 ```
 
 **Characteristics**:
+
 - `time`: Transition duration in seconds
 - `effect`: Transition type (`blend`, `flipHorizontal`, `flipVertical`, `slideHorizontal`, `slideVertical`)
 - Smooth appearance/disappearance
 - Combines with conditional loading
 
 **Use Cases**:
+
 - Overlay panels
 - Information displays
 - Modal dialogs
@@ -206,6 +213,7 @@ source: "skin://pages/" + $self.model.type + ".view";
 ```
 
 This pattern enables:
+
 - Runtime determination of which view file to load
 - Type-based component selection
 - Flexible, extensible page system
@@ -273,12 +281,14 @@ The `cloner($nav.pages, container_z, { ... })` pattern creates one widget for ea
 #### How It Works
 
 **Data Source**: `$nav.pages`
+
 - **Type**: Array of page objects maintained by Movian's core navigation system
 - **Content**: Each element represents a page in the navigation stack
 - **Order**: Index 0 is the oldest page; the last index is current
 - **Dynamic**: Updated when the user navigates forward or backward
 
 **Container Type**: `container_z`
+
 - **Purpose**: Creates one widget for each page item
 - **Arrangement**: The surrounding `playfield` manages page order and transitions
 - **Visibility**: Pages remain in memory; only the current page is drawn except during a transition
@@ -319,6 +329,7 @@ source: "skin://pages/" + $self.model.type + ".view";
 ```
 
 **Example Resolution**:
+
 - User opens a directory → `$self.model.type = "directory"` → loads `"skin://pages/directory.view"`
 - User plays video → `$self.model.type = "video"` → loads `"skin://pages/video.view"`
 - User opens settings → `$self.model.type = "settings"` → loads `"skin://pages/settings.view"`
@@ -329,6 +340,7 @@ If the page view file does not exist, the loader shows a view load error. There 
 #### Navigation Stack Behavior
 
 **Forward Navigation**:
+
 1. User navigates to new page
 2. New page object added to `$nav.pages` array
 3. Cloner creates new widget for the page
@@ -336,6 +348,7 @@ If the page view file does not exist, the loader shows a view load error. There 
 5. The previous page remains in memory; only the current page is drawn except during the transition
 
 **Backward Navigation**:
+
 1. User presses back button
 2. Current page removed from `$nav.pages` array
 3. Cloner destroys current page widget
@@ -360,12 +373,14 @@ The `$nav.currentpage.model.loading` variable provides **real-time loading state
 #### Variable Details
 
 **Full Path**: `$nav.currentpage.model.loading`
+
 - **`$nav`**: Global navigation system object
 - **`currentpage`**: Reference to the topmost page in `$nav.pages`
 - **`model`**: Page's data model
 - **`loading`**: Boolean or numeric loading state
 
 **Type**: Integer (0 or 1)
+
 - `0` - Page is not loading
 - `1` - Page is loading
 
@@ -386,37 +401,41 @@ widget(loader, {
 **Breakdown**:
 
 1. **Visibility Control**:
-   ```view
-   hidden: iir($nav.currentpage.model.loading, 8) < 0.001;
-   ```
-   - `iir(..., 8)` - Smooth interpolation with divisor 8
-   - `< 0.001` - Hidden when value nearly zero
-   - **Effect**: Loading indicator fades out smoothly after loading completes
+    ```view
+    hidden: iir($nav.currentpage.model.loading, 8) < 0.001;
+    ```
+
+    - `iir(..., 8)` - Smooth interpolation with divisor 8
+    - `< 0.001` - Hidden when value nearly zero
+    - **Effect**: Loading indicator fades out smoothly after loading completes
 
 2. **Z-Order Positioning**:
-   ```view
-   zoffset: -999;
-   ```
-  - Places the loading indicator behind main content
+    ```view
+    zoffset: -999;
+    ```
+
+    - Places the loading indicator behind main content
 
 3. **Opacity Animation**:
-   ```view
-   alpha: iir($nav.currentpage.model.loading, 8);
-   ```
-   - Alpha directly tied to loading state
-   - Smooth fade in when loading starts
-   - Smooth fade out when loading completes
-   - Uses divisor 8
+    ```view
+    alpha: iir($nav.currentpage.model.loading, 8);
+    ```
+
+    - Alpha directly tied to loading state
+    - Smooth fade in when loading starts
+    - Smooth fade out when loading completes
+    - Uses divisor 8
 
 4. **Custom Loading View**:
-   ```view
-   source: selectedElement(vectorize($core.glw.views.standard.loading))
-     ?? "loading.view";
-   ```
-   - `$core.glw.views.standard.loading` - System-defined loading view
-   - `??` - Null coalescing operator
-   - Falls back to `"loading.view"` if no custom view defined
-   - Allows plugins to provide custom loading animations
+    ```view
+    source: selectedElement(vectorize($core.glw.views.standard.loading))
+      ?? "loading.view";
+    ```
+
+    - `$core.glw.views.standard.loading` - System-defined loading view
+    - `??` - Null coalescing operator
+    - Falls back to `"loading.view"` if no custom view defined
+    - Allows plugins to provide custom loading animations
 
 #### Loading State Lifecycle
 
@@ -487,10 +506,11 @@ widget(throbber, {
 #### Function Details
 
 **Signature**: `getLayer()`
+
 - **Parameters**: None
 - **Returns**: Number of visible layers above this widget
-  - `0` - Nothing is above this widget
-  - `1` or more - It is covered by a popup, the log window, or the on-screen keyboard
+    - `0` - Nothing is above this widget
+    - `1` or more - It is covered by a popup, the log window, or the on-screen keyboard
 
 **Context**: Must be called inside a widget below an enclosing `layer()` widget
 
@@ -517,18 +537,19 @@ alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66;
 
 1. **`getLayer()`** - Get the number of visible layers above this widget
 2. **`clamp(getLayer(), 0, 1)`** - Limit to range [0, 1]
-   - No visible layer above (0) → 0
-   - Covered by one or more visible layers (1+) → 1
+    - No visible layer above (0) → 0
+    - Covered by one or more visible layers (1+) → 1
 3. **`iir(..., 7)`** - Smooth interpolation with divisor 7
-   - Prevents abrupt alpha changes
-   - Creates a smooth fade as an overlay opens or closes
+    - Prevents abrupt alpha changes
+    - Creates a smooth fade as an overlay opens or closes
 4. **`* 0.66`** - Multiply by 66%
-   - Covered page content is dimmed by 66%
+    - Covered page content is dimmed by 66%
 5. **`1 - ...`** - Invert for alpha calculation
-  - Uncovered content: `1 - 0 = 1.0`
-  - Covered content: `1 - 0.66 = 0.34`
+    - Uncovered content: `1 - 0 = 1.0`
+    - Covered content: `1 - 0.66 = 0.34`
 
 **Visual Effect**:
+
 - **Uncovered content**: 100% opacity
 - **Page area under an overlay**: 34% opacity while the overlay is visible
 - **Transition**: The page area fades as a visible layer opens or closes
@@ -544,6 +565,7 @@ style(PageContainer, {
 ```
 
 **Purpose**:
+
 - Applies to widgets with the `PageContainer` style
 - Dims covered page content; it does not dim navigation history
 - Uses divisor 4 for the `iir()` expression
@@ -599,12 +621,14 @@ widget(loader, {
 **Purpose**: Tracks visible layers above the content inside it
 
 **Attributes**:
+
 - `filterConstraintY: true` - The parent ignores the height requested by this widget
 - `alpha: iir(1 - $ui.screensaverActive, 8)` - Fades out during screensaver
-  - Smooth transition when screensaver activates
-  - Uses divisor 8
+    - Smooth transition when screensaver activates
+    - Uses divisor 8
 
 **Responsibilities**:
+
 - Contains the entire page system
 - Manages screensaver integration
 - Provides the `getLayer()` context for tracking visible layers
@@ -614,11 +638,13 @@ widget(loader, {
 **Purpose**: Hosts page content and provides its built-in cross-fade transition
 
 **Attributes**:
+
 - The cross-fade between pages is built into `playfield`
 - `noInitialTransform: true` - Prevents the initial transform on newly loaded content
 - `alpha: 1 - iir(clamp(getLayer(), 0, 1), 7) * 0.66` - Dims page content while another visible layer is above it
 
 **Responsibilities**:
+
 - Manages page transition animations
 - Applies covered-content dimming
 - The cross-fade between pages is built into `playfield`
@@ -628,24 +654,28 @@ widget(loader, {
 Pages are organized in the `pages/` directory, with each page type having its own view file:
 
 **Content Pages**:
+
 - `directory.view` - Generic directory/list browsing
 - `list.view` - List-based content display
 - `grid.view` - Grid-based content display
 - `home.view` - Home screen/dashboard
 
 **Media Pages**:
+
 - `video.view` - Video playback page
 - `album.view` - Music album display
 - `image.view` - Image viewer
 - `slideshow.view` - Image slideshow mode
 
 **Specialized Pages**:
+
 - `settings.view` - Settings and configuration
 - `searchresults.view` - Search results display
 - `playqueue.view` - Media playback queue
 - `openerror.view` - Error display page
 
 **System Pages**:
+
 - `about.view` - About/info page
 - `upgrade.view` - Software update page
 - `stpp.view` - STPP (Showtime Protocol) pages
@@ -659,12 +689,14 @@ source: "skin://pages/" + $self.model.type + ".view";
 ```
 
 When a page is opened:
+
 1. Movian core creates a page model with a `type` property
 2. The cloner template constructs the path: `"skin://pages/" + type + ".view"`
 3. The loader widget loads the corresponding view file
 4. If the file does not exist, the loader shows a view load error. There is no fallback.
 
 **Example Flow**:
+
 - User navigates to a directory
 - Core creates page model with `type = "directory"`
 - Path becomes `"skin://pages/directory.view"`
@@ -735,6 +767,7 @@ widget(layer, {
 #### How the Popup System Works
 
 **Data Source**: `$core.popups`
+
 - **Type**: Array of popup objects managed by Movian core
 - **Content**: Each element represents an active popup dialog
 - **Lifecycle**: Popups added when requested, removed when dismissed
@@ -746,12 +779,14 @@ source: "popups/" + $self.type + ".view";
 ```
 
 When a popup is requested:
+
 1. Core creates popup object with `type` property
 2. Cloner template constructs path: `"popups/" + type + ".view"`
 3. Loader widget loads the corresponding popup view file
 4. Popup renders as modal overlay
 
 **Example Flow**:
+
 - Plugin requests authentication → Core adds popup with `type = "auth"`
 - Path becomes `"popups/auth.view"`
 - Authentication dialog loads and displays
@@ -832,6 +867,7 @@ widget(popup, {
 ```
 
 **Features**:
+
 - Adaptive width based on screen aspect ratio
 - Multi-line message support (up to 10 lines)
 - Custom button arrays via `$self.buttons`
@@ -1012,6 +1048,7 @@ widget(popup, {
 ```
 
 **Features**:
+
 - Lock icon header with source identification
 - Conditional fields (username, password, domain)
 - Password masking
@@ -1022,18 +1059,21 @@ widget(popup, {
 #### Other Popup Types
 
 **File Picker** (`filepicker.view`):
+
 - File/directory selection
 - Browse filesystem
 - Path selection
 - Navigation controls
 
 **Text Input** (`textDialog.view`):
+
 - Text entry dialogs
 - Search input
 - Configuration input
 - Single-line text entry
 
 **Resume Dialog** (`resume.view`):
+
 - Media playback resume
 - Continue/restart options
 - Playback state management
@@ -1071,6 +1111,7 @@ Creates the semi-transparent background and shadow effect:
 ```
 
 **Design Pattern**:
+
 - Black quads create shadow borders (0.2em)
 - Gradient backdrop provides depth
 - 50% alpha for semi-transparency
@@ -1112,6 +1153,7 @@ Creates the semi-transparent background and shadow effect:
 ```
 
 **Features**:
+
 - Consistent visual style (bevel and highlight)
 - Conditional visibility and focusability
 - Localized button text
@@ -1167,6 +1209,7 @@ popupButtonCancel(deliverEvent($self.eventSink, "Cancel"), 1.0, !$self.cancel);
 ```
 
 **Event Flow**:
+
 1. **Popup Creation**: Core creates popup with event sink
 2. **User Interaction**: User clicks button or presses back
 3. **Event Delivery**: `deliverEvent($self.eventSink, "action")` sends response
@@ -1189,6 +1232,7 @@ widget(popup, {
 ```
 
 **How It Works**:
+
 - Outer `popup` widget is clickable
 - Click event delivers "Cancel" to event sink
 - Inner `container_z` is also clickable (stops propagation)
@@ -1205,6 +1249,7 @@ widget(text, {
 ```
 
 **Binding Pattern**:
+
 - `bind($self.username)` - Two-way data binding
 - User input updates `$self.username`
 - Changes reflected in popup object
@@ -1255,27 +1300,27 @@ widget(layer, {
 **How It Works**:
 
 1. **State Variable**: `$ui.logwindow` (boolean)
-   - `true` - Log window visible
-   - `false` - Log window hidden
+    - `true` - Log window visible
+    - `false` - Log window hidden
 
 2. **Conditional Source**: `select($ui.logwindow, "log.view", "")`
-   - If `$ui.logwindow` is true → load `"log.view"`
-   - If `$ui.logwindow` is false → load `""` (nothing)
+    - If `$ui.logwindow` is true → load `"log.view"`
+    - If `$ui.logwindow` is false → load `""` (nothing)
 
 3. **Autohide Attribute**: `autohide: true`
-   - Automatically hides loader when source is empty
-   - Automatically shows loader when source is valid
-   - Manages widget lifecycle automatically
+    - Automatically hides loader when source is empty
+    - Automatically shows loader when source is valid
+    - Manages widget lifecycle automatically
 
 4. **Lifecycle**:
-   - User triggers log window event
-   - `$ui.logwindow` set to `true`
-   - Loader loads `log.view`
-   - Log window appears
-   - User closes or presses back
-   - `$ui.logwindow` set to `false`
-   - Loader source becomes `""`
-   - Log window automatically hidden and unloaded
+    - User triggers log window event
+    - `$ui.logwindow` set to `true`
+    - Loader loads `log.view`
+    - Log window appears
+    - User closes or presses back
+    - `$ui.logwindow` set to `false`
+    - Loader source becomes `""`
+    - Log window automatically hidden and unloaded
 
 #### Event Handling
 
@@ -1300,9 +1345,9 @@ onEvent(back, {
 - **Event**: `back` (back button or escape key)
 - **Action**: `$ui.logwindow = false` - Close log window
 - **Condition**: `$ui.logwindow` (third parameter)
-  - Handler only active when log window is open
-  - Prevents interfering with normal back navigation
-  - Context-sensitive event handling
+    - Handler only active when log window is open
+    - Prevents interfering with normal back navigation
+    - Context-sensitive event handling
 
 #### Log Window Implementation
 
@@ -1377,49 +1422,53 @@ widget(container_z, {
 **Key Features**:
 
 1. **Data-Driven Log Display**:
-   ```view
-   cloner($core.logbuffer, label, {
-     caption: $self.prefix + $self.message;
-     color: translate($self.severity, [1,1,1],
-                      "DEBUG", [0.5, 1, 0.5],
-                      "INFO",  [1, 1, 0.5],
-                      "ERROR", [1, 0.5, 0.5]);
-   });
-   ```
-   - `$core.logbuffer` - Array of log entries from core
-   - Each entry has `prefix`, `message`, and `severity`
-   - Color-coded by severity (green=DEBUG, yellow=INFO, red=ERROR)
-   - Monospace font for readability
+    ```view
+    cloner($core.logbuffer, label, {
+      caption: $self.prefix + $self.message;
+      color: translate($self.severity, [1,1,1],
+                       "DEBUG", [0.5, 1, 0.5],
+                       "INFO",  [1, 1, 0.5],
+                       "ERROR", [1, 0.5, 0.5]);
+    });
+    ```
+
+    - `$core.logbuffer` - Array of log entries from core
+    - Each entry has `prefix`, `message`, and `severity`
+    - Color-coded by severity (green=DEBUG, yellow=INFO, red=ERROR)
+    - Monospace font for readability
 
 2. **Bottom Gravity**:
-   ```view
-   bottomGravity: true;
-   ```
-   - New log entries appear at bottom
-   - Auto-scrolls to latest entry
-   - Similar to terminal/console behavior
+    ```view
+    bottomGravity: true;
+    ```
+
+    - New log entries appear at bottom
+    - Auto-scrolls to latest entry
+    - Similar to terminal/console behavior
 
 3. **Clipping and Scrolling**:
-   ```view
-   clipOffsetTop: 3em;
-   scrollThresholdTop: 5em;
-   scrollThresholdBottom: $ui.universeBottomHeight + 2em;
-   clipOffsetBottom: $ui.universeBottomHeight;
-   clipAlpha: 0.2;
-   clipBlur: 1;
-   ```
-   - Top clipping for header (3em)
-   - Bottom clipping for playdeck area
-   - Smooth fade at clip boundaries
-   - Blur effect for visual polish
+    ```view
+    clipOffsetTop: 3em;
+    scrollThresholdTop: 5em;
+    scrollThresholdBottom: $ui.universeBottomHeight + 2em;
+    clipOffsetBottom: $ui.universeBottomHeight;
+    clipAlpha: 0.2;
+    clipBlur: 1;
+    ```
+
+    - Top clipping for header (3em)
+    - Bottom clipping for playdeck area
+    - Smooth fade at clip boundaries
+    - Blur effect for visual polish
 
 4. **Header with Back Button**:
-   ```view
-   BackButton();
-   ```
-   - Uses macro from `theme.view`
-   - Closes log window when clicked
-   - Consistent with other UI patterns
+    ```view
+    BackButton();
+    ```
+
+    - Uses macro from `theme.view`
+    - Closes log window when clicked
+    - Consistent with other UI patterns
 
 ### On-Screen Keyboard (OSK)
 
@@ -1456,19 +1505,19 @@ widget(layer, {
 **How It Works**:
 
 1. **State Variable**: `$ui.osk.show` (boolean)
-   - Managed automatically by Movian core
-   - Set to `true` when the user activates a text widget (Enter/OK)
-   - Set to `false` when keyboard dismissed
+    - Managed automatically by Movian core
+    - Set to `true` when the user activates a text widget (Enter/OK)
+    - Set to `false` when keyboard dismissed
 
 2. **Conditional Source**: `select($ui.osk.show, "osk.view", "")`
-   - If `$ui.osk.show` is true → load `"osk.view"`
-   - If `$ui.osk.show` is false → load `""` (nothing)
+    - If `$ui.osk.show` is true → load `"osk.view"`
+    - If `$ui.osk.show` is false → load `""` (nothing)
 
 3. **Activation and Closing**:
-   - The OSK opens when the user activates a text widget (Enter/OK)
-   - Core sets `$ui.osk.show` to `true` while the OSK is open
-   - The OSK closes when the user submits or cancels
-   - Core sets `$ui.osk.show` to `false` when it closes
+    - The OSK opens when the user activates a text widget (Enter/OK)
+    - Core sets `$ui.osk.show` to `true` while the OSK is open
+    - The OSK closes when the user submits or cancels
+    - Core sets `$ui.osk.show` to `false` when it closes
 
 #### OSK State Management
 
@@ -1483,6 +1532,7 @@ $ui.osk.shifted = $ui.osk.shift ^^ $ui.osk.caps;
 ```
 
 **State Variables**:
+
 - `$ui.osk.show` - Keyboard visibility; the core sets this when it opens or closes the OSK
 - `$ui.osk.shift` - Temporary shift state (next character only), maintained by the OSK view
 - `$ui.osk.caps` - Caps lock state (persistent), maintained by the OSK view
@@ -1623,74 +1673,79 @@ widget(popup, {
 **Key Features**:
 
 1. **Text Input Field**:
-   ```view
-   widget(text, {
-     password: $ui.osk.password;
-     oskPassword: true;
-     bind($ui.osk.text);
-     permanentCursor: true;
-   });
-   ```
-   - Bound to `$ui.osk.text` for two-way data flow
-   - Password masking when `$ui.osk.password` is true
-   - `oskPassword: true` - Special OSK mode
-   - Permanent cursor for visibility
+    ```view
+    widget(text, {
+      password: $ui.osk.password;
+      oskPassword: true;
+      bind($ui.osk.text);
+      permanentCursor: true;
+    });
+    ```
+
+    - Bound to `$ui.osk.text` for two-way data flow
+    - Password masking when `$ui.osk.password` is true
+    - `oskPassword: true` - Special OSK mode
+    - Permanent cursor for visibility
 
 2. **Action Icons**:
-   ```view
-   ACTION_ICON("skin://icons/ic_chevron_left_48px.svg",
-               targetedEvent("input", Left));
-   ACTION_ICON("skin://icons/ic_chevron_right_48px.svg",
-               targetedEvent("input", Right));
-   ACTION_ICON("skin://icons/ic_skip_previous_48px.svg", {
-     $ui.osk.text = void;
-   }, 1.5);
-   ACTION_ICON("skin://icons/ic_cancel_48px.svg",
-               deliverEvent($ui.osk.eventSink, "Cancel"), 1.5);
-   ACTION_ICON("skin://icons/ic_check_48px.svg",
-               deliverEvent($ui.osk.eventSink, "Ok"), 1.5);
-   ```
-   - Cursor navigation (left/right arrows)
-   - Clear text (skip previous icon)
-   - Cancel (X icon)
-   - Submit (checkmark icon)
+    ```view
+    ACTION_ICON("skin://icons/ic_chevron_left_48px.svg",
+                targetedEvent("input", Left));
+    ACTION_ICON("skin://icons/ic_chevron_right_48px.svg",
+                targetedEvent("input", Right));
+    ACTION_ICON("skin://icons/ic_skip_previous_48px.svg", {
+      $ui.osk.text = void;
+    }, 1.5);
+    ACTION_ICON("skin://icons/ic_cancel_48px.svg",
+                deliverEvent($ui.osk.eventSink, "Cancel"), 1.5);
+    ACTION_ICON("skin://icons/ic_check_48px.svg",
+                deliverEvent($ui.osk.eventSink, "Ok"), 1.5);
+    ```
+
+    - Cursor navigation (left/right arrows)
+    - Clear text (skip previous icon)
+    - Cancel (X icon)
+    - Submit (checkmark icon)
 
 3. **Dynamic Keyboard Layout**:
-   ```view
-   widget(loader, {
-     source: $view.path;
-     time: 0;
-   });
-   ```
-   - Loads keyboard layout from `$view.path`
-   - Multiple layouts supported (QWERTY, AZERTY, etc.)
-   - User can switch layouts
-   - Custom layouts via `$core.glw.osk.userKeyboard`
+    ```view
+    widget(loader, {
+      source: $view.path;
+      time: 0;
+    });
+    ```
+
+    - Loads keyboard layout from `$view.path`
+    - Multiple layouts supported (QWERTY, AZERTY, etc.)
+    - User can switch layouts
+    - Custom layouts via `$core.glw.osk.userKeyboard`
 
 4. **Layout Selection**:
-   ```view
-   multiopt($view.path,
-            $view.selopt,
-            void,
-            $core.glw.osk.userKeyboard,
-            vectorize($core.glw.views.standard.osk),
-            makeUri(_("Default"), "skin://osk/default.view")
-            );
-   ```
-   - `multiopt` - Multi-option selector
-   - User keyboard preferences
-   - Standard system keyboards
-   - Default fallback
+    ```view
+    multiopt($view.path,
+             $view.selopt,
+             void,
+             $core.glw.osk.userKeyboard,
+             vectorize($core.glw.views.standard.osk),
+             makeUri(_("Default"), "skin://osk/default.view")
+             );
+    ```
+
+    - `multiopt` - Multi-option selector
+    - User keyboard preferences
+    - Standard system keyboards
+    - Default fallback
 
 5. **Shift and Caps Lock**:
-   ```view
-   $ui.osk.shift = 0;
-   $ui.osk.caps = 0;
-   $ui.osk.shifted = $ui.osk.shift ^^ $ui.osk.caps;
-   ```
-   - `shift` - Temporary uppercase (next char only)
-   - `caps` - Caps lock (persistent uppercase)
-   - `shifted` - XOR combination (either but not both)
+    ```view
+    $ui.osk.shift = 0;
+    $ui.osk.caps = 0;
+    $ui.osk.shifted = $ui.osk.shift ^^ $ui.osk.caps;
+    ```
+
+    - `shift` - Temporary uppercase (next char only)
+    - `caps` - Caps lock (persistent uppercase)
+    - `shifted` - XOR combination (either but not both)
 
 #### OSK Event Handling
 
@@ -1706,6 +1761,7 @@ ACTION_ICON("skin://icons/ic_check_48px.svg",
 ```
 
 **Event Flow**:
+
 1. User types text using keyboard
 2. Text bound to `$ui.osk.text`
 3. User clicks OK or Cancel
@@ -1717,6 +1773,7 @@ ACTION_ICON("skin://icons/ic_check_48px.svg",
 #### OSK Integration
 
 **Activation and Closing**:
+
 - The OSK opens when a text widget is activated with Enter/OK; focus or mouse click alone does not open it
 - It closes when the user submits or cancels
 
@@ -1735,30 +1792,30 @@ if (res && !res.rejected) {
 **Common Patterns**:
 
 1. **Conditional Loading**:
-   ```view
-   widget(loader, {
-     autohide: true;
-     source: select($condition, "window.view", "");
-   });
-   ```
+    ```view
+    widget(loader, {
+      autohide: true;
+      source: select($condition, "window.view", "");
+    });
+    ```
 
 2. **State Variable Management**:
-   - Boolean state variables (`$ui.logwindow`, `$ui.osk.show`)
-   - Toggle functions for user control
-   - Automatic management by core system
+    - Boolean state variables (`$ui.logwindow`, `$ui.osk.show`)
+    - Toggle functions for user control
+    - Automatic management by core system
 
 3. **Event-Based Control**:
-   - Global events for activation
-   - Context-sensitive back button handling
-   - Event sinks for communication
+    - Global events for activation
+    - Context-sensitive back button handling
+    - Event sinks for communication
 
 4. **Z-Order Placement**:
-   - Rendered in `layer` widget above pages
-   - Below system overlays (volume, clock)
-   - Proper stacking for modal behavior
+    - Rendered in `layer` widget above pages
+    - Below system overlays (volume, clock)
+    - Proper stacking for modal behavior
 
 5. **Autohide Attribute**:
-   - Shows or hides the loader based on its source
+    - Shows or hides the loader based on its source
 
 ## Playdeck System and Media Adaptation
 
@@ -1785,10 +1842,12 @@ widget(loader, {
 ```
 
 **Location in Hierarchy**:
+
 - Positioned within the main `underscan` container
 - Drawn after the layer that holds pages and popups, at the bottom of the screen
 
 **Key Attributes**:
+
 - `autohide: true` - Automatically shows/hides based on media playback state
 - Dynamic source path construction based on media type and orientation
 - Seamless appearance/disappearance when media starts/stops
@@ -1835,6 +1894,7 @@ translate(value, default, match1, result1, match2, result2, ...)
 ```
 
 **Parameters**:
+
 - **`value`**: `$core.media.current.type` - Current media type from core system
 - **`default`**: `""` (empty string) - No playdeck when no media playing
 - **`match1, result1`**: `"tracks"`, `"playdecks/..." + "/tracks.view"` - Track playback
@@ -1843,28 +1903,31 @@ translate(value, default, match1, result1, match2, result2, ...)
 **Media Type Characteristics**:
 
 **`"tracks"` - Audio Track Playback**:
+
 - **Use Case**: Local files, streaming music, podcasts, audiobooks
 - **Features**: Full playback controls with seeking capability
 - **UI Elements**:
-  - Seek bar with time display
-  - Previous/next track buttons
-  - Play/pause toggle
-  - Shuffle and repeat controls
-  - Album artwork display
-  - Track metadata (artist, title, album)
-  - Duration and current position
+    - Seek bar with time display
+    - Previous/next track buttons
+    - Play/pause toggle
+    - Shuffle and repeat controls
+    - Album artwork display
+    - Track metadata (artist, title, album)
+    - Duration and current position
 
 **`"radio"` - Radio Stream Playback**:
+
 - **Use Case**: Internet radio, live streams, continuous broadcasts
 - **Features**: The same button set as tracks, without a seek bar or time display
 - **UI Elements**:
-  - Play/pause toggle
-  - Station information
-  - Current program/song info
-  - Album artwork (if available)
-  - No seek bar (streams are live)
+    - Play/pause toggle
+    - Station information
+    - Current program/song info
+    - Album artwork (if available)
+    - No seek bar (streams are live)
 
 **`""` (empty) - No Media**:
+
 - **Condition**: No active media playback
 - **Behavior**: Playdeck hidden via `autohide: true`
 - **Result**: Clean UI without media controls
@@ -1880,6 +1943,7 @@ $ui.orientation = select($ui.aspect > 1, "landscape", "portrait");
 ```
 
 **Calculation Logic**:
+
 - **`$ui.aspect`**: Screen aspect ratio (width ÷ height)
 - **`> 1`**: Width greater than height → `"landscape"`
 - **`≤ 1`**: Height greater than or equal to width → `"portrait"`
@@ -1887,12 +1951,14 @@ $ui.orientation = select($ui.aspect > 1, "landscape", "portrait");
 **Orientation Characteristics**:
 
 **Landscape Mode** (`$ui.aspect > 1`):
+
 - **Typical Devices**: TVs, desktop monitors, tablets in horizontal position
 - **Screen Dimensions**: Wider than tall (e.g., 16:9, 21:9)
 - **Layout Strategy**: Horizontal arrangement with controls on left, info on right
 - **Space Utilization**: Maximize horizontal space for controls and metadata
 
 **Portrait Mode** (`$ui.aspect ≤ 1`):
+
 - **Typical Devices**: Smartphones, tablets in vertical position
 - **Screen Dimensions**: Taller than wide (e.g., 9:16, 9:18)
 - **Layout Strategy**: Vertical stacking with controls centered
@@ -1912,6 +1978,7 @@ playdecks/
 ```
 
 **File Naming Convention**:
+
 - **Directory**: Orientation name (`landscape/`, `portrait/`)
 - **Filename**: Media type name (`tracks.view`, `radio.view`)
 - **Shared**: Common components in root (`playdeck_include.view`)
@@ -1954,11 +2021,13 @@ All playdeck view files import this shared component library.
 ```
 
 **Parameters**:
+
 - **`ICON`**: Icon file path (e.g., `"skin://icons/ic_play_arrow_48px.svg"`)
 - **`EVENT`**: Action to perform on activation (e.g., `deliverEvent(...)`)
 - **`ENABLED`**: Boolean condition for button availability
 
 **Features**:
+
 - **Visual Feedback**: `GridItemHighlight2()` macro for hover/focus states
 - **Conditional Opacity**: Disabled buttons shown at 30% opacity, enabled fade to 100%
 - **Smooth Transitions**: `iir(ENABLED, 8)` provides smooth enable/disable animation
@@ -1992,6 +2061,7 @@ PLAYDECK_BUTTON("skin://icons/ic_skip_next_48px.svg",
 ```
 
 **Differences from PLAYDECK_BUTTON**:
+
 - **Faster Animation**: divisor 4 responds faster than divisor 8; smaller divisors transition faster
 - **Binary Opacity**: Fully visible when enabled, fully hidden when disabled
 - **No Minimum Opacity**: Disabled buttons completely invisible
@@ -2023,15 +2093,17 @@ PLAYDECK_BUTTON("skin://icons/ic_skip_next_48px.svg",
 ```
 
 **Parameters**:
+
 - **`ICON`**: Icon file path
 - **`VALUE`**: Boolean variable to toggle (e.g., `$core.media.current.repeat`)
 - **`ENABLED`**: Whether toggle is available
 
 **Features**:
+
 - **Automatic Toggle**: `toggle(VALUE)` flips boolean state on activation
 - **Visual State Indication**: 
-  - Active (VALUE = true): Full color (color: 1)
-  - Inactive (VALUE = false): Dimmed (color: 0.3)
+    - Active (VALUE = true): Full color (color: 1)
+    - Inactive (VALUE = false): Dimmed (color: 0.3)
 - **Conditional Availability**: Respects ENABLED parameter
 
 **Usage Example**:
@@ -2077,35 +2149,35 @@ PLAYDECK_BUTTON_TOGGLE("dataroot://res/svg/Repeat.svg",
 **Complete Control Set**:
 
 1. **Play Queue Button**:
-   - Opens playback queue view
-   - Enabled when queue is active
-   - Icon: List icon
+    - Opens playback queue view
+    - Enabled when queue is active
+    - Icon: List icon
 
 2. **Previous Track Button**:
-   - Skips to previous track
-   - Enabled when backward skip available
-   - Icon: Skip previous icon
+    - Skips to previous track
+    - Enabled when backward skip available
+    - Icon: Skip previous icon
 
 3. **Play/Pause Button**:
-   - Toggles playback state
-   - **Dynamic Icon**: Shows pause icon when playing, play icon when paused
-   - Uses `translate()` to switch icons based on `$core.media.current.playstatus`
-   - Enabled when pause capability available
+    - Toggles playback state
+    - **Dynamic Icon**: Shows pause icon when playing, play icon when paused
+    - Uses `translate()` to switch icons based on `$core.media.current.playstatus`
+    - Enabled when pause capability available
 
 4. **Next Track Button**:
-   - Skips to next track
-   - Enabled when forward skip available
-   - Icon: Skip next icon
+    - Skips to next track
+    - Enabled when forward skip available
+    - Icon: Skip next icon
 
 5. **Repeat Toggle**:
-   - Turns repeat on and off
-   - Visual indication of active state
-   - Icon: Repeat symbol
+    - Turns repeat on and off
+    - Visual indication of active state
+    - Icon: Repeat symbol
 
 6. **Shuffle Toggle**:
-   - Enables/disables shuffle mode
-   - Visual indication of active state
-   - Icon: Shuffle symbol
+    - Enables/disables shuffle mode
+    - Visual indication of active state
+    - Icon: Shuffle symbol
 
 **5. PLAYDECK_BUTTONS - Expandable Button Container**
 
@@ -2127,11 +2199,13 @@ PLAYDECK_BUTTON_TOGGLE("dataroot://res/svg/Repeat.svg",
 ```
 
 **Deck Widget Behavior**:
+
 - **Page 0**: Shows "more" button (collapsed state)
 - **Page 1**: Shows full button row (expanded state)
 - **Page Control**: `$ui.showAllPlaydeckButtons` variable
 
 **Interaction Flow**:
+
 1. **Initial State**: Deck shows page 0 (more button)
 2. **User Clicks More**: `$ui.showAllPlaydeckButtons = 1`
 3. **Deck Switches**: Animates to page 1 (full controls)
@@ -2197,6 +2271,7 @@ deliverEvent($core.media.current.eventSink, "EventName")
 ```
 
 **Common Media Events**:
+
 - **`"PlayPause"`**: Toggle play/pause state
 - **`"NextTrack"`**: Skip to next track
 - **`"PreviousTrack"`**: Skip to previous track
@@ -2324,81 +2399,89 @@ widget(container_z, {
 **Component Breakdown**:
 
 1. **Background Layer**:
-   ```view
-   widget(quad, {
-     color: 0;      // Black
-     alpha: 0.8;    // 80% opacity
-   });
-   ```
-   - Semi-transparent black background
-   - Ensures text readability over any content
+    ```view
+    widget(quad, {
+      color: 0;      // Black
+      alpha: 0.8;    // 80% opacity
+    });
+    ```
+
+    - Semi-transparent black background
+    - Ensures text readability over any content
 
 2. **Control Buttons** (Left):
-   ```view
-   PLAYDECK_BUTTONS();
-   ```
-   - Expandable button deck
-   - Compact "more" button or full control row
+    ```view
+    PLAYDECK_BUTTONS();
+    ```
+
+    - Expandable button deck
+    - Compact "more" button or full control row
 
 3. **Metadata Display** (Center-Left):
-   ```view
-   widget(label, {
-     maxWidth: $ui.width / 3;
-     caption: join(" • ", artist, title);
-   });
-   ```
-   - Artist and title separated by bullet
-   - Clickable to collapse button deck
-   - Limited to 1/3 screen width
+    ```view
+    widget(label, {
+      maxWidth: $ui.width / 3;
+      caption: join(" • ", artist, title);
+    });
+    ```
+
+    - Artist and title separated by bullet
+    - Clickable to collapse button deck
+    - Limited to 1/3 screen width
 
 4. **Current Time** (Center):
-   ```view
-   widget(label, {
-     hidden: !$core.media.current.canSeek;
-     caption: value2duration($view.tentativeSeekPosition ?? currenttime);
-   });
-   ```
-   - Shows current playback position
-   - Updates during seeking (tentative position)
-   - Hidden for non-seekable media
+    ```view
+    widget(label, {
+      hidden: !$core.media.current.canSeek;
+      caption: value2duration($view.tentativeSeekPosition ?? currenttime);
+    });
+    ```
+
+    - Shows current playback position
+    - Updates during seeking (tentative position)
+    - Hidden for non-seekable media
 
 5. **Seek Bar** (Center):
-   ```view
-   widget(slider_x, {
-     bind($core.media.current.currenttime);
-     max: $core.media.current.metadata.duration;
-     tentative: $view.tentativeSeekPosition;
-   });
-   ```
-   - Interactive seek control
-   - Bound to current time
-   - Tentative position preview during drag
+    ```view
+    widget(slider_x, {
+      bind($core.media.current.currenttime);
+      max: $core.media.current.metadata.duration;
+      tentative: $view.tentativeSeekPosition;
+    });
+    ```
+
+    - Interactive seek control
+    - Bound to current time
+    - Tentative position preview during drag
 
 6. **Total Duration** (Center-Right):
-   ```view
-   widget(label, {
-     caption: value2duration(duration);
-   });
-   ```
-   - Total track duration
-   - Fixed position on right of seek bar
+    ```view
+    widget(label, {
+      caption: value2duration(duration);
+    });
+    ```
+
+    - Total track duration
+    - Fixed position on right of seek bar
 
 7. **Album Artwork** (Right):
-   ```view
-   widget(image, {
-     zoffset: 100;
-     source: $core.media.current.metadata.album_art;
-   });
-   ```
-   - Elevated z-order (appears above other elements)
-   - Hidden if no artwork available
-   - Negative padding creates overlap effect
+    ```view
+    widget(image, {
+      zoffset: 100;
+      source: $core.media.current.metadata.album_art;
+    });
+    ```
+
+    - Elevated z-order (appears above other elements)
+    - Hidden if no artwork available
+    - Negative padding creates overlap effect
 
 #### Radio View (Landscape)
 
 **Source Reference**: `glwskins/flat/playdecks/landscape/radio.view`
 
 **Differences from Tracks View**:
+
 - **No Seek Bar**: Radio streams are live, seeking not applicable
 - **Simplified Metadata**: Title and radio info instead of artist/title
 - **Lighter Background**: `alpha: 0.2` vs. `0.8` for less intrusive appearance
@@ -2424,67 +2507,71 @@ widget(label, {
 **Key Differences from Landscape**:
 
 1. **Background Artwork**:
-   ```view
-   widget(image, {
-     aspectConstraint: true;
-     alpha: 0.5;
-     source: $core.media.current.metadata.album_art;
-   });
-   ```
-   - Background image on the left, keeping its aspect ratio
-   - 50% opacity for subtle effect
-   - Aspect ratio maintained
+    ```view
+    widget(image, {
+      aspectConstraint: true;
+      alpha: 0.5;
+      source: $core.media.current.metadata.album_art;
+    });
+    ```
+
+    - Background image on the left, keeping its aspect ratio
+    - 50% opacity for subtle effect
+    - Aspect ratio maintained
 
 2. **Vertical Layout**:
-   ```view
-   widget(container_y, {
-     align: center;
-     height: 4em;
+    ```view
+    widget(container_y, {
+      align: center;
+      height: 4em;
      
-     // Controls row
-     widget(container_x, {
-       PLAYDECK_BUTTON_ROW();
-     });
+      // Controls row
+      widget(container_x, {
+        PLAYDECK_BUTTON_ROW();
+      });
      
-     // Metadata label
-     widget(label, { ... });
+      // Metadata label
+      widget(label, { ... });
      
-     // Seek bar and times
-     widget(container_x, { ... });
-   });
-   ```
+      // Seek bar and times
+      widget(container_x, { ... });
+    });
+    ```
 
 3. **Centered Controls**:
-   - Buttons arranged horizontally in center
-   - Metadata below controls
-   - Seek bar at bottom
+    - Buttons arranged horizontally in center
+    - Metadata below controls
+    - Seek bar at bottom
 
 4. **Text Shadows**:
-   ```view
-   widget(label, {
-     shadow: true;
-   });
-   ```
-   - Ensures readability over background artwork
+    ```view
+    widget(label, {
+      shadow: true;
+    });
+    ```
+
+    - Ensures readability over background artwork
 
 5. **Compact Button Sizing**:
-   ```view
-   style(playdeckButtonContainer, {
-     width: 2em;
-     height: 2em;
-   });
+    ```view
+    style(playdeckButtonContainer, {
+      width: 2em;
+      height: 2em;
+    });
    
-   style(playdeckButtonIcon, {
-     size: 1.2em;
-   });
-   ```
-   - Smaller buttons for limited horizontal space
+    style(playdeckButtonIcon, {
+      size: 1.2em;
+    });
+    ```
+
+    - Smaller buttons for limited horizontal space
 
 #### Radio View (Portrait)
 
 **Source Reference**: `glwskins/flat/playdecks/portrait/radio.view`
 
 **Similar to Portrait Tracks** but:
+
 - No seek bar or time displays
 - Simplified metadata (title + radio info)
 - Same background artwork treatment
@@ -2499,6 +2586,7 @@ widget(label, {
 hidden: !$core.media.current.canSeek;
 hidden: isVoid($core.media.current.metadata.album_art);
 ```
+
 - Show/hide elements based on capabilities
 - Graceful degradation for missing data
 
@@ -2507,6 +2595,7 @@ hidden: isVoid($core.media.current.metadata.album_art);
 maxWidth: $ui.width / 3;
 width: select($ui.aspect > 1, $ui.width / 2, $ui.width - 4em);
 ```
+
 - Proportional sizing based on screen dimensions
 - Aspect ratio-aware calculations
 
@@ -2523,6 +2612,7 @@ style(playdeckButtonContainer, {
   height: 2em;
 });
 ```
+
 - Override styles per orientation
 - Optimize for available space
 
@@ -2531,6 +2621,7 @@ style(playdeckButtonContainer, {
 alpha: iir($core.media.current.canSeek, 8);
 alpha: 0.7 * iir(ENABLED, 8) + 0.3;
 ```
+
 - Use `iir()` for smooth animations
 - Prevent jarring state changes
 
@@ -2601,16 +2692,19 @@ widget(deck, {
 ### Performance Considerations
 
 **Update Patterns**:
+
 - Bind directly to media variables: `bind($core.media.current.currenttime)`
 - Use `iir()` for smooth changes
 - Use `hidden` for an existing component that should remain loaded; use a loader for conditional source selection
 
 **Resource Management**:
+
 - Album artwork loaded on-demand
 - Automatic cleanup when media stops (via `autohide`)
 - Shared macros reduce code duplication
 
 **Layout and Rendering Attributes**:
+
 - `filterConstraintX/Y` changes how parent layout constraints are applied; it is not a speed setting
 
 
@@ -2645,12 +2739,14 @@ widget(container_y, {
 #### How the Notification System Works
 
 **Data Source**: `$core.notifications.nodes`
+
 - **Type**: Array of notification objects managed by Movian core
 - **Content**: Each element represents an active notification message
 - **Lifecycle**: Core adds and removes notifications; a nonzero delay supplied by the caller sets the removal timer
 - **Location**: Notifications occupy the bottom column within underscan
 
 **Per-item container**: `container_z`
+
 - **Purpose**: Contains one notification's background and text
 - **Parent container**: `container_y` stacks notification items vertically
 - **Ordering**: New items are appended at the bottom
@@ -2667,6 +2763,7 @@ $self.type              // Notification type: "info", "warning", or "error"
 ```
 
 **Primary Property**: `$self.text`
+
 - Contains the notification message to display
 - Supports localized strings
 - Can include dynamic content (file names, counts, etc.)
@@ -2682,6 +2779,7 @@ widget(quad, {
 ```
 
 **Design Rationale**:
+
 - **Semi-transparent**: Allows underlying content to remain partially visible
 - **Dark background**: Ensures text readability on any content
 - **Subtle presence**: Non-intrusive, doesn't block important UI elements
@@ -2695,6 +2793,7 @@ widget(label, {
 ```
 
 **Text Characteristics**:
+
 - **Padding**: Generous padding for readability and touch targets
 - **Alignment**: Default left alignment (can be customized)
 - **Color**: Inherits default text color (typically white)
@@ -2855,6 +2954,7 @@ widget(underscan, {
 ```
 
 **Z-Order Positioning**:
+
 - Notifications and clipboard progress are in the bottom column, below the playdeck
 - That bottom column follows the layer containing pages, popups, log, and keyboard in `universe.view`
 - Multiple notifications stack vertically in the parent `container_y`
@@ -2908,12 +3008,14 @@ widget(container_y, {
 #### How the Progress System Works
 
 **Data Source**: `$core.clipboard.copyprogress`
+
 - **Type**: Array of active clipboard file-copy operations managed by Movian core
 - **Content**: Each element represents one copy operation
 - **Lifecycle**: Added when a copy starts, removed when it completes
 - **Updates**: `completed` and `total` contain byte counts; `completed` advances as chunks are copied
 
 **Per-item container**: `container_z`
+
 - **Purpose**: Contains one progress bar
 - **Parent container**: `container_y` stacks progress items vertically
 - **Ordering**: New items are appended at the bottom
@@ -2930,6 +3032,7 @@ $self.total             // Total bytes to copy
 ```
 
 **Primary Properties**:
+
 - **`$self.files`**: Used for status message ("Copying X files")
 - **`$self.completed`**: Numerator for progress calculation
 - **`$self.total`**: Denominator for progress calculation
@@ -2956,6 +3059,7 @@ hbox({
 ```
 
 **Layout**:
+
 - **Left side**: Status label with file count
 - **Right side**: Progress bar
 - **Spacing**: 2em gap between components
@@ -2968,6 +3072,7 @@ label({
 ```
 
 **Features**:
+
 - **Localization**: `_()` function for translation support
 - **Dynamic Content**: `fmt()` function for string formatting
 - **File Count**: Shows total number of files being copied
@@ -2990,6 +3095,7 @@ vbox({
 ```
 
 **Structure**:
+
 - **Vertical box**: Centers progress bar vertically
 - **Z-box**: Layers background and fill bar
 - **Background quad**: Dark background for unfilled portion
@@ -3003,6 +3109,7 @@ fill: $self.completed / $self.total;
 ```
 
 **Calculation Details**:
+
 - **`fill`**: Bar fill percentage (0.0 to 1.0)
 - **`$self.completed`**: Number of bytes copied so far
 - **`$self.total`**: Total number of bytes to copy
@@ -3216,6 +3323,7 @@ widget(underscan, {
 ```
 
 **Positioning**:
+
 - The parent `container_y` stacks progress entries vertically
 - The bottom column is drawn after the layer containing pages, popups, log, and keyboard
 - Multiple progress entries appear at the bottom of that column
@@ -3370,6 +3478,7 @@ widget(container_x, {
 ```
 
 **State-Based Visibility**:
+
 - `$core.audio.mastermute` - Boolean mute state
 - `iir()` - Smooth fade in/out
 - Shown when muted, hidden when unmuted
@@ -3421,6 +3530,7 @@ onEvent(mediastats, {
 ```
 
 **Purpose**:
+
 - Display detailed media information
 - Codec details
 - Bitrate and format
@@ -3445,6 +3555,7 @@ onEvent(sysinfo, {
 ```
 
 **Purpose**:
+
 - System statistics
 - Performance metrics
 - Debug information
@@ -3545,6 +3656,7 @@ onEvent(back, {
 ### State Variables
 
 **UI State** (`$ui.*`):
+
 - `$ui.logwindow` - Log window visibility
 - `$ui.mediainfo` - Media info overlay state
 - `$ui.sysinfo` - System info overlay state
@@ -3552,6 +3664,7 @@ onEvent(back, {
 - `$ui.orientation` - Screen orientation
 
 **Core State** (`$core.*`):
+
 - `$core.audio.mastervolume` - System volume
 - `$core.audio.mastermute` - Mute state
 - `$core.media.current.type` - Current media type
@@ -3559,6 +3672,7 @@ onEvent(back, {
 - `$core.notifications.nodes` - Notification array
 
 **Navigation State** (`$nav.*`):
+
 - `$nav.pages` - Page stack
 - `$nav.currentpage` - Current page object
 - `$nav.canGoBack` - Back navigation availability
@@ -3598,6 +3712,7 @@ widget(layer, {
 ```
 
 **Purpose**:
+
 - The parent ignores this widget's requested width when `filterConstraintX` is set and requested height when `filterConstraintY` is set
 - These attributes affect layout; they are not speed settings
 
@@ -3608,6 +3723,7 @@ alpha: iir($nav.currentpage.model.loading, 8);
 ```
 
 **`iir()` Function**:
+
 - Infinite Impulse Response filter
 - Parameters: `iir(value, divisor, spring)`
 - A larger divisor produces a slower transition
@@ -3623,6 +3739,7 @@ widget(loader, {
 ```
 
 **Notes**:
+
 - The source expression selects a component path or an empty string
 
 ### No Initial Transform
@@ -3635,6 +3752,7 @@ widget(loader, {
 ```
 
 **Purpose**:
+
 - Skip the loader's initial transform
 
 
@@ -3680,6 +3798,7 @@ widget(loader, {
 ### Component Not Loading
 
 **Check**:
+
 1. File path correctness (case-sensitive on some platforms)
 2. `skin://` protocol usage
 3. Conditional logic in `select()` or `translate()`
@@ -3695,6 +3814,7 @@ widget(label, {
 ### State Not Updating
 
 **Check**:
+
 1. Variable scope (`$ui.*`, `$self.*`, `$clone.*`)
 2. Binding vs assignment (`:=` vs `=`)
 3. Event handler conditions
@@ -3710,6 +3830,7 @@ widget(label, {
 ### Performance Issues
 
 **Check**:
+
 1. Whether the parent layout should ignore a requested dimension
 2. Complex expressions in frequently-updated properties
 3. Too many active cloners
@@ -3772,6 +3893,7 @@ widget(container_y, {
 ```
 
 **Positioning Strategy**:
+
 - **Bottom Alignment**: The column is placed at the bottom of the underscan area
 - **Bottom-column order**: Playdeck, notifications, then clipboard copy progress
 - **Dynamic Height**: `delta($ui.universeBottomHeight, getHeight())` tracks total height
@@ -3814,6 +3936,7 @@ widget(container_y, {
 #### How It Works
 
 **Data Source**: `$core.notifications.nodes`
+
 - **Type**: Array of notification objects managed by Movian core
 - **Content**: Each element represents an active notification
 - **Lifecycle**: Core removes a notification after a nonzero caller-supplied delay; a notification without a delay is not automatically timed out
@@ -3829,26 +3952,28 @@ $self.icon              // Optional icon, present when supplied
 **Visual Structure**:
 
 1. **Background Layer**:
-   ```view
-   widget(quad, {
-     color: 0;      // Black background
-     alpha: 0.6;    // 60% opacity
-   });
-   ```
-   - Semi-transparent black backdrop
-   - Ensures text readability
-   - Consistent with other overlay elements
+    ```view
+    widget(quad, {
+      color: 0;      // Black background
+      alpha: 0.6;    // 60% opacity
+    });
+    ```
+
+    - Semi-transparent black backdrop
+    - Ensures text readability
+    - Consistent with other overlay elements
 
 2. **Message Text**:
-   ```view
-   widget(label, {
-     padding: [2em, 0.5em];    // Horizontal: 2em, Vertical: 0.5em
-     caption: $self.text;
-   });
-   ```
-   - Generous padding for readability
-   - Simple text display
-   - No interaction required
+    ```view
+    widget(label, {
+      padding: [2em, 0.5em];    // Horizontal: 2em, Vertical: 0.5em
+      caption: $self.text;
+    });
+    ```
+
+    - Generous padding for readability
+    - Simple text display
+    - No interaction required
 
 #### Notification Lifecycle
 
@@ -3875,12 +4000,14 @@ stateDiagram-v2
 #### Notification Types and Use Cases
 
 **System Notifications**:
+
 - **File Operations**: "File saved", "File deleted", "Copy complete"
 - **Network Events**: "Connected to network", "Connection lost"
 - **Plugin Events**: "Plugin loaded", "Plugin error"
 - **Settings Changes**: "Settings saved", "Configuration updated"
 
 **User Feedback**:
+
 - **Action Confirmation**: "Item added to favorites", "Bookmark created"
 - **Status Updates**: "Scanning library", "Updating metadata"
 - **Warnings**: "Low disk space", "Unsupported format"
@@ -3909,6 +4036,7 @@ widget(container_y, {
 ```
 
 **Stacking Behavior**:
+
 - **Newest at Bottom**: New notifications are appended below older ones
 - **Automatic Layout**: Parent `container_y` handles vertical spacing
 - **Independent Lifecycle**: Each notification has its own caller-supplied delay
@@ -3975,6 +4103,7 @@ widget(container_y, {
 #### How It Works
 
 **Data Source**: `$core.clipboard.copyprogress`
+
 - **Type**: Array of active clipboard file-copy operations
 - **Content**: Each element represents a copy operation
 - **Lifecycle**: Added when a copy starts, removed when it completes
@@ -3990,67 +4119,72 @@ $self.total             // Total bytes to copy
 **Visual Structure**:
 
 1. **Background Layer**:
-   ```view
-   quad({
-     color: 0;      // Black background
-     alpha: 0.6;    // 60% opacity
-   });
-   ```
-   - Consistent with notification styling
-   - Semi-transparent backdrop
+    ```view
+    quad({
+      color: 0;      // Black background
+      alpha: 0.6;    // 60% opacity
+    });
+    ```
+
+    - Consistent with notification styling
+    - Semi-transparent backdrop
 
 2. **Horizontal Layout** (`hbox`):
-   ```view
-   hbox({
-     margin: [2em, 0.5em];
-     spacing: 2em;
-     // ...
-   });
-   ```
-   - Left side: Operation description
-   - Right side: Progress bar
-   - 2em spacing between elements
+    ```view
+    hbox({
+      margin: [2em, 0.5em];
+      spacing: 2em;
+      // ...
+    });
+    ```
+
+    - Left side: Operation description
+    - Right side: Progress bar
+    - 2em spacing between elements
 
 3. **Operation Description**:
-   ```view
-   label({
-     caption: fmt(_("Copying %d files"), $self.files);
-   });
-   ```
-   - Localized text with file count
-   - `fmt()` function for string formatting
-   - `_()` function for translation
+    ```view
+    label({
+      caption: fmt(_("Copying %d files"), $self.files);
+    });
+    ```
+
+    - Localized text with file count
+    - `fmt()` function for string formatting
+    - `_()` function for translation
 
 4. **Progress Bar Container** (`vbox`):
-   ```view
-   vbox({
-     space(1);
-     zbox({
-       // Progress bar...
-     });
-     space(1);
-   });
-   ```
-   - Vertical centering with `space(1)` above and below
-   - `zbox` for layered progress bar
+    ```view
+    vbox({
+      space(1);
+      zbox({
+        // Progress bar...
+      });
+      space(1);
+    });
+    ```
+
+    - Vertical centering with `space(1)` above and below
+    - `zbox` for layered progress bar
 
 5. **Progress Bar**:
-   ```view
-   zbox({
-     quad({
-       color: 0;    // Background track
-     });
-     bar({
-       fill: $self.completed / $self.total;
-       color1: 1;
-       color2: 1;
-     });
-   });
-   ```
-   - **Background Track**: Black quad for unfilled portion
-   - **Fill Bar**: White bar showing progress
-   - **Fill Calculation**: `completed / total` (0.0 to 1.0)
-   - **Dynamic Update**: Automatically updates as progress changes
+    ```view
+    zbox({
+      quad({
+        color: 0;    // Background track
+      });
+      bar({
+        fill: $self.completed / $self.total;
+        color1: 1;
+        color2: 1;
+      });
+    });
+    ```
+
+    - **Background Track**: Black quad for unfilled portion
+    - **Fill Bar**: White bar showing progress
+    - **Fill Calculation**: `completed / total` (0.0 to 1.0)
+    - **Dynamic Update**: Automatically updates as progress changes
 
 #### Progress Calculation
 
@@ -4060,12 +4194,14 @@ fill: $self.completed / $self.total;
 ```
 
 **Examples**:
+
 - 0 bytes of 1000 bytes → `0 / 1000 = 0.0` → 0% filled
 - 250 bytes of 1000 bytes → `250 / 1000 = 0.25` → 25% filled
 - 500 bytes of 1000 bytes → `500 / 1000 = 0.5` → 50% filled
 - 1000 bytes of 1000 bytes → `1000 / 1000 = 1.0` → 100% filled
 
 **Real-time Updates**:
+
 - `$self.completed` updates continuously during operation
 - The `fill` expression reads the current byte counts
 
@@ -4129,6 +4265,7 @@ widget(container_y, {
 ```
 
 **Stacking Behavior**:
+
 - **Independent Operations**: Each has its own progress tracking
 - **Vertical Stacking**: New operations are appended at the bottom of the parent `container_y`
 - **Simultaneous Display**: Multiple operations visible at once
@@ -4157,6 +4294,7 @@ widget(container_y, {
 #### Visual Consistency
 
 **Shared Styling**:
+
 - **Background**: Black quad with 60% opacity
 - **Text Color**: White (default)
 - **Padding**: Generous spacing for readability
@@ -4164,6 +4302,7 @@ widget(container_y, {
 - **Drawing order**: the bottom column is drawn over pages, popups, the log window and the keyboard
 
 **Differentiation**:
+
 - **Notifications**: Simple text message
 - **Progress**: Clipboard file count, byte counts, and progress bar
 
@@ -4173,10 +4312,12 @@ widget(container_y, {
 ```view
 expediteSubscriptions: true;
 ```
+
 - Applied to a widget whose property updates should have higher priority
 - This is a scheduling priority, not a measured rendering optimization
 
 **Automatic Cleanup**:
+
 - Core manages notification lifecycle
 - Widgets automatically destroyed when removed from array
 - No manual cleanup required
@@ -4185,6 +4326,7 @@ expediteSubscriptions: true;
 #### Integration with Core System
 
 **Core Responsibilities**:
+
 - Create notification/progress objects
 - Add to appropriate array (`$core.notifications.nodes` or `$core.clipboard.copyprogress`)
 - Update progress values in real-time
@@ -4192,6 +4334,7 @@ expediteSubscriptions: true;
 - Use caller-supplied delays; no default notification duration is described here
 
 **Skin Responsibilities**:
+
 - Define visual appearance
 - Layout and positioning
 - Text formatting and styling

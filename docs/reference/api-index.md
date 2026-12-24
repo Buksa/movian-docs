@@ -9,15 +9,15 @@ This index lists selected APIs available in Movian, organized by category, with 
 ## Quick Navigation
 
 - [Plugin APIs](#plugin-apis)
-  - [Core Plugin APIs](#core-plugin-apis)
-  - [HTTP and Networking](#http-and-networking)
-  - [Storage and Database](#storage-and-database)
-  - [Settings and Configuration](#settings-and-configuration)
+    - [Core Plugin APIs](#core-plugin-apis)
+    - [HTTP and Networking](#http-and-networking)
+    - [Storage and Database](#storage-and-database)
+    - [Settings and Configuration](#settings-and-configuration)
 - [UI System APIs](#ui-system-apis)
-  - [View File Elements](#view-file-elements)
-  - [Widget System](#widget-system)
-  - [Expression Functions](#expression-functions)
-  - [Theming and Styling](#theming-and-styling)
+    - [View File Elements](#view-file-elements)
+    - [Widget System](#widget-system)
+    - [Expression Functions](#expression-functions)
+    - [Theming and Styling](#theming-and-styling)
 - [Media System APIs](#media-system-apis)
 - [Core System APIs](#core-system-apis)
 - [API Quick Reference Tables](#api-quick-reference-tables)
@@ -35,6 +35,7 @@ Core APIs for plugin registration, service creation, page management, and proper
 **Detailed Documentation:** [Core API Reference](../plugins/api/core-api.md)
 
 **Source References:**
+
 - `movian/src/ecmascript/es_service.c`
 - `movian/src/ecmascript/es_route.c`
 - `movian/res/ecmascript/modules/movian/service.js`
@@ -48,6 +49,7 @@ Core APIs for plugin registration, service creation, page management, and proper
 | `service.enabled = bool` | `boolean` | - | Enables or disables the service (write-only: reading returns `undefined`) |
 
 **Service Object Properties:**
+
 - `id` - Native service handle
 - `enabled` (boolean, write-only)
 - `destroy()` - Removes the service
@@ -74,6 +76,7 @@ new page.Route('example:(.*)', function(page, value) {
 ```
 
 **Page Object Properties:**
+
 - `model` - Property tree for page data
 - `metadata` - Page metadata object
 - `loading` - Loading state indicator
@@ -90,6 +93,7 @@ new page.Route('example:(.*)', function(page, value) {
 | `prop.destroy()` | `prop` | `void` | Destroys property node |
 
 **Property Types:**
+
 - String properties
 - Integer properties
 - Float properties
@@ -107,6 +111,7 @@ Comprehensive HTTP client, WebSocket support, and content parsing capabilities.
 **Detailed Documentation:** [HTTP API Reference](../plugins/api/http-api.md)
 
 **Source References:**
+
 - `movian/src/ecmascript/es_io.c`
 - `movian/src/ecmascript/es_websocket.c`
 - `movian/res/ecmascript/modules/movian/http.js`
@@ -140,6 +145,7 @@ var http = require('movian/http');
 - `headRequest` (boolean) - Make a HEAD request
 
 **Response Object:**
+
 - `statuscode` (number) - HTTP status code
 - `headers` (object) - Response headers
 - `toString()` - Get response as string
@@ -158,6 +164,7 @@ var w3cwebsocket = require('websocket').w3cwebsocket;
 ```
 
 **WebSocket Events:**
+
 - `onopen` - Connection established
 - `oninput(event)` - Message received in `event.data`
 - `onclose` - Connection closed
@@ -196,6 +203,7 @@ Persistent storage, key-value store, and SQLite database access.
 **Detailed Documentation:** [Storage API Reference](../plugins/api/storage-api.md)
 
 **Source References:**
+
 - `movian/src/ecmascript/es_kvstore.c`
 - `movian/src/ecmascript/es_sqlite.c`
 - `movian/res/ecmascript/modules/movian/store.js`
@@ -261,6 +269,7 @@ Plugin settings management with automatic UI generation.
 **Detailed Documentation:** [Settings API Reference](../plugins/api/settings-api.md)
 
 **Source References:**
+
 - `movian/res/ecmascript/modules/movian/settings.js`
 - `movian/src/ecmascript/es_kvstore.c`
 
@@ -283,11 +292,13 @@ var group = new settings.globalSettings(Plugin.id, 'My plugin', null, 'Descripti
 | `group.destroy()` | - | `void` | Removes the settings group |
 
 **Setting Object Properties:**
+
 - `value` - Current setting value
 - `enabled` - Whether the setting is enabled
 - `model` - The setting's property model
 
 **Settings Storage Backends:**
+
 - `globalSettings` - File-backed settings shown in Settings → Applications
 - `kvstoreSettings` - URL-scoped settings used for `page.options`
 
@@ -302,6 +313,7 @@ Selected GLW widget entries for UI construction.
 **Detailed Documentation:** [Elements Reference](../ui/view-files/elements-reference.md)
 
 **Source References:**
+
 - `movian/src/ui/glw/glw_view_parser.c`
 - `movian/src/ui/glw/glw_view_attrib.c`
 
@@ -357,6 +369,7 @@ Selected GLW widget entries for UI construction.
 Comprehensive widget documentation with properties and usage patterns.
 
 **Detailed Documentation:**
+
 - [Container Widgets](../ui/widgets/container.md)
 - [Text Widgets](../ui/widgets/text.md)
 - [Image Widgets](../ui/widgets/image.md)
@@ -366,6 +379,7 @@ Comprehensive widget documentation with properties and usage patterns.
 The `video` widget requires `itemModel`; omitting it can crash the player (Buksa/movian#281).
 
 **Source References:**
+
 - `movian/src/ui/glw/glw_container.c`
 - `movian/src/ui/glw/glw_text_*.c`
 - `movian/src/ui/glw/glw_image.c`
@@ -393,6 +407,7 @@ The `video` widget requires `itemModel`; omitting it can crash the player (Buksa
 | `onInactivity` | `delay, event` | Fires after inactivity | `-` |
 
 **Common Event Types:**
+
 - `activate` - Item activated (Enter/Click)
 - `back` - Back button pressed
 - `menu` - Menu button pressed
@@ -409,6 +424,7 @@ Built-in functions for view file expressions and dynamic behavior.
 **Detailed Documentation:** [Expressions Reference](../ui/view-files/expressions.md)
 
 **Source References:**
+
 - `movian/src/ui/glw/glw_view_eval.c`
 
 #### Conditional Functions
@@ -547,11 +563,13 @@ onEvent(activate, deliverEvent($core.media.eventSink, "PlayPause"));
 Macro system, global configuration, and skin architecture.
 
 **Detailed Documentation:**
+
 - [Macro Reference](../ui/theming/macro-reference.md)
 - [Global Configuration](../ui/theming/global-configuration.md)
 - [Skin Architecture](../ui/theming/skin-architecture.md)
 
 **Source References:**
+
 - `movian/glwskins/flat/theme.view`
 - `movian/glwskins/flat/universe.view`
 
@@ -628,11 +646,13 @@ widget(container_z, {
 Media playback control, track management, and player integration.
 
 **Detailed Documentation:**
+
 - [OSD System](../media/osd-system.md)
 - [Audio/Video UI](../media/audio-video-ui.md)
 - [Playdeck System](../media/playdeck-system.md)
 
 **Source References:**
+
 - `movian/src/media/media.c`
 - `movian/glwskins/flat/osd/`
 - `movian/glwskins/flat/playdecks/`
@@ -678,6 +698,7 @@ onEvent(activate, deliverEvent($core.media.eventSink, "PlayPause"));
 These paths are used in the flat skin's video OSD (`glwskins/flat/osd/`); elsewhere the current player is `$core.media.current`.
 
 **Track Selection Functions:**
+
 - `selectAudioTrack(url)` - Select audio track
 - `selectSubtitleTrack(url)` - Select subtitle track
 
@@ -835,21 +856,21 @@ The cited source files do not identify the release that first added each API.
 ### Detailed Documentation
 
 - **Plugin Development:**
-  - [Getting Started Guide](../plugins/getting-started.md)
-  - [Plugin Architecture](../plugins/architecture.md)
-  - [Best Practices](../plugins/best-practices.md)
-  - [Plugin Examples](../plugins/examples/README.md)
+    - [Getting Started Guide](../plugins/getting-started.md)
+    - [Plugin Architecture](../plugins/architecture.md)
+    - [Best Practices](../plugins/best-practices.md)
+    - [Plugin Examples](../plugins/examples/README.md)
 
 - **UI Development:**
-  - [View Files Syntax](../ui/view-files/syntax-reference.md)
-  - [Widget System](../ui/widgets/container.md)
-  - [Theming Guide](../ui/theming/skin-structure.md)
-  - [UI Examples](../ui/examples/README.md)
+    - [View Files Syntax](../ui/view-files/syntax-reference.md)
+    - [Widget System](../ui/widgets/container.md)
+    - [Theming Guide](../ui/theming/skin-structure.md)
+    - [UI Examples](../ui/examples/README.md)
 
 - **Reference Materials:**
-  - [Glossary](glossary.md)
-  - [Troubleshooting](troubleshooting.md)
-  - [FAQ](faq.md)
+    - [Glossary](glossary.md)
+    - [Troubleshooting](troubleshooting.md)
+    - [FAQ](faq.md)
 
 ### Source Code References
 

@@ -123,10 +123,12 @@ Things to avoid and why.
 #### Code Formatting
 
 **Inline Code**:
+
 - Use backticks for: `function names`, `variable names`, `file paths`, `commands`
 - Example: "The `http.request()` function accepts a URL parameter"
 
 **Code Blocks**:
+
 - Always specify language for syntax highlighting
 - Include comments explaining complex logic
 - Keep examples focused and minimal
@@ -140,6 +142,7 @@ service.create("My Service", "myservice:start", "video", true,
 ```
 
 **File Paths**:
+
 - Use forward slashes: `src/ui/glw/glw.c`
 - Use relative paths in documentation: `../plugins/api/core-api.md`
 - Use `skin://` protocol for skin resources: `skin://theme.view`
@@ -147,12 +150,14 @@ service.create("My Service", "myservice:start", "video", true,
 #### Lists
 
 **Unordered Lists**:
+
 - Use for non-sequential items
 - Start with a capital letter
 - End with period if complete sentences
 - Use consistent punctuation
 
 **Ordered Lists**:
+
 - Use for sequential steps or ranked items
 - Number from 1 (Markdown auto-numbers)
 - Use for procedures and tutorials
@@ -213,8 +218,8 @@ result = function_name(param1, param2, options)
 - `param1` (type) - Description of parameter
 - `param2` (type) - Description of parameter
 - `options` (Object, optional) - Configuration options
-  - `option1` (type) - Description
-  - `option2` (type) - Description
+    - `option1` (type) - Description
+    - `option2` (type) - Description
 
 **Returns**:
 - (type) Description of return value
@@ -280,12 +285,14 @@ Alternative approaches or modifications.
 #### Mermaid Diagrams
 
 Use Mermaid for:
+
 - Architecture diagrams
 - Flow charts
 - Sequence diagrams
 - State diagrams
 
 **Standards**:
+
 - Keep diagrams simple and focused
 - Use consistent styling
 - Include diagram title
@@ -338,12 +345,14 @@ stateDiagram-v2
 ### Tables
 
 Use tables for:
+
 - Parameter lists
 - Comparison matrices
 - Reference data
 - Configuration options
 
 **Standards**:
+
 - Include header row
 - Align columns appropriately
 - Keep tables readable (max 5-6 columns)
@@ -417,6 +426,7 @@ Use admonitions to highlight important information:
 ```
 
 **Usage Guidelines**:
+
 - Use sparingly - too many reduce impact
 - Choose appropriate type for content
 - Keep content concise
@@ -594,6 +604,7 @@ Fixes #123
 ### Review Criteria
 
 Documentation reviews check for:
+
 - Accuracy and correctness
 - Clarity and readability
 - Completeness of information
@@ -606,6 +617,7 @@ Documentation reviews check for:
 ### Quick Reference
 
 **DO**:
+
 - ✅ Use active voice
 - ✅ Be concise and direct
 - ✅ Include working examples
@@ -616,6 +628,7 @@ Documentation reviews check for:
 - ✅ Include a source revision and confirmed version applicability when known
 
 **DON'T**:
+
 - ❌ Use passive voice unnecessarily
 - ❌ Include untested examples
 - ❌ Make assumptions without verification

@@ -18,6 +18,7 @@ Movian provides two primary text widget types:
 Displays static or dynamic text content.
 
 **Properties:**
+
 - **caption**: Text content to display
 - **font**: Font file path or URL
 - **size**: Font size in em units or pixels
@@ -45,6 +46,7 @@ widget(label, {
 Editable text input field with cursor and keyboard support.
 
 **Properties:**
+
 - All label properties plus:
 - **description**: Title of the on-screen keyboard
 - **password**: Hide input characters (boolean)
@@ -315,12 +317,14 @@ widget(label, {
 ### Editing Features
 
 The `text` widget supports:
+
 - Cursor positioning with arrow keys
 - Character insertion and deletion
 - Paste from the clipboard
 - On-screen keyboard integration
 
 **Keyboard Events:**
+
 - `ACTION_BS` - Backspace/delete
 - `ACTION_LEFT` - Move cursor left
 - `ACTION_RIGHT` - Move cursor right
@@ -361,6 +365,7 @@ widget(text, {
 ```
 
 **Properties:**
+
 - `fileRequest` - Enable file picker
 - `dirRequest` - Enable directory picker
 
@@ -377,6 +382,7 @@ widget(label, {
 ```
 
 **Behavior:**
+
 - Updates when the bound property changes
 - Supports rich-text properties
 - Text input widgets can update their bound property
@@ -441,6 +447,7 @@ widget(label, {
 ```
 
 **Constraint Behavior:**
+
 - Single-line labels without `ellipsize` also constrain width
 - Multi-line labels constrain only height
 

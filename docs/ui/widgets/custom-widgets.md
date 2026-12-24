@@ -6,6 +6,7 @@ Guide to creating custom reusable widgets in Movian view files.
 
 Custom widgets are reusable UI components defined using macros, not new widget types.
 The preprocessor replaces each macro invocation with its body and substituted arguments before parsing the resulting view tokens. They provide:
+
 - Code reuse
 - Consistent styling
 - Parameterization

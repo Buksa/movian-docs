@@ -786,6 +786,7 @@ page.appendItem(movie.url, "video", {
 #### Testing Checklist
 
 **Functionality Testing:**
+
 - [ ] Plugin loads without errors
 - [ ] All routes work correctly
 - [ ] Search functionality returns relevant results
@@ -794,6 +795,7 @@ page.appendItem(movie.url, "video", {
 - [ ] Cache improves performance on repeated requests
 
 **Error Handling Testing:**
+
 - [ ] Transport and HTTP failures are handled with the helper's retry limit
 - [ ] Invalid API responses don't crash the plugin
 - [ ] Authentication failures show appropriate messages
@@ -801,12 +803,14 @@ page.appendItem(movie.url, "video", {
 - [ ] Malformed data is validated and rejected
 
 **Performance Testing:**
+
 - [ ] Large result sets don't block the UI
 - [ ] Memory usage stays within reasonable bounds
 - [ ] Cache cleanup prevents memory leaks
 - [ ] Async operations don't cause race conditions
 
 **User Experience Testing:**
+
 - [ ] Loading states are shown appropriately
 - [ ] Error messages are user-friendly and actionable
 - [ ] Navigation is intuitive and consistent

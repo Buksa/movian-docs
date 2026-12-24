@@ -35,6 +35,7 @@ typedef struct glw_view_loader {
 ```
 
 **Key Fields**:
+
 - **scope**: Maintains the variable scope that will be passed to loaded views, including `$args` and `$self` properties
 - **url**: The primary view file to load (can be changed dynamically)
 - **alt_url**: Used when the primary file cannot be opened; syntax errors do not trigger fallback. Put `alt:` before `source:`
@@ -55,6 +56,7 @@ typedef struct glw_loader_item {
 ```
 
 **Transition Logic**:
+
 - `vl_cur = 0.0`: Child is fully visible (active view)
 - `vl_cur = -1.0`: Child is transitioning in (appearing)
 - `vl_cur = 1.0`: Child is fully hidden and will be destroyed
@@ -82,6 +84,7 @@ glw_view_loader_ctor(glw_t *w)
 **Purpose**: Initialize a new loader widget instance
 
 **Behavior**:
+
 - Sets default transition time to minimum value (0.00001 seconds)
 - Retains the parent scope for passing to loaded views
 - Sets `GLW2_EXPEDITE_SUBSCRIPTIONS` flag to optimize property subscriptions
@@ -104,6 +107,7 @@ glw_view_loader_dtor(glw_t *w)
 **Purpose**: Clean up loader widget resources
 
 **Behavior**:
+
 - Releases the scope reference
 - Releases URL strings (primary and alternative)
 
@@ -123,48 +127,48 @@ set_source(glw_t *w, rstr_t *url, int flags, glw_style_t *origin)
 **Key Behavior**:
 
 1. **URL Comparison**: Checks if the new URL is different from current
-   ```c
-   if(!strcmp(rstr_get(url) ?: "", rstr_get(a->url) ?: ""))
-     return;  // Same URL, no action needed
-   ```
+    ```c
+    if(!strcmp(rstr_get(url) ?: "", rstr_get(a->url) ?: ""))
+      return;  // Same URL, no action needed
+    ```
 
 2. **Inactive Widget Handling**: If widget is inactive, destroys all children immediately
-   ```c
-   if(!(w->glw_flags & GLW_ACTIVE)) {
-     while((c = TAILQ_FIRST(&w->glw_childs)) != NULL)
-       glw_destroy(c);
-   }
-   ```
+    ```c
+    if(!(w->glw_flags & GLW_ACTIVE)) {
+      while((c = TAILQ_FIRST(&w->glw_childs)) != NULL)
+        glw_destroy(c);
+    }
+    ```
 
 3. **Subscription Suspension**: Suspends property subscriptions on existing children
-   ```c
-   TAILQ_FOREACH(c, &w->glw_childs, glw_parent_link)
-     glw_suspend_subscriptions(c);
-   ```
+    ```c
+    TAILQ_FOREACH(c, &w->glw_childs, glw_parent_link)
+      glw_suspend_subscriptions(c);
+    ```
 
 4. **Empty URL Handling**: Treats empty strings as NULL URLs
-   ```c
-   if(url != NULL && rstr_get(url)[0] == 0)
-     url = NULL;
-   ```
+    ```c
+    if(url != NULL && rstr_get(url)[0] == 0)
+      url = NULL;
+    ```
 
 5. **View Creation**: Calls `glw_view_create()` with primary and alternative URLs
-   ```c
-   if(url || alt_url) {
-     glw_view_create(w->glw_root, url, alt_url, w, a->scope, NULL, 0);
-     a->loaded = 1;
-     update_autohide(a);
-     return;
-   }
-   ```
+    ```c
+    if(url || alt_url) {
+      glw_view_create(w->glw_root, url, alt_url, w, a->scope, NULL, 0);
+      a->loaded = 1;
+      update_autohide(a);
+      return;
+    }
+    ```
 
 6. **Unloading**: If both URLs are NULL, marks all children for removal
-   ```c
-   a->loaded = 0;
-   update_autohide(a);
-   TAILQ_FOREACH(c, &w->glw_childs, glw_parent_link)
-     itemdata(c)->vl_tgt = 1;
-   ```
+    ```c
+    a->loaded = 0;
+    update_autohide(a);
+    TAILQ_FOREACH(c, &w->glw_childs, glw_parent_link)
+      itemdata(c)->vl_tgt = 1;
+    ```
 
 **Debug Output**: When `GLW2_DEBUG` flag is set, logs loading operations:
 ```c
@@ -206,34 +210,35 @@ glw_loader_layout(glw_t *w, const glw_rctx_t *rc)
 **Key Operations**:
 
 1. **Delta Calculation**: Computes a fixed 60-fps transition increment
-   ```c
-   a->delta = 1 / (a->time * (1000000 / w->glw_root->gr_frameduration));
-   ```
-   - Formula: `delta = 1 / (time_in_seconds * frames_per_second)`
-   - `gr_frameduration` is fixed at 60 fps; under a lower real frame rate the transition takes longer
+    ```c
+    a->delta = 1 / (a->time * (1000000 / w->glw_root->gr_frameduration));
+    ```
+
+    - Formula: `delta = 1 / (time_in_seconds * frames_per_second)`
+    - `gr_frameduration` is fixed at 60 fps; under a lower real frame rate the transition takes longer
 
 2. **Transition Update**: Advances each child's transition state
-   ```c
-   float n = GLW_MIN(itemdata(c)->vl_cur + a->delta, itemdata(c)->vl_tgt);
-   if(n != itemdata(c)->vl_cur)
-     glw_need_refresh(gr, 0);  // Request another frame
-   itemdata(c)->vl_cur = n;
-   ```
+    ```c
+    float n = GLW_MIN(itemdata(c)->vl_cur + a->delta, itemdata(c)->vl_tgt);
+    if(n != itemdata(c)->vl_cur)
+      glw_need_refresh(gr, 0);  // Request another frame
+    itemdata(c)->vl_cur = n;
+    ```
 
 3. **Child Destruction**: Removes children that have completed transition out
-   ```c
-   if(itemdata(c)->vl_cur == 1) {
-     glw_destroy(c);
-     if((c = TAILQ_FIRST(&w->glw_childs)) != NULL) {
-       glw_copy_constraints(w, c);  // Update constraints from new first child
-     }
-   }
-   ```
+    ```c
+    if(itemdata(c)->vl_cur == 1) {
+      glw_destroy(c);
+      if((c = TAILQ_FIRST(&w->glw_childs)) != NULL) {
+        glw_copy_constraints(w, c);  // Update constraints from new first child
+      }
+    }
+    ```
 
 4. **Child Layout**: Layouts remaining children
-   ```c
-   glw_layout0(c, rc);
-   ```
+    ```c
+    glw_layout0(c, rc);
+    ```
 
 #### glw_view_loader_render()
 
@@ -249,22 +254,23 @@ glw_view_loader_render(glw_t *w, const glw_rctx_t *rc)
 **Rendering Logic**:
 
 1. **Active Child**: Renders at full alpha without transition effect
-   ```c
-   if(itemdata(c)->vl_cur == 0) {
-     rc0.rc_alpha = alpha;
-     rc0.rc_sharpness = sharpness;
-     glw_render0(c, &rc0);
-     continue;
-   }
-   ```
+    ```c
+    if(itemdata(c)->vl_cur == 0) {
+      rc0.rc_alpha = alpha;
+      rc0.rc_sharpness = sharpness;
+      glw_render0(c, &rc0);
+      continue;
+    }
+    ```
 
 2. **Transitioning Children**: Applies transition effect based on current state
-   ```c
-   glw_transition_render(a->efx_conf, itemdata(c)->vl_cur, alpha, &rc0);
-   glw_render0(c, &rc0);
-   ```
-   - `efx_conf`: Transition effect (`blend`, `flipHorizontal`, `flipVertical`, `slideHorizontal`, `slideVertical`)
-   - `vl_cur`: Current transition progress (0.0 to 1.0)
+    ```c
+    glw_transition_render(a->efx_conf, itemdata(c)->vl_cur, alpha, &rc0);
+    glw_render0(c, &rc0);
+    ```
+
+    - `efx_conf`: Transition effect (`blend`, `flipHorizontal`, `flipVertical`, `slideHorizontal`, `slideVertical`)
+    - `vl_cur`: Current transition progress (0.0 to 1.0)
 
 ### Signal Handling
 
@@ -282,49 +288,49 @@ glw_loader_callback(glw_t *w, void *opaque, glw_signal_t signal, void *extra)
 **Signal Handlers**:
 
 1. **GLW_SIGNAL_CHILD_CREATED**: New child added (new view loaded)
-   ```c
-   case GLW_SIGNAL_CHILD_CREATED:
-     c = extra;
+    ```c
+    case GLW_SIGNAL_CHILD_CREATED:
+      c = extra;
      
-     // Initialize transition state
-     if(TAILQ_FIRST(&w->glw_childs) == c &&
-        TAILQ_NEXT(c, glw_parent_link) == NULL &&
-        w->glw_flags2 & GLW2_NO_INITIAL_TRANS) {
-       itemdata(c)->vl_cur = 0;  // No transition for first child
-     } else {
-       itemdata(c)->vl_cur = -1;  // Transition in from -1 to 0
-     }
+      // Initialize transition state
+      if(TAILQ_FIRST(&w->glw_childs) == c &&
+         TAILQ_NEXT(c, glw_parent_link) == NULL &&
+         w->glw_flags2 & GLW2_NO_INITIAL_TRANS) {
+        itemdata(c)->vl_cur = 0;  // No transition for first child
+      } else {
+        itemdata(c)->vl_cur = -1;  // Transition in from -1 to 0
+      }
      
-     itemdata(c)->vl_tgt = 0;  // Target is visible state
+      itemdata(c)->vl_tgt = 0;  // Target is visible state
      
-     // Close focus paths and mark old children for removal
-     glw_focus_open_path_close_all_other(c);
-     TAILQ_FOREACH(n, &w->glw_childs, glw_parent_link) {
-       if(c == n) continue;
-       itemdata(n)->vl_tgt = 1;  // Mark for removal
-     }
+      // Close focus paths and mark old children for removal
+      glw_focus_open_path_close_all_other(c);
+      TAILQ_FOREACH(n, &w->glw_childs, glw_parent_link) {
+        if(c == n) continue;
+        itemdata(n)->vl_tgt = 1;  // Mark for removal
+      }
      
-     // Copy constraints from first child
-     if(c == TAILQ_FIRST(&w->glw_childs)) {
-       glw_copy_constraints(w, c);
-     }
-   ```
+      // Copy constraints from first child
+      if(c == TAILQ_FIRST(&w->glw_childs)) {
+        glw_copy_constraints(w, c);
+      }
+    ```
 
 2. **GLW_SIGNAL_CHILD_CONSTRAINTS_CHANGED**: Child constraints updated
-   ```c
-   case GLW_SIGNAL_CHILD_CONSTRAINTS_CHANGED:
-     c = extra;
-     if(c == TAILQ_FIRST(&w->glw_childs))
-       glw_copy_constraints(w, c);
-     return 1;
-   ```
+    ```c
+    case GLW_SIGNAL_CHILD_CONSTRAINTS_CHANGED:
+      c = extra;
+      if(c == TAILQ_FIRST(&w->glw_childs))
+        glw_copy_constraints(w, c);
+      return 1;
+    ```
 
 3. **GLW_SIGNAL_INACTIVE**: Widget became inactive
-   ```c
-   case GLW_SIGNAL_INACTIVE:
-     unload_because_inactive(w);
-     return 0;
-   ```
+    ```c
+    case GLW_SIGNAL_INACTIVE:
+      unload_because_inactive(w);
+      return 0;
+    ```
 
 #### unload_because_inactive()
 
@@ -359,8 +365,9 @@ glw_view_loader_set_int(glw_t *w, glw_attribute_t attrib, int value,
 ```
 
 **Supported Attributes**:
+
 - **GLW_ATTRIB_TRANSITION_EFFECT**: Sets the transition effect type
-  - Values: `blend`, `flipHorizontal`, `flipVertical`, `slideHorizontal`, `slideVertical`
+    - Values: `blend`, `flipHorizontal`, `flipVertical`, `slideHorizontal`, `slideVertical`
 
 #### glw_view_loader_set_float()
 
@@ -373,9 +380,10 @@ glw_view_loader_set_float(glw_t *w, glw_attribute_t attrib, float value,
 ```
 
 **Supported Attributes**:
+
 - **GLW_ATTRIB_TIME**: Sets transition duration in seconds
-  - Minimum value: 0.00001 seconds
-  - Controls how long transitions take to complete
+    - Minimum value: 0.00001 seconds
+    - Controls how long transitions take to complete
 
 #### glw_view_loader_set_prop()
 
@@ -387,13 +395,14 @@ glw_view_loader_set_prop(glw_t *w, glw_attribute_t attrib, prop_t *p)
 ```
 
 **Supported Attributes**:
+
 - **GLW_ATTRIB_ARGS**: Sets the `$args` property for loaded views
-  - Creates new scope with `GLW_ROOT_ARGS` set to the property
-  - Allows passing parameters to loaded views
+    - Creates new scope with `GLW_ROOT_ARGS` set to the property
+    - Allows passing parameters to loaded views
   
 - **GLW_ATTRIB_PROP_SELF**: Sets the `$self` property for loaded views
-  - Creates new scope with `GLW_ROOT_SELF` set to the property
-  - Provides context about the data being displayed
+    - Creates new scope with `GLW_ROOT_SELF` set to the property
+    - Provides context about the data being displayed
 
 **Scope Management**: Both attributes create a new scope by duplicating the existing scope and setting the appropriate root property.
 
@@ -424,9 +433,10 @@ update_autohide(glw_view_loader_t *l)
 **Purpose**: Automatically hide/show widget based on loaded state
 
 **Behavior**:
+
 - If `GLW2_AUTOHIDE` flag is set:
-  - Shows widget when content is loaded
-  - Hides widget and destroys all children when no content is loaded
+    - Shows widget when content is loaded
+    - Hides widget and destroys all children when no content is loaded
 
 #### glw_view_loader_retire_child()
 
@@ -444,6 +454,7 @@ glw_view_loader_retire_child(glw_t *w, glw_t *c)
 **Purpose**: Mark a child for removal
 
 **Behavior**:
+
 - Suspends property subscriptions to stop updates
 - Sets target transition value to 1 (hidden state)
 - Child will be destroyed once transition completes
@@ -486,6 +497,7 @@ mod_flags2(glw_t *w, int set, int clr)
 **Purpose**: Handle flag modifications
 
 **Behavior**:
+
 - When `GLW2_AUTOHIDE` is set and no content is loaded, hides the widget
 - When `GLW2_AUTOHIDE` is cleared, shows the widget
 
@@ -519,6 +531,7 @@ GLW_REGISTER_CLASS(glw_view_loader);
 **Widget Name**: `loader`
 
 **Registered Callbacks**:
+
 - Constructor/Destructor: `glw_view_loader_ctor`, `glw_view_loader_dtor`
 - Attribute Setters: `set_int`, `set_float`, `set_prop`
 - Layout/Render: `glw_loader_layout`, `glw_view_loader_render`
@@ -576,16 +589,16 @@ widget(loader, { alt: "fallback.view"; source: $self.model.primaryView; });
 ### Transition States
 
 1. **Initial Load** (GLW2_NO_INITIAL_TRANS flag set):
-   - `vl_cur = 0` (no transition, appears immediately)
+    - `vl_cur = 0` (no transition, appears immediately)
 
 2. **Normal Load**:
-   - `vl_cur = -1` (starting state, off-screen/invisible)
-   - Transitions to `vl_tgt = 0` (visible state)
+    - `vl_cur = -1` (starting state, off-screen/invisible)
+    - Transitions to `vl_tgt = 0` (visible state)
 
 3. **Unload**:
-   - `vl_cur = 0` (visible)
-   - Transitions to `vl_tgt = 1` (hidden)
-   - Destroyed when `vl_cur == 1`
+    - `vl_cur = 0` (visible)
+    - Transitions to `vl_tgt = 1` (hidden)
+    - Destroyed when `vl_cur == 1`
 
 ### Frame-by-Frame Update
 
@@ -627,6 +640,7 @@ delta ≈ 0.0556 per frame
 ### Scope Propagation
 
 The loader's scope is passed to loaded views, providing access to:
+
 - **$args**: Parameters passed via `args` attribute
 - **$self**: Context property passed via the `self` attribute
 - **Parent scope variables**: Inherited from loader's parent
@@ -652,6 +666,7 @@ View file URLs are resolved relative to the `.view` file containing the `source:
 ### Frame Rate Assumption
 
 The transition is counted in frames assuming 60 fps (`time` × 60 frames); at a lower real frame rate it takes longer.
+
 - Refresh is requested only when transitions are active
 
 ## Related Files

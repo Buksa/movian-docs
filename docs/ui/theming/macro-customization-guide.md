@@ -39,6 +39,7 @@ Macros in Movian follow a simple override rule: **the last definition wins**. Wh
 ### Scope and Visibility
 
 Macros are visible in:
+
 - The file where they're defined
 - Files included or imported after the definition by the same view file (not views loaded by a `loader`)
 

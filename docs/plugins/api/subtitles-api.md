@@ -36,21 +36,25 @@ The Subtitles API allows plugins to register as subtitle providers, enabling Mov
 ### Use Cases
 
 **🌍 OpenSubtitles Integration:**
+
 - Search OpenSubtitles.org database
 - Download subtitles by file hash
 - Multiple language support
 
 **📁 Local Subtitles:**
+
 - Movian scans the video's folder itself; plugins can search configured locations
 - Support for .srt, .ass, .vtt files
 - Named matching (movie.srt → movie.mp4)
 
 **🔍 Custom Providers:**
+
 - Private subtitle APIs
 - Premium subtitle services
 - Community subtitle databases
 
 **🌐 Multi-Language Support:**
+
 - Automatic language detection
 - Priority language selection
 - Fallback languages
@@ -82,6 +86,7 @@ subtitles.addProvider(function(request) {
 ```
 
 **Parameters:**
+
 - `callback` (Function): Provider function that receives request object
 
 **Returns:** None
@@ -107,6 +112,7 @@ subtitles.addProvider(function(req) {
 ```
 
 **Important Notes:**
+
 - Provider is registered for the entire plugin lifetime
 - Callback is called only when the video has a title, IMDb ID, or file hash, and the provider is enabled
 - Multiple providers can be registered; enabled providers are called sequentially
@@ -131,6 +137,7 @@ console.log("Preferred languages: " + langs.join(", "));
 ```
 
 **Use Cases:**
+
 - Display preferred languages in settings
 - Validate language codes
 - Build language selection UI
@@ -164,6 +171,7 @@ The request object is passed to your provider callback and contains information 
 Adds a subtitle to the search results.
 
 **Parameters:**
+
 - `url` (string): Direct download URL for the subtitle file
 - `title` (string): Display name for the subtitle
 - `language` (string): Language code (3-letter ISO 639-2)
@@ -186,6 +194,7 @@ req.addSubtitle(
 ```
 
 **Best Practices:**
+
 - Always provide direct download URLs (no redirects)
 - Use descriptive titles (include quality, source, HI if hearing impaired)
 - Score 90-100 for exact matches (same release group)
@@ -295,6 +304,7 @@ When adding a subtitle via `request.addSubtitle()`, you provide these fields:
 **Description:** Direct download URL for the subtitle file.
 
 **Requirements:**
+
 - Must be a direct link (no redirects)
 - Must return the subtitle file content
 - Should be accessible without authentication (or use token in URL)
@@ -315,6 +325,7 @@ When adding a subtitle via `request.addSubtitle()`, you provide these fields:
 **Description:** Display name shown to the user.
 
 **Best Practices:**
+
 - Include language if not obvious
 - Add quality info (BluRay, WEB-DL, etc.)
 - Add "HI" for hearing impaired
@@ -336,6 +347,7 @@ When adding a subtitle via `request.addSubtitle()`, you provide these fields:
 **Description:** ISO 639-2 language code (3 letters).
 
 **Common Codes:**
+
 - "eng" - English
 - "rus" - Russian
 - "spa" - Spanish
@@ -361,6 +373,7 @@ req.addSubtitle(url, "English", "eng", "srt", source, score);
 **Description:** Subtitle file format.
 
 **Supported Formats:**
+
 - "srt" - SubRip (most common)
 - "ass" - Advanced SubStation Alpha
 - "ssa" - SubStation Alpha
@@ -379,6 +392,7 @@ req.addSubtitle(url, "English", "eng", "srt", source, score);
 **Description:** Provider name shown to user.
 
 **Best Practices:**
+
 - Use consistent name across all your subtitles
 - Keep it short (under 20 characters)
 - Don't include version numbers
@@ -397,6 +411,7 @@ req.addSubtitle(url, "English", "eng", "srt", source, score);
 **Description:** Added to the provider's base score; use 0-100 to rank results within your provider without overriding provider priority.
 
 **Scoring Guidelines:**
+
 - **100:** Exact match (same release group, same file)
 - **90-99:** Perfect sync (same video version)
 - **80-89:** Good sync (slightly different source)
@@ -1020,6 +1035,7 @@ The exact output values depend on the user's settings; `getLanguages()` returns 
 - [Plugin Examples](../examples/03-advanced/03-subtitle-provider/README.md) - Working example
 
 **Source Files:**
+
 - API Implementation: `res/ecmascript/modules/movian/subtitles.js`
 - Example: `docs/plugins/examples/03-advanced/03-subtitle-provider/main.js`
 - Native provider scanner: `src/subtitles/subtitles.c`; JS bridge: `src/ecmascript/es_subtitles.c`

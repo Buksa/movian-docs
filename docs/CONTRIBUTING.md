@@ -36,47 +36,47 @@ We welcome contributions that:
 
 1. Fork the repository
 2. Clone your fork:
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/movian-docs.git
-   cd movian-docs
-   ```
+    ```bash
+    git clone https://github.com/YOUR_USERNAME/movian-docs.git
+    cd movian-docs
+    ```
 
 3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+    ```bash
+    pip install -r requirements.txt
+    ```
 
 4. Start local server:
-   ```bash
-   mkdocs serve
-   ```
+    ```bash
+    mkdocs serve
+    ```
 
 5. Open http://127.0.0.1:8000/movian-docs/ in your browser
 
 ### Making Changes
 
 1. Create a new branch:
-   ```bash
-   git checkout -b improve-plugin-docs
-   ```
+    ```bash
+    git checkout -b improve-plugin-docs
+    ```
 
 2. Make your changes to files in `docs/`
 
 3. Preview changes locally:
-   ```bash
-   mkdocs serve
-   ```
+    ```bash
+    mkdocs serve
+    ```
 
 4. Commit your changes:
-   ```bash
-   git add .
-   git commit -m "Improve plugin API documentation"
-   ```
+    ```bash
+    git add .
+    git commit -m "Improve plugin API documentation"
+    ```
 
 5. Push to your fork:
-   ```bash
-   git push origin improve-plugin-docs
-   ```
+    ```bash
+    git push origin improve-plugin-docs
+    ```
 
 6. Open a Pull Request
 
@@ -160,13 +160,13 @@ Use absolute URLs for external links:
 
 #### Lists
 
-Use consistent formatting:
+Leave a blank line before a list and indent nested items by 4 spaces, or the site shows the items in one line or on the wrong level (`make test` checks both):
 
 ```markdown
 - Item 1
 - Item 2
-  - Sub-item 2.1
-  - Sub-item 2.2
+    - Sub-item 2.1
+    - Sub-item 2.2
 - Item 3
 ```
 
@@ -270,6 +270,7 @@ page.appendItem(url, type, metadata)
 ```
 
 **Parameters:**
+
 - `url` (string): Item URL
 - `type` (string): Item type
 - `metadata` (object): Item metadata

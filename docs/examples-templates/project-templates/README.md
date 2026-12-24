@@ -10,12 +10,14 @@ Complete starter templates for common Movian development scenarios. Each templat
 A minimal plugin template for learning and quick prototyping.
 
 **Features**:
+
 - Simple service registration
 - Basic page routing
 - Logging setup
 - Clean code structure
 
 **Best For**:
+
 - Learning Movian plugin development
 - Quick prototypes
 - Simple utilities
@@ -37,6 +39,7 @@ cp -r ~/my-plugin/ ~/.movian/plugins/
 Complete template for media content provider plugins.
 
 **Features**:
+
 - HTTP API integration
 - JSON/HTML parsing
 - Media item presentation
@@ -46,6 +49,7 @@ Complete template for media content provider plugins.
 - Settings integration
 
 **Best For**:
+
 - Video streaming services
 - Podcast aggregators
 - Music libraries
@@ -70,6 +74,7 @@ cp -r ~/my-content-plugin/ ~/.movian/plugins/
 Template for creating search integration plugins.
 
 **Features**:
+
 - Search service registration
 - Query handling
 - Result formatting
@@ -77,6 +82,7 @@ Template for creating search integration plugins.
 - Result caching
 
 **Best For**:
+
 - Search engines
 - Content discovery
 - Metadata lookup
@@ -92,6 +98,7 @@ Template for creating search integration plugins.
 Template demonstrating comprehensive settings management.
 
 **Features**:
+
 - Multiple setting types
 - Settings validation
 - Default values
@@ -99,6 +106,7 @@ Template demonstrating comprehensive settings management.
 - Persistent storage
 
 **Best For**:
+
 - Configuration-heavy plugins
 - User preferences
 - API key management
@@ -114,12 +122,14 @@ Template demonstrating comprehensive settings management.
 Template for plugins that add custom UI elements.
 
 **Features**:
+
 - Custom view files
 - UI component integration
 - Theme compatibility
 - Responsive layouts
 
 **Best For**:
+
 - Custom navigation pages
 - Dashboard widgets
 - Information displays
@@ -135,12 +145,14 @@ Template for plugins that add custom UI elements.
 Basic skin template with essential components.
 
 **Features**:
+
 - Universe.view structure
 - Theme.view macros
 - Basic pages
 - Navigation system
 
 **Best For**:
+
 - Learning skin development
 - Custom themes
 - UI experiments
@@ -181,6 +193,7 @@ Edit `plugin.json`:
 ### 2. Modify Functionality
 
 Edit `main.js`:
+
 - Change PREFIX constant
 - Update service registration
 - Modify route handlers
@@ -370,6 +383,7 @@ To contribute a new template:
 ## Support
 
 For help with templates:
+
 - Check template README.md
 - Review example plugins
 - See troubleshooting guide

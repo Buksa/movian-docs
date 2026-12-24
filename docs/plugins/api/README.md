@@ -7,18 +7,21 @@ This directory contains comprehensive documentation for all JavaScript APIs avai
 ### Core APIs
 
 **[Core API](core-api.md)** - Essential plugin functionality
+
 - Service registration and management
 - Page creation and navigation
 - Property system for data binding
 - Event handling and dispatch
 
 **[Page API](page-api.md)** - Page and navigation management
+
 - Page types and lifecycle
 - Item management and display
 - Metadata and properties
 - Navigation and routing
 
 **[Property API](prop-api.md)** - Property system and data binding
+
 - Property creation and manipulation
 - Subscriptions and callbacks
 - Data binding patterns
@@ -27,12 +30,14 @@ This directory contains comprehensive documentation for all JavaScript APIs avai
 ### Data and Storage APIs
 
 **[Storage API](storage-api.md)** - Persistent data storage
+
 - Key-value store operations
 - Plugin-specific storage
 - Data persistence patterns
 - Persistent files and their delayed save
 
 **[SQLite API](sqlite-api.md)** - Database operations
+
 - Database creation and management
 - SQL query execution
 - Parameterized queries
@@ -41,6 +46,7 @@ This directory contains comprehensive documentation for all JavaScript APIs avai
 ### Network APIs
 
 **[HTTP API](http-api.md)** - HTTP client functionality
+
 - HTTP requests (GET, POST, etc.)
 - Request configuration and headers
 - Response handling
@@ -49,6 +55,7 @@ This directory contains comprehensive documentation for all JavaScript APIs avai
 ### Configuration APIs
 
 **[Settings API](settings-api.md)** - Plugin configuration
+
 - Settings definition and registration
 - User preferences management
 - Settings UI integration
@@ -57,18 +64,21 @@ This directory contains comprehensive documentation for all JavaScript APIs avai
 ## Cross-Cutting Concerns
 
 **[Error Handling](error-handling.md)** - Error management patterns
+
 - Exception handling
 - Error reporting
 - Recovery strategies
 - Debugging techniques
 
 **[Performance](performance.md)** - Performance optimization
+
 - Best practices for efficient plugins
 - Caching strategies
 - Async operations
 - Resource management
 
 **[Security](security.md)** - Security considerations
+
 - Input validation
 - XSS prevention
 - HTTPS requirements

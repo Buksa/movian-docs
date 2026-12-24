@@ -17,6 +17,7 @@ typedef struct tokenqueue {
   token_t *head, *tail;
 } tokenqueue_t;
 ```
+
 - **Purpose**: FIFO queue for managing tokens during RPN conversion
 - **Usage**: Output queue in Shunting Yard algorithm
 
@@ -48,6 +49,7 @@ static const int tokenprecedence[TOKEN_num] = {
   [TOKEN_BOOLEAN_NOT]        = 13,
 };
 ```
+
 - **Purpose**: Defines operator precedence for expression parsing
 - **Range**: 1 (lowest) to 13 (highest precedence)
 - **Note**: Higher numbers = higher precedence (evaluated first)
@@ -62,6 +64,7 @@ static const int tokenprecedence[TOKEN_num] = {
 **Algorithm**: Modified Shunting Yard with function argument tracking
 
 **Key Features**:
+
 - Tracks function arguments using `t_num_args` field
 - Handles parentheses, brackets, and function calls
 - Supports ternary operator (`?:`) with special handling
@@ -95,6 +98,7 @@ switch(t->type) {
 **Location**: Lines 447-596
 
 **Transformations**:
+
 1. **Property References**: `$self.title` → `TOKEN_PROPERTY_NAME`
 2. **EM Units**: `10 em` → `TOKEN_EM`
 3. **Attribute Assignment**: `name: value` → attribute assignment
@@ -120,6 +124,7 @@ if((t->type == TOKEN_DOLLAR || t->type == TOKEN_AMPERSAND)
 **Location**: Lines 670-707
 
 **Process**:
+
 1. Identifies block boundaries (`TOKEN_BLOCK_OPEN` to `TOKEN_BLOCK_CLOSE`)
 2. Parses each expression within the block
 3. Optimizes attribute assignments
@@ -130,6 +135,7 @@ if((t->type == TOKEN_DOLLAR || t->type == TOKEN_AMPERSAND)
 **Location**: Lines 605-662
 
 **Features**:
+
 - Handles nested blocks
 - Validates parentheses balance
 - Converts to `TOKEN_EXPR` type
@@ -155,6 +161,7 @@ RPN -> [attribute] -> [value] -> [assignment operator]
 ```
 
 **Conditions for Optimization**:
+
 - Must be `TOKEN_PURE_RPN`
 - Simple value types: `FLOAT`, `INT`, `VECTOR_FLOAT`, `VOID`, `CSTRING`, `RSTRING`, `IDENTIFIER`; known attribute; plain assignment
 - Static assignment (no dynamic evaluation needed)
@@ -164,6 +171,7 @@ RPN -> [attribute] -> [value] -> [assignment operator]
 **Location**: Lines 407-441
 
 **Algorithm**:
+
 1. Scans all `TOKEN_PROPERTY_NAME` tokens in RPN
 2. Compares property name arrays using `propnamecmp()`
 3. Assigns same ID to identical property names
@@ -226,6 +234,7 @@ if(!strcmp(rstr_get(t->t_rstring), "_") &&
 ```c
 glw_view_seterr(ei, t, "Unbalanced parentheses");
 ```
+
 - **Context**: Includes file name and line number
 - **Token Reference**: Points to problematic token
 - **Message**: Descriptive error text

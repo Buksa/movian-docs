@@ -59,6 +59,7 @@ my-plugin/
 ```
 
 **Key Points:**
+
 - Use semantic versioning (MAJOR.MINOR.PATCH)
 - Choose descriptive but unique plugin IDs
 - Always specify API version 2 for new plugins
@@ -328,6 +329,7 @@ function apiRequest(url, callback) {
 - Test paginated routes with cache enabled and disabled; keep both code paths consistent.
 
 **Testing your cache implementation:**
+
 - Test with `useCache: false` - should always work
 - Test with `useCache: true` on first visit - should work
 - Test with `useCache: true` on second visit - should still work (this is where synchronous cache fails)

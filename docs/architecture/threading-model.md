@@ -11,6 +11,7 @@ Movian uses multiple threads for UI work, media decoding, network I/O, and backg
 - **Plugin code**: runs on whichever core thread invokes it, under a per-plugin context lock
 
 Understanding the threading model is essential for:
+
 - Writing thread-safe plugins
 - Contributing to core functionality
 - Debugging concurrency issues
@@ -59,11 +60,13 @@ distributed across named workers:
 ### Main Thread
 
 **Responsibilities**:
+
 - OpenGL rendering and UI updates
 - Event processing and dispatch
 - User input handling
 
 **Characteristics**:
+
 - Single-threaded for UI consistency
 - Event-driven architecture
 - Must not block for long operations
@@ -338,6 +341,7 @@ prop_subscribe(0, PROP_TAG_CALLBACK, callback_func, arg,
 ```
 
 **Internal Locking**:
+
 - All property operations are internally synchronized
 - Callbacks run on a property dispatch thread, or on the courier named by the subscription
 - No external locking required for basic operations
@@ -506,12 +510,12 @@ the same lock.
 ### Plugin Best Practices
 
 - Use a `page.Route` handler for plugin navigation; Movian does not call an
-  `exports.start` function.
+    `exports.start` function.
 - Use an HTTP callback for non-blocking requests. Without a callback, the current
-  JavaScript invocation blocks while the native request runs.
+    JavaScript invocation blocks while the native request runs.
 - JavaScript variables can be shared between callbacks of the same plugin, but
-  asynchronous completion order is not fixed. Associate each result with its
-  request rather than relying on launch order.
+    asynchronous completion order is not fixed. Associate each result with its
+    request rather than relying on launch order.
 
 Each plugin context has a lock, but `es_context_suspend()` releases it while a
 synchronous HTTP request is in native code. Another callback can run during

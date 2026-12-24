@@ -7,6 +7,7 @@ This directory contains GLW view-file examples demonstrating UI patterns and tec
 ### 1. Basic Layout (`basic-layout.view`)
 
 Demonstrates fundamental layout concepts and application structure:
+
 - Vertical and horizontal containers
 - Header, navigation, content, and footer sections
 - List with cloner for dynamic content
@@ -19,6 +20,7 @@ Demonstrates fundamental layout concepts and application structure:
 ### 2. Containers (`containers.view`)
 
 Comprehensive examples of container widgets:
+
 - `container_x` - Horizontal layout
 - `container_y` - Vertical layout
 - `container_z` - Z-axis layering
@@ -31,6 +33,7 @@ Comprehensive examples of container widgets:
 ### 3. Text and Images (`text-and-images.view`)
 
 Content display widgets and formatting:
+
 - Text labels with various styles (bold, italic, sizes)
 - Text alignment (left, center, right)
 - Multi-line text with wrapping and ellipsis
@@ -45,6 +48,7 @@ Content display widgets and formatting:
 ### 4. Lists and Grids (`lists-and-grids.view`)
 
 Data presentation patterns:
+
 - Vertical scrollable lists (`list_y`)
 - Horizontal scrollable lists (`list_x`)
 - Dynamic content with cloner
@@ -58,6 +62,7 @@ Data presentation patterns:
 ### 5. Interactive Elements (`interactive-elements.view`)
 
 User interaction and event handling:
+
 - Focusable buttons with visual feedback
 - Icon buttons
 - Focusable controls with event handling
@@ -72,6 +77,7 @@ User interaction and event handling:
 ### 6. Animations (`animations.view`)
 
 Transitions and dynamic effects:
+
 - IIR filter for smooth transitions
 - Alpha (opacity) animations
 - Color transitions
@@ -97,6 +103,7 @@ These view files are designed to be loaded in Movian. To use them:
 ### Learning from Examples
 
 Each example is structured to demonstrate specific concepts:
+
 - **Progressive Complexity**: Examples start simple and build up
 - **Comments**: Key sections are commented for clarity
 - **Self-Contained**: Supply the model properties and assets used by each example
@@ -105,6 +112,7 @@ Each example is structured to demonstrate specific concepts:
 ### Adapting Examples
 
 Feel free to:
+
 - Copy entire examples as starting points
 - Extract specific patterns for your needs
 - Combine techniques from multiple examples
@@ -197,6 +205,7 @@ Profile a target view before optimizing.
 ## Contributing Examples
 
 If you create useful examples, consider contributing them:
+
 1. Ensure the example is self-contained and well-commented
 2. Follow the existing structure and naming conventions
 3. Test the example in actual Movian

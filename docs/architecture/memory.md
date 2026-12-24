@@ -19,16 +19,19 @@ Movian uses manual memory management in C with well-defined patterns for allocat
 ### Allocation Strategies
 
 **Stack Allocation**
+
 - Used for temporary, short-lived data
 - Automatic cleanup when function returns
 - Preferred for small, fixed-size structures
 
 **Heap Allocation**
+
 - Used for long-lived or dynamically-sized data
 - Requires explicit deallocation
 - Managed through wrapper functions
 
 **Pool Allocation**
+
 - Used for frequently allocated/deallocated objects
 - Reuses fixed-size objects through `pool_get()` and `pool_put()`
 - Used for property nodes, media packet headers, GLW view tokens, clones, and style bindings

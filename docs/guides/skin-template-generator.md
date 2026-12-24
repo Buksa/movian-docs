@@ -113,11 +113,13 @@ my-skin/
 ```
 
 **Best for:**
+
 - Learning how pages, rows, and popup views fit together
 - Starting a small skin with an existing set of screens
 - Exploring one real view at a time
 
 **Limits:**
+
 - No shared `theme.view` macro library or on-screen keyboard
 - Does not include every Movian page or OSD screen
 - Start a custom skin with `movian --skin <path>`; it is not added to Settings' built-in skin list
@@ -140,11 +142,13 @@ my-skin/
 ```
 
 **Best for:**
+
 - Studying how a small overlay reuses Flat's existing views and assets
 - Replacing selected pages and dialogs without copying their implementations by hand
 - Exploring an audio-track playdeck and the main OSD menu
 
 **Limits:**
+
 - It is an overlay, not a standalone skin; keep the copied Flat files
 - It does not provide every OSD, playdeck, popup, or row view
 - Do not describe it as production-ready without testing your own changes
@@ -543,6 +547,7 @@ The `scripts/test_templates.js` checks that minimal output matches its source an
 The reference check inspects `#import`, `source`, and `alt` paths in the combined output. It rejects missing `skin://` targets and relative paths, including a deliberately misspelled Flat import in a scratch copy. A separate regression check rejects a destination nested inside a source directory before copying begins.
 
 The explicit Flat fixture currently supplies:
+
 - `theme.view`, `screensaver.view`, and `styles/style_list.view`.
 - `menu/sidebar_include.view` and `menu/sidebar_common.view` for the OSD.
 - `playdecks/playdeck_include.view` and `popups/common.view`.

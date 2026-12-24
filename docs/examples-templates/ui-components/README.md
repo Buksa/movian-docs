@@ -45,13 +45,14 @@ Dialog macros draw GLW overlays inside the current page, not native popup window
 1. Copy the component file into a `components/` directory next to the view that imports it (for a skin page, for example, `pages/components/`).
 2. Delete the top-level standalone usage block at the end of the copied file before importing it; otherwise that example is rendered too.
 3. Import in your view file:
-   ```view
-   #import "components/sidebar-menu.view"
-   ```
+    ```view
+    #import "components/sidebar-menu.view"
+    ```
+
 4. Use the macro:
-   ```view
-   SidebarMenu();
-   ```
+    ```view
+    SidebarMenu();
+    ```
 
 The sidebar's Search, Favorites, Videos, Music, and Photos URLs are placeholders; only `page:home` and `settings:` exist as core routes.
 
@@ -193,26 +194,26 @@ CustomButton("Click Me", { trace("button", "clicked"); }, "#4192ff");
 ## Testing Components
 
 1. **Create a test view file** after copying `button-components.view` to `pages/components/button-components.view` and deleting its top-level standalone usage block:
-   ```view
-   #import "components/button-components.view"
+    ```view
+    #import "components/button-components.view"
    
-   widget(container_y, {
-     PrimaryButton("Test Button", { trace("button", "clicked"); });
-   });
-   ```
+    widget(container_y, {
+      PrimaryButton("Test Button", { trace("button", "clicked"); });
+    });
+    ```
 
 The test action writes a `button` trace to Movian's debug log when activated.
 
 2. **Load in Movian**:
-   - Add to your skin
-   - Navigate to test page
-   - Verify appearance and behavior
+    - Add to your skin
+    - Navigate to test page
+    - Verify appearance and behavior
 
 3. **Test interactions**:
-   - Keyboard navigation
-   - Mouse/touch input
-   - Focus states
-   - Animations
+    - Keyboard navigation
+    - Mouse/touch input
+    - Focus states
+    - Animations
 
 ## Contributing
 

@@ -20,6 +20,7 @@ The KVStore provides persistent key-value storage tied to URLs and domains, comm
 ### Module: `native/kvstore`
 
 **Source References:**
+
 - Native implementation: `src/ecmascript/es_kvstore.c`
 - Used by settings system: `res/ecmascript/modules/movian/settings.js`
 
@@ -30,11 +31,13 @@ The KVStore provides persistent key-value storage tied to URLs and domains, comm
 Retrieves a string value from the key-value store.
 
 **Parameters:**
+
 - `url` (string): URL identifier for the data scope
 - `domain` (string): Must be `'plugin'`; other values throw.
 - `key` (string): Key name
 
 **Returns:**
+
 - `string|undefined`: Stored value or undefined if not found
 
 **Example:**
@@ -56,12 +59,14 @@ if (username) {
 Retrieves an integer value from the key-value store.
 
 **Parameters:**
+
 - `url` (string): URL identifier for the data scope
 - `domain` (string): Must be `'plugin'`; other values throw.
 - `key` (string): Key name
 - `defaultValue` (number): Default value if key not found
 
 **Returns:**
+
 - `number`: Stored value or default value
 
 **Example:**
@@ -79,12 +84,14 @@ console.log('Max results setting:', maxResults);
 Retrieves a boolean value from the key-value store.
 
 **Parameters:**
+
 - `url` (string): URL identifier for the data scope
 - `domain` (string): Must be `'plugin'`; other values throw.
 - `key` (string): Key name
 - `defaultValue` (boolean): Default value if key not found
 
 **Returns:**
+
 - `boolean`: Stored value or default value
 
 **Example:**
@@ -102,6 +109,7 @@ console.log('Notifications enabled:', enableNotifications);
 Stores a value in the key-value store.
 
 **Parameters:**
+
 - `url` (string): URL identifier for the data scope
 - `domain` (string): Must be `'plugin'`; other values throw.
 - `key` (string): Key name
@@ -126,6 +134,7 @@ kvstore.set('plugin:myplugin', 'plugin', 'notifications', false);
 ### URL Scoping
 
 The URL parameter provides data scoping:
+
 - `'plugin:myplugin'`: Plugin-wide settings
 - `'plugin:myplugin:user:123'`: User-specific data
 - `'http://example.com/video.mp4'`: Your plugin's per-media data; player resume position is not available through this JavaScript API
@@ -147,9 +156,11 @@ The Store module provides a higher-level file-based storage system with automati
 Creates a new store with the given name in the plugin's storage directory.
 
 **Parameters:**
+
 - `name` (string): Store name (used as filename)
 
 **Returns:**
+
 - `Object`: Proxied store object with automatic persistence
 
 **Example:**
@@ -171,9 +182,11 @@ console.log('Theme:', myStore.theme);
 Creates a store from a specific file path.
 
 **Parameters:**
+
 - `path` (string): Full path to store file
 
 **Returns:**
+
 - `Object`: Proxied store object
 
 **Example:**
@@ -257,6 +270,7 @@ SQLite database support for complex data storage and queries.
 ### Module: `movian/sqlite`
 
 **Source References:**
+
 - JavaScript wrapper: `res/ecmascript/modules/movian/sqlite.js`
 - Native implementation: `src/ecmascript/es_sqlite.c`
 
@@ -269,9 +283,11 @@ SQLite database support for complex data storage and queries.
 Creates or opens a SQLite database.
 
 **Parameters:**
+
 - `dbname` (string): Database name (stored in plugin's database directory)
 
 **Returns:**
+
 - `DB`: Database instance
 
 **Example:**
@@ -290,6 +306,7 @@ var db = new sqlite.DB('mydata');
 Executes a SQL query with optional parameters.
 
 **Parameters:**
+
 - `sql` (string): SQL query with ? placeholders
 - `...params` (any): Parameters to bind to placeholders
 
@@ -314,6 +331,7 @@ db.query('SELECT * FROM movies WHERE year > ?', 2000);
 Steps through query results (used after query() for SELECT statements).
 
 **Returns:**
+
 - `Object|null`: Row object or null if no more rows
 
 **Example:**
@@ -334,9 +352,11 @@ while ((row = db.step()) !== null) {
 Upgrades database schema using SQL files.
 
 **Parameters:**
+
 - `path` (string): Path to directory containing numbered SQL files
 
 **Returns:**
+
 - No value on success; throws on failure.
 
 **Example:**
@@ -430,6 +450,7 @@ Basic file system operations for reading and writing files.
 ### Module: `fs`
 
 **Source References:**
+
 - JavaScript implementation: `res/ecmascript/modules/fs.js`
 - Native implementation: `src/ecmascript/es_fs.c`
 
@@ -440,9 +461,11 @@ Basic file system operations for reading and writing files.
 Synchronously reads a file.
 
 **Parameters:**
+
 - `path` (string): File path to read
 
 **Returns:**
+
 - `Duktape.Buffer`; call `.toString()` for text
 
 **Example:**
@@ -463,6 +486,7 @@ try {
 Synchronously writes a file.
 
 **Parameters:**
+
 - `path` (string): File path to write
 - `data` (string): Data to write
 
@@ -497,6 +521,7 @@ Additional file system utilities.
 Creates directories recursively.
 
 **Parameters:**
+
 - `path` (string): Directory path to create
 
 **Example:**
@@ -511,9 +536,11 @@ fs.mkdirs(Core.storagePath + '/mydata/cache');
 Gets the directory name of a path.
 
 **Parameters:**
+
 - `path` (string): File path
 
 **Returns:**
+
 - `string`: Directory path
 
 **Example:**

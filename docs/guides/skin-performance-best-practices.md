@@ -76,6 +76,7 @@ widget(container_x, {
 ```
 
 **When to Use**:
+
 - Widgets whose changing requested size must not resize the parent
 
 
@@ -102,6 +103,7 @@ widget(loader, {
 ```
 
 **Benefits**:
+
 - Noncritical views can be deferred until their source is selected
 - A view whose source stays empty is never loaded
 
@@ -134,6 +136,7 @@ cloner($self.model.nodes, loader, {
 ```
 
 **Performance Tips**:
+
 - Use `loader` with external templates for complex items
 - Use `noInitialTransform: true` only when the initial transform is not wanted
 - Keep item templates simple and flat
@@ -142,6 +145,7 @@ cloner($self.model.nodes, loader, {
 ### Image and Icon Optimization
 
 **Use Appropriate Image Formats**:
+
 - **SVG**: Icons and simple graphics (scalable, small file size)
 - **PNG**: Screenshots and complex images with transparency
 - **JPEG**: Photos and backgrounds without transparency
@@ -317,6 +321,7 @@ alpha: iir(isNavFocused(), $ui.animSpeed);  // Use global animation speed
 ```
 
 **Benefits**:
+
 - Single source of truth for theme values
 - Easy theme customization
 - Consistent appearance across skin
@@ -379,6 +384,7 @@ skin/
 ```
 
 **Use Consistent Asset Naming**:
+
 - Icons: `ic_<name>_<size>px.svg` (e.g., `ic_play_48px.svg`)
 - Images: `<purpose>_<variant>.png` (e.g., `background_dark.png`)
 
@@ -409,6 +415,7 @@ widget(displacement, {
 ```
 
 **Parameters**:
+
 - `iir(value, n)`: move `1/n` of the way to `value` each frame; larger `n` is slower
 - `iir(value, n, true)`: rise to the target immediately and fade down smoothly
 
@@ -626,6 +633,7 @@ skin: Fix focus navigation in sidebar
 ```
 
 **File Organization for Git**:
+
 - Keep related changes in single commits
 - Separate feature additions from bug fixes
 - Document breaking changes in commit messages
@@ -657,11 +665,13 @@ widget(container_z, {
 ### Test on Multiple Devices
 
 **Device Categories**:
+
 1. **TV/Set-top box**: Large screen, remote control navigation
 2. **Desktop**: Mouse and keyboard, variable screen sizes
 3. **Mobile**: Touch input, small screen, portrait/landscape
 
 **Test Checklist**:
+
 - [ ] Navigation works with keyboard/remote
 - [ ] Touch targets are large enough to tap reliably (try them on a touch device)
 - [ ] Text is readable at all screen sizes
@@ -845,6 +855,7 @@ Following these best practices will result in skins that are:
 - **Professional**: Consistent, polished user experience
 
 For more information, see:
+
 - [Minimal Skin Guide](../ui/theming/minimal-skin-guide.md) - Basic skin concepts
 - [Advanced Skin Guide](../ui/theming/advanced-skin-guide.md) - Advanced features
 - [Debugging View Files](debugging-view-files.md) - Troubleshooting techniques
