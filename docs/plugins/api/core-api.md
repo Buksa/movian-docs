@@ -141,7 +141,7 @@ var item = page.appendItem(
 ```
 
 **Special Behavior for Video Items:**
-For items with `type: 'video'`, appendItem() binds playback information separately from `bindVideoMetadata()`. The exact fields come from the playback-info binding, not the video metadata lookup.
+For items with `type: 'video'`, appendItem() binds playback information separately from `bindVideoMetadata()`. It adds `playcount`, `lastplayed` and `restartpos` (in seconds) to `item.root`. The history key is the item URL; for a `videoparams:` URL it is `canonicalUrl`, or the first source URL if there is none. See the [canonicalUrl guide](../../guides/canonical_url_developer_guide.md) (in Russian).
 
 **Source Reference:** `Page.prototype.appendItem` in `res/ecmascript/modules/movian/page.js`
 
@@ -479,7 +479,7 @@ Items represent individual content entries within pages.
 Binds looked-up video metadata to the item; it does not bind playback history.
 
 **Parameters:**
-- `metadata` (Object): Metadata object with title and other video properties
+- `metadata` (Object): `filename` or `title`, and optionally `year`, `season`, `episode`, `imdb`, `duration`. Other fields are ignored, so `restartpos` or `canonicalUrl` here do not set a resume position.
 
 **Description:**
 Binds looked-up video metadata to the item's root property. Playback history is bound separately by page.appendItem() for items of type `video`.
@@ -719,7 +719,7 @@ var prop = require('movian/prop');
 function createInteractiveItem(page, data) {
   var item = page.appendItem(data.url, data.type, data.metadata);
   
-  // Bind video metadata for resume functionality
+  // Look up the poster, description and so on; history is already bound by appendItem
   if (data.type === 'video') {
     item.bindVideoMetadata(data.metadata);
   }
