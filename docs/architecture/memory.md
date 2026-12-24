@@ -64,6 +64,10 @@ free(obj);
 
 **Source Reference**: `src/main.h`, `src/arch/posix/posix.c`
 
+On Linux and macOS the wrappers, `mymemalign()` included, call the C library directly and return NULL on
+failure. The PS3 build replaces them with a TLSF heap (`src/arch/ps3/ps3_tlsf.c`).
+`halloc()` / `hfree()` (`src/arch/halloc.h`) are used for large blocks such as pool segments.
+
 ### Checked Allocation
 
 There are no overflow-checked allocation helpers. Check the size calculation
@@ -140,6 +144,9 @@ object_release(obj);  // Refcount = 1
 object_release(obj);  // Refcount = 0, object destroyed
 ```
 
+Counters are `atomic_t` fields updated with `atomic_inc()` and `atomic_dec()`; `atomic_dec()` returns the
+new value (`src/arch/atomic.h`).
+
 ### Common Reference Counted Types
 
 **Property Trees (`prop_t`)**
@@ -149,6 +156,8 @@ prop_ref_inc(prop);  // Increment reference
 // Use property...
 prop_ref_dec(prop);  // Decrement reference
 ```
+
+The counter keeps the memory valid, not the property's content (`src/prop/prop_i.h`).
 
 **Source Reference**: `src/prop/prop_core.c`
 
@@ -168,6 +177,8 @@ event_release(e);
 ```
 
 **Source Reference**: `src/event.c`
+
+**Strings**: `rstr_alloc()`, `rstr_dup()` and `rstr_release()` (`src/misc/rstr.h`)
 
 ## Ownership Models
 
@@ -256,6 +267,9 @@ pool_put(pool, obj);
 pool_destroy(pool);
 ```
 
+`POOL_ZERO_MEM` clears each item. In debug builds (`NDEBUG` not defined) each item remembers where it was
+taken, and `pool_destroy()` prints the ones that were not returned.
+
 **Source Reference**: `src/misc/pool.h`, `src/misc/pool.c`
 
 ### Common Pools
@@ -265,6 +279,11 @@ pool_destroy(pool);
 - GLW view tokens, clones, and style bindings (`src/ui/glw/glw.c`)
 
 Events are allocated with `malloc` and widgets with `calloc`; neither is pooled.
+
+## JavaScript Heaps
+
+Each plugin context has its own Duktape heap; Movian counts its current and peak size
+(`src/ecmascript/ecmascript.c`, `es_mem_alloc`). No limit is enforced.
 
 ## Resource Management Patterns
 
@@ -585,4 +604,4 @@ pool_put(my_pool, item);
 - [Threading Model](threading-model.md) - Thread safety and synchronization
 - [Architecture Overview](overview.md) - System architecture
 - [Component Interaction](components.md) - Component relationships
-- [Memory Management Implementation](memory-management.md) - Low-level details
+- [Performance Optimization](../guides/performance-optimization.md) - Performance tuning

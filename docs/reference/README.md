@@ -5,7 +5,7 @@ Quick reference materials for Movian development.
 ## [API](glossary.md#api-application-programming-interface) References
 
 - [Complete API Index](api-index.md) - All [APIs](glossary.md#api-application-programming-interface) organized [by category](glossary.md#by-category)
-- [Element Reference](element-reference.md) - All view file elements
+- [Element Index](element-index.md) - All view file elements
 - [Attribute Reference](attribute-index.md) - All element attributes
 
 ## General References

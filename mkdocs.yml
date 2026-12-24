@@ -8,15 +8,21 @@ exclude_docs: |
   !/tests/README.md
   !/tests/README.ru.md
 
-# Some supporting pages are reached by links only.
+# Old addresses that only point to the page that replaced them.
 not_in_nav: |
-  /**
+  /architecture/memory-management.md
+  /guides/desktop-development.md
+  /guides/performance.md
+  /meta/final-validation-checklist.md
+  /reference/element-reference.md
 
 repo_name: Buksa/movian-docs
 repo_url: https://github.com/Buksa/movian-docs
 edit_uri: ""
 
 validation:
+  nav:
+    omitted_files: warn
   links:
     anchors: warn
     unrecognized_links: warn
@@ -190,6 +196,51 @@ plugins:
               "Sources and versions": "Источники и версии"
               "Expandable Sections": "Раскрывающиеся разделы"
               "Playback Identity": "История и возобновление"
+              "Dependencies by System": "Зависимости по системам"
+              "Development Setup": "Среда разработки"
+              "Android": "Android"
+              "iOS": "iOS"
+              "System Overview": "Обзор системы"
+              "Threading Primitives": "Примитивы синхронизации"
+              "Memory Management": "Управление памятью"
+              "Building Your First Plugin": "Первый плагин"
+              "Development Workflow": "Порядок разработки"
+              "Debugging Plugins": "Отладка плагинов"
+              "HTTP Quick Guide": "HTTP: краткое руководство"
+              "SQLite": "SQLite"
+              "Error Handling": "Обработка ошибок"
+              "Performance": "Производительность"
+              "Security": "Безопасность"
+              "Customizing the UI": "Настройка интерфейса"
+              "Syntax Quick Guide": "Синтаксис: кратко"
+              "Preprocessor": "Препроцессор"
+              "Properties Reference": "Свойства"
+              "Widget Reference": "Справочник виджетов"
+              "Custom Widgets": "Свои виджеты"
+              "Theme System": "Система тем"
+              "Creating Skins": "Создание скинов"
+              "Minimal Skin Guide": "Минимальный скин: руководство"
+              "Minimal Skin Example": "Минимальный скин: пример"
+              "Advanced Skin Guide": "Продвинутый скин: руководство"
+              "Advanced Skin Example": "Продвинутый скин: пример"
+              "Theme Workflow": "Порядок разработки темы"
+              "Macro Customization": "Настройка макросов"
+              "Summary": "Сводка"
+              "Lexer": "Лексер"
+              "Parser": "Парсер"
+              "Expression Evaluator": "Вычисление выражений"
+              "Attributes": "Атрибуты"
+              "Loader": "Загрузчик"
+              "Support Functions": "Вспомогательные функции"
+              "Pipeline Architecture": "Архитектура конвейера"
+              "Codecs": "Кодеки"
+              "Streaming": "Потоковое видео"
+              "Contributing to Movian": "Участие в разработке Movian"
+              "Complete Index": "Полный указатель"
+              "Basic Plugin Template": "Шаблон простого плагина"
+              "Content Provider Template": "Шаблон провайдера контента"
+              "UI Components": "Компоненты интерфейса"
+              "Contributing to the Docs": "Как дополнить документацию"
   - search:
       lang: en
       separator: '[\s\-,:!=\[\]()"/]+|(?!\b)(?=[A-Z][a-z])|\.(?!\d)|&[lg]t;'
@@ -244,20 +295,30 @@ nav:
   - Getting Started:
     - Overview: installation/README.md
     - System Requirements: installation/requirements.md
+    - Dependencies by System: installation/dependencies.md
     - Linux Installation: installation/linux.md
     - macOS Installation: installation/macos.md
     - Windows: installation/windows.md
     - Cross-Platform Builds: installation/cross-platform.md
     - Build System: installation/build-system.md
     - Troubleshooting: installation/troubleshooting.md
+    - Development Setup: guides/development-setup.md
+    - Android: guides/android-development.md
+    - iOS: guides/ios-development.md
   - Architecture:
-    - Overview: architecture/overview.md
+    - Overview: architecture/README.md
+    - System Overview: architecture/overview.md
     - Components: architecture/components.md
     - Lifecycle: architecture/lifecycle.md
     - Threading: architecture/threading.md
+    - Threading Primitives: architecture/threading-model.md
+    - Memory Management: architecture/memory.md
   - Plugin Development:
     - Overview: plugins/README.md
     - Getting Started: plugins/getting-started.md
+    - Building Your First Plugin: guides/building-first-plugin.md
+    - Development Workflow: guides/plugin-workflow.md
+    - Debugging Plugins: guides/debugging-plugins.md
     - Architecture: plugins/architecture.md
     - Plugin Lifecycle: plugins/lifecycle.md
     - Manifest Reference: plugins/manifest-reference.md
@@ -265,10 +326,13 @@ nav:
     - API Differences: plugins/api-differences.md
     - Best Practices: plugins/best-practices.md
     - API Reference:
+      - Overview: plugins/api/README.md
       - Core APIs: plugins/api/core-api.md
       - HTTP & Networking: plugins/api/http-api.md
+      - HTTP Quick Guide: guides/http-networking.md
       - HTML Modules Comparison: plugins/api/html-modules-comparison.md
       - Storage APIs: plugins/api/storage-api.md
+      - SQLite: plugins/api/sqlite-api.md
       - Settings APIs: plugins/api/settings-api.md
       - Page APIs: plugins/api/page-api.md
       - Property APIs: plugins/api/prop-api.md
@@ -276,19 +340,25 @@ nav:
       - Subtitles: plugins/api/subtitles-api.md
       - XML: plugins/api/xml-api.md
       - Item Hook: plugins/api/itemhook-api.md
+      - Error Handling: plugins/api/error-handling.md
+      - Performance: plugins/api/performance.md
+      - Security: plugins/api/security.md
     - Examples:
       - Overview: plugins/examples/README.md
       - Basic:
+        - Overview: plugins/examples/01-basic/README.md
         - Hello World: plugins/examples/01-basic/01-hello-world/README.md
         - Simple Video: plugins/examples/01-basic/02-simple-video/README.md
         - All Settings Types: plugins/examples/01-basic/03-all-settings-types/README.md
       - Intermediate:
+        - Overview: plugins/examples/02-intermediate/README.md
         - HTTP JSON API: plugins/examples/02-intermediate/01-http-json-api/README.md
         - HTML Parser: plugins/examples/02-intermediate/02-html-parser/README.md
         - SQLite Storage: plugins/examples/02-intermediate/03-sqlite-storage/README.md
         - Search Provider: plugins/examples/02-intermediate/04-search-provider/README.md
         - Pagination: plugins/examples/02-intermediate/05-pagination/README.md
       - Advanced:
+        - Overview: plugins/examples/03-advanced/README.md
         - WebSocket Client: plugins/examples/03-advanced/01-websocket-client/README.md
         - OAuth Authentication: plugins/examples/03-advanced/02-oauth-authentication/README.md
         - Subtitle Provider: plugins/examples/03-advanced/03-subtitle-provider/README.md
@@ -301,28 +371,56 @@ nav:
         - Advanced UI Plugin: plugins/examples/advanced-ui-plugin/README.md
   - UI & Theming:
     - Overview: ui/README.md
+    - Getting Started: ui/getting-started.md
+    - Customizing the UI: guides/customizing-ui.md
     - GLW Architecture: ui/glw-architecture.md
     - Rendering Pipeline: ui/rendering-pipeline.md
     - View Files:
+      - Syntax Quick Guide: ui/view-files/syntax.md
       - Syntax Reference: ui/view-files/syntax-reference.md
       - Elements Reference: ui/view-files/elements-reference.md
       - Attributes Reference: ui/view-files/attributes-reference.md
       - Expressions: ui/view-files/expressions.md
+      - Preprocessor: ui/view-files/preprocessor.md
+      - Properties Reference: ui/view-files/properties-reference.md
+      - Widget Reference: ui/view-files/widget-reference.md
     - Widgets:
       - Container Widgets: ui/widgets/container.md
       - Text Widgets: ui/widgets/text.md
       - Image Widgets: ui/widgets/image.md
       - List Widgets: ui/widgets/list.md
       - Grid Widgets: ui/widgets/grid.md
+      - Custom Widgets: ui/widgets/custom-widgets.md
     - Theming:
+      - Theme System: ui/theming/theme-system.md
+      - Creating Skins: ui/theming/creating-skins.md
+      - Minimal Skin Guide: ui/theming/minimal-skin-guide.md
+      - Minimal Skin Example: ui/theming/examples/minimal-skin/README.md
+      - Advanced Skin Guide: ui/theming/advanced-skin-guide.md
+      - Advanced Skin Example: ui/theming/examples/advanced-skin/README.md
+      - Theme Workflow: guides/theme-workflow.md
       - Skin Structure: ui/theming/skin-structure.md
       - Theme Variables: ui/theming/theme-variables.md
       - Macro Reference: ui/theming/macro-reference.md
+      - Macro Customization: ui/theming/macro-customization-guide.md
       - Global Configuration: ui/theming/global-configuration.md
       - Skin Architecture: ui/theming/skin-architecture.md
     - Examples: ui/examples/README.md
-    - Source Analysis: ui/source-analysis/README.md
+    - Source Analysis:
+      - Overview: ui/source-analysis/README.md
+      - Summary: ui/source-analysis/summary.md
+      - Lexer: ui/source-analysis/glw_view_lexer.c.md
+      - Preprocessor: ui/source-analysis/glw_view_preproc.c.md
+      - Parser: ui/source-analysis/glw_view_parser.c.md
+      - Expression Evaluator: ui/source-analysis/glw_view_eval.c.md
+      - Attributes: ui/source-analysis/glw_view_attrib.c.md
+      - Loader: ui/source-analysis/glw_view_loader.c.md
+      - Support Functions: ui/source-analysis/glw_view_support.c.md
   - Media System:
+    - Pipeline Architecture: media/pipeline-architecture.md
+    - Codecs: media/codecs.md
+    - Streaming: media/streaming.md
+    - Subtitles: media/subtitles.md
     - OSD System: media/osd-system.md
     - Audio & Video UI: media/audio-video-ui.md
     - Playdeck System: media/playdeck-system.md
@@ -339,7 +437,9 @@ nav:
     - Navigation Methods: guides/page.redirect_vs_openurl.md
     - Expandable Sections: guides/accordion_developer_guide.md
     - Playback Identity: guides/canonical_url_developer_guide.md
+    - Contributing to Movian: guides/contributing-to-movian.md
   - Reference:
+    - Overview: reference/README.md
     - API Index: reference/api-index.md
     - Element Index: reference/element-index.md
     - Attribute Index: reference/attribute-index.md
@@ -348,10 +448,15 @@ nav:
     - Troubleshooting: reference/troubleshooting.md
   - Examples & Templates:
     - Overview: examples-templates/README.md
-    - Project Templates: examples-templates/INDEX.md
+    - Complete Index: examples-templates/INDEX.md
+    - Project Templates: examples-templates/project-templates/README.md
+    - Basic Plugin Template: examples-templates/project-templates/basic-plugin/README.md
+    - Content Provider Template: examples-templates/project-templates/content-provider/README.md
+    - UI Components: examples-templates/ui-components/README.md
   - Testing & Quality:
     - Overview: tests/README.md
   - Meta:
+    - Contributing to the Docs: CONTRIBUTING.md
     - Documentation Standards: meta/documentation-standards.md
     - Update Procedures: meta/update-procedures.md
     - Deployment Guide: meta/deployment-guide.md

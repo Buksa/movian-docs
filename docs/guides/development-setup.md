@@ -121,6 +121,12 @@ make -j$(nproc)
 ./build.linux/movian -d     # run from the repository root
 ```
 
+On macOS, also from the repository root:
+
+```bash
+./build.osx/Movian.app/Contents/MacOS/movian -d
+```
+
 ## Development Workflow
 
 ### Code Changes
@@ -130,6 +136,8 @@ make -j$(nproc)
 3. Build and test
 4. Commit changes
 5. Push and create PR
+
+There is no hot reload for C code: run `make` and restart Movian.
 
 ### Testing
 

@@ -956,18 +956,22 @@ Alternative pagination mode for asynchronous loading.
 **Usage:** `Page` async pagination in `page.js`
 
 When set as a function, called for async pagination:
-After asynchronous loading, call `page.haveMore(more)`; unlike `paginator`, setting `asyncPaginator` does not initiate pagination by itself, so call `page.haveMore(true)` initially.
-
+After asynchronous loading, call `page.haveMore(more)`. Setting `asyncPaginator` does not load anything by itself, so load the first batch yourself. A `page.haveMore(true)` sent before the list is on screen is lost.
 
 ```javascript
-page.asyncPaginator = function() {
-    // Async loading logic
+function loader() {
+    // loadDataAsync() is your function
     loadDataAsync(function(data) {
         // Add items
         page.haveMore(data.hasMore);
     });
-};
+}
+
+page.asyncPaginator = loader;
+loader();
 ```
+
+See [Lazy Loading](performance.md#lazy-loading) for a complete route with error handling.
 
 ---
 

@@ -7,10 +7,9 @@ This section covers Movian's core architecture and system design.
 - [System Overview](overview.md) - High-level architecture and [components](../reference/glossary.md#component)
 - [Component Interaction](components.md) - How major systems communicate
 - [Application Lifecycle](lifecycle.md) - Startup, initialization, and shutdown
-- [Threading Model](threading-model.md) - Thread management and synchronization
-- [Memory Management](memory-management.md) - Resource allocation patterns
-- [Threading (overview)](threading.md) - Threads and events
-- [Memory (overview)](memory.md) - Allocation and reference counting
+- [Threading](threading.md) - Which threads exist and how they talk to each other
+- [Threading Primitives](threading-model.md) - Mutexes, condition variables, queues and plugin callbacks
+- [Memory Management](memory.md) - Allocation, pools and reference counting
 
 ## Architecture Diagrams
 
