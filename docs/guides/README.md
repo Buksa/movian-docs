@@ -18,6 +18,8 @@ Step-by-step tutorials and guides for Movian development.
 - [Skin Performance Best Practices](skin-performance-best-practices.md) - Comprehensive guide to skin performance and maintainability
 - [Pagination and Caching](pagination-and-caching.md) - Best practices for async pagination with intelligent caching (built-in HTTP cache + custom cache)
 - [Navigation: page.redirect vs openUrl](page.redirect_vs_openurl.md) - Understanding navigation methods and history management
+- [Audio and Radio](audio-and-radio.md) - Songs, radio stations and HLS radio
+- [Plugin Language](plugin-language.md) - Showing your plugin in the user's language
 
 ## Workflow Guides
 
