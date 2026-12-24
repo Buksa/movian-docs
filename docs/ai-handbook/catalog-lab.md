@@ -86,6 +86,23 @@ supplies the model title; the view reads it as
 can reach the view, not that the catalog route uses this view or that
 focus navigation is correct.
 
+## Exercise 3: a poster grid that loads more
+
+The SDK can create a complete offline catalog with a grid and paging:
+
+```sh
+mdev pagination --demo ./pagerdemo
+mdev run --name pagerdemo --display :191 -p ./pagerdemo
+mdev open --name pagerdemo pagerdemo:start
+mdev key --name pagerdemo Down Down Down Down Down
+mdev stop --name pagerdemo
+```
+
+It starts with 25 cards, has 50 after the five key presses, and ends at 63.
+To use the grid in your own plugin, ask the agent to run
+`mdev pagination ./my-plugin`, connect `pagination.attach()` and keep only the
+request to your site in `loadPage`. The pager is made for the C player (M7).
+
 ## What is verified here
 
 From the repository root, run `node scripts/test_plugin_lab.js`. The

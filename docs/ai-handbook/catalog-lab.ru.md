@@ -80,6 +80,24 @@ mdev stop --name catalog-lab
 конкретному вью, но не доказывает, что каталог использует это вью или
 что работает фокус.
 
+## 3. Сетка с обложками и подгрузкой {#exercise-3-a-poster-grid-that-loads-more}
+
+SDK создаёт готовый каталог без сети: сетка карточек и подгрузка при прокрутке.
+
+```sh
+mdev pagination --demo ./pagerdemo
+mdev run --name pagerdemo --display :191 -p ./pagerdemo
+mdev open --name pagerdemo pagerdemo:start
+mdev key --name pagerdemo Down Down Down Down Down
+mdev stop --name pagerdemo
+```
+
+Сначала в нём 25 карточек, после пяти нажатий 50, в конце 63. Чтобы взять
+сетку в свой плагин, попросите агента выполнить `mdev pagination ./my-plugin`,
+подключить `pagination.attach()` и оставить в `loadPage` только запрос к
+вашему сайту. Модуль сделан для C-версии плеера (M7). Подробнее:
+[готовая сетка каталога](../guides/pagination-and-caching.md#готовая-сетка-каталога-mdev-pagination).
+
 ## Что уже проверено {#what-is-verified-here}
 
 Из корня репозитория запустите `node scripts/test_plugin_lab.js`.

@@ -308,7 +308,7 @@ var directoryMetadata = {
 
 ### Pagination
 
-For in-place loading, set `page.paginator = function() { /* append next items */ return hasMore; };` For asynchronous pagination, set `page.asyncPaginator` and call `page.haveMore(more)` when the request completes; also call `page.haveMore(true)` to start pagination.
+For in-place loading, set `page.paginator = function() { /* append next items */ return hasMore; };` For asynchronous pagination, set `page.asyncPaginator` and call `page.haveMore(more)` when the request completes; also call `page.haveMore(true)` to start pagination. A `page.haveMore(true)` sent before the list is on screen is lost, so delay it when the data is ready at once. For a poster grid, `mdev pagination` from the SDK copies a tested pager into your plugin: see [Pagination and Caching](../../guides/pagination-and-caching.md) (in Russian).
 
 ```javascript
 new page.Route("myplugin:list:(.*)", function(page, offset) {

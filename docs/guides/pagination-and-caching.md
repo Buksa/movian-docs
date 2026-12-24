@@ -16,59 +16,241 @@ lang: ru
 ## Содержание
 
 1. [Быстрый старт](#быстрый-старт)
-2. [Встроенный HTTP кэш Movian (Рекомендуется)](#встроенный-http-кэш-movian-рекомендуется)
-3. [Custom кэш (Продвинутый)](#custom-кэш-продвинутый)
-4. [Сравнение подходов](#сравнение-подходов)
-5. [Асинхронная пагинация](#асинхронная-пагинация)
-6. [Интеграция кэша и пагинации](#интеграция-кэша-и-пагинации)
-7. [Лучшие практики](#лучшие-практики)
-8. [Типичные ошибки](#типичные-ошибки)
-9. [Примеры кода](#примеры-кода)
+2. [Готовая сетка каталога: mdev pagination](#готовая-сетка-каталога-mdev-pagination)
+3. [Встроенный HTTP кэш Movian (Рекомендуется)](#встроенный-http-кэш-movian-рекомендуется)
+4. [Custom кэш (Продвинутый)](#custom-кэш-продвинутый)
+5. [Сравнение подходов](#сравнение-подходов)
+6. [Асинхронная пагинация](#асинхронная-пагинация)
+7. [Интеграция кэша и пагинации](#интеграция-кэша-и-пагинации)
+8. [Лучшие практики](#лучшие-практики)
+9. [Типичные ошибки](#типичные-ошибки)
+10. [Примеры кода](#примеры-кода)
 
 ---
 
 ## Быстрый старт
 
+Выберите по виду каталога:
+
+| Что нужно | Что взять |
+|-----------|-----------|
+| Обычный список (`page.type = 'directory'`) | Функцию `openList()` ниже |
+| Сетка с обложками и своим видом | [Готовую сетку из SDK](#готовая-сетка-каталога-mdev-pagination) |
+
 ### Минимальная реализация пагинации
 
-```javascript
-var page = require('movian/page');
+Скопируйте `openList()` в `main.js` плагина с `"apiversion": 2`. Менять её не нужно: свой источник данных вы передаёте функцией `loadPage`.
 
-new page.Route('myplugin:catalog', function(page) {
-  page.type = "directory";
-  
-  var currentPage = 1;
-  
-  function loader() {
-    // Загрузка данных
-    loadData(currentPage, function(error, items) {
-      if (error) {
-        page.haveMore(false);
-        return;
-      }
-      
-      // Добавление элементов
-      items.forEach(function(item) {
-        page.appendItem(item.url, 'video', {
-          title: item.title
-        });
-      });
-      
-      // Увеличение счётчика
-      currentPage++;
-      
-      // Проверка наличия следующей страницы
-      page.haveMore(!items.endOfData);
-    });
+```javascript
+var pages = require('movian/page');
+var prop = require('movian/prop');
+
+function openList(page, loadPage) {
+  var nextPage = 1;
+  var busy = false;
+  var ended = false;
+  var emptyPages = 0;
+  var seen = Object.create(null);
+
+  function stop(message) {
+    ended = true;
+    if (message) page.appendItem('', 'separator', { title: message });
+    page.haveMore(false);
   }
-  
-  // Первый вызов
-  loader();
-  
-  // Установка пагинатора
+
+  function loader() {
+    if (busy || ended || prop.isZombie(page.root)) return;
+    busy = true;
+
+    var waiting = true;
+    var timer = setTimeout(function() {
+      finish(new Error('источник не ответил за 15 секунд'));
+    }, 15000);
+
+    function finish(error, items, hasMore) {
+      if (!waiting) return;                    // поздний или повторный ответ
+      waiting = false;
+      busy = false;
+      clearTimeout(timer);
+      if (prop.isZombie(page.root)) return;    // страницу уже закрыли
+      page.loading = false;
+      if (error) return stop('Ошибка загрузки: ' + (error.message || error));
+
+      var added = 0;
+      items.forEach(function(item) {
+        if (seen[item.url]) return;            // такой элемент уже в списке
+        seen[item.url] = true;
+        page.appendItem(item.url, 'video', { title: item.title, icon: item.icon });
+        added++;
+      });
+
+      nextPage++;
+      emptyPages = added ? 0 : emptyPages + 1;
+      if (!hasMore || emptyPages === 3) {
+        var nothing = emptyPages === nextPage - 1;  // все порции были пустыми
+        return stop(nothing ? 'Ничего не найдено' : '');
+      }
+      // Экран не изменился, сам он новую порцию не попросит.
+      if (!added) return loader();
+
+      // Быстрый ответ приходит раньше, чем список появится на экране.
+      // Сигнал, отправленный сразу, потеряется, поэтому ждём 50 мс.
+      setTimeout(function() {
+        if (!prop.isZombie(page.root)) page.haveMore(true);
+      }, 50);
+    }
+
+    loadPage(nextPage, finish);
+  }
+
+  page.type = 'directory';
+  page.loading = true;
   page.asyncPaginator = loader;
+  loader();
+}
+```
+
+Источник для проверки работает без сети: четыре порции по 25 записей.
+
+```javascript
+new pages.Route('mylist:start$', function(page) {
+  page.metadata.title = 'Каталог';
+  openList(page, function(number, done) {
+    var items = [];
+    for (var i = 1; i <= 25; i++) {
+      var id = (number - 1) * 25 + i;
+      items.push({ url: 'mylist:item:' + id, title: 'Запись ' + id });
+    }
+    done(null, items, number < 4);
+  });
 });
 ```
+
+`mylist` замените на `id` своего плагина. Строки ведут на `mylist:item:…`: маршрут карточки добавьте сами.
+
+**Договор с `loadPage(number, done)`:**
+
+- `number` начинается с 1.
+- При успехе вызовите `done(null, items, hasMore)`. У каждого элемента есть `url` и `title`, `icon` необязателен.
+- При ошибке вызовите `done(error)`.
+- `hasMore` берите из ответа сайта, до отбора элементов.
+
+**От чего защищает `openList()`:**
+
+| Случай | Что произойдёт |
+|--------|----------------|
+| Список просит порцию, пока идёт запрос | Второй запрос не отправится |
+| Ответ пришёл мгновенно | Сигнал о продолжении ждёт 50 мс и не теряется |
+| Сайт повторил элемент | Дубль не попадёт в список |
+| Сайт ничего не нашёл | Появится строка «Ничего не найдено» |
+| Три порции подряд без новых элементов | Загрузка остановится |
+| Сайт не ответил за 15 секунд | Появится строка с ошибкой. Поздний ответ отбросится |
+| Страницу закрыли до ответа | Ответ ничего не изменит |
+
+---
+
+## Готовая сетка каталога: mdev pagination
+
+В [movian-plugin-sdk](https://github.com/Buksa/movian-plugin-sdk) есть готовый модуль для каталога-сетки: загрузчик и четыре вида карточек. Он нужен странице `raw` со своим `.view`. Для обычного списка и общего поиска он не подходит: у них нет сигнала о том, какая карточка выбрана.
+
+Модуль сделан для C-версии Movian (M7). На Movian Go он не проверен.
+
+### Посмотреть на примере
+
+Сначала настройте SDK и DevKit по [инструкции](../ai-handbook/devkit.md). Если команды `mdev pagination` нет, обновите копию SDK и снова запустите её `install.sh`.
+
+```sh
+mdev pagination --demo ./pagerdemo
+mdev run --name pagerdemo --display :191 -p ./pagerdemo
+mdev open --name pagerdemo pagerdemo:start
+mdev key --name pagerdemo Down Down Down Down Down
+mdev stop --name pagerdemo
+```
+
+Пример работает без сети. Сначала в нём 25 карточек, после пяти нажатий «вниз» 50, в конце 63. Счётчик внизу справа показывает номер карточки и сколько уже загружено. После «назад» и повторного открытия снова 25. За один вызов `mdev key` принимает не больше 32 нажатий.
+
+### Добавить в свой плагин
+
+| Команда | Что появится в папке плагина |
+|---------|------------------------------|
+| `mdev pagination ./my-plugin` | `lib/pagination.js` и файлы видов в `views/` |
+| `mdev pagination --custom-view ./my-plugin` | Только `lib/pagination.js` и `views/catalog_demand.view` для вашей собственной сетки |
+
+Команда не меняет `main.js`. Подключите модуль сами:
+
+```javascript
+var pages = require('movian/page');
+var pagination = require('./lib/pagination');
+
+new pages.Route('myplugin:catalog$', function(page) {
+  page.loading = true;
+  page.type = 'raw';
+  page.model.contents = 'grid';
+  page.metadata.title = 'Каталог';
+  page.metadata.glwview = Plugin.path + 'views/grid_video_switcher.view';
+  pagination.attach(page, { loadPage: loadPage });
+});
+```
+
+`attach()` сам загружает первую порцию и управляет `page.asyncPaginator`, `page.haveMore()`, `page.loading` и `page.entries`. Не вызывайте загрузку второй раз.
+
+Договор почти такой же, как у `openList()`, но ответ передаётся одним объектом:
+
+```javascript
+function loadPage(number, done) {
+  // fetchCatalog — ваша функция запроса к сайту.
+  fetchCatalog(number, function(error, data) {
+    if (error) return done(error);
+    done(null, {
+      items: data.items.map(function(item) {
+        return {
+          url: 'myplugin:item:' + item.id,
+          type: 'video',
+          metadata: { title: item.title, icon: item.poster }
+        };
+      }),
+      hasMore: data.page < data.totalPages
+    });
+  });
+}
+```
+
+### Как сетка узнаёт, что пора загружать
+
+Раньше в плагинах ставили задержку «на глаз», например 1,2 секунды перед `haveMore(true)`. Модуль вместо этого смотрит, где находится зритель:
+
+- до конца загруженного 15 карточек и больше: ничего не делает;
+- от 8 до 14: заранее загружает одну порцию и держит её наготове;
+- меньше 8: показывает её, а если её ещё нет, загружает.
+
+Эти числа рассчитаны на порции по 25. Если сайт отдаёт меньше, уменьшите оба порога в `views/catalog_demand.view`, чтобы они были меньше размера порции.
+
+Когда сетка появилась на экране, вид отправляет плагину событие `GridReady`, и модуль повторяет сигнал о продолжении. Поэтому подгрузка не останавливается, когда каталог открыт из кэша.
+
+### Своя сетка
+
+Включение должно стоять **внутри** `array`, а `GridReady` нужно отправить один раз, после `cloner`:
+
+```text
+widget(array, {
+  #include "catalog_demand.view"
+  cloner($self.model.nodes, container_z, {
+    delta($parent.model.hoveredCard, select(isHovered(), cloneIndex() + 1, 0));
+    focusable: 1;
+    onEvent(activate, navOpen($self.url));
+    widget(label, { caption: $self.metadata.title; });
+  });
+  fireEvent(deliverEvent($self.eventSink, "GridReady"));
+});
+```
+
+### Что модуль не делает
+
+- Не хранит кэш и не входит в аккаунт: это задача вашего `loadPage`.
+- Не обновляет каталог на месте. После смены фильтра или аккаунта откройте новую страницу.
+- Не повторяет запрос после обычной ошибки. После таймаута в 15 секунд порцию можно запросить снова прокруткой.
+- Не переводит тексты: его сообщения на русском.
+- Не обновляется сам: файлы скопированы в ваш плагин.
 
 ---
 
@@ -252,6 +434,8 @@ module.exports = {
 
 **Файл: `lib/routes.js`**
 
+`openList()` возьмите из [быстрого старта](#быстрый-старт).
+
 ```javascript
 // createApiClient, setupPageMetadata, ui и log — вспомогательные функции плагина, здесь не показаны.
 var globalApiClient = createApiClient();
@@ -264,57 +448,19 @@ function handleStartPage(page) {
     model: 'movies'
   });
 
-  var currentPage = 1;
-  var busy = false;
-  page.flush();
+  openList(page, function(number, done) {
+    log.d('[ROUTES] Loading catalog page: ' + number);
 
-  function loader() {
-    if (busy) return;
-    busy = true;
-    log.d('[ROUTES] Loading catalog page: ' + currentPage);
-    
-    globalApiClient.getCatalog(currentPage, function(error, result) {
-      busy = false;
-      page.loading = false;
-      
+    globalApiClient.getCatalog(number, function(error, result) {
       if (error) {
-        log.e('[ROUTES] Failed to load catalog page ' + currentPage);
-        ui.createSeparator(page, 'Ошибка загрузки данных');
-        page.haveMore(false);
-        return;
+        log.e('[ROUTES] Failed to load catalog page ' + number);
+        return done(error);
       }
-      
-      var items = result.items;
-      var fromCache = result.fromCache;  // ✅ Флаг из loader
-      
-      log.d('[ROUTES] Loaded ' + items.length + ' items');
-      log.d('[ROUTES] fromCache: ' + fromCache);
-      
-      // Добавление элементов
-      ui.renderCatalogItems(page, items);
-      
-      currentPage++;
-      
-      // Проверка пагинации
-      if (items.endOfData) {
-        page.haveMore(false);
-      } else {
-        page.haveMore(true);
-        
-        // ✅ КЛЮЧЕВОЙ МОМЕНТ: Автозагрузка из кэша
-        if (fromCache && currentPage <= 3) {
-          log.d('[ROUTES] Auto-loading page ' + currentPage + ' from cache');
-          setTimeout(loader, 10);
-        }
-      }
-    });
-  }
 
-  // Первый вызов
-  loader();
-  
-  // Установка пагинатора
-  page.asyncPaginator = loader;
+      log.d('[ROUTES] Loaded ' + result.items.length + ' items, fromCache: ' + result.fromCache);
+      done(null, result.items, !result.items.endOfData);
+    });
+  });
 }
 ```
 
@@ -322,17 +468,19 @@ function handleStartPage(page) {
 
 **Первое открытие (без кэша):**
 ```
-Страница 1 → HTTP 200 → fromCache=false → НЕТ автозагрузки
+Страница 1 → HTTP 200 → список на экране → haveMore(true)
 Пользователь скроллит → загружается страница 2 (HTTP 200)
 ```
 
 **Повторное открытие (с кэшем):**
 ```
-Страница 1 → HTTP 0/304 (кэш) → fromCache=true → Автозагрузка страницы 2
-Страница 2 → HTTP 0/304 (кэш) → fromCache=true → Автозагрузка страницы 3
-Страница 3 → HTTP 0/304 (кэш) → fromCache=true → Стоп (currentPage > 3)
-Дальше загружаются кэшированные страницы до лимита автозагрузки.
+Страница 1 → HTTP 0/304 (кэш) → пауза 50 мс → haveMore(true)
+Пользователь скроллит → страница 2 → HTTP 0/304 (кэш)
 ```
+
+В проверке на сборке `08cbfc5fd` самый первый кэшируемый запрос после запуска плеера в кэш не попал: страница 1 загрузилась с сервера ещё раз при втором открытии, а с третьего бралась из кэша. Остальные страницы брались из кэша сразу. Причина не выяснена.
+
+Плагину не нужно знать, откуда пришёл ответ: загрузка идёт одинаково. Флаг `fromCache` полезен для журнала.
 
 ---
 
@@ -471,6 +619,8 @@ function makeAuthenticatedRequest(url, callback) {
 }
 ```
 
+Свой кэш живёт до закрытия плеера и общий для всех страниц. При выходе и смене аккаунта вызовите `cache.clear()`, иначе новый пользователь увидит данные прежнего.
+
 **Ключевые преимущества для передачи данных:**
 
 - Не нужно передавать данные через URL параметры
@@ -489,6 +639,7 @@ var cacheStorage = {
   entries: {},
   stats: { hits: 0, misses: 0, size: 0 }
 };
+var generation = 0;  // растёт при каждой очистке
 
 /**
  * Получить данные из кэша
@@ -561,6 +712,7 @@ function remove(key) {
  * Очистить весь кэш
  */
 function clear() {
+  generation++;
   cacheStorage.entries = {};
   cacheStorage.stats.size = 0;
 }
@@ -607,6 +759,7 @@ module.exports = {
   set: set,
   remove: remove,
   clear: clear,
+  generation: function() { return generation; },
   getStats: getStats
 };
 ```
@@ -658,6 +811,7 @@ var apiClient = {
     }
     
     // HTTP запрос
+    var generation = cache.generation();
     http.request(url, options, function(error, response) {
       if (error) {
         callback(error, null, false);
@@ -672,8 +826,9 @@ var apiClient = {
       try {
         var data = JSON.parse(response.toString());
         
-        // Сохранение в кэш
-        if (useCache && config.CACHE.ENABLED) {
+        // Сохранение в кэш. Если кэш очистили, пока шёл запрос (сменился аккаунт),
+        // ответ уже чужой: не сохраняем.
+        if (useCache && config.CACHE.ENABLED && generation === cache.generation()) {
           cache.set(cacheKey, data);
         }
         
@@ -804,7 +959,10 @@ function loader() {
     if (items.endOfData) {
       page.haveMore(false);
     } else {
-      page.haveMore(true);
+      // Мгновенный ответ приходит раньше, чем список появится на экране
+      setTimeout(function() {
+        page.haveMore(true);
+      }, 50);
     }
   });
 }
@@ -867,71 +1025,29 @@ apiClient.getCatalog(currentPage, function(error, items) {
 
 ## Интеграция кэша и пагинации
 
-### Проблема: при повторном открытии видна только первая страница
+### Проблема: после повторного открытия список не растёт
 
-При повторном открытии маршрута обработчик запускается на новой пустой странице, но:
+При повторном открытии обработчик запускается на новой пустой странице. Первая порция берётся из кэша почти мгновенно, и плагин сразу вызывает `page.haveMore(true)`. Если список ещё не появился на экране, сигнал никто не получит. Другого не будет: прокрутка до конца ничего не загрузит.
 
-1. Первая порция берётся из кэша мгновенно
-2. Следующие порции загружаются только когда пользователь доходит до конца списка
+Проверка на C-версии Movian (сборка `08cbfc5fd`, стандартный скин, Linux), порции по 20 строк:
 
-### Решение: Автозагрузка из кэша
+| Ответ источника | Когда вызван `haveMore(true)` | Что загрузилось при прокрутке |
+|-----------------|-------------------------------|--------------------------------|
+| Мгновенный | Сразу | Только первая порция |
+| Мгновенный | Через 50 мс | Все порции |
+| Через 5 мс | Сразу | Следующие порции загружались |
+| Через 400 мс | Сразу | Следующие порции загружались |
 
-```javascript
-var busy = false;
+На медленном устройстве список появляется позже, поэтому и ответ через несколько миллисекунд может прийти слишком рано.
 
-function loader() {
-  if (busy) return;
-  busy = true;
-  apiClient.getCatalog(currentPage, function(error, items, fromCache) {
-    busy = false;
-    page.loading = false;
-    
-    if (error) {
-      page.haveMore(false);
-      return;
-    }
-    
-    // Добавление элементов
-    items.forEach(function(item) {
-      page.appendItem(item.url, 'video', {
-        title: item.title
-      });
-    });
-    
-    currentPage++;
-    
-    if (items.endOfData) {
-      page.haveMore(false);
-    } else {
-      page.haveMore(true);
-      
-      // ✅ Автозагрузка следующих страниц из кэша
-      if (fromCache && currentPage <= 3) {
-        console.log('Auto-loading page', currentPage, 'from cache');
-        setTimeout(function() {
-          loader();
-        }, 10);  // Отложенный вызов следующего прохода
-      }
-    }
-  });
-}
-```
+### Решение
 
-### Почему это работает
+- **Обычный список:** вызывайте `page.haveMore(true)` через `setTimeout()`, как в [`openList()`](#быстрый-старт). 50 мс проверены на компьютере. Если на вашем устройстве подгрузка остановилась после первой порции, увеличьте паузу.
+- **Своя сетка:** не подбирайте паузу. Пусть вид сам сообщит, что готов, через событие `GridReady`. Так работает [готовая сетка из SDK](#готовая-сетка-каталога-mdev-pagination).
 
-**Первое открытие (без кэша):**
-```
-Страница 1 → HTTP запрос → fromCache=false → НЕТ автозагрузки
-Пользователь скроллит → загружается страница 2
-```
+### Старый приём: автозагрузка из кэша
 
-**Повторное открытие (с кэшем):**
-```
-Страница 1 → Кэш → fromCache=true → Автозагрузка страницы 2
-Страница 2 → Кэш → fromCache=true → Автозагрузка страницы 3
-Страница 3 → Кэш → fromCache=true → Стоп (currentPage > 3)
-Кэшированные страницы загружаются до лимита автозагрузки.
-```
+В прежней версии этого руководства плагин сам загружал из кэша первые три страницы подряд. Приём работает: пока загружаются страницы, список успевает появиться, и последний сигнал доходит. Но он добавляет десятки строк, которые зритель, возможно, не увидит, и требует передавать `fromCache` через весь код. Для нового плагина достаточно отложенного сигнала.
 
 ---
 
@@ -1030,45 +1146,53 @@ callback(null, data, false);  // Из HTTP
 
 **Использование:**
 
-- Автозагрузка страниц из кэша
 - Отладка (логирование источника данных)
 - Аналитика (скорость загрузки)
 
-### 6. Ограничение автозагрузки
+### 6. Одна порция заранее, не больше
 
 ```javascript
-// ✅ ПРАВИЛЬНО: Ограничение на 3 страницы
-if (fromCache && currentPage <= 3) {
-  setTimeout(loader, 10);
+// ❌ НЕПРАВИЛЬНО: загружает весь каталог, даже если зритель не листает
+function loader() {
+  loadPage(currentPage++, function(error, items, hasMore) {
+    addItems(items);
+    if (hasMore) loader();
+  });
 }
 ```
 
+Следующую порцию загружайте, когда её просит список. Чтобы зритель не ждал, держите наготове **одну** порцию: так делает [готовая сетка](#как-сетка-узнаёт-что-пора-загружать).
+
+### 7. Один запрос на один адрес
+
+Одну и ту же порцию могут попросить дважды: прокруткой и второй открытой страницей. Пусть второй вызов дождётся первого:
+
 ```javascript
-// ❌ НЕПРАВИЛЬНО: Без ограничения
-if (fromCache) {
-  setTimeout(loader, 10);  // Может загрузить все страницы
+var pending = {};
+
+function fetchOnce(url, done) {
+  var queue = pending;
+  if (queue[url]) {
+    queue[url].push(done);
+    return;
+  }
+  var waiting = queue[url] = [done];
+  apiClient.request(url, {}, function(error, data) {
+    delete queue[url];
+    if (queue !== pending) error = new Error('аккаунт сменился');
+    waiting.forEach(function(callback) {
+      callback(error, data);
+    });
+  });
+}
+
+// Вызывайте при выходе и смене аккаунта вместе с cache.clear().
+function resetRequests() {
+  pending = {};
 }
 ```
 
-**Почему ограничение:**
-
-- Ограничивает число автоматически добавляемых страниц
-- Не запускает бесконечную цепочку загрузок из кэша
-- Ограничивает объём данных, добавленных при повторном открытии
-
-### 7. Задержка между автозагрузками
-
-```javascript
-// ✅ ПРАВИЛЬНО: Отложенный запуск следующего запроса
-setTimeout(function() {
-  loader();
-}, 10);
-```
-
-```javascript
-// ❌ НЕПРАВИЛЬНО: Без задержки
-loader();  // Страницы из кэша могут запрашиваться подряд без паузы
-```
+После `resetRequests()` ответ прежнего аккаунта не попадёт в новый список, а после `cache.clear()` не попадёт и в кэш: `lib/api.js` сравнивает `cache.generation()` до и после запроса.
 
 ### 8. Логирование для отладки
 
@@ -1174,12 +1298,41 @@ new page.Route('plugin:catalog', function(page) {
     // ...
   }
   
-  loader();  // Первый вызов
   page.asyncPaginator = loader;  // Для следующих страниц
+  loader();  // Первый вызов
 });
 ```
 
-### Ошибка 4: Кэш без уникальных ключей
+### Ошибка 4: Сигнал о продолжении отправлен слишком рано
+
+```javascript
+// ❌ НЕПРАВИЛЬНО: данные готовы сразу, списка на экране ещё нет
+addItems(cachedItems);
+page.haveMore(true);  // Сигнал теряется, прокрутка ничего не загрузит
+```
+
+```javascript
+// ✅ ПРАВИЛЬНО: дать списку появиться
+addItems(cachedItems);
+setTimeout(function() {
+  page.haveMore(true);
+}, 50);
+```
+
+### Ошибка 5: Поздний ответ после закрытия страницы
+
+Зритель может нажать «назад», пока идёт запрос. Перед изменением страницы проверьте, что она ещё существует:
+
+```javascript
+var prop = require('movian/prop');
+
+http.request(url, {}, function(error, response) {
+  if (prop.isZombie(page.root)) return;  // страницы уже нет
+  // ... добавить элементы ...
+});
+```
+
+### Ошибка 6: Кэш без уникальных ключей
 
 ```javascript
 // ❌ НЕПРАВИЛЬНО: Один ключ для всех
@@ -1197,183 +1350,95 @@ cache.set(cacheKey, data);
 
 ## Примеры кода
 
+Во всех примерах `openList()` взята из [быстрого старта](#быстрый-старт).
+
 ### Пример 1: Простая пагинация без кэша
 
 ```javascript
-var page = require('movian/page');
 var http = require('movian/http');
 
-new page.Route('plugin:catalog', function(page) {
-  page.type = "directory";
-  page.metadata.title = "Catalog";
-  
-  var currentPage = 1;
-  page.flush();
-  
-  function loader() {
-    var url = 'https://api.example.com/items?page=' + currentPage;
-    
-    http.request(url, {}, function(error, response) {
-      page.loading = false;
-      
-      if (error) {
-        page.appendItem('', 'separator', {
-          title: 'Error: ' + error
-        });
-        page.haveMore(false);
-        return;
+new pages.Route('plugin:catalog$', function(page) {
+  page.metadata.title = 'Catalog';
+
+  openList(page, function(number, done) {
+    http.request('https://api.example.com/items', { args: { page: number } }, function(error, response) {
+      if (error) return done(error);
+
+      var data;
+      try {
+        data = JSON.parse(response.toString());
+      } catch (e) {
+        return done(new Error('сайт прислал не JSON'));
       }
-      
-      var data = JSON.parse(response.toString());
-      
-      data.items.forEach(function(item) {
-        page.appendItem('plugin:item:' + item.id, 'video', {
-          title: item.title,
-          icon: item.poster
-        });
-      });
-      
-      currentPage++;
-      page.haveMore(currentPage <= data.totalPages);
+
+      done(null, data.items.map(function(item) {
+        return { url: 'plugin:item:' + item.id, title: item.title, icon: item.poster };
+      }), number < data.totalPages);
     });
-  }
-  
-  loader();
-  page.asyncPaginator = loader;
+  });
 });
 ```
 
 ### Пример 2: Пагинация с кэшем
 
+Меняется только запрос: `cacheTime` включает встроенный кэш. Не задавайте его для запросов с `Authorization`.
+
 ```javascript
-var page = require('movian/page');
+http.request('https://api.example.com/items', {
+  args: { page: number },
+  caching: true,
+  cacheTime: 300 // секунды (5 минут)
+}, function(error, response) {
+  // ... тот же код, что в примере 1 ...
+});
+```
+
+Со своим кэшем из раздела [Custom кэш](#custom-кэш-продвинутый):
+
+```javascript
 var apiClient = require('./lib/api');  // С кэшированием
 
-new page.Route('plugin:catalog', function(page) {
-  page.type = "directory";
-  page.metadata.title = "Catalog";
-  
-  var currentPage = 1;
-  var busy = false;
-  page.flush();
-  
-  function loader() {
-    if (busy) return;
-    busy = true;
-    apiClient.getCatalog(currentPage, function(error, items, fromCache) {
-      busy = false;
-      page.loading = false;
-      
-      if (error) {
-        page.appendItem('', 'separator', {
-          title: 'Error: ' + error
-        });
-        page.haveMore(false);
-        return;
-      }
-      
-      items.forEach(function(item) {
-        page.appendItem(item.url, 'video', {
-          title: item.title,
-          icon: item.icon
-        });
-      });
-      
-      currentPage++;
-      
-      if (items.endOfData) {
-        page.haveMore(false);
-      } else {
-        page.haveMore(true);
-        
-        // Автозагрузка из кэша
-        if (fromCache && currentPage <= 3) {
-          setTimeout(function() {
-            loader();
-          }, 10);
-        }
-      }
+new pages.Route('plugin:catalog$', function(page) {
+  page.metadata.title = 'Catalog';
+
+  openList(page, function(number, done) {
+    apiClient.getCatalog(number, function(error, items) {
+      if (error) return done(error);
+      done(null, items, !items.endOfData);
     });
-  }
-  
-  loader();
-  page.asyncPaginator = loader;
+  });
 });
 ```
 
 ### Пример 3: Пагинация с обработкой данных
 
 ```javascript
-var page = require('movian/page');
 var apiClient = require('./lib/api');
 
+// truncate и getOptimizedImage — ваши функции.
 function processItems(rawData) {
   return rawData.items.map(function(item) {
     return {
-      id: item.id,
       url: 'plugin:item:' + item.id,
-      title: item.name,
-      description: truncate(item.description, 200),
-      icon: getOptimizedImage(item.poster),
-      year: item.year,
-      rating: calculateRating(item.likes)
+      title: truncate(item.name, 80),
+      icon: getOptimizedImage(item.poster)
     };
   });
 }
 
-new page.Route('plugin:catalog', function(page) {
-  page.type = "directory";
-  page.metadata.title = "Catalog";
-  
-  var currentPage = 1;
-  var busy = false;
-  page.flush();
-  
-  function loader() {
-    if (busy) return;
-    busy = true;
-    apiClient.request('https://api.example.com/catalog?page=' + currentPage, {}, function(error, rawData, fromCache) {
-      busy = false;
-      page.loading = false;
-      
-      if (error) {
-        page.haveMore(false);
-        return;
-      }
-      
-      // Обработка данных
-      var items = processItems(rawData);
-      
-      items.forEach(function(item) {
-        page.appendItem(item.url, 'video', {
-          title: item.title,
-          description: item.description,
-          icon: item.icon,
-          year: item.year,
-          rating: item.rating
-        });
-      });
-      
-      currentPage++;
-      
-      var endOfData = rawData.pagination.current >= rawData.pagination.total;
-      
-      if (endOfData) {
-        page.haveMore(false);
-      } else {
-        page.haveMore(true);
-        
-        if (fromCache && currentPage <= 3) {
-          setTimeout(loader, 10);
-        }
-      }
+new pages.Route('plugin:catalog$', function(page) {
+  page.metadata.title = 'Catalog';
+
+  openList(page, function(number, done) {
+    apiClient.request('https://api.example.com/catalog?page=' + number, {}, function(error, rawData) {
+      if (error) return done(error);
+      done(null, processItems(rawData), rawData.pagination.current < rawData.pagination.total);
     });
-  }
-  
-  loader();
-  page.asyncPaginator = loader;
+  });
 });
 ```
+
+Чтобы показать год, описание или рейтинг, верните их из `processItems()` и добавьте в вызов `page.appendItem()` внутри `openList()`.
 
 ---
 
@@ -1383,8 +1448,10 @@ new page.Route('plugin:catalog', function(page) {
 
 - [ ] Кэш имеет уникальные ключи для каждой страницы
 - [ ] RAW данные кэшируются, обработка происходит каждый раз
-- [ ] Флаг `fromCache` передаётся через все уровни
-- [ ] Автозагрузка ограничена (2-3 страницы)
+- [ ] Кэш и незавершённые запросы сбрасываются при выходе и смене аккаунта
+- [ ] Каталог, открытый второй раз из кэша, прокручивается до самого конца
+- [ ] Повторы не добавляются, а порции без новых элементов не загружаются бесконечно
+- [ ] Ответ после закрытия страницы и после таймаута отбрасывается
 - [ ] `page.loading = false` в начале callback
 - [ ] `return` после обработки ошибки
 - [ ] Элементы добавляются ПЕРЕД `page.haveMore()`
@@ -1394,7 +1461,7 @@ new page.Route('plugin:catalog', function(page) {
 - [ ] `page.asyncPaginator = loader` установлен
 - [ ] Логирование для отладки добавлено
 - [ ] `endOfData` определяется правильно
-- [ ] Задержка между автозагрузками (10-50ms)
+- [ ] `page.haveMore(true)` не вызывается раньше, чем список появился на экране
 - [ ] Кэш можно отключить через конфиг
 
 ---
@@ -1415,10 +1482,11 @@ new page.Route('plugin:catalog', function(page) {
 ## Дополнительные ресурсы
 
 - [Официальный пример Movian: async_page_load](https://github.com/Buksa/movian/tree/movian6/plugin_examples/async_page_load)
+- [Готовая сетка каталога в movian-plugin-sdk](https://github.com/Buksa/movian-plugin-sdk/blob/main/plugins/movian/skills/authoring/references/catalog-pagination.md) (на английском)
 - [Page API](../plugins/api/page-api.md)
 - [Исходный код плагина Anilibria.tv](https://github.com/Buksa/movian-plugin-anilibria.tv)
 
 ---
 
-**Версия:** 1.0  
-**Дата:** 2025-11-14  
+**Версия:** 1.1  
+**Дата:** 2026-12-24  
