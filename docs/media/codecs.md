@@ -228,4 +228,4 @@ Try different audio codec or disable hardware acceleration.
 
 - [Media Pipeline](pipeline-architecture.md)
 - [Streaming](streaming.md)
-- [Performance Optimization](../guides/performance.md)
+- [Performance Optimization](../guides/performance-optimization.md)

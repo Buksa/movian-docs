@@ -109,6 +109,8 @@ function setCachedData(key, value) {
 
 ### Lazy Loading
 
+Load the first batch yourself and let `page.asyncPaginator` load the rest.
+
 ```javascript
 var pageApi = require('movian/page');
 var http = require('movian/http');
@@ -116,36 +118,45 @@ var baseUrl = 'https://api.example.com/items';  // Replace with your API URL.
 
 new pageApi.Route('myplugin:list', function(page) {
     page.type = 'directory';
-    var offset = 0;
+    var offset = 0, busy = false;
     var limit = 20;  // Example page size, not a Movian limit.
 
-    page.asyncPaginator = function() {
-        var url = baseUrl + "?offset=" + offset + "&limit=" + limit;
-        http.request(url, {}, function(err, response) {
+    function loader() {
+        if (busy) return;
+        busy = true;
+        page.loading = true;
+        http.request(baseUrl, {args: {offset: offset, limit: limit}}, function(err, response) {
+            busy = false;
+            page.loading = false;
             if (err) {
                 page.haveMore(false);
                 return;
             }
-            var data = JSON.parse(response.toString());
-            displayItems(page, data.items);  // Plugin-defined rendering function.
-            offset += limit;
-            page.haveMore(!!data.hasMore);
+            try {
+                var items = JSON.parse(response.toString()).items;
+                items.forEach(function(it) {
+                    page.appendItem(it.url, 'video', {title: it.title});
+                });
+                offset += items.length;
+                page.haveMore(items.length === limit);
+            } catch (e) {
+                console.error('Unexpected answer: ' + e);
+                page.haveMore(false);
+            }
         });
-    };
-    page.haveMore(true);
+    }
+
+    page.asyncPaginator = loader;
+    loader();
 });
 ```
+
+If the first answer arrives almost at once (from the cache or a local server), the list may not be on screen yet and the first `haveMore(true)` is lost: scrolling then loads nothing. In that case call `page.haveMore(true)` once more from `setTimeout()` about half a second after the first batch.
 
 ### Batch Operations
 
 !!! warning "No transaction wrapper methods"
     The wrapper has no `begin()`, `commit()` or `rollback()` methods. It does pass SQL statements to SQLite, so use `db.query('BEGIN')`, `db.query('COMMIT')` and `db.query('ROLLBACK')` for transactions. This is source-checked, not runtime-tested.
-
-```javascript
-var sqlite = require('movian/sqlite');
-var db = new sqlite.DB('items');
-db.query('INSERT INTO items (value) VALUES (?)', 42);
-```
 
 ```javascript
 var sqlite = require('movian/sqlite');
@@ -181,6 +192,19 @@ function createPage(page) {
         // Update page-derived state.
     }, { autoDestroy: true });
 }
+```
+
+### Stop Timers with the Page
+
+A timer keeps running after its page is gone. The native subscription reports when a property is destroyed. Leaving a page in the navigation history does not necessarily destroy its model, so this does not run on every navigation.
+
+```javascript
+var prop = require('native/prop');
+var timer = setInterval(refresh, 5000);   // refresh() is your function
+
+prop.subscribe(page.model.loading, function(op) {
+    if (op === 'destroyed') clearInterval(timer);
+}, {autoDestroy: true});
 ```
 
 ### Limit Cache Size
@@ -255,6 +279,17 @@ function deduplicatedRequest(url, callback) {
         });
     });
 }
+```
+
+### Compression
+
+`compression: true` asks the server for a compressed answer:
+
+```javascript
+var http = require('movian/http');
+http.request(url, {compression: true}, function(err, response) {
+    // response is already unpacked
+});
 ```
 
 ## UI Performance
@@ -368,6 +403,7 @@ console.log("Cache size:", getCacheSize(), "characters in JSON strings");
 
 ## See Also
 
+- [Performance Optimization](../../guides/performance-optimization.md) - Skins, images and platforms
 - [Best Practices](../best-practices.md) - Development patterns
 - [HTTP API](http-api.md) - Network operations
 - [SQLite API](sqlite-api.md) - Database operations
