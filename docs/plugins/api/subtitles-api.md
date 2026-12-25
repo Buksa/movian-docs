@@ -43,7 +43,7 @@ The Subtitles API allows plugins to register as subtitle providers, enabling Mov
 
 **📁 Local Subtitles:**
 
-- Movian scans the video's folder itself; plugins can search configured locations
+- Movian scans the folder of a directly opened video itself, but not for a `videoparams:` video; plugins can search configured locations
 - Support for .srt, .ass, .vtt files
 - Named matching (movie.srt → movie.mp4)
 
