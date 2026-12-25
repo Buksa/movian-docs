@@ -1,19 +1,28 @@
 PYTHON ?= python3
+# The .venv from `make install` when there is one, else the caller's Python.
+VENV_PYTHON = $(or $(wildcard .venv/bin/python),$(PYTHON))
 
-.PHONY: install dev build test test-plugins clean
+.PHONY: install dev build test test-snippets test-plugins clean
 install:
-	$(PYTHON) -m pip install -r requirements.txt
+	# --without-pip: Debian and Ubuntu ship venv without ensurepip.
+	$(PYTHON) -m venv --without-pip .venv
+	$(PYTHON) -m pip --python .venv/bin/python install -r requirements.txt
+	npm ci
 
 dev:
-	$(PYTHON) -m mkdocs serve
+	$(VENV_PYTHON) -m mkdocs serve
 
 build:
-	$(PYTHON) -m mkdocs build --strict
+	$(VENV_PYTHON) -m mkdocs build --strict
 
-test: build
-	$(PYTHON) scripts/test_i18n.py
-	$(PYTHON) scripts/test_lists.py
+test: test-snippets build
+	$(VENV_PYTHON) scripts/test_i18n.py
+	$(VENV_PYTHON) scripts/test_lists.py
 	$(MAKE) test-plugins
+
+test-snippets:
+	node scripts/test_snippets.js
+	$(PYTHON) scripts/test_shrink.py
 
 test-plugins:
 	node scripts/test_plugin_lab.js

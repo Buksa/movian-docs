@@ -125,7 +125,9 @@ require('native/metadata').bindPlayInfo(root, metabind_url);
 ```javascript
 // JavaScript уровень
 require('native/metadata').bindPlayInfo(item.root, canonicalUrl);
+```
 
+```c
 // C уровень (src/ecmascript/es_metadata.c:107-112)
 static int
 es_bind_play_info(duk_context *ctx)

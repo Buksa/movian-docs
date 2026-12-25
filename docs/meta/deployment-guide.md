@@ -36,8 +36,8 @@ Before deploying the documentation, ensure you have:
 git clone https://github.com/Buksa/movian-docs.git
 cd movian-docs
 
-# Install the pinned Python dependencies
-python3 -m pip install -r requirements.txt
+# Install the pinned dependencies into .venv and node_modules
+make install
 
 # Verify the tools used by the project checks
 python3 --version
@@ -130,9 +130,7 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt
+        run: make install
 
       - name: Build and validate documentation
         run: make test

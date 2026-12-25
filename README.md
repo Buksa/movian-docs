@@ -45,14 +45,13 @@ Contributions, improvements, and feedback are welcome.
 ## Build and validate
 
 Use Python 3.11 as in the workflow, and Node 22 or later for the fixture
-tests. Use a virtual environment:
+tests. `make install` puts the pinned packages into `.venv` and
+`node_modules`; the other targets use them:
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
+make install
 make test
-python -m mkdocs serve
+make dev
 ```
 
 The documentation gate checks both MkDocs languages in strict mode,

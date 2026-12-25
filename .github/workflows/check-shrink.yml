@@ -1,0 +1,19 @@
+name: Check for shrunk pages
+# Separate from validate-docs.yml: editing the PR body must rerun only this check.
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+jobs:
+  shrink:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # HEAD is the merge commit, so its first parent is the current base.
+      - run: python3 scripts/check_shrink.py HEAD^1
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}

@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Tools for the documentation checks; the site itself needs only Python",
+  "devDependencies": {
+    "acorn": "8.19.2"
+  }
+}

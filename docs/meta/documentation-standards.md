@@ -559,7 +559,7 @@ make test-plugins
 
 ```bash
 # Install the pinned dependencies
-python3 -m pip install -r requirements.txt
+make install
 
 # Preview locally
 make dev

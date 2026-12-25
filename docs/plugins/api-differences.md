@@ -652,7 +652,7 @@ var languages = subtitle.getLanguages();
 
 **API v1**:
 ```javascript
-var result = showtime.xmlrpc(url, method, arg1, arg2, ...);
+var result = showtime.xmlrpc(url, method, arg1, arg2);
 ```
 
 **API v2**:

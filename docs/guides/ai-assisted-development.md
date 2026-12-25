@@ -1062,17 +1062,20 @@ showtime.alert("Error");              // ❌ Не существует!
 **Проблема:** AI любит использовать современный JavaScript
 
 **Примеры ошибок:**
+<!-- not-es5: shows syntax that fails -->
 ```javascript
 // ❌ Не работает в Movian
 const title = "Video";           // const принимается, но это не ES5: пишите var
 let count = 0;                   // let не поддерживается
 items.forEach(v => { ... });     // стрелочные функции не работают
 fetch(url).then(r => r.json());  // Promise и fetch не поддерживаются
+```
 
+```javascript
 // ✅ Работает в Movian
 var title = "Video";
 var count = 0;
-items.forEach(function(v) { ... });
+items.forEach(function(v) { /* ... */ });
 http.request(url);  // встроенный модуль
 ```
 

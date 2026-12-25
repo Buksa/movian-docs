@@ -601,8 +601,8 @@ The root `requirements.txt` pins the Python packages used for the site. Change a
 Current direct pins include `mkdocs==1.6.1`, `mkdocs-material==9.8.3`, `mkdocs-static-i18n==1.3.1` and `pymdown-extensions==14.0.1`. Review the proposed package version and update only the relevant exact pin.
 
 ```bash
-python3 -m pip install -r requirements.txt
-python3 -m pip show mkdocs mkdocs-material
+make install
+python3 -m pip --python .venv/bin/python show mkdocs mkdocs-material
 make test
 ```
 
@@ -875,8 +875,8 @@ make test-plugins
 # Generate a skin template
 node tools/generate-skin-template.js sample-skin --output=/path/to/output
 
-# Install the pinned Python requirements
-python3 -m pip install -r requirements.txt
+# Install the pinned requirements
+make install
 
 # Push a short-lived branch; then open a pull request to master
 git push -u origin my-branch

@@ -35,7 +35,7 @@ This reference provides quick solutions to common problems encountered when deve
 **Solutions**:
 
 1. **Check for missing semicolons**:
-```javascript
+```view
 // ❌ Wrong
 widget(label, {
   caption: "Text"  // Missing semicolon
@@ -50,7 +50,7 @@ widget(label, {
 ```
 
 2. **Match all braces**:
-```javascript
+```view
 // ❌ Wrong - missing closing brace
 widget(container_x, {
   widget(label, {
@@ -67,7 +67,7 @@ widget(container_x, {
 ```
 
 3. **Use valid operators**:
-```javascript
+```view
 // ❌ Wrong
 width: 100 @ 50;
 
@@ -89,7 +89,7 @@ width: 100 + 50;
 **Solutions**:
 
 1. **Verify file path**:
-```javascript
+```view
 // Check path is correct
 widget(loader, {
   source: "skin://pages/home.view";  // Correct path
@@ -108,7 +108,7 @@ ls -la glwskins/flat/pages/home.view
 - Comment out sections to isolate problem
 
 4. **Avoid circular includes**:
-```javascript
+```view
 // ❌ Wrong - circular dependency
 // file1.view
 #include "file2.view"
@@ -142,7 +142,7 @@ Too many arguments to macro Button
 **Solutions**:
 
 1. **Define macros before use**:
-```javascript
+```view
 // ✅ Correct order
 #define Button(TEXT) {
   widget(container_x, {
@@ -154,7 +154,7 @@ Button("Click Me");
 ```
 
 2. **Match argument count**:
-```javascript
+```view
 #define Button(TEXT, W, H) {
   widget(container_x, {
     width: W;
@@ -171,7 +171,7 @@ Button("Click", 100, 40);
 ```
 
 3. **Use default values**:
-```javascript
+```view
 #define Button(TEXT, W=100, H=40) {
   widget(container_x, {
     width: W;
@@ -202,7 +202,7 @@ view/main.view:42: Unterminated quote
 **Solutions**:
 
 1. **Close all strings**:
-```javascript
+```view
 // ❌ Wrong
 caption: "Hello World;
 
@@ -211,7 +211,7 @@ caption: "Hello World";
 ```
 
 2. **Escape quotes in strings**:
-```javascript
+```view
 // ❌ Wrong
 caption: "He said "Hello"";
 
@@ -466,13 +466,13 @@ if (text.length > 0) {
 **Solutions**:
 
 1. **Use null coalescing**:
-```javascript
+```view
 // Provide fallback value
 caption: $self.model.metadata.title ?? "Untitled";
 ```
 
 2. **Check property path**:
-```javascript
+```view
 // In a cloner, bind the label to the current item.
 widget(list_y, {
   cloner($self.model.nodes, container_x, {
@@ -484,7 +484,7 @@ widget(list_y, {
 ```
 
 3. **Verify scope**:
-```javascript
+```view
 // In a page view
 caption: $self.model.metadata.title;
 
@@ -513,7 +513,7 @@ caption: $args.metadata.title;
 **Solutions**:
 
 1. **Ensure dynamic expression**:
-```javascript
+```view
 // ❌ Static - evaluated once
 caption: "Title: " + "Fixed";
 
@@ -522,7 +522,7 @@ caption: "Title: " + $self.model.metadata.title;
 ```
 
 2. **Use debug assignment**:
-```javascript
+```view
 // Log property changes
 caption _=_ $self.model.metadata.title;
 ```
@@ -545,7 +545,7 @@ caption _=_ $self.model.metadata.title;
 **Solutions**:
 
 1. **Use correct scope**:
-```javascript
+```view
 // Inside a page view $self is the page; use its model metadata.
 widget(label, {
   caption: $self.model.metadata.title;
@@ -555,7 +555,7 @@ widget(label, {
 ```
 
 2. **In cloner context**:
-```javascript
+```view
 widget(list_y, {
   cloner($self.model.nodes, container_x, {
     // $self refers to the current item.
@@ -567,7 +567,7 @@ widget(list_y, {
 ```
 
 3. **In loader context**:
-```javascript
+```view
 // Page view
 widget(loader, {
   source: "skin://item.view";
@@ -601,7 +601,7 @@ widget(label, {
 **Solutions**:
 
 1. **Check alpha**:
-```javascript
+```view
 widget(label, {
   caption: "Text";
   alpha: 1.0;  // Ensure visible
@@ -609,7 +609,7 @@ widget(label, {
 ```
 
 2. **Add size constraints**:
-```javascript
+```view
 widget(container_x, {
   height: 50;  // Specify size
   widget(label, {
@@ -619,7 +619,7 @@ widget(container_x, {
 ```
 
 3. **Check z-order**:
-```javascript
+```view
 widget(container_z, {
   // Background first
   widget(quad, { color: "#000000"; });
@@ -629,7 +629,7 @@ widget(container_z, {
 ```
 
 4. **Verify not hidden**:
-```javascript
+```view
 widget(label, {
   caption: "Text";
   hidden: false;  // Ensure not hidden
@@ -654,7 +654,7 @@ widget(label, {
 **Solutions**:
 
 1. **Specify size**:
-```javascript
+```view
 widget(container_x, {
   width: 200;
   height: 50;
@@ -662,7 +662,7 @@ widget(container_x, {
 ```
 
 2. **Use weight for flexible sizing**:
-```javascript
+```view
 widget(container_x, {
   widget(container_y, {
     width: 200;  // Fixed width
@@ -674,7 +674,7 @@ widget(container_x, {
 ```
 
 3. **Avoid conflicting constraints**:
-```javascript
+```view
 // ❌ Wrong - conflicting
 widget(container_x, {
   width: 100;
@@ -705,7 +705,7 @@ widget(container_x, {
 **Solutions**:
 
 1. **Use correct container**:
-```javascript
+```view
 // Horizontal layout
 widget(container_x, {
   widget(label, { caption: "Left"; });
@@ -726,7 +726,7 @@ widget(container_z, {
 ```
 
 2. **Set alignment**:
-```javascript
+```view
 widget(container_x, {
   align: center;  // Center children
   widget(label, { caption: "Centered"; });
@@ -734,7 +734,7 @@ widget(container_x, {
 ```
 
 3. **Check parent hierarchy**:
-```javascript
+```view
 // Ensure widget is in correct parent
 widget(container_y, {
   widget(container_x, {
@@ -762,7 +762,7 @@ widget(container_y, {
 **Solutions**:
 
 1. **Set spacing**:
-```javascript
+```view
 widget(container_y, {
   spacing: 10;  // 10 pixels between children
   widget(label, { caption: "Item 1"; });
@@ -771,7 +771,7 @@ widget(container_y, {
 ```
 
 2. **Use padding**:
-```javascript
+```view
 widget(container_x, {
   padding: [10, 20, 10, 20];  // left, top, right, bottom
   widget(label, { caption: "Text"; });
@@ -779,7 +779,7 @@ widget(container_x, {
 ```
 
 3. **Add spacer widgets**:
-```javascript
+```view
 widget(container_x, {
   widget(label, { caption: "Left"; });
   space(1);  // Flexible spacer
@@ -807,7 +807,7 @@ widget(container_x, {
 **Solutions**:
 
 1. **Reduce widget count**:
-```javascript
+```view
 // ❌ Too many widgets
 widget(container_z, {
   widget(quad, { ... });
@@ -824,7 +824,7 @@ widget(container_z, {
 ```
 
 2. **Simplify expressions**:
-```javascript
+```view
 // Use a view-local property for state owned by this view.
 $view.isActive = $view.enabled && $view.visible && !$view.disabled;
 alpha: $view.isActive ? (isNavFocused() ? 1.0 : 0.8) : 0.3;
@@ -840,7 +840,7 @@ pngquant optimized.png
 ```
 
 4. **Use list widgets for scrolling**:
-```javascript
+```view
 // Fragment in a page view: render the page's nodes as a scrollable list.
 widget(list_y, {
   cloner($self.model.nodes, container_x, {
@@ -903,7 +903,7 @@ var imageUrl = item.image + "?size=medium";
 **Solutions**:
 
 1. **Use appropriate iir() time constant**:
-```javascript
+```view
 // Divisor 1: almost instant.
 alpha: iir(isNavFocused(), 1);
 
@@ -912,13 +912,13 @@ alpha: iir(isNavFocused(), 8);
 ```
 
 2. **Limit animated widgets**:
-```javascript
+```view
 // Interpolate a value that changes with focus.
 alpha: 0.7 + 0.3 * iir(isNavFocused(), 8);
 ```
 
 3. **Avoid complex expressions in animations**:
-```javascript
+```view
 // Use displacement scaling; $view is local state.
 widget(displacement, {
   scaling: [1 + 0.1 * iir(isNavFocused(), 4),
@@ -945,7 +945,7 @@ widget(displacement, {
 **Solutions**:
 
 1. **Add focusable attribute**:
-```javascript
+```view
 widget(container_x, {
   focusable: true;  // Make focusable
   widget(label, { caption: "Button"; });
@@ -953,7 +953,7 @@ widget(container_x, {
 ```
 
 2. **Ensure visible**:
-```javascript
+```view
 widget(container_x, {
   focusable: true;
   alpha: 1.0;  // Ensure visible
@@ -962,7 +962,7 @@ widget(container_x, {
 ```
 
 3. **Set focus weight**:
-```javascript
+```view
 widget(container_x, {
   focusable: 2.0;  // Higher priority for initial focus
 });
@@ -985,7 +985,7 @@ widget(container_x, {
 **Solutions**:
 
 1. **Add focus indicator**:
-```javascript
+```view
 widget(container_z, {
   focusable: true;
   
@@ -1007,14 +1007,14 @@ widget(container_z, {
 ```
 
 2. **Use contrasting colors**:
-```javascript
+```view
 widget(quad, {
   color: isNavFocused() ? "#FFFF00" : "#444444";
 });
 ```
 
 3. **Add scale effect**:
-```javascript
+```view
 widget(displacement, {
   scaling: [1 + 0.1 * iir(isNavFocused(), 4),
             1 + 0.1 * iir(isNavFocused(), 4), 1];
@@ -1039,7 +1039,7 @@ widget(displacement, {
 **Solutions**:
 
 1. **Check event handler syntax**:
-```javascript
+```view
 widget(container_x, {
   focusable: true;
   onEvent(activate, navOpen("test:url"));
@@ -1047,7 +1047,7 @@ widget(container_x, {
 ```
 
 2. **Verify widget is focusable**:
-```javascript
+```view
 widget(container_x, {
   focusable: true;  // Required for events
   onEvent(activate, navOpen("test:url"));
@@ -1055,7 +1055,7 @@ widget(container_x, {
 ```
 
 3. **Use correct event type**:
-```javascript
+```view
 // Common event types
 onEvent(activate, ...);  // Enter/Click
 onEvent(cancel, ...);    // Back/Escape

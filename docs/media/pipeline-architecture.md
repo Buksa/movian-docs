@@ -220,20 +220,20 @@ var mediaSource = {
 Plugins can provide metadata:
 
 ```javascript
-{
+page.appendItem(url, 'video', {
   title: "Video Title",
-  duration: 3600,
-  codec: "h264",
-  resolution: "1920x1080"
-}
+  duration: 3600  // seconds
+});
 ```
+
+Codec and resolution are read from the stream; a plugin does not set them.
 
 ## Debugging
 
 ### Enable Debug Logging
 
 ```bash
-movian --debug media
+movian -d
 ```
 
 ### Useful Logs
