@@ -697,12 +697,16 @@ if (cacheKeys.length >= MAX_CACHE_ENTRIES) {
 #### 3. **Poor Error Handling**
 ```javascript
 // BAD: Generic error messages
-catch (error) {
+try {
+    loadPage();
+} catch (error) {
     page.error("Error occurred");
 }
 
 // GOOD: Specific, actionable error messages
-catch (error) {
+try {
+    loadPage();
+} catch (error) {
     if (error.message.indexOf('network') !== -1) {
         page.error("Network connection failed. Please check your internet connection.");
     }

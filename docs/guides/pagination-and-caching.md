@@ -977,7 +977,7 @@ if (error) {
   page.haveMore(false);
   // Код продолжает выполняться!
 }
-items.forEach(...);  // Выполнится даже при ошибке
+items.forEach(addItem);  // Выполнится даже при ошибке
 ```
 
 ```javascript
@@ -986,20 +986,20 @@ if (error) {
   page.haveMore(false);
   return;  // Выход из функции
 }
-items.forEach(...);  // Не выполнится при ошибке
+items.forEach(addItem);  // Не выполнится при ошибке
 ```
 
 **Ошибка 2: Неправильный порядок операций**
 ```javascript
 // ❌ НЕПРАВИЛЬНО
 page.haveMore(true);      // Сначала
-items.forEach(...);       // Потом
+items.forEach(addItem);       // Потом
 currentPage++;
 ```
 
 ```javascript
 // ✅ ПРАВИЛЬНО
-items.forEach(...);       // Сначала добавляем
+items.forEach(addItem);       // Сначала добавляем
 currentPage++;            // Потом увеличиваем
 page.haveMore(true);      // Потом проверяем
 ```

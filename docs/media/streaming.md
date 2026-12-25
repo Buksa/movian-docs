@@ -9,44 +9,36 @@ Movian supports various streaming protocols and adaptive streaming technologies.
 Standard HTTP streaming:
 
 ```javascript
-{
-  url: "https://example.com/video.mp4",
-  mimetype: "video/mp4"
-}
+var videoparams = {
+  sources: [{
+    url: "https://example.com/video.mp4",
+    mimetype: "video/mp4"
+  }]
+};
 ```
+
+Open it with `page.redirect('videoparams:' + JSON.stringify(videoparams))` or use that string as an item URL.
 
 ### HLS (HTTP Live Streaming)
 
 Apple's adaptive streaming protocol:
 
 ```javascript
-{
-  url: "https://example.com/playlist.m3u8",
-  mimetype: "application/vnd.apple.mpegurl"
-}
+var videoparams = {
+  sources: [{
+    url: "https://example.com/playlist.m3u8",
+    mimetype: "application/vnd.apple.mpegurl"
+  }]
+};
 ```
 
 ### DASH (Dynamic Adaptive Streaming)
 
-MPEG-DASH support:
-
-```javascript
-{
-  url: "https://example.com/manifest.mpd",
-  mimetype: "application/dash+xml"
-}
-```
+Not supported by the C player: it has no DASH backend, and its bundled libav is built without the DASH demuxer. Use the provider's HLS address.
 
 ### RTSP
 
-Real-Time Streaming Protocol:
-
-```javascript
-{
-  url: "rtsp://example.com/stream",
-  mimetype: "application/x-rtsp"
-}
-```
+Not supported by the C player: no backend or file protocol accepts `rtsp://`.
 
 ## Adaptive Streaming
 
@@ -61,24 +53,24 @@ Movian automatically selects appropriate quality based on:
 
 ### Manual Quality Control
 
+There is no key for a preferred bitrate. List separate files with their `bitrate`:
+Movian plays the one with the highest value and does not switch to the others.
+
 ```javascript
-{
-  url: "https://example.com/playlist.m3u8",
-  preferredBitrate: 5000000  // 5 Mbps
-}
+var videoparams = {
+  sources: [
+    { url: "https://example.com/1080.mp4", mimetype: "video/mp4", bitrate: 5000000 },
+    { url: "https://example.com/720.mp4", mimetype: "video/mp4", bitrate: 2500000 }
+  ]
+};
 ```
 
 ## Buffering
 
 ### Buffer Configuration
 
-```javascript
-{
-  url: "https://example.com/video.mp4",
-  bufferSize: 10485760,  // 10 MB
-  prebuffer: 5242880     // 5 MB
-}
-```
+A plugin cannot set the buffer. The user sets **Video buffer size** in the video
+playback settings: 48 MB by default, from 16 MB.
 
 ### Buffer States
 

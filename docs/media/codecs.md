@@ -172,17 +172,8 @@ Movian automatically selects the best codec based on:
 
 ### Manual Override
 
-Force specific codec in plugin:
-
-```javascript
-{
-  sources: [{
-    url: "http://example.com/video.mp4",
-    mimetype: "video/mp4",
-    codec: "h264"
-  }]
-}
-```
+A plugin cannot force a codec: a `videoparams:` source has only `url`, `mimetype`
+and `bitrate`. The decoder is chosen from the stream.
 
 ## Performance Considerations
 
@@ -217,7 +208,7 @@ movian --version
 Enable debug logging:
 
 ```bash
-movian --debug video
+movian -d
 ```
 
 ### Audio/Video Sync Issues

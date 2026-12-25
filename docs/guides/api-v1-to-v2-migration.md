@@ -24,25 +24,31 @@ For a basic plugin, you need to:
 ### Example: Minimal Migration
 
 **Before (API v1)**:
-```javascript
-// plugin.json
+
+`plugin.json`:
+```json
 {
   "apiversion": 1
 }
+```
 
-// main.js
+`main.js`:
+```javascript
 var response = showtime.httpGet(url);
 plugin.createService("My Service", "myservice:start", "video", true);
 ```
 
 **After (API v2)**:
-```javascript
-// plugin.json
+
+`plugin.json`:
+```json
 {
   "apiversion": 2
 }
+```
 
-// main.js
+`main.js`:
+```javascript
 var http = require('movian/http');
 var service = require('movian/service');
 
@@ -125,7 +131,7 @@ The main change is replacing legacy global wrappers with explicit module imports
 ```javascript
 // Everything available globally
 var response = showtime.httpGet(url);
-var service = plugin.createService(...);
+var service = plugin.createService("My Service", "myservice:start", "video", true);
 ```
 
 **API v2** (Module system):
@@ -135,7 +141,7 @@ var http = require('movian/http');
 var service = require('movian/service');
 
 var response = http.request(url);
-service.create(...);
+service.create("My Service", "myservice:start", "video", true, null);
 ```
 
 ### 2. HTTP Requests
@@ -795,7 +801,7 @@ var path = Plugin.path;
 
 // Instead of plugin.createService()
 var service = require('movian/service');
-service.create(...);
+service.create("My Service", "myservice:start", "video", true, null);
 ```
 
 #### Issue: Cache not working

@@ -813,10 +813,13 @@ style(playdeckButtonIcon, {
                1.2em);               // Smaller for landscape/remote
 });
 
-// Conditional layout direction
-widget(select($ui.orientation == "landscape",
-              container_x,           // Horizontal for landscape
-              container_y), {        // Vertical for portrait
+// Conditional layout direction: the widget type is fixed, so hide one of two
+widget(container_x, {
+  hidden: $ui.orientation != "landscape";
+  // Content...
+});
+widget(container_y, {
+  hidden: $ui.orientation == "landscape";
   // Content...
 });
 ```

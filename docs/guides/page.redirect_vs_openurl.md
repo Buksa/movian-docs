@@ -854,14 +854,13 @@ prop_t *eventsink         = prop_create(nav->nav_prop_root, "eventSink");
 В JavaScript это доступно как:
 
 ```javascript
-prop.global.navigators.nodes[0] = {
-  pages: ...,
-  currentpage: ...,
-  canGoBack: ...,
-  canGoForward: ...,
-  canGoHome: ...,
-  eventSink: ...  // ← Используется для openurl
-}
+var nav = prop.global.navigators.nodes[0];
+nav.pages;
+nav.currentpage;
+nav.canGoBack;
+nav.canGoForward;
+nav.canGoHome;
+nav.eventSink;  // ← Используется для openurl
 ```
 
 ### Обработка события openurl

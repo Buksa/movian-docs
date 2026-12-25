@@ -257,7 +257,10 @@ plugins/
 var myFunction = function(param) {
   return param + 1;
 };
+```
 
+<!-- not-es5: shows syntax that fails -->
+```javascript
 // ❌ Don't use ES6+
 const myFunction = (param) => param + 1;
 ```

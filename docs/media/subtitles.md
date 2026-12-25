@@ -22,7 +22,7 @@ Movian supports various subtitle formats and provides subtitle rendering capabil
 ### External Subtitle Files
 
 ```javascript
-{
+var videoparams = {
   sources: [{
     url: "http://example.com/video.mp4"
   }],
@@ -31,7 +31,7 @@ Movian supports various subtitle formats and provides subtitle rendering capabil
     language: "en",
     title: "English"
   }]
-}
+};
 ```
 
 ### Embedded Subtitles
