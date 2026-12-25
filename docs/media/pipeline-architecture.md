@@ -1,6 +1,6 @@
 # Media Pipeline Architecture
 
-This document describes Movian's media playback pipeline architecture.
+This document describes the media playback pipeline of the C version of Movian.
 
 ## Overview
 
@@ -20,7 +20,7 @@ Handles various input sources:
 
 - **Local Files**: Direct file system access
 - **Network Streams**: HTTP/HTTPS (including WebDAV), FTP, SMB, HLS, RTMP, Icecast, HTSP (Tvheadend) and BitTorrent; which of these exist depends on how Movian was built
-- **Plugin Sources**: Custom sources from plugins
+- **Plugin Sources**: URLs that plugins pass to the player, see [Custom Sources](#custom-sources)
 
 ### Demuxer Layer
 
@@ -178,7 +178,7 @@ Packet PTS → Decode → Frame PTS → Display Time
 - **PlayStation 3**: Cell video decoder
 - **Allwinner (sunxi)**: Cedar
 
-There is no Windows build, and VAAPI is not used. See [Codecs](codecs.md) for the codecs each one handles.
+The C version has no Windows build and does not use VAAPI. See [Codecs](codecs.md) for the codecs each one handles, and [Movian Go](codecs.md#movian-go) for the decoders of the Go port.
 
 ### Acceleration Flow
 

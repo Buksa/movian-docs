@@ -34,6 +34,8 @@ var videoparams = {
 
 Movian has its own HLS player. It plays MPEG-TS segments with H.264 video and AAC, MP3 or AC-3 audio, including AES-128 encrypted ones. It does not play fragmented MP4 segments, HEVC in HLS, or subtitle renditions from the playlist. A playlist is recognised by its content (`#EXTM3U`), and the `hls:` prefix before an address forces the HLS player. The build option `--disable-hls` removes it.
 
+[Movian Go](https://github.com/czz/movian-go) also plays fragmented MP4 segments (playlists with `EXT-X-MAP`).
+
 ### DASH (Dynamic Adaptive Streaming)
 
 Not supported by the C player: it has no DASH backend, and its bundled libav is built without the DASH demuxer. Use the provider's HLS address.
@@ -126,7 +128,7 @@ Neither the user nor `videoparams` can set timeouts or retry counts. The built-i
 
 - HTTP connection timeout: 30 seconds (3 seconds for HLS segments, which also have a 3-second read timeout)
 - A failed HTTP read is retried, up to 5 attempts
-- Default User-Agent: `Movian <system type> <version>`
+- Default User-Agent: `Movian <system type> <version>`. An HLS radio station is played by FFmpeg, which sends its own, see [Audio and Radio](../guides/audio-and-radio.md)
 
 A plugin can change the request headers, including the User-Agent, with an HTTP inspector. The inspector also applies to the requests the player makes:
 

@@ -1,6 +1,6 @@
 # Codec Support
 
-This document describes the audio and video codecs supported by Movian.
+This document describes the audio and video codecs supported by the C version of Movian. The Go port has other hardware decoders, see [Movian Go](#movian-go).
 
 ## Video Codecs
 
@@ -118,7 +118,7 @@ This document describes the audio and video codecs supported by Movian.
 | PlayStation 3 | Cell video decoder | H.264, MPEG-2 |
 | Allwinner (sunxi) | Cedar | H.264 |
 
-There is no Windows build, and VAAPI is not used. Turn hardware decoding off under "Video playback": "Enable VDPAU" on Linux, "Hardware accelerated decoding" on Apple systems and Android.
+The C version has no Windows build and does not use VAAPI. Turn hardware decoding off under "Video playback": "Enable VDPAU" on Linux, "Hardware accelerated decoding" on Apple systems and Android.
 
 ### Codec Acceleration
 
@@ -131,6 +131,16 @@ There is no Windows build, and VAAPI is not used. Turn hardware decoding off und
 | MPEG-2 | ✓ | ✗ | ✓ | ✓ | ✓ |
 
 A ✓ means Movian has a hardware path; the device still has to support the profile and resolution.
+
+### Movian Go {#movian-go}
+
+[Movian Go](https://github.com/czz/movian-go), the Go port, brings a newer FFmpeg and other hardware decoders:
+
+- **Linux**: VAAPI and NVDEC; VDPAU was removed
+- **Windows**: D3D11VA and DXVA2
+- **macOS**: VideoToolbox
+- **Android**: MediaCodec, also for AV1 if the device has an AV1 decoder
+- **Raspberry Pi**: OpenMAX
 
 ## Container Formats
 
