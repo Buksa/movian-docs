@@ -43,12 +43,12 @@ We welcome contributions that:
 
 3. Install dependencies:
     ```bash
-    pip install -r requirements.txt
+    make install
     ```
 
 4. Start local server:
     ```bash
-    mkdocs serve
+    make dev
     ```
 
 5. Open http://127.0.0.1:8000/movian-docs/ in your browser
@@ -64,7 +64,7 @@ We welcome contributions that:
 
 3. Preview changes locally:
     ```bash
-    mkdocs serve
+    make dev
     ```
 
 4. Commit your changes:

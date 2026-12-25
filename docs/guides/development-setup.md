@@ -211,13 +211,13 @@ Enable plugin debug logging:
 
 ```bash
 cd movian-docs
-pip install -r requirements.txt
+make install
 ```
 
 ### Live Preview
 
 ```bash
-mkdocs serve
+make dev
 ```
 
 Open http://localhost:8000
@@ -225,7 +225,7 @@ Open http://localhost:8000
 ### Build Documentation
 
 ```bash
-mkdocs build
+make build
 ```
 
 ## Useful Tools

@@ -71,13 +71,13 @@ movian-docs/
 Для полной проверки нужны Python 3, Make и Node.js 22 или новее.
 
 ```bash
-pip install -r requirements.txt
+make install
 ```
 
 ### Локальный сервер разработки
 
 ```bash
-mkdocs serve
+make dev
 ```
 
 Документация будет доступна по адресу: http://127.0.0.1:8000/movian-docs/
