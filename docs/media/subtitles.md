@@ -41,7 +41,9 @@ Each entry of `subtitles` takes `url`, `language` (two- or three-letter code), `
 
 `no_fs_scan: 1` stops the search in the folder of the video file. A `videoparams:` video never gets that search, so the key changes nothing there. The central subtitle folder and plugin providers are still searched; `no_subtitle_scan: 1` turns the whole search off.
 
-For a file opened directly, Movian looks for `.srt`, `.vtt`, `.webvtt`, `.ass`, `.ssa`, `.sub`, `.txt`, `.xml`, `.mpl` and `.idx` (VobSub) files in the same folder, in `subs` folders and in ZIP files there. A file whose name matches the video is listed; other subtitle files of the folder are listed only if "Any subtitle in same folder as video" is enabled in the providers (it is off by default). A three-letter code before the extension gives the language, as in `movie.eng.srt`.
+For a file opened directly, Movian looks for `.srt`, `.vtt`, `.webvtt`, `.ass`, `.ssa`, `.sub`, `.txt`, `.xml`, `.mpl` and `.idx` (VobSub) files in the same folder, in `subs` folders and in ZIP files there. A file whose name matches the video is listed; other subtitle files of the folder are listed only if "Any subtitle in same folder as video" is enabled in the providers (it is off by default). For SRT, VTT, ASS and SSA files a three-letter code before the extension gives the language, as in `movie.eng.srt`.
+
+The search, plugin providers included, runs only when the video has a title, an IMDb ID or a computed hash, and its duration or hash is known.
 
 ### Embedded Subtitles
 
@@ -49,7 +51,7 @@ Subtitle tracks inside a file (for example MKV, MP4, MPEG-TS or DVD) are listed 
 
 ## Subtitle Providers
 
-A plugin can offer subtitles for any video:
+A plugin can offer subtitles for the videos that Movian searches subtitles for:
 
 ```javascript
 var subtitles = require('movian/subtitles');
@@ -65,11 +67,12 @@ See the [Subtitles API](../plugins/api/subtitles-api.md).
 
 ## Automatic Selection
 
-If there is a track from a source that allows automatic selection, Movian turns one on:
+Among the tracks whose source allows automatic selection, Movian turns on the one with the highest score. The score is the sum of a language part and a source part:
 
-1. A track in the primary subtitle language wins over the secondary, then the tertiary
-2. At the same language, subtitles given in `videoparams` come first, then the order of the providers in the settings
-3. A track you choose yourself is remembered for that video
+1. The primary subtitle language gives 300000, the secondary 200000 and the tertiary 100000
+2. Subtitles given in `videoparams` get 90000 more; a provider gets 1000 for each place in the provider order, plus the score it passes to `addSubtitle`
+
+So the language decides first, unless a provider passes very large scores. A track you choose yourself is remembered for that video and is used instead.
 
 ## Subtitle Styling
 
@@ -77,7 +80,7 @@ If there is a track from a source that allows automatic selection, Movian turns 
 
 Movian implements a subset of ASS. It uses the style's font, size and colors and these override tags:
 
-- `\b`, `\i`, `\fn`, `\fs`, `\fscx`, `\fscy`
+- `\b`, `\i`, `\fn`, `\fs`; `\fscx` and `\fscy` are read as a font size too, not as a scale
 - `\c` / `\1c`, `\3c`, `\4c` (text, outline and shadow color)
 - `\an` (alignment), `\pos` (position), `\fad` (fade)
 

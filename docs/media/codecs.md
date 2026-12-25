@@ -102,7 +102,7 @@ This document describes the audio and video codecs supported by the C version of
 - **ALAC**: Full support
 - **WMA**: Full support
 - **TrueHD**: Decoded to PCM in software; no passthrough
-- **DTS-HD**: Decoded to PCM in software; over PulseAudio DTS passthrough only the DTS core is sent
+- **DTS-HD**: Decoded to PCM in software; with DTS passthrough only the DTS core is sent
 
 ## Hardware Acceleration
 
@@ -186,8 +186,8 @@ If a file has several video streams, the first one that gets a decoder is played
 
 ### Manual Override
 
-A plugin cannot force a codec: a `videoparams:` source has only `url`, `mimetype`
-and `bitrate`. The decoder is chosen from the stream.
+A plugin cannot force a codec: an entry of `sources` in `videoparams:` has only `url`,
+`mimetype` and `bitrate`. The decoder is chosen from the stream.
 
 ## Performance Considerations
 

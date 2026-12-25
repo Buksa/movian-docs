@@ -143,10 +143,10 @@ Decoded video frames are held by the renderer in a small set of surfaces (up to 
 
 Both queues share one byte limit:
 
-- video files, HLS, RTMP, DVD and live TV: the **Video buffer size** setting under "Video playback" (48 MB by default, at least 16 MB; the maximum is 128 MB, less on small devices)
-- audio files and radio: 1 MB
+- video files, HLS, RTMP and live TV over HTSP: the **Video buffer size** setting under "Video playback" (48 MB by default, at least 16 MB; the maximum is 128 MB, less on small devices)
+- audio files, radio and DVD: 1 MB
 
-When the limit is reached, the demuxer waits until a decoder takes a packet (it still adds packets to a queue that holds fewer than 5). Live TV over HTSP is the exception: it drops the packet instead of waiting.
+When the limit is reached, the demuxer waits until a decoder takes a packet (it goes on adding packets while the video or the audio queue holds fewer than 5). Live TV over HTSP is the exception: it never waits for space.
 
 ## Synchronization
 
@@ -155,7 +155,7 @@ When the limit is reached, the demuxer waits until a decoder takes a packet (it 
 The audio clock is the master:
 
 1. The audio output records which timestamp is being played and when.
-2. The GLW video renderer extrapolates that clock to the time of the frame it is about to show and compares the two. Small differences are corrected by showing frames a little longer or shorter; when the difference exceeds about 0.1 s it holds the current frame or drops one.
+2. The GLW video renderer extrapolates that clock to the time of the frame it is about to show and compares the two. Small differences are corrected by showing frames a little longer or shorter; when the difference exceeds about 0.1 s it holds the current frame or drops one. At 30 s or more it does not try to correct.
 3. The "Audio delay" setting shifts the audio clock used for this comparison.
 
 After a seek or flush, video is not corrected until audio from the same position is playing.
@@ -207,13 +207,13 @@ Encoded Data → HW Decoder → GPU Memory → Display
 
 - Metadata caching
 - Thumbnail caching
-- Codec information caching
+- Codec, language and other stream details of files already examined
 
 ## Plugin Integration
 
 ### Custom Sources
 
-A plugin does not implement a media source. It gives Movian a URL to open: a plain media URL, or a `videoparams:` URL that lists the source and subtitles (run this inside a route):
+A plugin normally gives Movian a URL to open: a plain media URL, or a `videoparams:` URL that lists the source and subtitles (run this inside a route):
 
 ```javascript
 page.type = 'video';
@@ -222,6 +222,8 @@ page.source = 'videoparams:' + JSON.stringify({
   sources: [{ url: 'http://example.com/video.mp4', mimetype: 'video/mp4' }]
 });
 ```
+
+To supply the bytes itself, a plugin registers its own address scheme with `native/faprovider`; [Audio and Radio](../guides/audio-and-radio.md) has a complete example.
 
 ### Metadata
 

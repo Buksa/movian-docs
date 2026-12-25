@@ -90,10 +90,10 @@ Quality switching happens in HLS only. Movian uses the `BANDWIDTH` values of the
 
 1. It starts with the variant listed first.
 2. It measures how fast segments download.
-3. Among the variants with the fewest errors so far it picks the highest one whose `BANDWIDTH` is below the measured speed, or else the lowest working one. It moves up only when at least 10 seconds are buffered, and moves down without that condition.
-4. A variant that fails is avoided; three failures within a minute exclude it.
+3. Among the variants with the fewest errors so far it picks the highest one whose `BANDWIDTH` is below the measured speed. If there is none, it takes the lowest variant that is not excluded. It moves up only when at least 10 seconds are buffered, and moves down without that condition.
+4. A variant that fails is avoided; three failures within a minute exclude it for a while.
 
-Screen resolution and CPU speed are not taken into account, so a playlist should not offer more than the target device can decode. A variant whose `CODECS` attribute does not mention `avc1` is treated as audio only.
+Screen resolution and CPU speed are not taken into account, so a playlist should not offer more than the target device can decode. A variant that has a `CODECS` attribute without `avc1` in it is treated as audio only.
 
 ### Manual Quality Control
 
@@ -127,7 +127,7 @@ There are no separate buffering states. While a stream is being opened the playe
 Neither the user nor `videoparams` can set timeouts or retry counts. The built-in values:
 
 - HTTP connection timeout: 30 seconds (3 seconds for HLS segments, which also have a 3-second read timeout)
-- A failed HTTP read is retried, up to 5 attempts
+- A failed read of a file over HTTP is retried, up to 5 attempts; radio streams are not retried this way
 - Default User-Agent: `Movian <system type> <version>`. An HLS radio station is played by FFmpeg, which sends its own, see [Audio and Radio](../guides/audio-and-radio.md)
 
 A plugin can change the request headers, including the User-Agent, with an HTTP inspector. The inspector also applies to the requests the player makes:
@@ -144,7 +144,7 @@ io.httpInspectorCreate('^https://media\\.example\\.com/', function(request) {
 ### Bandwidth Management
 
 - HLS: the variant follows the measured download speed (see Quality Selection)
-- All streams with video: reading stops while the buffer is full (**Video buffer size**) and resumes as data is played; HLS also stops at 60 seconds of buffered media
+- Video files, HLS and RTMP: reading stops while the buffer is full (**Video buffer size**) and resumes as data is played; HLS also stops at 60 seconds of buffered media
 - A single file URL has one quality: nothing adapts it
 
 ## See Also
