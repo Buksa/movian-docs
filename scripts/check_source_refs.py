@@ -15,7 +15,8 @@ REPO = "https://github.com/Buksa/movian.git"
 COMMIT = "179507b929a3fe68d88753e8dc989f90acf93652"  # movian6; raise it when pages are checked against a newer core
 PLACEHOLDERS = {"src/path/to/file.c"}
 
-PATH = re.compile(r"(?<![\w/.-])((?:src|glwskins|support|ext|res|arch)/[\w./+-]+)(?![\w./+*<{-])")
+# src/x, movian/src/x, or a GitHub link into Buksa/movian
+PATH = re.compile(r"(?:(?<![\w/.-])(?:movian/)?|github\.com/Buksa/movian/(?:blob|tree)/[^/\s]+/)((?:src|glwskins|support|ext|res|arch)/[\w./+-]+)(?![\w./+*<{-])")
 COMMAND = re.compile(r"(?<![\w-])movian((?: +[^\s|;&`#]+)+)")
 OPTION = re.compile(r"(?<= )--?[a-zA-Z][\w-]*")
 
@@ -50,10 +51,10 @@ def source(clone):
 def self_test():
     def check(text):
         return list(problems(text, with_folders(["src/main.c", "src/arch/arch.h", "ext/libav"]), ["ext/libav"], {"--skin", "-d"}))
-    for good in ("`src/main.c:12`", "see src/arch/.", "arch/arch.h", "ext/libav/x.c", "src/ui/glw_*.c",
+    for good in ("`src/main.c:12`", "see src/arch/.", "movian/src/main.c", "https://github.com/x/plugin/blob/abc/src/gone.js", "arch/arch.h", "ext/libav/x.c", "src/ui/glw_*.c",
                  "movian -d --skin a | grep --color x", "./movian --skin x", "mdev run --name x", "movian-isolated up --out F"):
         assert not check(good), good
-    for bad in ("`src/gone.c`", "movian --version", "`./movian -d --gone`"):
+    for bad in ("`src/gone.c`", "movian/src/gone.c", "(https://github.com/Buksa/movian/blob/abc/src/gone.c)", "movian --version", "`./movian -d --gone`"):
         assert len(check(bad)) == 1, bad
     print("Source reference self-test passed")
 
