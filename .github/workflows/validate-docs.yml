@@ -21,3 +21,4 @@ jobs:
           node-version: 22
       - run: make install
       - run: make test
+      - run: make test-sources

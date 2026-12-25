@@ -17,6 +17,9 @@ untested runtime behavior separately.
   spaces, or the site glues them together.
 - Give a heading an explicit `{#id}` when EN and RU pages both link to it: the
   automatic id follows the heading's language.
+- Source references: `make test-sources` checks that cited `src/...` paths and
+  `movian --option` names exist in the pinned C player commit. Behaviour still
+  needs a source reading or a live run.
 - Source-check exact API v2 functions against the relevant core and SDK.
 - Keep ES5 in examples intended for C and Go. Node tests may use modern JS.
 - Use actual GLW syntax, and distinguish parser results from live rendering.
